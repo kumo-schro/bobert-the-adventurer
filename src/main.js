@@ -171,7 +171,7 @@ const deepQuest = new DeepQuest(game, { deep, dive: diveSpot, requires: () => ga
 const LATER = 60; // seconds before a villager has a new quest for you
 const houses = village.houses;
 const nearestHouse = (spot) => [...houses].sort((a, b) => Math.hypot(a.door.x - spot.x, a.door.z - spot.z) - Math.hypot(b.door.x - spot.x, b.door.z - spot.z))[0];
-game.add(
+const merchant = game.add(
   new Npc({
     name: 'Merchant',
     look: LOOKS.merchant,
@@ -181,6 +181,13 @@ game.add(
     home: nearestHouse(village.merchantSpot).door,
   }),
 );
+/** After Velizar, the quest log points back to the merchant (the Deep quest's own objectives take over once it starts). */
+const pointToMerchant = () => {
+  if (game.quests.velizar?.stage === 'complete' && deepQuest.stage === 'offer') {
+    game.questLog.set('deep', { title: 'The Deep', objective: 'The merchant in Crestview has heard of your adventures. Go and see him!', target: merchant });
+  }
+};
+game.onVelizarBeaten = pointToMerchant;
 // At the forge: the blacksmith for a warrior, the Bookseller for a mage, the Mentor for a monk
 // (CLASSES.<class>.shop). Only the one for your class is there.
 const forgeKeepers = Object.entries(CLASSES).map(([id, def]) => {
@@ -510,6 +517,7 @@ game.add(
 // Once Bobert brings the Star of Tulane up from the Deep, Tulane's herald waits in Crestview Village to take him back.
 const herald = game.add(new Npc({ name: 'Tulane Herald', look: LOOKS.herald, position: freeSpotNear(3, -3.5), facing: 0 }));
 herald.onInteract = (g) => {
+  if (kingQuest.stage === 'complete') return false; // (he's gone home by then)
   herald.say(g, HERALD, () => {
     tulane.travel(g);
     g.questLog.set('tulane', { title: 'The King of Tulane', objective: 'Face King Stuart on his throne', target: g.kingNpc });
@@ -521,7 +529,9 @@ const updateHerald = () => {
   const heard = deepQuest.stage === 'complete' && kingQuest.stage !== 'complete'; // Tulane has heard the tale
   herald.setHidden(!heard);
   if (heard && kingQuest.stage === 'offer' && !game.questLog.entries.has('tulane')) {
-    game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'The tale of the Star of Tulane has crossed the sea! A herald from Tulane is waiting in Crestview Village.', target: herald });
+    const p = player.object3d.position;
+    if (tulane.isInside(p.x, p.z, -8)) game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'Face King Stuart on his throne', target: game.kingNpc }); // (loaded a save made in Tulane)
+    else game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'The tale of the Star of Tulane has crossed the sea! A herald from Tulane is waiting in Crestview Village.', target: herald });
   }
 };
 game.onHeraldCame = () => {
@@ -576,7 +586,10 @@ const updateWinston = () => {
   }
   pathIsle.updateQuest(game);
 };
-game.onKingDefeated = updateWinston;
+game.onKingDefeated = () => {
+  updateHerald(); // he goes home
+  updateWinston();
+};
 const isleWinston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: pathIsle.winstonSpot, facing: Math.PI, interactText: 'Press T to talk to Winston' }));
 isleWinston.onInteract = (g) => {
   if (player.subclass || isleWinston.greeted) sailWithWinston('isle');
@@ -648,6 +661,7 @@ customizer.start();
 const loaded = saveMenu.start();
 updateHerald();
 updateWinston();
+pointToMerchant();
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.
 if (!loaded && !checkpoint) {
@@ -656,7 +670,7 @@ if (!loaded && !checkpoint) {
       classPicker.open({
         onPick: () => {
           if (firstVisit) customizer.open();
-          if (!introSeen()) intro.queue();
+          if (!introSeen(player.class)) intro.queue();
         },
       });
     },

@@ -286,14 +286,19 @@ export class PathIsle extends Entity {
     const b = new VoxelBuilder();
     const gold = new VoxelBuilder();
     const { x: HX, z: HZ } = this.hall;
-    // A pillar between every two roads that come in (and none where there's no room).
-    const angles = this.roads.map(([from, to]) => Math.atan2(to[0] === HX && to[1] === HZ ? from[0] - HX : to[0] - HX, to[0] === HX && to[1] === HZ ? from[1] - HZ : to[1] - HZ)).sort((p, q) => p - q);
-    for (let i = 0; i < angles.length; i++) {
-      const next = i + 1 < angles.length ? angles[i + 1] : angles[0] + Math.PI * 2;
-      const a = (angles[i] + next) / 2;
-      const x = HX + Math.sin(a) * (PLAZA - 2);
-      const z = HZ + Math.cos(a) * (PLAZA - 2);
-      if (this.roadDistance(x, z) < PATH + 1.3) continue;
+    // A ring of pillars round the edge of the floor. So many roads come in that they can't all
+    // miss them, so each pillar shuffles a little to stand as far from the roads' middles as it can.
+    const RING = 10;
+    for (let i = 0; i < RING; i++) {
+      let best = null;
+      for (let k = -4; k <= 4; k++) {
+        const a = ((i + 0.5) / RING) * Math.PI * 2 + k * 0.03;
+        const spot = { x: HX + Math.sin(a) * (PLAZA - 2), z: HZ + Math.cos(a) * (PLAZA - 2) };
+        spot.clear = this.roadDistance(spot.x, spot.z);
+        if (!best || spot.clear > best.clear) best = spot;
+      }
+      if (best.clear < 1) continue;
+      const { x, z } = best;
       b.box(x, 0.25, z, 1.6, 0.5, 1.6, vary(MARBLE[3], rng, 0.03));
       b.box(x, 3.5, z, 1, 6, 1, vary(rng.pick(MARBLE), rng, 0.03));
       b.box(x, 6.75, z, 1.6, 0.5, 1.6, vary(MARBLE[3], rng, 0.03));

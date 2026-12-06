@@ -16,6 +16,7 @@ export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealt
 export const attackTime = (seconds) => seconds / MONSTERS.attackSpeed;
 
 const CONTACT_COOLDOWN = attackTime(1);
+const ASLEEP_DISTANCE = 250; // monsters further than this from Bobert stand still (to save work)
 const GIVE_UP_DISTANCE = 30; // once a monster is after you, it follows until you're this far away
 const NIGHT_SPEED = 1.2; // monsters move 20% faster at night...
 const NIGHT_DAMAGE = 1; // ...and hit 1 heart harder
@@ -159,6 +160,8 @@ export class Monster extends Entity {
     const dx = p.x - pos.x;
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz) || 0.001;
+    // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
+    if (dist > ASLEEP_DISTANCE) return;
     const toPlayer = { x: dx / dist, z: dz / dist, dist, playerDown: player.dead };
 
     this.stunTimer -= dt;

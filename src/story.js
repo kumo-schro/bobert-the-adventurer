@@ -299,7 +299,10 @@ Object.assign(SIDE_QUESTS, {
         'Will you defeat Velizar? He sleeps in the volcano\'s shadow, inside a ring of black stones.',
       ],
       active: ['A ring of black stones, in the volcano\'s shadow. When the ground glows, MOVE!'],
-      turnIn: ['You did it! Velizar is beaten, and the island is safe again. You are the bravest adventurer I have ever met! Take this treasure.'],
+      turnIn: [
+        'You did it! Velizar is beaten, and the island is safe again. You are the bravest adventurer I have ever met! Take this treasure.',
+        'Oh! A sailor told me the merchant in Crestview has been asking about you. Something about a sunken ship...',
+      ],
       complete: ['Lava monsters still climb out of the lava now and then. Be careful out there!'],
     },
   },
@@ -327,10 +330,11 @@ Object.assign(SIDE_QUESTS, {
     giver: 'King Stuart',
     title: 'The King of Tulane',
     text: {
-      offer: [
-        'So. The sword juggler returns.',
+      // (a function of Bobert's class: what he juggled, and what he fights with)
+      offer: (cls) => [
+        `So. The ${JUGGLING[cls] ?? 'sword'} juggler returns.`,
         'I hear the people of Crestview sing your name now. Hmph! Fame will not bring back my son.',
-        'You came to do your duty? Then draw your sword. Let us end this!',
+        `You came to do your duty? Then ${{ mage: 'open your spell book', monk: 'raise your fists' }[cls] ?? 'draw your sword'}. Let us end this!`,
       ],
       active: ['Defeat King Stuart. His shield guards his front... but not every side at once.'],
       turnIn: ['...'],

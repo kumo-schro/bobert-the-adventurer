@@ -142,6 +142,7 @@ function collect(game) {
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
       boatBuilt: !!game.boat?.built,
+      boat: game.boat?.built ? { x: game.boat.object3d.position.x, z: game.boat.object3d.position.z, heading: game.boat.heading } : undefined,
       trapdoorOpen: !!game.quests.crystal.trapdoor.open,
       caveUnlocked: !game.charibdisCave.locked,
       chests: worldChests(game).flatMap((c, i) => (c.opened ? [i] : [])),
@@ -190,6 +191,8 @@ function applyPlayer(game, saved) {
   }
   if (saved.bowTier >= 0) p.giveBow();
   if (saved.bowTier >= 1) p.upgradeBow();
+  p.bowTier = Math.max(p.bowTier, saved.bowTier ?? -1); // (kept even by a class that doesn't use a bow)
+  p.bow.visible = p.hasBow;
   if (saved.armor) p.giveArmor();
   p.maxHealth += saved.heartCrystals ?? 0; // Pip's heart crystals
   for (const f of PLAYER_FIELDS) if (saved[f] !== undefined) p[f] = saved[f];
@@ -236,6 +239,12 @@ function applyWorld(game, world) {
   if (world.boatBuilt) {
     game.boat.built = true;
     game.boat.object3d.visible = true;
+    if (world.boat) {
+      // Wherever you left it (out by the jungle, maybe).
+      game.boat.object3d.position.x = world.boat.x;
+      game.boat.object3d.position.z = world.boat.z;
+      game.boat.heading = world.boat.heading ?? 0;
+    }
   }
   const trapdoor = game.quests.crystal.trapdoor;
   if (world.trapdoorOpen && !trapdoor.open) trapdoor.unlock(game);
