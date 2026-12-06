@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
 
+const WINDUP = 0.6; // seconds it rears up, crackling, before it lunges
+
 // The regular eel and its huge cousin, the sea serpent.
 const KINDS = {
   eel: { health: 5, damage: 3, scale: 1, segments: 7, swim: 2, lunge: 5, notice: 7, green: '#2f8f5b' },
@@ -30,6 +32,8 @@ export class Eel extends Monster {
     if (kind === 'serpent') this.boss = 'The Sea Serpent';
     this.body.scale.setScalar(k.scale);
     this.lungeTimer = 0;
+    this.windTimer = 0;
+    this.touchDamage = false; // (only while it lunges: see think())
     this.lungeCooldown = 1;
     this.retreatTimer = 0;
     this.sparkTimer = 0;
@@ -80,11 +84,19 @@ export class Eel extends Monster {
     } else if (hunting) {
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
-      if (this.lungeTimer <= 0 && this.lungeCooldown <= 0 && toPlayer.dist < 3.5 * this.kind.scale) {
-        this.lungeTimer = 0.4;
-        this.lungeCooldown = attackTime(2);
+      if (this.windTimer > 0) {
+        // Rearing up, crackling: the lunge is coming!
+        this.windTimer -= dt;
+        speed = 0;
+        if (this.windTimer <= 0) this.lungeTimer = 0.4;
+      } else {
+        if (this.lungeTimer <= 0 && this.lungeCooldown <= 0 && toPlayer.dist < 3.5 * this.kind.scale) {
+          this.windTimer = WINDUP;
+          this.lungeCooldown = attackTime(2);
+          this.sparkTimer = 0;
+        }
+        speed = this.lungeTimer > 0 ? this.kind.lunge : this.kind.swim;
       }
-      speed = this.lungeTimer > 0 ? this.kind.lunge : this.kind.swim;
     } else {
       this.wanderAngle += (Math.random() - 0.5) * 3 * dt;
       dirX = Math.sin(this.wanderAngle);
@@ -93,6 +105,7 @@ export class Eel extends Monster {
     }
     this.velocity.x += (dirX * speed - this.velocity.x) * (1 - Math.exp(-6 * dt));
     this.velocity.z += (dirZ * speed - this.velocity.z) * (1 - Math.exp(-6 * dt));
+    this.touchDamage = this.lungeTimer > 0; // it only zaps when it lunges (not just by bumping into you)
   }
 
   /** Zap! Then slither back to the rocks. */
@@ -109,20 +122,23 @@ export class Eel extends Monster {
     }
     // Head reared up out of the water, body curving down behind it and wiggling side to side.
     const t = game.elapsed * (3 + speed);
-    const rear = this.lungeTimer > 0 ? 1.9 : 1.5;
+    const rear = this.windTimer > 0 ? 2.3 : this.lungeTimer > 0 ? 1.9 : 1.5;
     this.segments.forEach((seg, i) => {
       const k = i / (this.kind.segments - 1);
       seg.position.set(Math.sin(t - i * 0.9) * 0.22 * k, rear * (1 - k) ** 1.6 - 0.1, -i * 0.42 + 0.4);
       seg.rotation.x = -0.6 * (1 - k) ** 2;
     });
 
-    // Crackling sparks.
+    // Crackling sparks (lots while it winds up a lunge).
     this.sparkTimer -= dt;
     if (this.sparkTimer <= 0) {
-      this.sparkTimer = 0.3 + Math.random() * 0.4;
+      const winding = this.windTimer > 0;
+      this.sparkTimer = winding ? 0.06 : 0.3 + Math.random() * 0.4;
       const p = this.object3d.position.clone();
-      p.y += rear;
-      game.particles?.burst(p, { count: 3, colors: ['#ffe94a', '#ffffff'], speed: 2.5, size: 0.08, life: 0.3 });
+      p.y += rear * this.kind.scale;
+      game.particles?.burst(p, { count: winding ? 6 : 3, colors: ['#ffe94a', '#ffffff'], speed: winding ? 4 : 2.5, size: winding ? 0.12 : 0.08, life: 0.3 });
+      if (winding && !this.buzzed) game.sound?.play('bolt', { volume: 0.6 });
+      this.buzzed = winding;
     }
   }
 }

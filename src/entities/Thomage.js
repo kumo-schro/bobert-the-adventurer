@@ -163,6 +163,19 @@ export class Thomage extends Monster {
     this.trail.material.opacity = 0.5;
   }
 
+  settleDown() {
+    this.awake = false;
+    this.state = 'float';
+    this.spells = 0;
+    this.spot.set(this.arena.x, this.ground + HOVER, this.arena.z);
+    this.velocity.set(0, 0, 0);
+  }
+
+  /** Bobert left the dream altogether (see Monster.update): a fresh start, and a fresh warning, next time. */
+  whileFarAway() {
+    if (this.awake) this.settleDown();
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
@@ -179,11 +192,7 @@ export class Thomage extends Monster {
     }
     // You left the dream (or fell off the island): he goes back to waiting, and gets his breath back.
     if (toPlayer.dist > 35 || Math.abs(p.y - this.ground) > 10) {
-      this.awake = false;
-      this.state = 'float';
-      this.spells = 0;
-      this.spot.set(this.arena.x, this.ground + HOVER, this.arena.z);
-      this.velocity.set(0, 0, 0);
+      this.settleDown();
       return;
     }
     if (toPlayer.playerDown) {

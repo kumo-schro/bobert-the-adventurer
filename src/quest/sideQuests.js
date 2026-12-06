@@ -321,6 +321,8 @@ export class JungleQuest extends Quest {
   /** After the quest, Finn will take you back to the jungle whenever you like. */
   dialogFor() {
     if (this.stage === 'complete') return { pages: this.text.complete, onClose: () => this.jungle.travel(this.game) };
+    // Came home before the fly traps were gone? Finn sails you back.
+    if (this.stage === 'active') return { pages: this.text.back, onClose: () => this.jungle.travel(this.game) };
     return super.dialogFor();
   }
 
@@ -681,10 +683,6 @@ export class VelizarQuest extends Quest {
     this.setObjective("Defeat Velizar in his lair beside the volcano. When the ground glows red, get out of the way!", this.dragon);
   }
 
-  finish() {
-    super.finish();
-    this.game.onVelizarBeaten?.(); // the merchant has one more story for you (see main.js)
-  }
 }
 
 /** The Star of Tulane: a big golden star with a blue jewel in the middle. */

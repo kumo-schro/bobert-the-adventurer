@@ -190,6 +190,7 @@ Object.assign(SIDE_QUESTS, {
         'The biting plants have to go. Watch their mouths!',
         'Talk to me on the jungle beach when you want to go home.',
       ],
+      back: ['Those biting plants are still out there! Back to the jungle, matey? Hold on tight!'],
       turnIn: ['You cleared out the fly traps! You are the bravest explorer on the seven seas. Here is your reward!'],
       complete: ['Back to the jungle, matey? Hold on tight! (Talk to me on the jungle beach to come home.)'],
     },

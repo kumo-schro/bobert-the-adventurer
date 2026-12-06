@@ -116,6 +116,8 @@ Notes:
 | Lunge speed | 5 | `lunge` |
 | Lunges when you're within | 3.5 | `3.5 * scale` in `think()` |
 | Time between lunges | 1.6 s | `attackTime(2)` |
+| Warning before a lunge (rears up high, crackling) | 0.6 s | `WINDUP` |
+| Only zaps you during the lunge (not by bumping) | yes | `touchDamage` in `think()` |
 | Notices you at | 7 | `notice` |
 
 Notes:
@@ -134,6 +136,8 @@ Notes:
 | Lunge speed | 7 | `lunge` |
 | Lunges when you're within | 7 | `3.5 * scale` |
 | Time between lunges | 1.6 s | `attackTime(2)` |
+| Warning before a lunge (rears up high, crackling) | 0.6 s | `WINDUP` |
+| Only zaps you during the lunge (not by bumping) | yes | `touchDamage` in `think()` |
 | Notices you at | 16 | `notice` |
 | Size | 2 | `scale` |
 
@@ -197,6 +201,7 @@ Notes:
 | Spits at you from up to | 22 | `spitRange` |
 | Calls sharks and eels for help | no | `summonsHelpers`, `maxHelpers` |
 | Wakes up when you're within | 16 | `WAKE_RANGE` in `Charibdis.js` |
+| Everything waits (no whirlpool) once you're farther than | 45 | `LEFT_RANGE` in `Charibdis.js` |
 
 Notes:
 
@@ -426,7 +431,7 @@ Notes:
 | Flames reach | 9 | `flameRange` |
 | Flame width (half the angle) | 0.55 (about 30°) | `flameWidth` |
 | Coins | 200 (from Ani's quest) | `reward` |
-| Wakes up when you're within | 20 | `WAKE_RANGE` in `Velizar.js` |
+| Wakes up when you're within (or the first time he's hit, which he shrugs off) | 20 | `WAKE_RANGE` in `Velizar.js` |
 | Walking speed | 1.8 | `WALK_SPEED` |
 | Warning before the flames | 1 s | `WINDUP` |
 | Flames last | 1.3 s | `BREATH` |

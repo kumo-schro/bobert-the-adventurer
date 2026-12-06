@@ -7,6 +7,7 @@ import { part } from '../models/character.js';
 import { CHARIBDIS, SEA } from '../config.js';
 
 const WAKE_RANGE = 16;
+const LEFT_RANGE = 45; // further away than this, it all waits until you come back
 const TEAL = '#1f6f78';
 const DARK = '#164f56';
 const swirlMaterial = new THREE.MeshLambertMaterial({ color: '#e8fbff', transparent: true, opacity: 0.7, emissive: '#bfe6ff', emissiveIntensity: 0.3 });
@@ -156,6 +157,7 @@ export class Charibdis extends Monster {
     const pos = this.object3d.position;
     const p = player.object3d.position;
     const dist = Math.hypot(p.x - pos.x, p.z - pos.z);
+    if (dist > LEFT_RANGE) return; // Bobert swam off: the whirlpool waits for him (and keeps quiet)
 
     if (!this.awake) {
       if (dist < WAKE_RANGE && !player.dead) {

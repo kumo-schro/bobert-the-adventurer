@@ -244,6 +244,7 @@ function applyWorld(game, world) {
       game.boat.object3d.position.x = world.boat.x;
       game.boat.object3d.position.z = world.boat.z;
       game.boat.heading = world.boat.heading ?? 0;
+      game.boat.placedFromSave = true;
     }
   }
   const trapdoor = game.quests.crystal.trapdoor;
@@ -264,8 +265,17 @@ function placePlayer(game, saved) {
   game.teleport(x, z, { y, facing: saved.facing });
   game.player.swimming = saved.swimming && !saved.inBoat;
   if (saved.inBoat && game.boat.built) {
-    game.boat.object3d.position.x = x;
-    game.boat.object3d.position.z = z;
-    game.boat.board(game);
+    const boat = game.boat;
+    if (!boat.placedFromSave) {
+      // (older saves only know where Bobert was)
+      boat.object3d.position.x = x;
+      boat.object3d.position.z = z;
+    }
+    const heading = boat.heading;
+    boat.board(game);
+    boat.heading = boat.placedFromSave ? heading : boat.heading;
+    const seat = boat.seat();
+    game.teleport(seat.x, seat.z, { y: seat.y, facing: boat.heading });
+    game.player.boat = boat; // (teleport doesn't take you out of the boat)
   }
 }

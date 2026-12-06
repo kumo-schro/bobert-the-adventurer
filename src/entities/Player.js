@@ -845,7 +845,9 @@ export class Player extends Entity {
     }
     // No sword swings (or arrows) while the shield is up.
     const free = controls && !this.shielding && !this.isAttacking && !this.usingBow && !this.rolling;
-    const swingPressed = input.hit('swing') || input.clicked;
+    // (Letting go of a long mouse press with a charged spin attack spins instead of swinging.)
+    const mouseSpin = input.clickHeld && this.knowsSpin && (this.spinCharge ?? 0) >= SPIN_CHARGE;
+    const swingPressed = input.hit('swing') || (input.clicked && !mouseSpin);
     // Pressing swing during a swing lines up the next move of the combo.
     if (swingPressed && this.isAttacking && !this.spinning && this.swingProgress > 0.25) this.queuedSwing = true;
     if (swingPressed && this.rolling) this.queuedSwing = true; // swing as soon as the roll ends
@@ -1510,7 +1512,12 @@ export class Player extends Entity {
    */
   updateSpin(dt, game, controls) {
     if (!this.knowsSpin) return;
-    const holding = controls && game.input.held('swing') && !this.shielding && !this.usingBow && !this.swimming;
+    const { input } = game;
+    // Hold the swing key, or hold the mouse button down without dragging.
+    if (input.held('swing')) this.spinByPointer = false;
+    else if (input.pressHeld) this.spinByPointer = true;
+    const holding = controls && (input.held('swing') || input.pressHeld) && !this.shielding && !this.usingBow && !this.swimming;
+    if (!holding && this.spinByPointer && input.holdBroken) this.spinCharge = 0; // dragged to look around: no spin
     if (holding) {
       const before = this.spinCharge ?? 0;
       if (!this.spinning) this.spinCharge = before + dt; // charges up during the first swing too

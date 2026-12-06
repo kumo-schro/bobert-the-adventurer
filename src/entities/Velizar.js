@@ -117,17 +117,29 @@ export class Velizar extends Monster {
     part(this.tail, [0.8, 0.6, 0.15], HORN, [0, -1.0, -5.0]); // the spade at the end
   }
 
+  wake(game) {
+    this.awake = true;
+    this.timer = 1.5;
+    game.questLog?.toast('Velizar wakes up with a ROAR!');
+    game.cameraRig?.shake(0.5);
+    game.sound?.play('thump', { volume: 2 });
+  }
+
+  /** No sneak attacks from afar: asleep, he shrugs off the first hit and wakes up. */
+  hit(game, toPlayer, damage = 1, how = {}) {
+    if (!this.awake) {
+      this.wake(game);
+      game.sound?.play('block');
+      return false;
+    }
+    return super.hit(game, toPlayer, damage, how);
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     if (!this.awake) {
       this.velocity.x = this.velocity.z = 0;
-      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown) {
-        this.awake = true;
-        this.timer = 1.5;
-        game.questLog?.toast('Velizar wakes up with a ROAR!');
-        game.cameraRig?.shake(0.5);
-        game.sound?.play('thump', { volume: 2 });
-      }
+      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown) this.wake(game);
       return;
     }
     const wantFacing = Math.atan2(toPlayer.x, toPlayer.z);

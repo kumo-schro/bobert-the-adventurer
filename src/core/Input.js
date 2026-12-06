@@ -1,5 +1,6 @@
 import { loadBindings, saveBindings } from '../controls.js';
 
+const HOLD_MS = 250; // a press longer than this is a hold, not a click
 const BLOCKED_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
 
 /**
@@ -38,12 +39,15 @@ export class Input {
     element.addEventListener('pointerdown', (e) => {
       this.drag.active = true;
       this.drag.button = e.button;
+      this.downAt = performance.now();
+      this.holdBroken = false; // set once the pointer drags away (then it's looking around, not a held click)
       lastX = downX = e.clientX;
       lastY = downY = e.clientY;
       element.setPointerCapture(e.pointerId);
     });
     element.addEventListener('pointermove', (e) => {
       if (!this.drag.active) return;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 6) this.holdBroken = true;
       this.drag.dx += e.clientX - lastX;
       this.drag.dy += e.clientY - lastY;
       lastX = e.clientX;
@@ -54,6 +58,7 @@ export class Input {
       // Only a left click counts as a click (it swings the sword); other buttons just look around.
       if (this.drag.active && this.drag.button === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
         this.clicked = true;
+        this.clickHeld = performance.now() - this.downAt > HOLD_MS; // a long press (it can let go of a spin attack)
         this.clickX = e.clientX; // where on the screen (for picking things to suggest changes to)
         this.clickY = e.clientY;
       }
@@ -68,6 +73,11 @@ export class Input {
       },
       { passive: false },
     );
+  }
+
+  /** The left mouse button (or a finger) held down without dragging, for a moment: like holding the swing key. */
+  get pressHeld() {
+    return this.drag.active && this.drag.button === 0 && !this.holdBroken && performance.now() - this.downAt > HOLD_MS;
   }
 
   /** Is the key for this action held down? */

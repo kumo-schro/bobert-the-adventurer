@@ -124,9 +124,15 @@ export class TouchControls extends Entity {
     this.el.classList.toggle('hidden', hidden);
     if (p.classDef.weaponIcon !== this.attackIcon) {
       this.attackIcon = p.classDef.weaponIcon; // a sword, or a mage's staff
-      this.el.querySelector('.attack').innerHTML = icon(this.attackIcon);
+      this.el.querySelector('.attack').innerHTML = `${icon(this.attackIcon)}<span class="touch-count hidden"></span>`;
     }
-    this.el.querySelector('.attack').classList.toggle('resting', p.casts && p.castsLeft <= 0); // a mage's magic is resting
+    const attack = this.el.querySelector('.attack');
+    attack.classList.toggle('resting', p.casts && p.castsLeft <= 0); // a mage's magic is resting
+    // A mage's bolts left (or, while the magic rests, the seconds until it's back).
+    const count = attack.querySelector('.touch-count');
+    const text = !p.casts ? '' : p.castsLeft > 0 ? `${p.castsLeft}` : `${Math.ceil(p.castCooldown)}s`;
+    count.classList.toggle('hidden', !text);
+    if (count.textContent !== text) count.textContent = text;
     this.el.querySelector('.shield').classList.toggle('hidden', !p.hasShield);
     this.el.querySelector('.bow').classList.toggle('hidden', !p.hasBow);
     this.el.querySelector('.burst').classList.toggle('hidden', !p.hasConduit);

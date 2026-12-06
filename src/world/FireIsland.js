@@ -30,6 +30,7 @@ export class FireIsland extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 131);
     this.rng = createRng(SEED + 131);
+    this.swimFromShore = true; // walk off the beach into the sea (to swim out to your boat)
     // You arrive on the south beach, looking up at the volcano.
     const south = this.edgeRadius(0, -1) - 4;
     this.arrive = { x, z: z - south + 2, facing: 0 };
@@ -125,9 +126,14 @@ export class FireIsland extends Entity {
   travel(game) {
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
+    this.arrived(game);
+    game.questLog?.toast('You arrived at the fire island! Careful: lava burns.');
+  }
+
+  /** Here for the first time (with Finn, or in your own boat). */
+  arrived(game) {
     game.player.visitedFire = true;
     game.questLog?.remove('fireIsland');
-    game.questLog?.toast('You arrived at the fire island! Careful: lava burns.');
   }
 
   buildGround() {

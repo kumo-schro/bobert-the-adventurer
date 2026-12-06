@@ -83,6 +83,7 @@ export class Quest {
   start() {
     this.stage = 'active';
     this.onStart();
+    this.game.onStoryStep?.(); // the quest log's "who to see next" (see main.js)
   }
 
   onStart() {}
@@ -123,6 +124,7 @@ export class Quest {
     game.questLog.complete(this.id);
     game.player.winTrophies(game, this.id); // beating some bosses wins a weapon (see SWORDS and STAFFS)
     this.onFinish();
+    game.onStoryStep?.();
   }
 
   /** What finishing changes for good. It runs again when a saved game is loaded, so no rewards here. */
