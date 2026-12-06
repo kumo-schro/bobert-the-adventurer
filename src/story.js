@@ -10,7 +10,7 @@ export const MAIN_QUEST = {
     ],
     active: [
       'The slime crawled away into the dark, where the mountain keeps its secrets.',
-      'Others lurk in there too. The blacksmith may have something to help, if you have the coins.',
+      'Others lurk in there too. The shop at the forge may have something to help, if you have the coins.',
       'And Hana the baker makes food that mends a hero. Press F to eat it.',
     ],
     turnIn: [
@@ -303,6 +303,26 @@ Object.assign(SIDE_QUESTS, {
       complete: ['Lava monsters still climb out of the lava now and then. Be careful out there!'],
     },
   },
+  deep: {
+    giver: 'Merchant',
+    title: 'The Deep',
+    text: {
+      locked: MAIN_QUEST.text.complete,
+      offer: [
+        'Ah, the hero of Crestview! A dragon, now? There is no stopping you. Then let me tell you a story. A true one... probably.',
+        'Long ago, a Tulane treasure ship sank far out at sea, into a place the sailors call the Deep. Down, down, where the sunlight gets lost.',
+        'It carried the Star of Tulane: the royal jewel of the kingdom! Nobody has ever brought it back up.',
+        'Sailors say the way down is where the bubbles rise, south of our island. And they say something with VERY big claws sleeps by the wreck...',
+        'Bring the Star back, and the tale will cross the sea all the way to Tulane. Then they will HAVE to listen to you.',
+      ],
+      active: ['Where the bubbles rise, south of the island. Down, down, down...', 'And mind the claws!'],
+      turnIn: [
+        'The Star of Tulane! I never thought I would see it with my own eyes!',
+        'Sailors will tell this tale in every port... and Tulane will hear it. Here, take this, hero!',
+      ],
+      complete: ['The Star of Tulane... what a tale! The sailors sing about you in every port now.'],
+    },
+  },
   king: {
     giver: 'King Stuart',
     title: 'The King of Tulane',
@@ -390,24 +410,26 @@ export const PIP_CRYSTAL = {
 };
 
 // The intro: Bobert juggles swords for King Stuart of Tulane, an accident happens, and he is
-// banished to Crestview Village. The narration is the owner's words (from theme.md).
+// banished to Crestview Village. The narration is the owner's words (from theme.md). A mage
+// juggles fireballs conjured with magic instead (theme.md), and a monk juggles stones.
+export const JUGGLING = { warrior: 'sword', mage: 'fireball', monk: 'stone' };
 export const INTRO = {
   kingdom: 'Tulane Kingdom',
   king: ['My son! MY SON!', 'GUARDS! Seize that juggler! You are BANISHED from Tulane Kingdom, forever!'],
-  narration: [
-    "After being banished from the Tulane Kingdom, Bobert is taken to Crestview Village as punishment for killing King Stuart's son in a sword juggling accident.",
+  narration: (cls = 'warrior') => [
+    `After being banished from the Tulane Kingdom, Bobert is taken to Crestview Village as punishment for killing King Stuart's son in a ${JUGGLING[cls] ?? 'sword'} juggling accident.`,
     'You must work your way to fame again through acts of kindness and helping others in the village.',
     'Once more powerful, you must come and do your duty by killing the king of Tulane Kingdom.',
     'So, are you ready? Because your story starts... NOW.',
   ],
   village: 'Crestview Village',
-  soldiers: ['This is Crestview Village. Your new home, juggler.', 'And keep your swords to yourself!'],
+  soldiers: (cls = 'warrior') => ['This is Crestview Village. Your new home, juggler.', `And keep your ${JUGGLING[cls] ?? 'sword'}s to yourself!`],
 };
 
-// Once Bobert is famous again, Tulane's herald comes to Crestview.
+// Once Bobert brings the Star of Tulane up from the Deep, Tulane's herald comes to Crestview.
 export const HERALD = [
-  'Hear ye, hear ye! The tales of Bobert of Crestview have reached Tulane Kingdom!',
-  'Songs are sung of your kindness. They say you are not the boy who was banished... but a hero.',
+  'Hear ye, hear ye! The tale of Bobert and the Star of Tulane has reached Tulane Kingdom!',
+  'Songs are sung of your kindness and your courage. They say you are not the boy who was banished... but a hero.',
   'It is time to face King Stuart. My ship is ready. Shall we sail?',
 ];
 
@@ -432,7 +454,7 @@ export const MAX = [
 export const WARD = [
   'Hello there! I am Ward. I chop the wood for every fireplace in Crestview.',
   'See the mountain to the south-east? There is a cave in it. I hear skittering in there... spiders. Big ones.',
-  'If you go in, take a shield with you. The blacksmith sells them.',
+  'If you go in, take something to block with. They sell that sort of thing at the forge.',
 ];
 
 // Winston the wayfinder. King Stuart locked him in a cage in the courtyard of Tulane; once the king

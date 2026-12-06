@@ -31,7 +31,7 @@ export function stoneHouse(put, rng, { hw = 4, hd = 3, height = 4, roof = '#d949
   const shutter = rng.pick(SHUTTERS);
   // Collect unit voxels in a map first so later parts (chimney) cleanly replace earlier ones.
   const cells = new Map();
-  const set = (x, y, z, color) => cells.set(`${x},${y},${z}`, { x, y, z, color });
+  const set = (x, y, z, color, roofing = false) => cells.set(`${x},${y},${z}`, { x, y, z, color, roofing });
   const frontWindow = (x, z) => Math.abs(z) === hd && Math.abs(x) === 2 && hw >= 3;
   const sideWindow = (x, z) => Math.abs(x) === hw && z === 0;
   const isWindow = (x, y, z) => (y === 1 || y === 2) && (frontWindow(x, z) || sideWindow(x, z));
@@ -64,8 +64,8 @@ export function stoneHouse(put, rng, { hw = 4, hd = 3, height = 4, roof = '#d949
     for (let x = -hw - 1; x <= hw + 1; x++) {
       // Every other row a touch darker, like rows of roof tiles.
       const color = i === hd + 1 ? roofDark : vary(roof, rng, 0.04).offsetHSL(0, 0, i % 2 ? -0.04 : 0);
-      set(x, y, z, color);
-      set(x, y, -z, color);
+      set(x, y, z, color, true);
+      set(x, y, -z, color, true);
     }
     for (let gz = -z + 1; gz <= z - 1; gz++) {
       set(-hw, y, gz, vary(WOOD, rng, 0.04));
@@ -82,7 +82,7 @@ export function stoneHouse(put, rng, { hw = 4, hd = 3, height = 4, roof = '#d949
   const chimneyTop = height + hd + 2;
   for (let y = height; y <= chimneyTop; y++) set(hw - 1, y, -1, vary(DARK_STONE, rng, 0.04));
 
-  for (const c of cells.values()) put(c.x, c.y + 0.5, c.z, c.color);
+  for (const c of cells.values()) (c.roofing && put.roof ? put.roof : put)(c.x, c.y + 0.5, c.z, c.color); // roof tiles get the shingle texture
   put(hw - 1, chimneyTop + 1.1, -1, '#4a4f55', 1.3, 0.2, 1.3);
 
   // Window frames, sills and shutters (front windows, plus one on each side wall).

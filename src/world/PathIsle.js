@@ -108,18 +108,24 @@ export class PathIsle extends Entity {
     this.arrive = { x, z: z - south + 3, facing: 0 }; // on the south beach, looking up the road
     this.winstonSpot = { x: x + 3.5, z: z - south + 5 };
     this.hall = { x, z: z + 6 };
-    // One shrine for every subclass in the game, on a ring round the Hall: the first class's (the
-    // warriors') down the west side from north to south, the next class's (the mages') down the east.
+    // One shrine for every subclass in the game, on a ring round the Hall. Each class has its own
+    // part of the ring (`isle` in CLASSES): the warriors' down the west side, the monks' across the
+    // north and the mages' down the east, leaving the south open for the road up from the beach.
     this.shrines = [];
-    Object.values(CLASSES).forEach((c, side) => {
+    const SECTORS = { west: [-2.62, -0.87], north: [-0.87, 0.87], east: [0.87, 2.62] }; // angles (0 = north of the Hall, east is +)
+    Object.values(CLASSES).forEach((c, n) => {
       const paths = Object.entries(c.subclasses ?? {});
+      const side = c.isle ?? (n % 2 ? 'east' : 'west');
+      const [from, to] = SECTORS[side] ?? SECTORS.west;
       paths.forEach(([id, path], i) => {
-        const a = (((i + 0.5) / paths.length) * Math.PI) * (side % 2 ? 1 : -1); // 0 = north of the Hall
+        // West runs north to south (from the top), east and north run from the north-west round.
+        const k = (i + 0.5) / paths.length;
+        const a = side === 'west' ? to + (from - to) * k : from + (to - from) * k;
         this.shrines.push({
           id,
           path,
           owner: c,
-          side: side % 2 ? 'east' : 'west',
+          side,
           name: path.shrine ?? `the shrine of the ${path.name}`,
           short: path.name,
           color: path.color ?? '#ffe66b',
@@ -223,7 +229,7 @@ export class PathIsle extends Entity {
       const side = this.shrines.find((s) => s.owner === p.classDef)?.side;
       game.dialog.show('A rune stone', [
         `"The path of the ${shrine?.path.name ?? '???'}. ${shrine?.path.tagline ?? ''}"`,
-        `Only a ${shrine?.owner.name.toLowerCase() ?? 'stranger'} can walk this path. You are a ${p.classDef.name.toLowerCase()}: your paths are in the ${side ?? 'other half'} of the island.`,
+        `Only a ${shrine?.owner.name.toLowerCase() ?? 'stranger'} can walk this path. You are a ${p.classDef.name.toLowerCase()}: your paths are in the ${side ?? 'other part'} of the island.`,
       ]);
       return;
     }
@@ -483,6 +489,31 @@ const SHRINES = {
     game.colliders.push({ x: s.x, z: s.z, radius: 2.6, sound: 'stone' });
   },
 };
+
+/**
+ * A monk's shrine: a little two-tiered pagoda on a stone step, with red pillars, a roof in the
+ * path's color with turned-up corners, and a lantern glowing on top. Each path has its own touch.
+ */
+function pagoda({ stone, deco, glowing, rng }, s, game) {
+  const roof = new THREE.Color(s.color).offsetHSL(0, -0.15, -0.18).getStyle();
+  const pillar = '#b8322c';
+  stone.box(s.x, 0.25, s.z, 6, 0.5, 6, vary('#a8a39a', rng, 0.03)); // the step
+  for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) deco.box(s.x + dx, 2, s.z + dz, 0.5, 3, 0.5, pillar);
+  deco.box(s.x, 1.6, s.z, 3, 2.2, 3, '#e8dcc0'); // paper walls
+  deco.box(s.x, 3.6, s.z, 6.4, 0.5, 6.4, roof); // first roof
+  deco.box(s.x, 4.0, s.z, 5, 0.4, 5, roof);
+  for (const [dx, dz] of [[-3.1, -3.1], [3.1, -3.1], [-3.1, 3.1], [3.1, 3.1]]) deco.box(s.x + dx, 3.95, s.z + dz, 0.5, 0.4, 0.5, roof); // turned-up corners
+  deco.box(s.x, 4.8, s.z, 2.4, 1.2, 2.4, '#e8dcc0'); // the upper floor
+  deco.box(s.x, 5.6, s.z, 4, 0.4, 4, roof); // second roof
+  deco.box(s.x, 5.95, s.z, 2.8, 0.35, 2.8, roof);
+  for (const [dx, dz] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) deco.box(s.x + dx, 5.9, s.z + dz, 0.4, 0.35, 0.4, roof);
+  deco.box(s.x, 6.6, s.z, 0.2, 1, 0.2, '#ffcf3f'); // the spire
+  glowing(s.color).box(s.x, 7.3, s.z, 0.6, 0.6, 0.6, '#ffffff'); // a lantern of the path's color
+  // The door faces the Hall.
+  deco.box(s.x + s.toHall.x * 1.52, 1.2, s.z + s.toHall.z * 1.52, Math.abs(s.toHall.z) * 1 + 0.12, 1.8, Math.abs(s.toHall.x) * 1 + 0.12, '#4a2f1a');
+  game.colliders.push({ x: s.x, z: s.z, radius: 2.6, sound: 'wood' });
+}
+for (const id of ['tiger', 'crane', 'turtle', 'dragon', 'sage']) SHRINES[id] = pagoda;
 
 /**
  * For shrines that face the Hall: box(builder, right, up, forward, w, h, d, color) puts a box

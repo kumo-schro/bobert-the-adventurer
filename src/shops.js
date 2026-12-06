@@ -1,34 +1,40 @@
 // What each shop sells. Each function gets the player and returns the items for the Shop menu
 // (see ui/Shop.js for the fields). Add a new item by adding an entry to a list.
 
-import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, FAME } from './config.js';
-import { BLACKSMITH, BAKER, PIP_CRYSTAL, WINSTON } from './story.js';
+import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES } from './config.js';
+import { BAKER, PIP_CRYSTAL, WINSTON } from './story.js';
 
 const U = FORGE.upgrades;
 
-/** The blacksmith's forge. Pay to build a bigger forge and unlock the upgrades. */
+/**
+ * The forge: what's for sale depends on your class (CLASSES.<class>.shop in config.js). A warrior
+ * shops with the blacksmith (weapons, a shield, a bow, armor), a mage with the Bookseller (spell
+ * books, a magic ward, stoneskin), and a monk with the Mentor (techniques, a guard, inner strength).
+ * Pay to build a bigger forge (or library, or training hall) to unlock the upgrades.
+ */
 export const FORGE_SHOP = {
-  title: `${BLACKSMITH.name}'s Forge`,
-  greeting: BLACKSMITH.greeting,
+  title: (player) => player.classDef.shop.title,
+  greeting: (player) => player.classDef.shop.greeting,
   forgeBuilt: false,
   onBuilt: null, // set by main.js: makes the forge bigger in the village
   items(player) {
-    const def = player.classDef; // what the forge makes depends on your class: a mage has a staff, and no bow
-    const better = def.weapons[1].name;
+    const def = player.classDef;
+    const shop = def.shop;
+    const better = def.weapons[1].name.replace("'", '’');
     const list = [
       {
         action: true,
-        name: 'Weapon rack',
+        name: shop.rack.name,
         icon: def.icon,
-        description: player.casts ? 'Staffs and wands of every kind. Buy new ones, or pick which one to use.' : 'Swords, axes, hammers and spears. Buy new ones, or pick which one to use.',
+        description: shop.rack.about,
         price: 0,
         buttonLabel: 'Look',
         buy: () => this.weaponRack?.open(),
       },
       {
-        name: 'Shield',
-        icon: '🛡️',
-        description: 'Hold J to block attacks from the front. (You can’t swing while blocking.)',
+        name: shop.shield.name,
+        icon: shop.shield.icon,
+        description: shop.shield.about,
         price: FORGE.prices.shield,
         owned: player.hasShield,
         buy: () => player.giveShield(),
@@ -45,22 +51,23 @@ export const FORGE_SHOP = {
       });
     }
     if (!this.forgeBuilt) {
+      const extras = [def.bow ? 'the Power Bow' : null, `the ${shop.ironShield.name}`, `the ${shop.armor.name}`].filter(Boolean).join(', ');
       list.push({
         section: 'Upgrade',
-        name: 'Bigger Forge',
-        icon: '🔥',
-        description: `Help build a bigger forge, and the blacksmith can make the ${better.replace("'", '’')} and more big weapons, ${def.bow ? 'the Power Bow, ' : ''}the Iron Shield and Knight Armor!`,
+        name: shop.bigger.name,
+        icon: shop.bigger.icon,
+        description: `Help build a ${shop.bigger.name.toLowerCase()}, and you can get the ${better}, more big ${shop.rack.kinds}, ${extras}!`,
         price: FORGE.biggerForge,
         buy: () => {
           this.forgeBuilt = true;
           this.onBuilt?.();
         },
-        bought: 'Look at this beauty! With a forge this big, I can make anything. Have a look at the upgrades!',
+        bought: shop.bigger.bought,
       });
       return list;
     }
-    const upgrade = (item) => ({ bought: 'Fresh from the big forge. Use it well!', ...item });
-    let section = 'From the big forge';
+    const upgrade = (item) => ({ bought: 'Use it well!', ...item });
+    let section = shop.bigger.section;
     if (def.bow) {
       list.push(
         upgrade({
@@ -75,24 +82,24 @@ export const FORGE_SHOP = {
           buy: () => player.upgradeBow(),
         }),
       );
+      section = undefined; // (the heading goes on the first of them)
     }
-    if (def.bow) section = undefined; // (the heading goes on the first of them)
     list.push(
       upgrade({
         section,
-        name: 'Iron Shield',
-        icon: '🔰',
-        description: 'Walk at full speed while blocking, and monsters bounce off it.',
+        name: shop.ironShield.name,
+        icon: shop.ironShield.icon,
+        description: shop.ironShield.about,
         price: U.ironShield,
         owned: player.shieldTier >= 1,
-        locked: player.hasShield ? null : 'Needs the Shield',
-        lockedMessage: 'I can only make your shield stronger once you have one. Buy the Shield first!',
+        locked: player.hasShield ? null : `Needs the ${shop.shield.name}`,
+        lockedMessage: `That comes after the ${shop.shield.name}. Get that first!`,
         buy: () => player.upgradeShield(),
       }),
       upgrade({
-        name: 'Knight Armor',
-        icon: '🦺',
-        description: `Sturdy steel armor: ${FORGE.armorHearts} more health.`,
+        name: shop.armor.name,
+        icon: shop.armor.icon,
+        description: `${shop.armor.about}: ${FORGE.armorHearts} more health.`,
         price: U.armor,
         owned: player.armor,
         buy: () => player.giveArmor(),
@@ -134,9 +141,10 @@ function weaponItem(player, w, extra = {}) {
     price: w.price ?? 0,
     owned: player.ownsWeapon(w.id),
     using: player.weapon === w,
+    used: player.casts ? `Your staff reads from the ${w.name} now.` : player.classDef.attack === 'fists' ? `You're using the ${w.name} now.` : `The ${w.name} is in your hand now.`,
     use: () => player.useWeapon(w.id),
     buy: () => player.giveWeapon(w.id),
-    bought: `One ${w.name}, yours to keep! It's in your hand now.`,
+    bought: player.casts ? `The ${w.name}, yours to keep! Your staff is reading from it now.` : player.classDef.attack === 'fists' ? `You learned the ${w.name}! You're using it now.` : `One ${w.name}, yours to keep! It's in your hand now.`,
     ...extra,
   };
 }
@@ -147,16 +155,20 @@ function weaponItem(player, w, extra = {}) {
  * trophies can't be bought: you win them from bosses.
  */
 export const WEAPON_RACK = {
-  title: '⚔️ Weapon rack',
-  greeting: 'Take your pick! Buy a weapon and it is yours to keep. You can swap between the ones you own here, or in your weapons bag.',
+  title: (player) => player.classDef.shop.rack.title,
+  greeting(player) {
+    const { kind, kinds } = player.classDef.shop.rack;
+    return `Take your pick! Get a ${kind} and it is yours to keep. You can swap between the ${kinds} you have here, or in your bag (press B).`;
+  },
   items(player) {
     const weapons = player.classDef.weapons;
+    const shop = player.classDef.shop;
     const sections = [
-      ['Simple weapons', weapons.filter((w) => !w.forge && !w.trophy), () => ({})],
+      [shop.rack.simple, weapons.filter((w) => !w.forge && !w.trophy), () => ({})],
       [
-        'From the big forge',
+        shop.bigger.section,
         weapons.filter((w) => w.forge),
-        () => (FORGE_SHOP.forgeBuilt ? {} : { locked: 'Needs the big forge', lockedMessage: 'I need a bigger forge to make that one. Help me build it! (Ask me at the forge.)' }),
+        () => (FORGE_SHOP.forgeBuilt ? {} : { locked: shop.bigger.needs, lockedMessage: `That one needs the ${shop.bigger.name.toLowerCase()}. Help build it! (Ask at the forge.)` }),
       ],
       [
         'Boss trophies',
@@ -170,13 +182,15 @@ export const WEAPON_RACK = {
 
 /** Your weapons bag (press B, or the pause menu): the weapons you own. Pick the one to use. */
 export const WEAPON_BAG = {
-  title: '🎒 Your weapons',
+  title: (player) => player.classDef.shop.bag,
   key: 'weapons',
   greeting(player) {
     const total = player.classDef.weapons.length;
     const owned = player.ownedWeapons.length;
-    if (owned === 1) return `This is your only weapon so far. There are ${total} to collect: the forge's weapon rack sells lots, and bosses guard the best ones!`;
-    return `You have ${owned} of ${total} weapons. Pick the one to use.`;
+    const { kind, kinds } = player.classDef.shop.rack;
+    const seller = player.classDef.shop.keeper.toLowerCase();
+    if (owned === 1) return `This is your only ${kind} so far. There are ${total} to collect: the ${seller} at the forge has lots, and bosses guard the best ones!`;
+    return `You have ${owned} of ${total} ${kinds}. Pick the one to use.`;
   },
   items(player) {
     return player.ownedWeapons.map((w) => weaponItem(player, w));
@@ -395,7 +409,7 @@ export const FINN_TRIPS = {
   items() {
     const game = this.game;
     const fireOpen = game.quests.vine.stage === 'complete';
-    const famous = game.player.fame >= FAME.needed;
+    const heraldCame = game.quests.deep?.stage === 'complete'; // the Star of Tulane is found: Tulane has heard of you
     const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
     const list = [
       trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
@@ -411,7 +425,7 @@ export const FINN_TRIPS = {
         lockedMessage: 'The fire island? Nobody goes there! Not while the Viniac still rules this jungle, anyway.',
       });
     }
-    if (this.here !== 'tulane' && famous) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
+    if (this.here !== 'tulane' && heraldCame) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
     if (game.player.visitedIsle) list.push(trip('To the Isle of Paths', '🧭', 'The huge island where heroes choose their path.', () => game.pathIsle.travel(game)));
     return list;
   },

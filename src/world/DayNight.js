@@ -11,7 +11,7 @@ const DAYTIME = {
   sun: SKY.sun,
   sunLight: '#fff3dc',
   hemiSky: '#d8eeff',
-  hemiGround: '#7a9c5a',
+  hemiGround: '#5f7149', // shade under things: a little deeper, for depth
 };
 const NIGHTTIME = {
   top: '#060b2b',
@@ -72,9 +72,9 @@ export class DayNight extends Entity {
       game.scene.fog?.color.copy(u.horizonColor.value);
     }
     if (lighting) {
-      lighting.sun.intensity = 2.4 * this.daylight + 0.45 * n;
+      lighting.sun.intensity = 2.65 * this.daylight + 0.45 * n; // a strong sun and softer sky light: clearer light and shade
       mix(DAYTIME.sunLight, NIGHTTIME.sunLight, n, lighting.sun.color).lerp(_a.set(DUSK), dusk * 0.4);
-      lighting.hemi.intensity = 1.6 * this.daylight + 0.75 * n;
+      lighting.hemi.intensity = 1.35 * this.daylight + 0.75 * n;
       mix(DAYTIME.hemiSky, NIGHTTIME.hemiSky, n, lighting.hemi.color);
       mix(DAYTIME.hemiGround, NIGHTTIME.hemiGround, n, lighting.hemi.groundColor);
     }

@@ -96,7 +96,7 @@ export function applyPendingLoad(game) {
 
 const PLAYER_FIELDS = [
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
-  'visitedFire', 'fame', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
+  'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'subclassBow',
 ];
 
@@ -166,10 +166,7 @@ function apply(game, data) {
   game.questLog.toast = () => {}; // no "you got..." messages while everything is put back
   try {
     applyPlayer(game, data.player);
-    applyQuests(game, data.quests);
-    // Saves from before there was fame: the quests they finished give it now (or the King of
-    // Tulane could never be reached).
-    if (data.player.fame === undefined) game.player.fame = allQuests(game).reduce((sum, q) => sum + (q.stage === 'complete' ? (q.fame ?? 0) : 0), 0);
+    applyQuests(game, upgradeQuests(data));
     applyWorld(game, data.world);
     placePlayer(game, data.player);
   } finally {
@@ -199,6 +196,17 @@ function applyPlayer(game, saved) {
   p.health = Math.min(p.health, p.maxHealth);
   if (saved.look) game.customizer?.wear(saved.look);
   if (saved.spawn) p.spawn.set(saved.spawn.x, saved.spawn.y, saved.spawn.z);
+}
+
+/**
+ * Saves from when fame (120 of it) brought Tulane's herald: if he'd come (or the king is beaten
+ * already), the Deep's quest counts as done, so nobody is sent back for it.
+ */
+function upgradeQuests(data) {
+  const quests = data.quests ?? {};
+  const heraldCame = (data.player?.fame ?? 0) >= 120 || quests.king?.stage === 'complete';
+  if (heraldCame && quests.deep?.stage !== 'complete') return { ...quests, deep: { stage: 'complete' } };
+  return quests;
 }
 
 function applyQuests(game, saved) {

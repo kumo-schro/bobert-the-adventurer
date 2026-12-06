@@ -8,16 +8,13 @@
 //
 // Opening a checkpoint reloads the page with ?checkpoint=<id>, so it always starts fresh.
 
-import { FAME } from './config.js';
-
 const npc = (game, name) => game.entities.find((e) => e.name === name);
 
-/** Mark a quest finished without its side effects (nothing spawned, no reward; just its fame). */
+/** Mark a quest finished without its side effects (nothing spawned, no reward). */
 function skipQuest(game, quest) {
   if (quest.stage === 'complete') return;
   quest.stage = 'complete';
   quest.completedAt = game.elapsed - 9999; // long ago, so the next quest in a chain is ready
-  game.player.fame += quest.fame ?? 0; // the fame it would have given
   game.player.winTrophies(game, quest.id, { quiet: true }); // and the weapon, if it's a boss's
   game.questLog.complete(quest.id);
 }
@@ -319,11 +316,26 @@ export const CHECKPOINTS = [
     },
   },
   {
-    id: 'tulane',
-    label: '24. Back to Tulane Kingdom: King Stuart',
+    id: 'deep',
+    label: '24. The Deep: the sunken ship (after Velizar)',
     setup(game) {
-      game.player.fame = Math.max(game.player.fame, FAME.needed);
-      game.onFamous?.();
+      const velizar = game.quests.velizar;
+      if (velizar.dragon && game.monsters.includes(velizar.dragon)) game.remove(velizar.dragon); // (from the checkpoint before)
+      skipQuest(game, velizar);
+      if (game.quests.deep.stage === 'offer') game.quests.deep.start();
+    },
+    place(game) {
+      game.deep.travel(game);
+    },
+  },
+  {
+    id: 'tulane',
+    label: '25. Back to Tulane Kingdom: King Stuart',
+    setup(game) {
+      const deep = game.quests.deep;
+      if (deep.crab && game.monsters.includes(deep.crab)) game.remove(deep.crab); // (from the checkpoint before)
+      skipQuest(game, deep);
+      game.onHeraldCame?.();
     },
     place(game) {
       game.tulane.travel(game);
@@ -333,7 +345,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'winston',
-    label: '25. King Stuart is beaten: free Winston',
+    label: '26. King Stuart is beaten: free Winston',
     setup(game) {
       const king = game.quests.king;
       skipQuest(game, king);
@@ -347,7 +359,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'isle',
-    label: '26. The Isle of Paths: choose a subclass',
+    label: '27. The Isle of Paths: choose a subclass',
     setup(game) {
       game.player.winstonFreed = true;
       game.onKingDefeated?.(); // Winston is out of his cage

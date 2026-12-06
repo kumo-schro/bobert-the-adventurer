@@ -1,12 +1,12 @@
 import { Entity } from '../core/Entity.js';
-import { FOOD, BUFFS, MAGIC, FAME, DREAM, BOW } from '../config.js';
+import { FOOD, BUFFS, MAGIC, DREAM, BOW } from '../config.js';
 import { keyName } from '../controls.js';
 import { icon } from './icons.js';
 
 const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
 
 /**
- * The HUD. Top left: health, magic (once you have a magic conduit), coins, fame and buffs.
+ * The HUD. Top left: health, magic (once you have a magic conduit), coins and buffs.
  * Bottom right: the action bar, one slot per thing you can do, with its key (slots appear as
  * you get the gear, and dim while they can't be used). Plus the power bow's charge, a red edge
  * when you get hurt (and a heartbeat when you're nearly out), and the "knocked out" message.
@@ -22,7 +22,6 @@ export class StatusBar extends Entity {
       <div class="magic hidden"><div class="magic-fill"></div><div class="magic-ticks"></div></div>
       <div class="hud-row">
         <div class="pill coins"><span class="coin"></span><span class="coin-count">0</span></div>
-        <div class="pill fame" title="Fame: help people to win back your name"><span class="fame-star">★</span><span class="fame-count"></span></div>
       </div>
       <div class="buffs"></div>`;
     this.heartsEl = this.el.querySelector('.hearts');
@@ -31,7 +30,6 @@ export class StatusBar extends Entity {
     this.magicTicks = this.el.querySelector('.magic-ticks');
     this.coinsEl = this.el.querySelector('.coins');
     this.coinCount = this.el.querySelector('.coin-count');
-    this.fameEl = this.el.querySelector('.fame-count');
     this.buffsEl = this.el.querySelector('.buffs');
 
     this.actionsEl = document.createElement('div');
@@ -122,7 +120,6 @@ export class StatusBar extends Entity {
       this.coinCount.textContent = p.coins;
       if (this.shown.coins !== undefined && p.coins > this.shown.coins) this.coinPop();
     }
-    if (p.fame !== this.shown.fame) this.fameEl.textContent = p.fame < FAME.needed ? `${p.fame} / ${FAME.needed}` : `${p.fame}`;
 
     // Buffs from Barrett, Grayson and Pip, with the time they have left.
     const left = (s) => (s >= 60 ? `${Math.ceil(s / 60)}m` : `${Math.ceil(s)}s`);
@@ -131,7 +128,7 @@ export class StatusBar extends Entity {
 
     this.updateActions(game);
     this.updateCharge(game);
-    this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, fame: p.fame, buffs };
+    this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, buffs };
   }
 
   /** The action bar: what you can do, and with which key. */

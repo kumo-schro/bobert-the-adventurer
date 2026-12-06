@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { blockMaterial, dirtMaterial } from '../core/textures.js';
+import { blockMaterial, dirtMaterial, cobbleMaterial, roofMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { stoneHouse, marketStall, bakeryStall, crystalStall, well, forge, forgeWing } from '../models/buildings.js';
@@ -51,7 +51,9 @@ export class Village extends Entity {
   constructor() {
     super();
     this.buildingBuilders = []; // one per building, so each can turn see-through on its own
-    this.floor = new VoxelBuilder(); // flat paving, doesn't cast shadows
+    this.roofBuilders = []; // the roof of each one (if it has tiles)
+    this.floor = new VoxelBuilder(); // flat dirt paths, don't cast shadows
+    this.paving = new VoxelBuilder(); // the plaza's cobblestones
     this.glow = new VoxelBuilder(); // lanterns and oven fires
     this.chimneys = []; // where smoke comes out
     this.houses = []; // { door, front } for each house, so villagers can go home to sleep
@@ -141,8 +143,10 @@ export class Village extends Entity {
     this.pipShopFacing = Math.atan2(crystals.front.x, crystals.front.z);
 
     this.buildingMeshes = this.buildingBuilders.map((b) => b.build({ merge: true, material: blockMaterial }));
+    for (const roofs of this.roofBuilders) if (roofs.count) this.buildingMeshes.push(roofs.build({ merge: true, material: roofMaterial }));
     this.object3d.add(...this.buildingMeshes);
     this.object3d.add(this.floor.build({ merge: true, cullBottom: true, castShadow: false, material: dirtMaterial }));
+    this.object3d.add(this.paving.build({ merge: true, cullBottom: true, castShadow: false, material: cobbleMaterial }));
     this.object3d.add(this.glow.build({ merge: true, material: glowMaterial, castShadow: false }));
     this.smokeTimer = 0;
   }
@@ -161,9 +165,12 @@ export class Village extends Entity {
       builder.box(cx + rx, y, cz + rz, w, sy, d, color);
     };
     const builder = new VoxelBuilder();
+    const roofs = new VoxelBuilder();
     this.buildingBuilders.push(builder);
+    this.roofBuilders.push(roofs);
     const put = into(builder);
     put.glow = into(this.glow); // glowing parts (lanterns, fires)
+    put.roof = into(roofs); // roof tiles (shingle texture)
     const { halfX, halfZ, smoke } = recipe(put, this.rng, options);
     if (smoke) {
       const [sx, sz] = rotate(smoke[0], smoke[2], k);
@@ -304,7 +311,7 @@ export class Village extends Entity {
   }
 
   tile(x, z, palette) {
-    this.floor.box(x, 0.03, z, 1, 0.06, 1, vary(this.rng.pick(palette), this.rng, 0.04));
+    (palette === COBBLE ? this.paving : this.floor).box(x, 0.03, z, 1, 0.06, 1, vary(this.rng.pick(palette), this.rng, 0.04));
   }
 
   onAdd(game) {

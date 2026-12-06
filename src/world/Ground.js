@@ -5,7 +5,7 @@ import { createRng, createNoise2D, fbm } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, WORLD, SEA } from '../config.js';
 
-const GRASS = ['#4fb83a', '#5cc93b', '#6fd64a', '#83e05a'];
+const GRASS = ['#4a9e36', '#55aa3b', '#62b543', '#70c04c']; // sunny, but a natural green (not neon)
 const SAND = '#f5dfa0';
 const WET_SAND = '#e3c47f';
 
@@ -40,7 +40,7 @@ export class Ground extends Entity {
           // Blend between grass shades with noise for soft meadow patches.
           const n = fbm(this.noise, cx * 0.06, cz * 0.06, 3);
           const shade = GRASS[Math.min(GRASS.length - 1, Math.floor(n * GRASS.length * 1.2))];
-          grass.add(cx, -0.5, cz, vary(shade, rng, 0.06));
+          grass.add(cx, -0.5, cz, vary(shade, rng, 0.03));
         }
       }
     }

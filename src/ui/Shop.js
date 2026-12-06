@@ -8,7 +8,7 @@ const NUMBER_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
  *
  *   new Shop({ title: "Blacksmith's Forge", greeting: 'Welcome!', items: (player) => [...] })
  *
- * `greeting` can be a function of the player too. `key`: a control (from controls.js) that opens
+ * `greeting` and `title` can be functions of the player too. `key`: a control (from controls.js) that opens
  * and closes this menu from anywhere (the weapons bag).
  *
  * `items(player)` returns what's for sale right now (see shops.js):
@@ -55,6 +55,7 @@ export class Shop extends Entity {
     this.isOpen = true;
     this.openedFrame = true;
     this.message = typeof this.greeting === 'function' ? this.greeting.call(this.config, this.game.player) : this.greeting;
+    this.titleText = typeof this.title === 'function' ? this.title.call(this.config, this.game.player) : this.title;
     this.mood = '';
     this.render();
     this.el.classList.remove('hidden');
@@ -123,7 +124,7 @@ export class Shop extends Entity {
     const anyPrices = this.items().some((item) => !item.action);
     this.el.innerHTML = `
       <div class="modal-header">
-        <div class="modal-title">${this.title}</div>
+        <div class="modal-title">${this.titleText ?? this.title}</div>
         ${anyPrices ? `<div class="wallet"><span class="coin"></span>${coins}</div>` : ''}
       </div>
       <p class="modal-message ${this.mood}">${this.message}</p>

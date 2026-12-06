@@ -10,6 +10,7 @@
 //   lunge          step forward (blocks)
 //   drop           crouch down (negative)
 //   blade          how the sword sits in the hand: 0 = resting, 1 = held straight out along the arm
+//   kick           lift the right leg (a monk's kick)
 // `ease` is how the move gets INTO that keyframe: 'out' starts fast, 'in' starts slow,
 // 'snap' is a very fast whip (for the actual strike), 'smooth' eases both ends.
 // `strike` is the part of the move (0..1) that can hit things.
@@ -52,6 +53,46 @@ export const MOVES = [
   },
 ];
 
+// A monk's combo: a quick jab, a cross with the other fist, then a spinning kick that sends
+// monsters flying (`launch`). Faster than sword swings, with a shorter reach (see TECHNIQUES).
+export const STRIKES = [
+  {
+    name: 'jab',
+    duration: 0.36,
+    strike: [0.28, 0.66],
+    keys: [
+      { t: 0 },
+      { t: 0.25, ease: 'out', armRx: -1.2, armRy: 0.2, armLx: -1.3, armLy: -0.2, twist: -0.25, lean: -0.04 },
+      { t: 0.5, ease: 'snap', armRx: -1.62, armRy: -0.05, armLx: -0.9, armLy: -0.25, twist: 0.35, lean: 0.16, lunge: 0.32, drop: -0.05 },
+      { t: 1, ease: 'smooth' },
+    ],
+  },
+  {
+    name: 'cross',
+    duration: 0.36,
+    strike: [0.28, 0.66],
+    keys: [
+      { t: 0 },
+      { t: 0.25, ease: 'out', armRx: -1.3, armRy: 0.2, armLx: -1.1, armLy: -0.1, twist: 0.3, lean: -0.04 },
+      { t: 0.5, ease: 'snap', armRx: -0.9, armRy: 0.3, armLx: -1.65, armLy: 0.1, twist: -0.45, lean: 0.18, lunge: 0.36, drop: -0.05 },
+      { t: 1, ease: 'smooth' },
+    ],
+  },
+  {
+    name: 'spinning kick',
+    duration: 0.5,
+    strike: [0.36, 0.74],
+    launch: true, // sends monsters flying, like the sword's finisher (but no ground slam)
+    keys: [
+      { t: 0 },
+      { t: 0.3, ease: 'out', armRx: -1.4, armRy: 0.4, armLx: -1.4, armLy: -0.4, twist: 0.9, lean: -0.12, drop: -0.08, kick: 0.4 },
+      { t: 0.58, ease: 'snap', armRx: -0.6, armRy: -0.8, armLx: -0.7, armLy: 0.9, twist: -1.1, lean: -0.22, lunge: 0.3, kick: 1.55 },
+      { t: 0.8, ease: 'smooth', armRx: -0.8, armLx: -0.9, twist: -0.4, lean: -0.08, kick: 0.5 },
+      { t: 1, ease: 'smooth' },
+    ],
+  },
+];
+
 // A mage's attack: swing the staff up and thrust it forward. Instead of `strike` it has `cast`,
 // the moment (0..1) the magic bolt flies off. Every third one in a row is the big bolt.
 const castKeys = (lift, thrust) => [
@@ -67,7 +108,7 @@ export const CASTS = [
   { name: 'big bolt', duration: 0.65, cast: 0.45, big: true, keys: castKeys(1.2, 1.8) },
 ];
 
-export const POSE_KEYS =['armRx', 'armRy', 'armLx', 'armLy', 'twist', 'lean', 'lunge', 'drop', 'blade'];
+export const POSE_KEYS = ['armRx', 'armRy', 'armLx', 'armLy', 'twist', 'lean', 'lunge', 'drop', 'blade', 'kick'];
 
 const EASES = {
   linear: (u) => u,

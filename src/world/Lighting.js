@@ -25,11 +25,11 @@ export class Lighting extends Entity {
   constructor() {
     super();
 
-    const hemi = new THREE.HemisphereLight('#d8eeff', '#7a9c5a', 1.6);
+    const hemi = new THREE.HemisphereLight('#d8eeff', '#5f7149', 1.35);
     this.hemi = hemi;
     this.object3d.add(hemi);
 
-    const sun = new THREE.DirectionalLight('#fff3dc', 2.4);
+    const sun = new THREE.DirectionalLight('#fff3dc', 2.65);
     sun.position.copy(SKY.sunDirection).multiplyScalar(SUN_DISTANCE);
     this.sun = sun;
     sun.castShadow = true;
