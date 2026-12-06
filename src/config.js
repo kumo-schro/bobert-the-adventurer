@@ -25,7 +25,7 @@ export const SKY = {
 };
 
 export const FOG = {
-  near: 70,
+  near: 45, // a little haze from not far away gives the world depth
   far: 650,
 };
 
@@ -72,7 +72,7 @@ export const CUSTOMIZE = {
 };
 
 export const PLAYER = {
-  maxHealth: 5, // hits you can take before you're knocked out (a warrior has 1 more, a mage 1 less: see CLASSES)
+  maxHealth: 5, // hits you can take before you're knocked out (a warrior has 1 more, a mage 2 less: see CLASSES)
   regenDelay: 6, // seconds without getting hit before health starts coming back
   regenInterval: 4, // seconds per point of health while regenerating
   walkSpeed: 6.5,
@@ -167,69 +167,99 @@ export const SWORDS = [
   },
 ];
 
-// A mage's staffs: the same idea as SWORDS. `damage` is how hard a magic bolt hits.
+// A mage's spell books: the same idea as SWORDS. A mage always carries a staff; the book they read
+// from changes its magic (and how the staff looks: `look`, see createStaff). `damage` is how hard a
+// magic bolt hits, and `cover` is the color of the book on the mage's belt. (The ids are the old
+// staff names, so saved games keep their books.)
 export const STAFFS = [
-  { id: 'apprentice', name: 'Apprentice Staff', icon: '🪄', damage: 1, reach: 1.1, look: { top: 0.9 } },
+  { id: 'apprentice', name: 'Book of Sparks', icon: '📖', cover: '#8a5a35', damage: 1, reach: 1.1, look: { top: 0.9 } },
   {
-    id: 'wizard', name: "Wizard's Staff", icon: '🔮', damage: 2, reach: 1.5, price: 60, forge: true,
+    id: 'wizard', name: "Wizard's Grimoire", icon: '🔮', cover: '#4a2f5e', damage: 2, reach: 1.5, price: 60, forge: true,
     colors: ['#5fd8ff', '#ffffff', '#b98cff'],
     look: { top: 1.05, wood: '#4a2f5e', gem: '#5fd8ff', size: 0.22, claw: true, goldGrip: true },
   },
   {
-    id: 'wand', name: 'Quick Wand', icon: '✨', damage: 1, reach: 0.9, speed: 1.35, casts: 12, price: 20,
+    id: 'wand', name: 'Book of Quick Sparks', icon: '✨', cover: '#c9a15a', damage: 1, reach: 0.9, speed: 1.35, casts: 12, price: 20,
     colors: ['#ffe66b', '#ffffff', '#ffb3e6'],
     look: { top: 0.5, wood: '#f4ecd8', gem: '#ffe66b', size: 0.14, short: true },
   },
   {
-    id: 'oak', name: 'Heavy Oak Staff', icon: '🌳', damage: 2, reach: 1.3, speed: 0.8, casts: 6, price: 30,
+    id: 'oak', name: 'Oakroot Tome', icon: '🌳', cover: '#6b4a2a', damage: 2, reach: 1.3, speed: 0.8, casts: 6, price: 30,
     colors: ['#8fd96a', '#ffffff', '#c9a15a'],
     look: { top: 1.0, wood: '#6b4a2a', gem: '#8fd96a', size: 0.26, thick: true },
   },
   {
-    id: 'far', name: 'Far-Seer Staff', icon: '🔭', damage: 1, reach: 1.2, range: 30, price: 35,
+    id: 'far', name: "Far-Seer's Book", icon: '🔭', cover: '#39507a', damage: 1, reach: 1.2, range: 30, price: 35,
     colors: ['#9ad8ff', '#ffffff', '#ffffff'],
     look: { top: 1.2, wood: '#39507a', gem: '#e8fbff', size: 0.16, ring: '#9ad8ff' },
   },
   {
-    id: 'ember', name: 'Ember Staff', icon: '🔥', damage: 2, reach: 1.4, burn: [2.5, 1], price: 110, forge: true,
+    id: 'ember', name: 'Book of Embers', icon: '🔥', cover: '#8a2a12', damage: 2, reach: 1.4, burn: [2.5, 1], price: 110, forge: true,
     colors: ['#ff7a2a', '#ffd23f', '#ffffff'],
     look: { top: 1.05, wood: '#3a1a12', gem: '#ff7a2a', size: 0.22, claw: true },
   },
   {
-    id: 'gale', name: 'Gale Staff', icon: '🌬️', damage: 2, reach: 1.4, speed: 1.3, casts: 12, price: 140, forge: true,
+    id: 'gale', name: 'Book of Gales', icon: '🌬️', cover: '#5fa89a', damage: 2, reach: 1.4, speed: 1.3, casts: 12, price: 140, forge: true,
     colors: ['#9df0d0', '#ffffff', '#d6fff2'],
     look: { top: 1.1, wood: '#dfe9f2', gem: '#9df0d0', size: 0.18, ring: '#ffffff' },
   },
   {
-    id: 'meteor', name: 'Meteor Staff', icon: '☄️', damage: 4, reach: 1.3, speed: 0.6, casts: 5, price: 150, forge: true,
+    id: 'meteor', name: 'Book of Meteors', icon: '☄️', cover: '#2b2b33', damage: 4, reach: 1.3, speed: 0.6, casts: 5, price: 150, forge: true,
     colors: ['#ff5a14', '#ffd23f', '#8f98a3'],
     look: { top: 1.05, wood: '#2b2b33', gem: '#ff5a14', size: 0.3, claw: true, thick: true },
   },
   {
-    id: 'vine', name: 'Vinewood Staff', icon: '🌿', damage: 2, reach: 1.5, heal: 1, trophy: 'vine', from: 'Beat the Viniac',
+    id: 'vine', name: 'Book of Thorns', icon: '🌿', cover: '#2f6b2a', damage: 2, reach: 1.5, heal: 1, trophy: 'vine', from: 'Beat the Viniac',
     colors: ['#8fd96a', '#ffffff', '#ff5a8a'],
     look: { top: 1.1, wood: '#2f6b2a', gem: '#ff5a8a', size: 0.2, ring: '#8fd96a' },
   },
   {
-    id: 'tide', name: 'Tide Staff', icon: '🌊', damage: 2, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    id: 'tide', name: 'Book of Tides', icon: '🌊', cover: '#1f4f6b', damage: 2, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
     colors: ['#7ad8ff', '#e8fbff', '#ffffff'],
     look: { top: 1.1, wood: '#1f4f6b', gem: '#7ad8ff', size: 0.22, claw: true, goldGrip: true },
   },
   {
-    id: 'dragonfire', name: 'Dragonfire Staff', icon: '🐉', damage: 3, reach: 1.6, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar',
+    id: 'dragonfire', name: 'Dragonfire Tome', icon: '🐉', cover: '#7a1a12', damage: 3, reach: 1.6, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar',
     colors: ['#ff5a14', '#ffd23f', '#ffffff'],
     look: { top: 1.15, wood: '#3a1010', gem: '#ffd23f', size: 0.24, claw: true, goldGrip: true, ring: '#c9302c' },
   },
   {
-    id: 'nightmare', name: 'Nightmare Staff', icon: '🌙', damage: 3, reach: 1.6, chain: 7, trophy: 'thomage', from: 'Beat Thomage',
+    id: 'nightmare', name: 'Nightmare Tome', icon: '🌙', cover: '#2b1b4f', damage: 3, reach: 1.6, chain: 7, trophy: 'thomage', from: 'Beat Thomage',
     colors: ['#b98cff', '#7af0ff', '#ffffff'],
     look: { top: 1.2, wood: '#2b1b4f', gem: '#b98cff', size: 0.24, claw: true, ring: '#7af0ff' },
   },
   {
-    id: 'scepter', name: 'Royal Scepter', icon: '👑', damage: 4, reach: 1.8, casts: 12, cooldown: 3, trophy: 'king', from: 'Beat King Stuart',
+    id: 'scepter', name: 'Royal Spellbook', icon: '👑', cover: '#6b1020', damage: 4, reach: 1.8, casts: 12, cooldown: 3, trophy: 'king', from: 'Beat King Stuart',
     colors: ['#ffc93c', '#fff3b0', '#e23b4a'],
     look: { top: 1.15, wood: '#6b1020', gem: '#e23b4a', size: 0.26, claw: true, goldGrip: true, ring: '#ffc93c' },
   },
+];
+
+// A monk's techniques, taught by the Mentor: the same idea as SWORDS, but for fists and kicks.
+// `look` is how the hand wraps look (see createFists in models/gear.js).
+export const TECHNIQUES = [
+  { id: 'fists', name: 'Open Hand', icon: '✊', damage: 1, reach: 0.9, speed: 1.1, look: { wrap: '#f4ecd8', band: '#c0392b', glow: '#fff3c4' } },
+  {
+    id: 'tiger', name: 'Tiger Claw', icon: '🐯', damage: 2, reach: 1.2, speed: 1.1, price: 60, forge: true,
+    look: { wrap: '#ffb347', band: '#2b1d10', glow: '#ffd23f', spikes: '#ffffff' },
+  },
+  { id: 'palm', name: 'Swift Palm', icon: '💨', damage: 1, reach: 0.8, speed: 1.5, price: 20, look: { wrap: '#e8fbff', band: '#5fd8ff', glow: '#d6f5ff' } },
+  { id: 'stone', name: 'Stone Fist', icon: '🪨', damage: 2, reach: 0.9, speed: 0.85, knockback: 2, price: 30, look: { wrap: '#a9a39a', band: '#5f6670', glow: '#ffd9a0' } },
+  { id: 'crane', name: 'Crane Kick', icon: '🦩', damage: 1, reach: 1.9, speed: 1.05, price: 35, look: { wrap: '#ffffff', band: '#ff7ac8', glow: '#ffe0f0' } },
+  {
+    id: 'mountain', name: 'Mountain Breaker', icon: '⛰️', damage: 3, reach: 1.1, speed: 0.8, knockback: 2, price: 110, forge: true,
+    look: { wrap: '#6f7780', band: '#3a3a44', glow: '#ffb070', spikes: '#c9ced6' },
+  },
+  { id: 'whirlwind', name: 'Whirlwind Feet', icon: '🌀', damage: 2, reach: 1.6, speed: 1.4, price: 140, forge: true, look: { wrap: '#dfe9f2', band: '#9df0d0', glow: '#9df0d0' } },
+  {
+    id: 'thunder', name: 'Thunder Palm', icon: '⚡', damage: 4, reach: 1.1, speed: 0.65, knockback: 2.5, price: 150, forge: true,
+    look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' },
+  },
+  { id: 'thornfist', name: 'Way of the Vine', icon: '🌿', damage: 2, reach: 1.3, speed: 1.1, heal: 1, trophy: 'vine', from: 'Beat the Viniac', look: { wrap: '#8fd96a', band: '#2f8f3a', glow: '#3fbf4a', spikes: '#ff5a8a' } },
+  { id: 'tidepalm', name: 'Tide Palm', icon: '🌊', damage: 2, reach: 1.3, speed: 1.1, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis', look: { wrap: '#7ad8ff', band: '#1f4f6b', glow: '#9adfff' } },
+  { id: 'dragonfist', name: 'Dragon Fist', icon: '🔥', damage: 3, reach: 1.3, speed: 1.05, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar', look: { wrap: '#ff8a3d', band: '#3a1010', glow: '#ff5a14', spikes: '#ffd23f' } },
+  { id: 'dreamstep', name: 'Dream Step', icon: '🌙', damage: 3, reach: 1.5, speed: 1.2, chain: 6, trophy: 'thomage', from: 'Beat Thomage', look: { wrap: '#d9c8ff', band: '#2b1b4f', glow: '#7af0ff' } },
+  { id: 'royalfist', name: "King's Strike", icon: '👑', damage: 4, reach: 1.6, speed: 1.05, trophy: 'king', from: 'Beat King Stuart', look: { wrap: '#fff3b0', band: '#6b1020', glow: '#ffc93c', spikes: '#e23b4a' } },
 ];
 
 // A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
@@ -252,7 +282,12 @@ export const BOLT = {
 // the forge and the HUD read everything from it. What each field does:
 //   health       added to PLAYER.maxHealth
 //   attack       what tapping the attack button does: 'sword' (a combo up close) or 'bolt' (magic from far away)
-//   weapons      SWORDS or STAFFS (the forge sells the second one)
+//   attack       ...or 'fists' (a monk's punch-and-kick combo up close)
+//   weapons      SWORDS, STAFFS or TECHNIQUES (the forge sells the second one)
+//   shop         who sells this class its things at the forge, and what everything there is called
+//                (a warrior's blacksmith, a mage's bookseller, a monk's mentor; see FORGE_SHOP in shops.js)
+//   isle         which side of the Isle of Paths its shrines are on ('west', 'north' or 'east')
+//   regen        health comes back this many times as fast (1 if left out)
 //   weaponIcon   the action bar icon (ui/icons.js), `attackLabel` the word under it
 //   hat          a hat from models/gear.js (createHat), if the class wears one
 //   bow          can it use the bow?
@@ -265,6 +300,10 @@ export const BOLT = {
 //     swingSpeed     how much faster the attack is (1.25 = 25% faster)
 //     blockAllSides  the shield blocks hits from behind too
 //     healOnDefeat   health back every time a monster is beaten
+//     reach          how much further punches, kicks and swings reach (a crane monk)
+//     counter        extra damage on a Perfect Dodge's counter-attack
+//     burn           [how far, damage]: every close-up hit also burns the monsters nearby (a dragon monk)
+//     regen          health comes back this many times as fast
 //     bow            { free: comes with a bow, damage: extra damage on every arrow, drawSpeed: how
 //                    much faster the bow is drawn (2 = twice as fast) }
 //     summon         little spirits that follow you and fight: { count, damage, every: seconds
@@ -290,6 +329,19 @@ export const CLASSES = {
     attackLabel: 'Sword',
     bow: true,
     magicRegen: 0,
+    isle: 'west',
+    shop: {
+      keeper: 'Blacksmith',
+      look: 'blacksmith',
+      title: "Blacksmith's Forge",
+      greeting: 'Welcome to my forge! Take a look at my wares.',
+      rack: { name: 'Weapon rack', title: '⚔️ Weapon rack', about: 'Swords, axes, hammers and spears. Buy new ones, or pick which one to use.', kind: 'weapon', kinds: 'weapons', simple: 'Simple weapons' },
+      bag: '🎒 Your weapons',
+      shield: { name: 'Shield', icon: '🛡️', about: 'Hold J to block attacks from the front. (You can’t swing while blocking.)' },
+      ironShield: { name: 'Iron Shield', icon: '🔰', about: 'Walk at full speed while blocking, and monsters bounce off it.' },
+      armor: { name: 'Knight Armor', icon: '🦺', about: 'Sturdy steel armor' },
+      bigger: { name: 'Bigger Forge', icon: '🔥', section: 'From the big forge', needs: 'Needs the big forge', bought: 'Look at this beauty! With a forge this big, I can make anything. Have a look at the upgrades!' },
+    },
     subclasses: {
       knight: {
         name: 'Knight',
@@ -351,8 +403,8 @@ export const CLASSES = {
     name: 'Mage',
     icon: '🪄',
     tagline: 'Clever and magical. Fights from far away.',
-    perks: ['Magic bolts that fly at monsters', `After ${BOLT.casts} bolts, your magic needs a short rest`, 'Magic comes back by itself', '1 less health, and no bow'],
-    health: -1,
+    perks: ['Magic bolts that fly at monsters', 'Collect spell books instead of weapons', 'Magic comes back by itself', 'Only 3 health, and no bow'],
+    health: -2,
     attack: 'bolt',
     weapons: STAFFS,
     weaponIcon: 'staff',
@@ -360,6 +412,19 @@ export const CLASSES = {
     hat: 'wizard',
     bow: false,
     magicRegen: 0.5,
+    isle: 'east',
+    shop: {
+      keeper: 'Bookseller',
+      look: 'bookseller',
+      title: "The Bookseller's Spell Books",
+      greeting: 'Ah, a young mage! Every spell you could want is in one of these books. Read one, and your staff learns its magic.',
+      rack: { name: 'Spell books', title: '📚 Spell books', about: 'Books of magic. Buy new ones, or pick which one your staff reads from.', kind: 'spell book', kinds: 'spell books', simple: 'First spell books' },
+      bag: '📚 Your spell books',
+      shield: { name: 'Book of Warding', icon: '🔵', about: 'Hold J to raise a magic ward that blocks attacks from the front. (You can’t cast while warding.)' },
+      ironShield: { name: 'Book of Strong Warding', icon: '🟡', about: 'Walk at full speed while warding, and monsters bounce off it.' },
+      armor: { name: 'Book of Stoneskin', icon: '🪨', about: 'Skin as tough as stone' },
+      bigger: { name: 'Bigger Library', icon: '📚', section: 'From the big library', needs: 'Needs the big library', bought: 'More shelves, more books! Now I can sell you the really powerful spells. Have a look!' },
+    },
     subclasses: {
       fire: {
         name: 'Fire Mage',
@@ -414,6 +479,91 @@ export const CLASSES = {
         hat: 'storm',
         shrine: 'the Storm Tower',
         color: '#ffe14a',
+      },
+    },
+  },
+  monk: {
+    name: 'Monk',
+    icon: '🥋',
+    tagline: 'Calm and quick. Fights with fists, feet and a strong mind.',
+    perks: ['Fast punch and kick combos', 'A calm mind: health comes back twice as fast', 'The Mentor teaches you new techniques', 'No sword, no bow'],
+    health: 0,
+    attack: 'fists',
+    weapons: TECHNIQUES,
+    weaponIcon: 'fist',
+    attackLabel: 'Punch',
+    hat: 'monk',
+    bow: false,
+    magicRegen: 0,
+    regen: 2,
+    isle: 'north',
+    shop: {
+      keeper: 'Mentor',
+      look: 'mentor',
+      title: "The Mentor's Training Yard",
+      greeting: 'A strong body starts with a calm mind. What shall I teach you today?',
+      rack: { name: 'Techniques', title: '🥋 Techniques', about: 'Ways to punch and kick. Learn new ones, or pick which one to use.', kind: 'technique', kinds: 'techniques', simple: 'First techniques' },
+      bag: '🥋 Your techniques',
+      shield: { name: 'Iron Guard', icon: '🤚', about: 'Hold J to guard with your arms and block attacks from the front. (You can’t punch while guarding.)' },
+      ironShield: { name: 'Stone Guard', icon: '🪨', about: 'Walk at full speed while guarding, and monsters bounce off you.' },
+      armor: { name: 'Inner Strength', icon: '🧘', about: 'A mind as strong as steel' },
+      bigger: { name: 'Training Hall', icon: '🏯', section: 'From the training hall', needs: 'Needs the training hall', bought: 'A fine hall for training! Now I can teach you the hardest techniques. Have a look!' },
+    },
+    subclasses: {
+      tiger: {
+        name: 'Tiger',
+        icon: '🐯',
+        tagline: 'Fierce and fast. Strikes like lightning.',
+        perks: ['Every hit does 1 more damage', 'You strike 25% faster', 'An orange striped headband'],
+        damage: 1,
+        swingSpeed: 1.25,
+        hat: 'tiger',
+        shrine: "the Tiger's Den",
+        color: '#ff8a1f',
+      },
+      crane: {
+        name: 'Crane',
+        icon: '🦩',
+        tagline: 'Graceful. Your kicks reach from far away.',
+        perks: ['Your punches and kicks reach much further', 'A Perfect Dodge counter does 2 more damage', 'A white headband with a feather'],
+        reach: 0.8,
+        counter: 2,
+        hat: 'crane',
+        shrine: "the Crane's Perch",
+        color: '#f4f8ff',
+      },
+      turtle: {
+        name: 'Turtle',
+        icon: '🐢',
+        tagline: 'Calm and sturdy. Nothing knocks you down.',
+        perks: ['2 more health', 'Your guard blocks hits from every side', 'A green headband'],
+        health: 2,
+        blockAllSides: true,
+        hat: 'turtle',
+        shrine: "the Turtle's Rock",
+        color: '#6fd96a',
+      },
+      dragon: {
+        name: 'Dragon',
+        icon: '🐉',
+        tagline: 'Fists of fire. Every hit burns.',
+        perks: ['Your hits burn every monster nearby for 1', 'Every hit does 1 more damage', 'A fiery red headband'],
+        damage: 1,
+        burn: [2.5, 1],
+        hat: 'dragon',
+        shrine: "the Dragon's Gate",
+        color: '#ff5a14',
+      },
+      sage: {
+        name: 'Sage',
+        icon: '🧘',
+        tagline: 'Mind over matter. You heal as you fight.',
+        perks: ['Beating a monster heals 1 health', 'Health comes back even faster', 'A purple headband'],
+        healOnDefeat: 1,
+        regen: 1.5,
+        hat: 'sage',
+        shrine: "the Sage's Garden",
+        color: '#b98cff',
       },
     },
   },
@@ -526,6 +676,8 @@ export const PLACES = {
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
   tulane: { x: -900, z: 900, radius: 46 }, // Tulane Kingdom, where Bobert comes from (the intro starts here)
   pathIsle: { x: 900, z: -900, radius: 118 }, // the Isle of Paths: a huge island where you choose a subclass (Winston takes you, after King Stuart)
+  deep: { x: -900, z: -900, radius: 54 }, // the Deep: the bottom of a sea trench, where a Tulane treasure ship sank (built far away)
+  deepDive: { x: -60, z: -300 }, // where you dive down to the Deep, out at sea south of the island
 };
 
 // All monsters attack this many times faster than their base timings below and in their files
@@ -624,13 +776,6 @@ export const FIRE = {
   lavaMonsters: { most: 2, every: [12, 28] }, // at most 2 at a time, one every 12-28 s when you're near a lava flow
 };
 
-// Fame: Bobert was banished from Tulane Kingdom, and wins back his name by helping people.
-// Every quest you finish gives fame; with enough of it, Tulane's herald comes to Crestview Village.
-export const FAME = {
-  perQuest: 10,
-  needed: 120, // fame to be summoned back to Tulane Kingdom
-};
-
 // King Stuart of Tulane, the last boss. He blocks hits from the front with his shield (a spin
 // attack or a Sky Strike gets round it, or hit him from behind), sweeps his big sword, and calls
 // his guards when he's hurt.
@@ -659,6 +804,21 @@ export const VELIZAR = {
   flameRange: 9,
   flameWidth: 0.55, // half-angle of the flames (radians)
   reward: 200,
+};
+
+// The Deep: the merchant's last quest (once Velizar is beaten). Dive down where the bubbles rise,
+// out at sea, find the sunken Tulane ship, beat the giant crab that guards it, and bring the Star
+// of Tulane back. Then Tulane's herald comes to Crestview.
+export const DEEP = {
+  crabs: 8, // sand crabs scuttling round the seabed
+  anglers: 6, // anglerfish floating in the dark, with glowing lures
+  reward: 150, // coins from the merchant
+  boss: {
+    health: 30,
+    damage: 2, // its quick claw snap, up close (and bumping into it)
+    slamDamage: 4, // its big claw slam, after a red circle shows where
+    slamRadius: 3.2,
+  },
 };
 
 // The sailboat: unlocked once you've been to the jungle, built at the dock.

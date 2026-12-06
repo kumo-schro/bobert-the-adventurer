@@ -13,6 +13,7 @@ const REGIONS = [
   { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 75 },
   { id: 'isle', name: 'The Isle of Paths', ...PLACES.pathIsle, half: 150 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
+  { id: 'deep', name: 'The Deep', x: PLACES.deep.x, z: PLACES.deep.z, half: 70 },
 ];
 
 /**
@@ -87,7 +88,7 @@ export class MapScreen extends Entity {
         const z = r.z + r.half - (iy + 0.5) * cell;
         if (!game.isWalkable(x, z, -1)) continue;
         const beach = r.id === 'home' && game.terrain && !game.terrain.isGrass(x, z) && game.terrain.isInside(x, z, -2);
-        ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'isle' ? '#b5cc5c' : '#86cf63';
+        ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'deep' ? '#a39c78' : r.id === 'isle' ? '#b5cc5c' : '#86cf63';
         ctx.fillRect(ix, iy, 1, 1);
       }
     }
@@ -105,8 +106,8 @@ export class MapScreen extends Entity {
     if (!r) return;
     // Sea, then land (drawn small and scaled up, with soft edges).
     const sea = ctx.createRadialGradient(SIZE / 2, SIZE / 2, SIZE * 0.1, SIZE / 2, SIZE / 2, SIZE * 0.75);
-    sea.addColorStop(0, r.id === 'dream' ? '#5b3fa8' : '#4aa3e8');
-    sea.addColorStop(1, r.id === 'dream' ? '#2a1b5c' : '#2d6fb8');
+    sea.addColorStop(0, r.id === 'dream' ? '#5b3fa8' : r.id === 'deep' ? '#1f5f73' : '#4aa3e8');
+    sea.addColorStop(1, r.id === 'dream' ? '#2a1b5c' : r.id === 'deep' ? '#0b2a38' : '#2d6fb8');
     ctx.fillStyle = sea;
     ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.imageSmoothingEnabled = true;
@@ -118,6 +119,10 @@ export class MapScreen extends Entity {
 
     if (r.id === 'home') this.drawHomeLandmarks(r);
     if (r.id === 'isle') this.drawIsleLandmarks(r);
+    if (r.id === 'deep' && game.deep) {
+      this.label(r, game.deep.wreckSpot.x, game.deep.wreckSpot.z, 'Sunken ship');
+      this.label(r, game.deep.liftSpot.x, game.deep.liftSpot.z, 'Way up');
+    }
     for (const s of game.savePoints ?? []) {
       const [x, y] = this.toMap(r, s.object3d.position.x, s.object3d.position.z);
       if (x < 0 || y < 0 || x > SIZE || y > SIZE) continue;
@@ -155,6 +160,7 @@ export class MapScreen extends Entity {
       { ...PLACES.stoneCircle, label: 'Stones' },
       { ...PLACES.towerIsland, label: 'Tower' },
       { ...PLACES.charibdisCave, label: 'Sea cave' },
+      game.quests?.deep && game.quests.deep.stage !== 'offer' && { ...PLACES.deepDive, label: 'The Deep' },
     ].filter(Boolean);
     for (const m of marks) this.label(r, m.x, m.z, m.label);
     // Far-off lands you've been to, as arrows at the edge of the map.

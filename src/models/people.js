@@ -27,6 +27,34 @@ export const LOOKS = {
     },
   },
 
+  // The Bookseller (a mage's shop, at the forge): spectacles, a long blue coat and an armful of books.
+  bookseller: {
+    colors: { skin: '#e8c29a', shirt: '#2f4f8f', pants: '#2b2b4a', shoes: '#4a2f1a', hair: '#b0b0b8' },
+    decorate({ head, root, handL }) {
+      part(head, [0.18, 0.12, 0.04], '#ffe66b', [-0.13, 0.33, 0.32], { emissive: '#ffe66b' }); // round spectacles
+      part(head, [0.18, 0.12, 0.04], '#ffe66b', [0.13, 0.33, 0.32], { emissive: '#ffe66b' });
+      part(head, [0.62, 0.14, 0.4], '#b0b0b8', [0, 0.6, -0.1]); // a tuft of grey hair
+      part(root, [0.68, 0.6, 0.4], '#2f4f8f', [0, 0.62, 0]); // the long coat
+      part(root, [0.08, 0.5, 0.04], '#ffd23f', [0, 1.0, 0.2], { emissive: '#ffd23f' }); // gold buttons down the front
+      part(handL, [0.3, 0.12, 0.36], '#8a2a12', [0, 0.02, 0.1]); // a stack of books
+      part(handL, [0.28, 0.1, 0.34], '#2f6b2a', [0, 0.13, 0.1]);
+      part(handL, [0.3, 0.1, 0.36], '#4a2f5e', [0, 0.23, 0.1]);
+    },
+  },
+
+  // The Mentor (a monk's teacher, at the forge): a calm old master in a grey robe and a red sash.
+  mentor: {
+    colors: { skin: '#d8a878', shirt: '#9aa3ad', pants: '#5f6670', shoes: '#2b2b2b', hair: '#1d1d1d' },
+    decorate({ head, root }) {
+      part(head, [0.62, 0.1, 0.62], '#d9293f', [0, 0.5, 0]); // red headband
+      part(head, [0.1, 0.26, 0.06], '#d9293f', [0.12, 0.42, -0.34]); // its tails
+      part(head, [0.24, 0.3, 0.08], '#e8e8e8', [0, -0.06, 0.33]); // a long thin white beard
+      part(head, [0.36, 0.06, 0.04], '#e8e8e8', [0, 0.18, 0.33]); // moustache
+      part(root, [0.68, 0.14, 0.42], '#d9293f', [0, 0.82, 0]); // red sash
+      part(root, [0.7, 0.55, 0.4], '#9aa3ad', [0, 0.55, 0]); // the robe
+    },
+  },
+
   kid: {
     colors: { skin: '#ffd5b0', shirt: '#2fb5a8', pants: '#f2c14e', shoes: '#e23b4a', hair: '#e0a030' },
     decorate({ head }) {

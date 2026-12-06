@@ -105,6 +105,83 @@ export function createStaff(look = {}) {
   return staff;
 }
 
+/**
+ * A monk's fighting technique, worn on the right hand: cloth wraps round the fist (the hand is at
+ * the origin). `look` comes from a technique in TECHNIQUES (config.js): wrap, band (the stripe),
+ * glow (the knuckles and the swoosh), and spikes (little studs on the knuckles). The left hand
+ * gets the same wraps (createWraps on its own).
+ */
+export function createFists(look = {}) {
+  const fists = new THREE.Group();
+  const { glow = '#fff3c4' } = look;
+  fists.add(createWraps(look));
+  fists.userData.tip = 0.3; // the swoosh is short: it's a fist
+  fists.userData.base = -0.15;
+  fists.userData.glow = glow;
+  fists.rotation.x = 0;
+  return fists;
+}
+
+/** Cloth wraps round one hand and wrist (see createFists). */
+export function createWraps({ wrap = '#f4ecd8', band = '#c0392b', glow = '#fff3c4', spikes } = {}) {
+  const g = new THREE.Group();
+  part(g, [0.25, 0.24, 0.29], wrap, [0, 0.0, 0]); // fist
+  part(g, [0.27, 0.07, 0.31], band, [0, 0.1, 0]); // stripe round the wrist
+  const knuckles = part(g, [0.26, 0.07, 0.1], glow, [0, -0.1, 0.1], { emissive: glow }); // knuckles
+  knuckles.material.emissiveIntensity = 0.5;
+  if (spikes) for (const x of [-0.08, 0.08]) part(g, [0.06, 0.06, 0.06], spikes, [x, -0.12, 0.17], { emissive: spikes });
+  return g;
+}
+
+/** A monk's guard (instead of a shield): wrapped forearm guards. `tier` 1 is the Stone Guard. */
+export function createGuard(tier = 0) {
+  const guard = new THREE.Group();
+  const cloth = tier >= 1 ? '#8f98a3' : '#c9a46b';
+  part(guard, [0.28, 0.34, 0.3], cloth, [0, 0.22, 0]);
+  for (const y of [0.1, 0.22, 0.34]) part(guard, [0.3, 0.04, 0.32], tier >= 1 ? '#5f6670' : '#8a5a35', [0, y, 0]);
+  if (tier >= 1) part(guard, [0.08, 0.08, 0.05], '#ffc93c', [0, 0.22, 0.17], { emissive: '#ffc93c' });
+  guard.userData.sideways = true; // stays along the arm (doesn't turn to face forward like a shield)
+  return guard;
+}
+
+/** A mage's ward (instead of a shield): a floating disc of glowing runes. `tier` 1 is the strong one. */
+export function createWard(tier = 0) {
+  const ward = new THREE.Group();
+  const color = tier >= 1 ? '#ffd23f' : '#7af0ff';
+  const r = tier >= 1 ? 0.36 : 0.3;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rune = part(ward, [0.12, 0.12, 0.03], color, [Math.cos(a) * r, Math.sin(a) * r, 0], { emissive: color });
+    rune.rotation.z = a;
+    rune.castShadow = false;
+  }
+  const middle = part(ward, [0.16, 0.16, 0.03], '#ffffff', [0, 0, 0], { emissive: color });
+  middle.rotation.z = Math.PI / 4;
+  middle.castShadow = false;
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r + 0.08, 20), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+  ward.add(disc);
+  ward.position.set(0.06, 0.2, 0.25);
+  return ward;
+}
+
+/** A little spell book worn on a mage's belt, in the color of the book they're using. */
+export function createSpellBook(cover = '#5b3fa8', glow = '#ffe66b') {
+  const book = new THREE.Group();
+  part(book, [0.09, 0.3, 0.24], cover, [0, 0, 0]); // cover
+  part(book, [0.1, 0.27, 0.2], '#f4ecd8', [0.006, 0, 0.01]); // pages
+  part(book, [0.1, 0.06, 0.06], glow, [0.01, 0.05, 0], { emissive: glow }); // the clasp
+  return book;
+}
+
+const HEADBANDS = {
+  monk: { cloth: '#d9293f', mark: '#ffe66b' },
+  tiger: { cloth: '#ff8a1f', mark: '#ffffff' },
+  crane: { cloth: '#f4f8ff', mark: '#7ab8ff' },
+  turtle: { cloth: '#3f8a45', mark: '#ffe66b' },
+  dragon: { cloth: '#c9302c', mark: '#ffd23f', tail: '#ff8a1f' },
+  sage: { cloth: '#7a4fd1', mark: '#7af0ff' },
+};
+
 const WIZARD_HATS = {
   wizard: { cloth: '#5b3fa8', band: GOLD, star: '#ffe66b' },
   fire: { cloth: '#c9302c', band: '#ff9a2a', star: '#ffe66b' },
@@ -122,6 +199,17 @@ const WIZARD_HATS = {
  */
 export function createHat(kind = 'wizard') {
   const hat = new THREE.Group();
+  if (HEADBANDS[kind]) {
+    // A monk's headband, its two tails flying out behind.
+    const { cloth, mark, tail = cloth } = HEADBANDS[kind];
+    part(hat, [0.64, 0.12, 0.64], cloth, [0, 0.5, 0]);
+    if (mark) part(hat, [0.14, 0.12, 0.03], mark, [0, 0.5, 0.325], { emissive: mark });
+    part(hat, [0.08, 0.08, 0.26], tail, [-0.08, 0.46, -0.42]).rotation.x = 0.5;
+    part(hat, [0.08, 0.08, 0.22], tail, [0.08, 0.42, -0.4]).rotation.x = 0.8;
+    if (kind === 'crane') part(hat, [0.04, 0.34, 0.1], '#ffffff', [0.3, 0.7, -0.05]).rotation.z = -0.3; // a white feather
+    if (kind === 'tiger') for (const x of [-0.2, 0.2]) part(hat, [0.05, 0.13, 0.03], '#2b1d10', [x, 0.5, 0.325]); // stripes
+    return hat;
+  }
   if (kind === 'knight') {
     const steel = '#b9c2cc';
     part(hat, [0.7, 0.28, 0.7], steel, [0, 0.64, 0]); // dome

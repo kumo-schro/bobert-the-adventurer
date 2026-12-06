@@ -471,14 +471,14 @@ button {
   top: 50%;
   left: auto;
   right: 24px;
-  width: min(520px, calc(100% - 24px));
+  width: min(600px, calc(100% - 24px));
   transform: translateY(-50%);
   animation: none;
 }
 
 .class-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
   gap: 12px;
 }
 
@@ -1047,14 +1047,6 @@ body.picking #app canvas {
   40% {
     transform: scale(1.15);
   }
-}
-
-.fame {
-  color: #ffe9a8;
-}
-
-.fame-star {
-  color: var(--gold);
 }
 
 .buffs {

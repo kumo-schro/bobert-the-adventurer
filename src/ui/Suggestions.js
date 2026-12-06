@@ -174,6 +174,7 @@ export class Suggestions extends Entity {
     if (game.pathIsle?.contains(x, z)) return 'the Isle of Paths';
     if (game.fireIsland?.contains(x, z)) return 'the fire island';
     if (game.tulane?.contains(x, z)) return 'Tulane Kingdom';
+    if (game.deep?.contains(x, z)) return 'the Deep';
     if (game.charibdisCave?.isInsideCave(x, z)) return "inside Charibdis's sea cave";
     if (game.cave?.isUnderRoof(x, z)) return 'inside the mountain cave';
     for (const land of game.lands) {

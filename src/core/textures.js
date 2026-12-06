@@ -1,26 +1,40 @@
 import * as THREE from 'three';
 import { createRng } from '../utils/random.js';
 
-// Little 16x16 pixel-art textures, generated in code so there are no image files to manage.
-// They are grayscale and get multiplied with each voxel's color.
+// Little pixel-art textures. Each one is a grayscale image (public/textures/*.png, 32x32, made by
+// art/textures/_generate.py) that gets multiplied with each voxel's color. Until the image has
+// loaded (or if it can't), a simpler 16x16 version generated in code stands in for it.
 
-const SIZE = 16;
+const SIZE = 16; // the stand-in made in code...
+const IMAGE_SIZE = 32; // ...drawn at this size, so the real image can replace it in place
 
-function makeTexture(seed, shade) {
+function makeTexture(seed, shade, image = null) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
+  canvas.width = canvas.height = IMAGE_SIZE;
   const ctx = canvas.getContext('2d');
   const rng = createRng(seed);
+  const scale = IMAGE_SIZE / SIZE;
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       const v = Math.round(THREE.MathUtils.clamp(shade(x, y, rng), 0, 1) * 255);
       ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(x, y, 1, 1);
+      ctx.fillRect(x * scale, y * scale, scale, scale);
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestMipmapLinearFilter; // crisp up close, calm (not noisy) far away
+  texture.anisotropy = 4;
+  if (image && typeof Image !== 'undefined') {
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, IMAGE_SIZE, IMAGE_SIZE);
+      ctx.drawImage(img, 0, 0, IMAGE_SIZE, IMAGE_SIZE);
+      texture.needsUpdate = true;
+    };
+    img.src = `${import.meta.env.BASE_URL}textures/${image}.png`;
+  }
   return texture;
 }
 
@@ -28,7 +42,7 @@ function makeTexture(seed, shade) {
 export const barkTexture = (() => {
   const rng = createRng(11);
   const columns = Array.from({ length: SIZE }, (_, x) => (x % 5 === 0 || rng.chance(0.15) ? 0.62 : 0.85 + rng.next() * 0.12));
-  return makeTexture(12, (x, y, r) => columns[x] + (r.next() - 0.5) * 0.12 - (r.chance(0.06) ? 0.15 : 0));
+  return makeTexture(12, (x, y, r) => columns[x] + (r.next() - 0.5) * 0.12 - (r.chance(0.06) ? 0.15 : 0), 'bark');
 })();
 
 /** Leaves: bumpy clusters with dark gaps and bright highlights. */
@@ -37,7 +51,7 @@ export const leafTexture = makeTexture(21, (x, y, r) => {
   if (roll < 0.12) return 0.6; // shadowy gap between leaves
   if (roll < 0.2) return 1.0; // sunlit leaf
   return 0.78 + r.next() * 0.16;
-});
+}, 'leaves');
 
 /** Stone: rough speckles with a few cracks. */
 export const stoneTexture = (() => {
@@ -52,7 +66,7 @@ export const stoneTexture = (() => {
       y = (y + 1) % SIZE;
     }
   }
-  return makeTexture(32, (x, y, r) => (cracks.has(`${x},${y}`) ? 0.62 : 0.8 + r.next() * 0.18));
+  return makeTexture(32, (x, y, r) => (cracks.has(`${x},${y}`) ? 0.62 : 0.8 + r.next() * 0.18), 'stone');
 })();
 
 /** Grass: soft speckle with darker blades and a few bright tips. */
@@ -69,11 +83,11 @@ export const grassTexture = (() => {
     if (blades.has(`${x},${y}`)) return 0.74;
     if (r.chance(0.05)) return 1.0;
     return 0.86 + r.next() * 0.1;
-  });
+  }, 'grass');
 })();
 
 /** Sand: fine grain with a few darker specks. */
-export const sandTexture = makeTexture(51, (x, y, r) => (r.chance(0.07) ? 0.8 : 0.9 + r.next() * 0.1));
+export const sandTexture = makeTexture(51, (x, y, r) => (r.chance(0.07) ? 0.8 : 0.9 + r.next() * 0.1), 'sand');
 
 /** Dirt and cobbles: pebbly, with little light stones. */
 export const dirtTexture = makeTexture(61, (x, y, r) => {
@@ -81,7 +95,7 @@ export const dirtTexture = makeTexture(61, (x, y, r) => {
   if (roll < 0.08) return 1.0; // pebble
   if (roll < 0.16) return 0.72;
   return 0.84 + r.next() * 0.1;
-});
+}, 'dirt');
 
 /** Wood planks: grain lines, a knot or two. */
 export const plankTexture = (() => {
@@ -91,14 +105,26 @@ export const plankTexture = (() => {
     if (knots.has(`${x},${y}`)) return 0.6;
     if (y % 4 === 0) return 0.76; // grain line
     return 0.86 + r.next() * 0.08;
-  });
+  }, 'planks');
 })();
 
 /** A soft bevel around every 1x1 block, so voxel buildings show their blocks. */
 export const blockTexture = makeTexture(81, (x, y, r) => {
   const edge = x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1;
   return edge ? 0.82 : 0.93 + r.next() * 0.07;
-});
+}, 'block');
+
+/** Cobblestones, for roads and plazas. */
+export const cobbleTexture = makeTexture(91, (x, y, r) => {
+  const gap = (x + (Math.floor(y / 4) % 2) * 2) % 4 === 0 || y % 4 === 0;
+  return gap ? 0.72 : 0.86 + r.next() * 0.1;
+}, 'cobble');
+
+/** Dark volcanic rock, for the fire island. */
+export const basaltTexture = makeTexture(101, (x, y, r) => (r.chance(0.1) ? 0.66 : 0.8 + r.next() * 0.12), 'basalt');
+
+/** Roof shingles. */
+export const roofTexture = makeTexture(111, (x, y, r) => (y % 4 === 3 ? 0.74 : 0.88 + r.next() * 0.1), 'roof');
 
 /**
  * A Lambert material that paints its texture onto every voxel face, tiled once per world unit.
@@ -156,7 +182,10 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
         #endif
         vec3 voxelAxis = abs(vVoxelNormal);
         vec2 voxelUv = voxelAxis.x > 0.5 ? vVoxelPos.zy : (voxelAxis.y > 0.5 ? vVoxelPos.xz : vVoxelPos.xy);
-        diffuseColor.rgb *= texture2D(voxelTexture, voxelUv).rgb;`,
+        diffuseColor.rgb *= texture2D(voxelTexture, voxelUv).rgb;
+        // A soft shadow where walls, rocks and trunks meet the ground (most ground is at y = 0), so
+        // things sit on the ground instead of floating on it.
+        if (voxelAxis.y < 0.5) diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(-0.1, 0.85, abs(vVoxelPos.y)));`,
       );
   }
 
@@ -179,3 +208,6 @@ export const sandMaterial = texturedVoxelMaterial(sandTexture);
 export const dirtMaterial = texturedVoxelMaterial(dirtTexture);
 export const plankMaterial = texturedVoxelMaterial(plankTexture);
 export const blockMaterial = texturedVoxelMaterial(blockTexture);
+export const cobbleMaterial = texturedVoxelMaterial(cobbleTexture);
+export const basaltMaterial = texturedVoxelMaterial(basaltTexture);
+export const roofMaterial = texturedVoxelMaterial(roofTexture);

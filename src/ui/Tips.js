@@ -20,13 +20,13 @@ const TIPS = [
     id: 'fight',
     when: (g) => g.monsters.some((m) => m.aggro),
     text: (k, touch, g) => {
-      const mage = g.player.casts;
-      if (touch) return `A monster! Tap the ${mage ? 'staff to fire a magic bolt' : 'sword to swing'}, and the swirl to roll out of the way.`;
-      return `A monster! ${k('swing')} (or click) ${mage ? 'fires a magic bolt at it' : 'swings your sword'}. ${k('dodge')} rolls out of the way.`;
+      const how = { bolt: ['staff to fire a magic bolt', 'fires a magic bolt at it'], fists: ['fist to punch', 'punches and kicks'] }[g.player.classDef.attack] ?? ['sword to swing', 'swings your sword'];
+      if (touch) return `A monster! Tap the ${how[0]}, and the swirl to roll out of the way.`;
+      return `A monster! ${k('swing')} (or click) ${how[1]}. ${k('dodge')} rolls out of the way.`;
     },
   },
   { id: 'hurt', when: (g) => g.player.health < g.player.maxHealth && g.player.food.length > 0, text: (k, touch) => (touch ? 'Hurt? Tap the apple to eat.' : `Hurt? Press ${k('eat')} to eat some food.`) },
-  { id: 'shield', when: (g) => g.player.hasShield, text: (k, touch) => `${touch ? 'Hold the shield button' : `Hold ${k('shield')}`} to block attacks with your shield.` },
+  { id: 'shield', when: (g) => g.player.hasShield, text: (k, touch, g) => `${touch ? 'Hold the shield button' : `Hold ${k('shield')}`} to block attacks with your ${g.player.casts ? 'magic ward' : g.player.classDef.attack === 'fists' ? 'guard' : 'shield'}.` },
   { id: 'bow', when: (g) => g.player.hasBow, text: (k, touch) => `${touch ? 'Tap the bow' : `Press ${k('bow')}`} to shoot at the nearest monster in front of you.` },
   { id: 'burst', when: (g) => g.player.hasConduit, text: (k, touch) => `${touch ? 'Tap the star' : `Press ${k('power')}`} for a Star Burst! Defeat monsters to fill your magic.` },
   { id: 'pause', when: (g) => g.elapsed > 150, text: (k, touch) => `${touch ? 'Tap pause' : 'Press Esc'} any time to pause, save your game or change things.` },

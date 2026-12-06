@@ -1,5 +1,5 @@
 import { QUEST_LOCKED, COME_BACK_LATER } from '../story.js';
-import { DREAM_ABILITIES, FAME } from '../config.js';
+import { DREAM_ABILITIES } from '../config.js';
 
 /**
  * Base class for quests. A quest belongs to an Npc (its `giver`) and moves through stages:
@@ -23,10 +23,9 @@ import { DREAM_ABILITIES, FAME } from '../config.js';
  * active quest back to 'offer' instead.
  */
 export class Quest {
-  constructor(game, { id, title, text, reward = 0, fame = FAME.perQuest, abilities = [], seekDistance = 0, requires = null, after = null, delay = 0 }) {
+  constructor(game, { id, title, text, reward = 0, abilities = [], seekDistance = 0, requires = null, after = null, delay = 0 }) {
     this.game = game;
     this.abilities = abilities; // dream abilities it teaches (ids from DREAM_ABILITIES)
-    this.fame = fame; // helping people wins back Bobert's fame
     this.requires = requires;
     this.after = after;
     this.delay = delay;
@@ -106,7 +105,6 @@ export class Quest {
     game.sound?.play('quest');
     const rewards = [];
     if (this.reward) rewards.push(`<span class="coin"></span>+${this.reward}`);
-    if (this.fame) rewards.push(`<span class="fame-star">★</span>+${this.fame} fame`);
     game.questLog.celebrate(this.title, rewards);
     if (this.reward) {
       game.player.addCoins(this.reward);
@@ -122,7 +120,6 @@ export class Quest {
       const a = DREAM_ABILITIES[id];
       game.questLog.toast(`You learned ${a.name}: ${a.how}!`, { seconds: 6, icon: a.icon });
     }
-    if (this.fame) game.player.addFame(game, this.fame, { quiet: true }); // the banner shows it
     game.questLog.complete(this.id);
     game.player.winTrophies(game, this.id); // beating some bosses wins a weapon (see SWORDS and STAFFS)
     this.onFinish();

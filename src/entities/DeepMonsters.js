@@ -1,0 +1,374 @@
+import * as THREE from 'three';
+import { Monster, attackTime } from './Monster.js';
+import { part } from '../models/character.js';
+import { DEEP } from '../config.js';
+
+const shine = (mesh, intensity) => {
+  mesh.material.emissiveIntensity = intensity;
+  return mesh;
+};
+const turnTo = (body, angle, dt, speed = 10) => {
+  const turn = angle - body.rotation.y;
+  body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-speed * dt));
+};
+
+/**
+ * A sand crab on the floor of the Deep: it scuttles sideways (as crabs do) toward you when you come
+ * close, and pinches (1 damage). Three hits.
+ */
+export class SandCrab extends Monster {
+  constructor({ x, z }) {
+    super({ x, z, health: 3, damage: 1, radius: 0.6, barHeight: 1.3, colors: ['#e0663a', '#ffb38a', '#5b2a1a'], hitSound: 'stone' });
+    this.walkPhase = Math.random() * 10;
+    this.wanderAngle = Math.random() * Math.PI * 2;
+    const shell = '#e0663a';
+    const dark = '#a8422a';
+    part(this.body, [1.0, 0.38, 0.75], shell, [0, 0.45, 0]);
+    part(this.body, [0.8, 0.12, 0.6], '#f28a5a', [0, 0.68, 0]); // the top of the shell
+    part(this.body, [0.16, 0.12, 0.16], '#ffd9c2', [0.22, 0.75, -0.1]); // a barnacle
+    for (const s of [-1, 1]) {
+      part(this.body, [0.06, 0.28, 0.06], dark, [s * 0.18, 0.78, 0.3]); // eye stalks
+      part(this.body, [0.12, 0.12, 0.12], '#1d1d1d', [s * 0.18, 0.95, 0.3]);
+      part(this.body, [0.3, 0.22, 0.3], dark, [s * 0.55, 0.45, 0.42]); // claws
+      part(this.body, [0.12, 0.14, 0.22], shell, [s * 0.62, 0.5, 0.62]);
+    }
+    this.legs = [];
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const hip = new THREE.Group();
+        hip.position.set(s * 0.45, 0.4, 0.2 - i * 0.25);
+        part(hip, [0.4, 0.08, 0.08], dark, [s * 0.2, 0, 0]);
+        part(hip, [0.08, 0.35, 0.08], dark, [s * 0.4, -0.17, 0]);
+        this.body.add(hip);
+        this.legs.push({ hip, side: s, phase: i * 2 });
+      }
+    }
+  }
+
+  think(dt, game, toPlayer) {
+    let dirX;
+    let dirZ;
+    let speed = 2.6;
+    if (this.chasing(toPlayer, 8, !game.player.swimming)) {
+      dirX = toPlayer.x;
+      dirZ = toPlayer.z;
+      this.faceAngle = Math.atan2(dirX, dirZ);
+    } else {
+      const pos = this.object3d.position;
+      this.wanderAngle += (Math.random() - 0.5) * 4 * dt;
+      dirX = Math.sin(this.wanderAngle) + (this.home.x - pos.x) * 0.2;
+      dirZ = Math.cos(this.wanderAngle) + (this.home.z - pos.z) * 0.2;
+      const len = Math.hypot(dirX, dirZ) || 1;
+      dirX /= len;
+      dirZ /= len;
+      speed = 1.1;
+      this.faceAngle = Math.atan2(dirX, dirZ) + Math.PI / 2; // walking sideways
+    }
+    this.velocity.x = dirX * speed;
+    this.velocity.z = dirZ * speed;
+    this.moving = speed;
+  }
+
+  animate(dt) {
+    turnTo(this.body, this.faceAngle ?? 0, dt);
+    this.walkPhase += dt * (this.moving ?? 0) * 6;
+    for (const leg of this.legs) leg.hip.rotation.z = Math.sin(this.walkPhase + leg.phase) * 0.4 * leg.side;
+  }
+}
+
+/**
+ * An anglerfish: a round, dark fish with a big toothy mouth and a glowing lure, floating in the
+ * dark of the Deep. It drifts near home, and when you come close it swims up and lunges to bite
+ * (2 damage), then backs off. Four hits.
+ */
+export class Anglerfish extends Monster {
+  constructor({ x, z }, area) {
+    super({ x, z, y: 1.7, health: 4, damage: 2, radius: 0.65, barHeight: 1.4, colors: ['#3a3f5c', '#d9ff6b', '#1d2033'], flying: true, hitSound: 'squish' });
+    this.area = area; // the Deep: it never swims out of it
+    this.phase = Math.random() * 10;
+    this.lungeTimer = 0;
+    this.restTimer = Math.random() * 2;
+    const skin = '#3a3f5c';
+    const belly = '#59607f';
+    part(this.body, [1.0, 0.9, 1.0], skin, [0, 0, 0]);
+    part(this.body, [0.9, 0.3, 0.8], belly, [0, -0.35, 0.05]);
+    part(this.body, [0.8, 0.12, 0.1], '#1d2033', [0, -0.12, 0.51]); // the mouth
+    for (let i = -3; i <= 3; i++) part(this.body, [0.06, 0.12, 0.06], '#f4f4e8', [i * 0.1, -0.02, 0.53]); // teeth
+    for (const s of [-1, 1]) {
+      shine(part(this.body, [0.16, 0.16, 0.06], '#f4f4e8', [s * 0.28, 0.2, 0.5], { emissive: '#bfefff' }), 0.6); // eyes
+      part(this.body, [0.08, 0.08, 0.04], '#1d1d1d', [s * 0.28, 0.2, 0.54]);
+      part(this.body, [0.05, 0.35, 0.3], belly, [s * 0.53, -0.05, -0.1]); // side fins
+    }
+    this.tail = new THREE.Group();
+    this.tail.position.set(0, 0, -0.5);
+    this.body.add(this.tail);
+    part(this.tail, [0.08, 0.6, 0.45], belly, [0, 0, -0.22]);
+    // The lure: a bent stalk with a glowing bulb out in front.
+    part(this.body, [0.06, 0.45, 0.06], skin, [0, 0.65, 0.2]);
+    part(this.body, [0.06, 0.06, 0.4], skin, [0, 0.86, 0.4]);
+    this.lure = shine(part(this.body, [0.2, 0.2, 0.2], '#e6ff8a', [0, 0.75, 0.62], { emissive: '#d9ff6b' }), 1.6);
+    this.lure.castShadow = false;
+  }
+
+  think(dt, game, toPlayer) {
+    const pos = this.object3d.position;
+    const p = game.player.object3d.position;
+    const target = new THREE.Vector3(p.x, p.y + 1.1, p.z);
+    const dist = pos.distanceTo(target);
+    const chasing = this.chasing({ ...toPlayer, dist }, 9);
+    this.lungeTimer -= dt;
+    this.restTimer -= dt;
+    let goal;
+    let speed = 3;
+    if (!chasing || !this.area.isInside(p.x, p.z, 1)) {
+      const a = game.elapsed * 0.5 + this.phase;
+      goal = this.home.clone().add(new THREE.Vector3(Math.sin(a) * 2.5, Math.sin(a * 1.7) * 0.4, Math.cos(a) * 2.5));
+      speed = 1.4;
+    } else if (this.lungeTimer > 0) {
+      goal = target;
+      speed = 9;
+    } else if (this.restTimer > 0) {
+      goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 0, -toPlayer.z * 3)).setY(1.8); // back off
+      speed = 2.2;
+    } else if (dist < 3.6) {
+      this.lungeTimer = 0.45; // GO!
+      game.sound?.play('swish', { volume: 0.5 });
+      goal = target;
+      speed = 9;
+    } else {
+      goal = target.clone().setY(1.8);
+    }
+    // Never out of the Deep (flyers don't check for walls on their own).
+    if (!this.area.isInside(goal.x, goal.z, 2)) goal.set(this.home.x, 1.7, this.home.z);
+    goal.y = THREE.MathUtils.clamp(goal.y, 0.9, 3);
+    const to = goal.sub(pos);
+    const d = to.length() || 1;
+    this.velocity.lerp(to.multiplyScalar(Math.min(speed, d * 2) / d), 1 - Math.exp(-4 * dt));
+  }
+
+  bitPlayer() {
+    this.lungeTimer = 0;
+    this.restTimer = attackTime(1.8);
+  }
+
+  animate(dt, game) {
+    const t = game.elapsed + this.phase;
+    this.tail.rotation.y = Math.sin(t * 7) * 0.5;
+    this.body.position.y = Math.sin(t * 1.8) * 0.08;
+    this.lure.material.emissiveIntensity = 1.3 + Math.sin(t * 3) * 0.4;
+    if (Math.hypot(this.velocity.x, this.velocity.z) > 0.3) turnTo(this.body, Math.atan2(this.velocity.x, this.velocity.z), dt, 6);
+  }
+}
+
+const WAKE_RANGE = 15;
+const STAY_NEAR = 13; // it never wanders far from the wreck
+const SLAM_WINDUP = 0.95; // claws up (and a red circle on the ground) before the slam
+const SLAM_REACH = 7; // it slams wherever you were standing, if you're this close
+const STUCK = 1.4; // claws stuck in the sand after a slam: hit it now!
+const SNAP_WINDUP = 0.35;
+const SNAP_RANGE = 3.4;
+
+const SHELL = '#c9452f';
+const SHELL_DARK = '#8f2d1f';
+const SHELL_LIGHT = '#e8704a';
+const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.35, depthWrite: false });
+
+/**
+ * Clawdia, the giant crab who guards the sunken Tulane ship in the Deep: the boss of the Deep
+ * (DEEP.boss). She sleeps half-buried until you come close. She scuttles after you sideways and
+ * lifts her huge claws: a red circle shows where they'll come down (4 damage), then they're stuck
+ * in the sand for a moment. Get too close to her face and she snaps (2 damage). At half health
+ * she gets faster.
+ */
+export class GiantCrab extends Monster {
+  constructor({ x, z }) {
+    const def = DEEP.boss;
+    super({ x, z, health: def.health, damage: def.damage, radius: 1.9, barHeight: 3.6, colors: [SHELL, SHELL_LIGHT, '#ffd9c2'], hitSound: 'stone' });
+    this.boss = 'Clawdia the Giant Crab';
+    this.awake = false;
+    this.state = 'walk';
+    this.timer = 0;
+    this.cooldown = 1;
+    this.facing = 0;
+    this.walkPhase = 0;
+    this.slamAt = new THREE.Vector3();
+    this.buildModel();
+    this.warning = new THREE.Mesh(new THREE.CircleGeometry(def.slamRadius, 28), warningMaterial);
+    this.warning.rotation.x = -Math.PI / 2;
+    this.warning.visible = false;
+    this.object3d.add(this.warning);
+  }
+
+  buildModel() {
+    const b = this.body;
+    part(b, [3.2, 1.2, 2.6], SHELL, [0, 1.3, 0]);
+    part(b, [2.8, 0.4, 2.2], SHELL_LIGHT, [0, 2.05, 0]); // the domed top
+    part(b, [1.8, 0.3, 1.4], SHELL_LIGHT, [0, 2.35, -0.1]);
+    part(b, [3.0, 0.3, 2.4], SHELL_DARK, [0, 0.65, 0]); // underside
+    for (const [x, z, s] of [[0.8, -0.5, 0.3], [-0.6, 0.3, 0.25], [0.1, -0.8, 0.2], [-1.1, -0.6, 0.22]]) {
+      part(b, [s, s * 0.8, s], '#efe6d2', [x, 2.45, z]); // barnacles
+    }
+    part(b, [1.4, 0.15, 0.1], '#3a1a12', [0, 1.05, 1.31]); // the mouth
+    this.eyes = [-1, 1].map((s) => {
+      const stalk = new THREE.Group();
+      stalk.position.set(s * 0.5, 1.9, 1.1);
+      b.add(stalk);
+      part(stalk, [0.16, 0.9, 0.16], SHELL_DARK, [0, 0.45, 0]);
+      part(stalk, [0.36, 0.36, 0.36], '#1d1d1d', [0, 1.0, 0]);
+      shine(part(stalk, [0.12, 0.12, 0.06], '#ffffff', [0.06, 1.06, 0.18], { emissive: '#ffffff' }), 0.6);
+      return stalk;
+    });
+    // Two huge claws on arms that lift up for the slam.
+    this.claws = [-1, 1].map((s) => {
+      const arm = new THREE.Group();
+      arm.position.set(s * 1.5, 1.4, 0.9);
+      b.add(arm);
+      part(arm, [0.45, 0.45, 1.3], SHELL_DARK, [0, 0, 0.6]);
+      const claw = new THREE.Group();
+      claw.position.set(0, 0, 1.3);
+      arm.add(claw);
+      part(claw, [1.0, 0.8, 1.2], SHELL, [0, 0, 0.5]);
+      part(claw, [0.8, 0.2, 0.2], SHELL_LIGHT, [0, 0.42, 0.4]);
+      const pincer = new THREE.Group();
+      pincer.position.set(0, -0.25, 1.05);
+      claw.add(pincer);
+      part(pincer, [0.8, 0.25, 0.8], SHELL_DARK, [0, 0, 0.35]);
+      return { arm, pincer };
+    });
+    this.legs = [];
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const hip = new THREE.Group();
+        hip.position.set(s * 1.55, 1.0, 0.5 - i * 0.7);
+        b.add(hip);
+        part(hip, [1.0, 0.22, 0.22], SHELL_DARK, [s * 0.5, 0.15, 0]);
+        part(hip, [0.22, 1.0, 0.22], SHELL, [s * 1.0, -0.35, 0]);
+        this.legs.push({ hip, side: s, phase: i * 2.1 });
+      }
+    }
+  }
+
+  get angry() {
+    return this.health <= this.maxHealth / 2;
+  }
+
+  think(dt, game, toPlayer) {
+    const pos = this.object3d.position;
+    const speedUp = this.angry ? 0.75 : 1;
+    this.cooldown -= dt;
+    this.moving = 0;
+    this.velocity.x = this.velocity.z = 0;
+    if (!this.awake) {
+      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown) {
+        this.awake = true;
+        game.cameraRig?.shake(0.4);
+        game.sound?.play('thump', { volume: 1.5 });
+        game.particles?.burst(pos.clone().setY(1), { count: 40, colors: ['#8a8a78', '#c9b77a', '#ffffff'], speed: 6, size: 0.25, up: 0.6 });
+        game.questLog?.toast('The sand shakes... CLAWDIA THE GIANT CRAB wakes up!', 4);
+      }
+      return;
+    }
+    if (toPlayer.playerDown) this.state = 'walk';
+    this.timer -= dt;
+    switch (this.state) {
+      case 'slamWind':
+        if (this.timer <= 0) this.slam(game);
+        return;
+      case 'stuck':
+      case 'snapWind':
+        if (this.state === 'snapWind' && this.timer <= 0) this.snap(game, toPlayer);
+        else if (this.timer <= 0) this.state = 'walk';
+        return;
+      default:
+        break;
+    }
+    if (toPlayer.playerDown) return;
+    this.facing = Math.atan2(toPlayer.x, toPlayer.z);
+    if (this.cooldown <= 0 && toPlayer.dist < SNAP_RANGE + this.radius * 0.5 && !game.player.swimming) {
+      this.state = 'snapWind';
+      this.timer = SNAP_WINDUP * speedUp;
+      return;
+    }
+    if (this.cooldown <= 0 && toPlayer.dist < SLAM_REACH) {
+      const p = game.player.object3d.position;
+      this.slamAt.set(p.x, 0, p.z);
+      this.state = 'slamWind';
+      this.timer = SLAM_WINDUP * speedUp;
+      this.warning.visible = true;
+      return;
+    }
+    // Scuttle sideways toward you, but never far from the wreck.
+    const homeDist = Math.hypot(pos.x - this.home.x, pos.z - this.home.z);
+    let dx = toPlayer.x;
+    let dz = toPlayer.z;
+    if (homeDist > STAY_NEAR) {
+      dx = (this.home.x - pos.x) / homeDist;
+      dz = (this.home.z - pos.z) / homeDist;
+    }
+    if (toPlayer.dist > 2.5 || homeDist > STAY_NEAR) {
+      const speed = (this.angry ? 2.6 : 1.9) * (homeDist > STAY_NEAR && toPlayer.dist > STAY_NEAR ? 1.2 : 1);
+      this.velocity.x = dx * speed;
+      this.velocity.z = dz * speed;
+      this.moving = speed;
+    }
+  }
+
+  slam(game) {
+    this.warning.visible = false;
+    this.state = 'stuck';
+    this.timer = STUCK;
+    this.cooldown = attackTime(this.angry ? 1.6 : 2.4);
+    const player = game.player;
+    const p = player.object3d.position;
+    const at = this.slamAt;
+    game.particles?.burst(at.clone().setY(0.3), { count: 40, colors: ['#8a8a78', '#c9b77a', '#e8704a'], speed: 7, size: 0.25, up: 0.6 });
+    game.cameraRig?.shake(0.45);
+    game.sound?.play('thump', { volume: 1.7 });
+    if (!player.dead && Math.hypot(p.x - at.x, p.z - at.z) < DEEP.boss.slamRadius && p.y < 1.2) player.takeDamage(game, DEEP.boss.slamDamage + (this.power - this.damage), at.x, at.z);
+  }
+
+  snap(game, toPlayer) {
+    this.state = 'walk';
+    this.cooldown = attackTime(this.angry ? 1.1 : 1.6);
+    game.sound?.play('swish', { volume: 0.9 });
+    const player = game.player;
+    const facingPlayer = Math.cos(Math.atan2(toPlayer.x, toPlayer.z) - this.facing) > 0.5;
+    if (!player.dead && toPlayer.dist < SNAP_RANGE + this.radius * 0.6 && facingPlayer) {
+      const pos = this.object3d.position;
+      player.takeDamage(game, this.power, pos.x, pos.z);
+    }
+  }
+
+  defeat(game) {
+    this.warning.visible = false;
+    super.defeat(game);
+  }
+
+  animate(dt, game) {
+    const pos = this.object3d.position;
+    // The red circle stays where the claws will land (it's ours, but drawn in the world).
+    this.warning.position.set(this.slamAt.x - pos.x, 0.07 - pos.y, this.slamAt.z - pos.z);
+    const pulse = 0.25 + Math.sin(game.elapsed * 18) * 0.1;
+    this.warning.material.opacity = pulse + 0.1;
+    // Asleep: sunk half into the sand.
+    this.body.position.y += ((this.awake ? 0 : -0.9) - this.body.position.y) * (1 - Math.exp(-3 * dt));
+    if (this.awake && this.state !== 'stuck') {
+      const angle = this.moving ? this.facing : this.state === 'slamWind' ? Math.atan2(this.slamAt.x - pos.x, this.slamAt.z - pos.z) : this.facing;
+      turnTo(this.body, angle, dt, 5);
+    }
+    this.walkPhase += dt * (this.moving ? this.moving * 3 : 0);
+    for (const leg of this.legs) leg.hip.rotation.z = Math.sin(this.walkPhase + leg.phase) * 0.35 * leg.side;
+    // Claws: up high while winding up, down in the sand when stuck, waving otherwise.
+    const t = game.elapsed;
+    let lift = Math.sin(t * 2) * 0.15;
+    let pinch = 0.2 + Math.max(0, Math.sin(t * 4)) * 0.3;
+    if (this.state === 'slamWind') lift = -1.3;
+    else if (this.state === 'stuck') lift = 0.55;
+    else if (this.state === 'snapWind') pinch = 0.8;
+    for (const c of this.claws) {
+      c.arm.rotation.x += (lift - c.arm.rotation.x) * (1 - Math.exp(-12 * dt));
+      c.pincer.rotation.x = pinch;
+    }
+    for (const e of this.eyes) e.rotation.z = Math.sin(t * 3 + e.position.x) * 0.15;
+  }
+}

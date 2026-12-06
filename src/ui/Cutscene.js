@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { createCharacter, poseWalk } from '../models/character.js';
 import { createSword } from '../models/gear.js';
+import { part } from '../models/character.js';
 import { LOOKS } from '../models/people.js';
-import { INTRO, ENDING } from '../story.js';
+import { INTRO, ENDING, JUGGLING } from '../story.js';
 
 const SEEN_KEY = 'bobert-intro-seen';
 const TYPE_SPEED = 45; // letters a second
@@ -174,8 +175,10 @@ export class Intro extends Cutscene {
     const p = tulane.jugglerSpot;
     game.teleport(p.x, p.z, { facing: 0 }); // facing the king on his throne
     this.prince = figure(game, LOOKS.prince, tulane.princeSpot.x, tulane.princeSpot.z, Math.PI);
+    // What Bobert juggles depends on his class: swords, fireballs conjured with magic, or stones.
+    this.juggling = JUGGLING[game.player.class] ?? 'sword';
     this.swords = [0, 1, 2].map(() => {
-      const s = createSword();
+      const s = jugglingThing(this.juggling);
       game.scene.add(s);
       return s;
     });
@@ -224,13 +227,23 @@ export class Intro extends Cutscene {
         s.position.set(p.x + Math.sin(a) * 0.7, p.y + 2.7 + Math.cos(a) * 0.7, p.z);
         s.rotation.set(0, 0, -a);
       });
+      if (this.juggling === 'fireball') {
+        // Fireballs leave little trails of sparks.
+        this.sparkTimer = (this.sparkTimer ?? 0) - dt;
+        if (this.sparkTimer <= 0) {
+          this.sparkTimer = 0.06;
+          for (const s of this.swords) game.particles?.burst(s.position.clone(), { count: 1, colors: ['#ffd23f', '#ff7a1a', '#ff4a12'], speed: 0.6, size: 0.1, life: 0.35, gravity: -1.5 });
+        }
+      }
       player.model.armL.rotation.x = player.model.armR.rotation.x = -2.6 + Math.sin(t * 10) * 0.2;
     }
     if (t >= 3.95 && !this.bonked) {
       this.bonked = true;
       game.sound?.play('thwack');
-      game.particles?.burst(head, { count: 24, colors: ['#ffffff', '#ffe66b'], speed: 4, size: 0.14 });
+      const fire = this.juggling === 'fireball';
+      game.particles?.burst(head, { count: fire ? 40 : 24, colors: fire ? ['#ffd23f', '#ff7a1a', '#ff4a12', '#ffffff'] : ['#ffffff', '#ffe66b'], speed: 4, size: 0.14 });
       for (const s of this.swords) s.position.y = Math.max(0.1, s.position.y - 2); // the others clatter down
+      if (fire) for (const s of this.swords) s.visible = false; // ...or fizzle out
     }
     if (this.bonked) {
       const k = Math.min(1, (t - 3.95) / 0.5);
@@ -273,7 +286,7 @@ export class Intro extends Cutscene {
     this.soldiers = [-1, 1].map((s) => figure(game, LOOKS.soldier, start.x + s * 1.6, start.z, 0));
     this.phase = 'march';
     this.t = 0;
-    this.narrate(INTRO.narration, () => (this.storyDone = true));
+    this.narrate(INTRO.narration(game.player.class), () => (this.storyDone = true));
   }
 
   lengthOf(points) {
@@ -324,7 +337,7 @@ export class Intro extends Cutscene {
       this.phase = 'arrive';
       this.t = 0;
       poseWalk(player.model, 0, 0);
-      game.dialog.show('Tulane Soldier', INTRO.soldiers, { focus: { object3d: this.soldiers[1].root }, onClose: () => (this.soldiersLeave = true) });
+      game.dialog.show('Tulane Soldier', INTRO.soldiers(game.player.class), { focus: { object3d: this.soldiers[1].root }, onClose: () => (this.soldiersLeave = true) });
     }
   }
 
@@ -411,4 +424,26 @@ export class Ending extends Cutscene {
     _look.set(p.x, p.y + 1.3, p.z);
     this.aim(game, new THREE.Vector3(p.x + Math.sin(a) * 6, p.y + 3, p.z + Math.cos(a) * 6), _look, this.t < 0.05);
   }
+}
+
+/** Something to juggle in the intro: a sword, a fireball (a mage conjures them) or a round stone. */
+function jugglingThing(kind) {
+  if (kind === 'fireball') {
+    const ball = new THREE.Group();
+    const outer = part(ball, [0.42, 0.42, 0.42], '#ff7a1a', [0, 0, 0], { emissive: '#ff5a14' });
+    outer.material.emissiveIntensity = 1;
+    const core = part(ball, [0.28, 0.28, 0.28], '#ffe66b', [0, 0, 0], { emissive: '#ffd23f' });
+    core.material.emissiveIntensity = 1.2;
+    core.rotation.set(0.6, 0.6, 0);
+    for (const o of [outer, core]) o.castShadow = false;
+    return ball;
+  }
+  if (kind === 'stone') {
+    const stone = new THREE.Group();
+    part(stone, [0.34, 0.34, 0.34], '#9d9a94', [0, 0, 0]);
+    part(stone, [0.22, 0.4, 0.22], '#b9b4aa', [0, 0, 0]);
+    part(stone, [0.4, 0.22, 0.22], '#a8a39a', [0, 0, 0]);
+    return stone;
+  }
+  return createSword();
 }

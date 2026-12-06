@@ -95,6 +95,8 @@ export function createCharacter({
   buildHair(hairGroup, 'classic', hair);
   part(head, [0.09, 0.12, 0.02], '#1d1d1d', [-0.13, 0.33, 0.305]);
   part(head, [0.09, 0.12, 0.02], '#1d1d1d', [0.13, 0.33, 0.305]);
+  for (const x of [-0.11, 0.15]) part(head, [0.035, 0.035, 0.01], '#ffffff', [x, 0.36, 0.317]).castShadow = false; // a shine in each eye
+  part(root, [0.14, 0.1, 0.02], '#e0b13f', [0, 0.78, 0.195]).castShadow = false; // a little gold belt buckle
   part(head, [0.1, 0.06, 0.02], '#ff8fa3', [-0.21, 0.2, 0.305]);
   part(head, [0.1, 0.06, 0.02], '#ff8fa3', [0.21, 0.2, 0.305]);
   part(head, [0.16, 0.05, 0.02], '#b5523b', [0, 0.16, 0.305]);

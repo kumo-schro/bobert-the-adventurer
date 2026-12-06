@@ -141,6 +141,8 @@ export class Tulane extends Entity {
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
     game.player.visitedTulane = true;
+    // Here at last: the quest panel points at the king (not at the herald back home).
+    if (game.questLog?.entries.has('tulane')) game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'Face King Stuart on his throne', target: game.kingNpc });
   }
 
   buildGround() {

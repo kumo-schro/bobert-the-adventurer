@@ -2,15 +2,15 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut, colliderAt } from '../core/collision.js';
 import { createCharacter, poseWalk, turnToward, part, disposeModel } from '../models/character.js';
-import { createSword, createStaff, createHat, createShield, createBow, addArmor } from '../models/gear.js';
+import { createSword, createStaff, createFists, createWraps, createSpellBook, createHat, createShield, createGuard, createWard, createBow, addArmor } from '../models/gear.js';
 import { Arrow } from './Arrow.js';
 import { MagicBolt } from './MagicBolt.js';
 import { Familiar } from './Familiar.js';
 import { freezeMonster, burnNearby, chainLightning } from './effects.js';
 import { keyName } from '../controls.js';
 import { SwordTrail } from './SwordTrail.js';
-import { MOVES, CASTS, poseAt } from './swordMoves.js';
-import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, FAME } from '../config.js';
+import { MOVES, STRIKES, CASTS, poseAt } from './swordMoves.js';
+import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS } from '../config.js';
 
 const WALK_SPEED = PLAYER.walkSpeed;
 const RUN_SPEED = PLAYER.runSpeed;
@@ -84,10 +84,9 @@ export class Player extends Entity {
     this.equipped = {}; // class id -> the id of the weapon in use (see useWeapon)
     this.sword = null; // the weapon in the right hand: a sword, or a mage's staff
     this.equipWeapon();
-    this.shieldTier = -1; // bought from the blacksmith
-    this.shield = createShield(0);
-    this.shield.visible = false;
-    this.model.handL.add(this.shield);
+    this.shieldTier = -1; // bought from the blacksmith (a mage's ward and a monk's guard work the same way)
+    this.shield = null;
+    this.makeShield();
     this.bowTier = -1;
     this.bow = createBow();
     this.bow.visible = false;
@@ -100,7 +99,6 @@ export class Player extends Entity {
     this.coins = 0;
     this.winstonFreed = false; // let Winston out of his cage in Tulane (after King Stuart)
     this.visitedIsle = false; // sailed to the Isle of Paths with him
-    this.fame = 0; // won back by helping people (see FAME): with enough, Tulane's herald comes for you
     this.heartCrystals = 0; // from Pip's crystal shop: +1 max health each
     this.swiftCrystal = false; // more of Pip's crystals: a little faster on foot...
     this.seaCrystal = false; // ...faster swimming...
@@ -206,6 +204,26 @@ export class Player extends Entity {
     return (this.subclassDef?.swingSpeed ?? 1) * (this.weapon.speed ?? 1);
   }
 
+  /** How far our attacks reach: the weapon's reach, plus a subclass's (a crane's long kicks). */
+  get reach() {
+    return this.weapon.reach + (this.subclassDef?.reach ?? 0);
+  }
+
+  /** Our close-up combo: sword moves, or a monk's punches and kicks (see swordMoves.js). */
+  get moves() {
+    return this.classDef.attack === 'fists' ? STRIKES : MOVES;
+  }
+
+  /** How fast health comes back: 1 is normal (a monk's calm mind is quicker, a sage's even more). */
+  get regenSpeed() {
+    return (this.classDef.regen ?? 1) * (this.subclassDef?.regen ?? 1);
+  }
+
+  /** Extra damage a Perfect Dodge's counter-attack does (a crane's is bigger). */
+  get counterBonus() {
+    return DODGE.counterBonus + (this.subclassDef?.counter ?? 0);
+  }
+
   /** Health back for every monster beaten (a paladin, and some weapons). */
   get healOnDefeat() {
     return (this.subclassDef?.healOnDefeat ?? 0) + (this.weapon.heal ?? 0);
@@ -286,14 +304,16 @@ export class Player extends Entity {
     this.spinning = false;
     this.comboStep = 0;
     this.castsLeft = this.maxCasts;
-    this.move = MOVES[0];
+    this.move = this.moves[0];
     this.equipWeapon();
+    this.makeShield();
     if (!this.classDef.bow) {
       this.cancelDraw();
       this.bowTier = -1;
       this.bow.visible = false;
     }
     this.wearHat();
+    this.game?.onClassChange?.(); // the right shopkeeper at the forge (see main.js)
   }
 
   /**
@@ -355,9 +375,24 @@ export class Player extends Entity {
       this.model.handR.remove(this.sword);
       disposeModel(this.sword);
     }
-    this.sword = this.casts ? createStaff(this.weapon.look) : createSword(this.weapon.look);
-    this.weaponRest = this.casts ? STAFF_REST : SWORD_REST;
+    const fists = this.classDef.attack === 'fists';
+    this.sword = this.casts ? createStaff(this.weapon.look) : fists ? createFists(this.weapon.look) : createSword(this.weapon.look);
+    this.weaponRest = this.casts ? STAFF_REST : fists ? 0 : SWORD_REST;
     this.model.handR.add(this.sword);
+    // What goes with it: a monk's other hand is wrapped too, and a mage wears the book on the belt.
+    if (this.extraGear) {
+      this.extraGear.parent?.remove(this.extraGear);
+      disposeModel(this.extraGear);
+      this.extraGear = null;
+    }
+    if (fists) {
+      this.extraGear = createWraps(this.weapon.look);
+      this.model.handL.add(this.extraGear);
+    } else if (this.casts) {
+      this.extraGear = createSpellBook(this.weapon.cover, this.weapon.look?.gem ?? '#ffe66b');
+      this.extraGear.position.set(0.37, 0.86, 0.04);
+      this.pose.add(this.extraGear);
+    }
   }
 
   get hasShield() {
@@ -414,12 +449,12 @@ export class Player extends Entity {
   get strike() {
     if (!this.isAttacking) return null;
     const counter = this.counterSwing === this.swingId;
-    const bonus = counter ? DODGE.counterBonus : 0;
+    const bonus = counter ? this.counterBonus : 0;
     if (this.spinning) return { id: this.swingId, damage: this.attackDamage + 1 + bonus, counter, knockback: 9 };
     if (!this.move.strike) return null; // casting a bolt: the bolt does the hitting
     const t = this.swingProgress;
     if (t < this.move.strike[0] || t > this.move.strike[1]) return null;
-    const knockback = Math.min(18, (this.move.slam || counter ? 10 : 3.5) * (this.weapon.knockback ?? 1)); // a club or a hammer sends them flying
+    const knockback = Math.min(18, (this.move.slam || this.move.launch || counter ? 10 : 3.5) * (this.weapon.knockback ?? 1)); // a club or a hammer sends them flying
     return { id: this.swingId, damage: this.attackDamage + bonus, counter, knockback };
   }
 
@@ -430,7 +465,7 @@ export class Player extends Entity {
     const dx = m.x - pos.x;
     const dz = m.z - pos.z;
     const dist = Math.hypot(dx, dz);
-    const reach = this.weapon.reach + 0.9 + (this.spinning ? 1 : 0);
+    const reach = this.reach + 0.9 + (this.spinning ? 1 : 0);
     if (dist - monster.radius > reach) return false;
     if (monster.flying && Math.abs(m.y - (pos.y + 1)) > monster.radius + 1.6) return false;
     if (dist < monster.radius + 0.4 || this.spinning) return true; // right on top of us, or spinning all the way round
@@ -445,14 +480,6 @@ export class Player extends Entity {
     this.crown = part(this.model.head, [0.66, 0.12, 0.66], '#ffcf3f', [0, 0.7, 0]);
     part(this.crown, [0.12, 0.12, 0.06], '#3fd0ff', [0, 0.02, 0.34]);
     this.wearHat(); // the crown goes where a class's hat was (a subclass's hat stays on)
-  }
-
-  /** Fame for a good deed. Once there's enough, Tulane Kingdom sends its herald. */
-  addFame(game, amount, { quiet = false } = {}) {
-    const before = this.fame;
-    this.fame += amount;
-    if (!quiet) game.questLog?.toast(`+${amount} fame`, { icon: '⭐' });
-    if (before < FAME.needed && this.fame >= FAME.needed) game.onFamous?.();
   }
 
   /** A heart crystal from Pip: one more health to your max. */
@@ -500,8 +527,18 @@ export class Player extends Entity {
   /** The Iron Shield: walk at full speed while blocking, and bounce monsters away. */
   upgradeShield() {
     this.shieldTier = 1;
-    this.model.handL.remove(this.shield);
-    this.shield = createShield(1);
+    this.makeShield();
+  }
+
+  /** The shield in the left hand, for our class: a shield, a mage's magic ward or a monk's arm guards. */
+  makeShield() {
+    if (this.shield) {
+      this.model.handL.remove(this.shield);
+      disposeModel(this.shield);
+    }
+    const tier = Math.max(0, this.shieldTier);
+    this.shield = this.casts ? createWard(tier) : this.classDef.attack === 'fists' ? createGuard(tier) : createShield(tier);
+    this.shield.visible = this.hasShield;
     this.model.handL.add(this.shield);
   }
 
@@ -533,7 +570,7 @@ export class Player extends Entity {
     this.armor = true;
     this.maxHealth += FORGE.armorHearts;
     this.health = this.maxHealth;
-    addArmor({ ...this.model, root: this.pose });
+    if (this.classDef.attack === 'sword') addArmor({ ...this.model, root: this.pose }); // (a mage's stoneskin and a monk's inner strength don't show)
   }
 
   /** Returns false if your bag is already full. */
@@ -721,7 +758,7 @@ export class Player extends Entity {
     const paused = game.isUiOpen();
     if (this.health < this.maxHealth && this.sinceHurt > PLAYER.regenDelay) {
       if (!paused) this.regenTimer += dt;
-      if (this.regenTimer >= PLAYER.regenInterval) {
+      if (this.regenTimer >= PLAYER.regenInterval / this.regenSpeed) {
         this.regenTimer = 0;
         this.heal(1);
       }
@@ -1041,7 +1078,7 @@ export class Player extends Entity {
       const dist = Math.hypot(dx, dz) - m.radius;
       if (dist > range || Math.abs(mp.y - pos.y) > tall + m.radius) continue;
       const ahead = (dx * Math.sin(facing) + dz * Math.cos(facing)) / (Math.hypot(dx, dz) || 1);
-      if (ahead < -0.2 && dist > this.weapon.reach + 1) continue; // behind us, unless it's close enough to turn and hit
+      if (ahead < -0.2 && dist > this.reach + 1) continue; // behind us, unless it's close enough to turn and hit
       const score = dist * (1.6 - ahead); // closer and more in front is better
       if (score < bestScore) {
         best = m;
@@ -1105,8 +1142,8 @@ export class Player extends Entity {
    */
   startSwing(game) {
     const chained = this.queuedSwing || game.elapsed - this.lastSwingEnd < COMBO_WINDOW;
-    this.comboStep = chained ? (this.comboStep + 1) % MOVES.length : 0;
-    this.move = MOVES[this.comboStep];
+    this.comboStep = chained ? (this.comboStep + 1) % this.moves.length : 0;
+    this.move = this.moves[this.comboStep];
     this.attackDuration = this.attackTimer = this.move.duration / this.attackSpeed;
     this.queuedSwing = false;
     this.swingId++;
@@ -1117,13 +1154,13 @@ export class Player extends Entity {
     // Aim: face the input direction if there is one, otherwise where we're already facing.
     let facing = this.model.root.rotation.y;
     if (_move.lengthSq() > 0) facing = Math.atan2(_move.x, _move.z);
-    const target = this.aimTarget(game, this.weapon.reach + PLAYER.autoAim, facing);
+    const target = this.aimTarget(game, this.reach + PLAYER.autoAim, facing);
     if (target) {
       const pos = this.object3d.position;
       const mp = target.object3d.position;
       facing = Math.atan2(mp.x - pos.x, mp.z - pos.z);
       // Step in if it's a little out of reach.
-      const gap = Math.hypot(mp.x - pos.x, mp.z - pos.z) - target.radius - this.weapon.reach;
+      const gap = Math.hypot(mp.x - pos.x, mp.z - pos.z) - target.radius - this.reach;
       if (gap > 0.3 && this.onGround && !this.swimming) {
         const step = Math.min(gap, 2.2) / LUNGE_TIME;
         this.velocity.x = Math.sin(facing) * step;
@@ -1179,7 +1216,7 @@ export class Player extends Entity {
     const counter = this.counterSwing === this.swingId;
     const big = !!this.move.big;
     const magic = this.boltMagic; // a fire mage's bolts explode, a frost mage's freeze, and so on
-    game.add(new MagicBolt(start, MagicBolt.aim(start, aimAt, angle), this.attackDamage + (counter ? DODGE.counterBonus : 0), { big, counter, ...magic }));
+    game.add(new MagicBolt(start, MagicBolt.aim(start, aimAt, angle), this.attackDamage + (counter ? this.counterBonus : 0), { big, counter, ...magic }));
     game.particles?.burst(start, { count: big ? 10 : 6, colors: magic.colors ?? ['#b98cff', '#ffffff', '#7af0ff'], speed: 2.5, size: 0.1, life: 0.3, gravity: 0 });
     if (this.subclassDef?.tune) {
       // A musician plays the next note of the tune (and the big one is a chord).
@@ -1226,10 +1263,11 @@ export class Player extends Entity {
     const w = this.weapon;
     if (this.casts) return; // a staff's magic is in its bolts, not its spin
     if (w.freeze && monster.health > 0 && !monster.boss) freezeMonster(game, monster, w.freeze);
-    if ((!w.burn && !w.chain) || this.effectSwing === this.swingId) return;
+    const burn = w.burn ?? (this.casts ? null : this.subclassDef?.burn); // a dragon monk's fists burn too
+    if ((!burn && !w.chain) || this.effectSwing === this.swingId) return;
     this.effectSwing = this.swingId;
     const mp = monster.object3d.position;
-    if (w.burn) burnNearby(game, new THREE.Vector3(mp.x, mp.y + monster.radius, mp.z), monster, w.burn[0], w.burn[1]);
+    if (burn) burnNearby(game, new THREE.Vector3(mp.x, mp.y + monster.radius, mp.z), monster, burn[0], burn[1]);
     if (w.chain) chainLightning(game, monster, w.chain, this.attackDamage, ['#b98cff', '#ffffff', '#7af0ff']);
   }
 
@@ -1318,7 +1356,7 @@ export class Player extends Entity {
   /** Called by a monster when our sword connects: sparks, a tiny pause and a shake. */
   swordHit(game, monster) {
     const m = monster.object3d.position;
-    const finisher = this.move.slam && !this.spinning;
+    const finisher = (this.move.slam || this.move.launch) && !this.spinning;
     game.particles?.burst(new THREE.Vector3(m.x, m.y + Math.max(0.6, monster.radius), m.z), {
       count: finisher ? 26 : 16,
       colors: ['#ffffff', '#fff3b0', '#ffd23f'],
@@ -1350,7 +1388,7 @@ export class Player extends Entity {
     if (this.swimming) return null;
     const pos = this.object3d.position;
     const facing = this.spinning ? this.spinFacing : this.model.root.rotation.y;
-    const reach = this.weapon.reach + 0.6;
+    const reach = this.reach + 0.6;
     const angles = this.spinning ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i / 8) * Math.PI * 2) : [-0.9, -0.45, 0, 0.45, 0.9];
     const skip = (c) => c.isMonster || c.sound === false; // monsters make their own sound; villagers don't clink
     for (const a of angles) {
@@ -1590,12 +1628,20 @@ export class Player extends Entity {
       armL.rotation.x = -1.25;
       armL.rotation.z = -0.55;
       armR.rotation.x = 0.25;
+      if (this.shield.userData.sideways) {
+        // A monk guards with both arms crossed in front of the face.
+        armL.rotation.x = -1.9;
+        armR.rotation.x = -1.9;
+        armR.rotation.z = 0.55;
+      }
     } else if (this.hasShield && !this.swimming) {
       armL.rotation.x = armL.rotation.x * 0.3 - 0.6; // carry the shield a little forward
     }
     // Keep the shield's face pointing forward whatever the arm is doing.
-    this.shield.rotation.x = -armL.rotation.x;
-    this.shield.rotation.y = this.shielding ? 0.5 : 0;
+    if (!this.shield.userData.sideways) {
+      this.shield.rotation.x = -armL.rotation.x;
+      this.shield.rotation.y = this.shielding ? 0.5 : 0;
+    }
 
     armR.rotation.y = 0;
     this.sword.rotation.x = this.weaponRest;
@@ -1637,6 +1683,7 @@ export class Player extends Entity {
       pose.rotation.x = p.lean * w;
       pose.position.z = p.lunge * w;
       pose.position.y = p.drop * w;
+      if (p.kick) legR.rotation.x = mix(legR.rotation.x, -p.kick);
       this.sword.rotation.x = this.weaponRest + (Math.PI - 0.15 - this.weaponRest) * p.blade * w;
     } else {
       armL.rotation.y = 0;
@@ -1666,7 +1713,7 @@ export class Player extends Entity {
     if (!this.spinning && !this.move.strike) return; // casting a bolt: nothing is being swung
     this.model.root.updateMatrixWorld(true);
     const length = this.sword.userData.tip ?? 0.95;
-    const base = this.sword.localToWorld(_trailBase.set(0, 0.35, 0));
+    const base = this.sword.localToWorld(_trailBase.set(0, this.sword.userData.base ?? 0.35, 0));
     const tip = this.sword.localToWorld(_trailTip.set(0, length, 0));
     const color = this.counterSwing === this.swingId ? '#7af0ff' : this.spinning ? '#ffd23f' : this.move.slam ? '#ff9a3d' : (this.sword.userData.glow ?? '#e8fbff');
     this.trail.add(base, tip, color);

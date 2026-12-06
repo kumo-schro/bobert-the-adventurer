@@ -5,12 +5,14 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 (press ` when the game runs locally with `npm run dev`; the website has no cheats) can jump you.
 
 ## Characters
-- **Bobert** (you): banished from Tulane Kingdom after a sword juggling accident. Starts as a **warrior** (a sword, 6 health) or a **mage** (a staff that fires magic bolts, a wizard hat, 4 health): you pick when a new adventure starts. No shield yet. He can roll out of the way of anything from the very start.
+- **Bobert** (you): banished from Tulane Kingdom after a juggling accident. Starts as a **warrior** (a sword, 6 health), a **mage** (a staff that fires magic bolts, a spell book, a wizard hat, 3 health) or a **monk** (no sword and no spells: punches and kicks, a red headband, 5 health, and a calm mind that heals twice as fast): you pick when a new adventure starts. No shield yet. He can roll out of the way of anything from the very start.
 - **King Stuart**: the king of Tulane Kingdom. His son, the prince, was hit by Bobert's juggling sword.
-- **The Tulane Herald**: comes to Crestview once Bobert is famous again.
+- **The Tulane Herald**: comes to Crestview once the tale of Bobert and the Star of Tulane reaches Tulane.
 - **Winston**: an old wayfinder with a big white moustache, a wide hat and a spyglass. King Stuart locked him in a cage in Tulane's courtyard for keeping his map of the Isle of Paths to himself.
 - **The Merchant**: purple robe, white beard, travels with a big backpack. Runs the market stall.
-- **The Blacksmith**: sells gear and upgrades at the forge.
+- **The Blacksmith**: sells a warrior's weapons and gear at the forge.
+- **The Bookseller**: in a mage's adventure, sells spell books at the forge instead (spectacles, a long blue coat, an armful of books).
+- **The Mentor**: in a monk's adventure, teaches techniques at the forge instead (a calm old master in a grey robe and a red sash).
 - **Hana**: the baker. Sells food that heals you.
 - **Pip**: a kid who loses things (gems, seashells) and collects crystals.
 - **Jonah**: a farmer with a slime problem and a broken fence.
@@ -33,19 +35,18 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 
 ## Things that are true everywhere
 - Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1). Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
-- Bosses (the Gelationus Slime, the Kraken, the Sea Serpent, Charibdis, Master Oak, the Viniac, Master Jackson, Velizar and King Stuart) show a big health bar at the top of the screen.
-- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, Tulane Kingdom and the Isle of Paths (two: the beach and the Hall of Paths). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
+- Bosses (the Gelationus Slime, the Kraken, the Sea Serpent, Charibdis, Master Oak, the Viniac, Master Jackson, Velizar, Clawdia the Giant Crab and King Stuart) show a big health bar at the top of the screen.
+- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and the Isle of Paths (two: the beach and the Hall of Paths). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
 
 ## Prologue: Banished from Tulane
 *Checkpoint: `intro`*
 - The game opens in **Tulane Kingdom**, Bobert's home: a white stone castle with blue and gold banners, far across the sea.
-- Bobert juggles swords for **King Stuart** and his son, the prince. One sword flies off... and hits the prince.
+- Bobert juggles swords for **King Stuart** and his son, the prince. One sword flies off... and hits the prince. (A mage juggles fireballs, conjured with magic, instead; a monk juggles stones. The narration says which.)
 - The king banishes Bobert forever. Tulane soldiers march him to **Crestview Village**, while the story is told:
   > After being banished from the Tulane Kingdom, Bobert is taken to Crestview Village as punishment for killing King Stuart's son in a sword juggling accident. You must work your way to fame again through acts of kindness and helping others in the village. Once more powerful, you must come and do your duty by killing the king of Tulane Kingdom. So, are you ready? Because your story starts... NOW.
-- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior or mage), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
-- **Fame:** every quest Bobert finishes gives 10 fame (shown as ⭐ in the status bar).
+- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior, mage or monk), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
 
 ## Chapter 1: The village in danger
 *Checkpoint: `start`*
@@ -68,20 +69,24 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - Jonah: defeat 5 blue slimes in his meadow, then find the 5 red fence planks the wind blew away.
   - Elda: step on the rainbow stones in order, then backwards.
   - Julian: find 5 blue stones that rolled away from the old well.
-- The blacksmith sells a shield and a bow (it never runs out of arrows). A mage has magic bolts instead, so the forge doesn't sell them the bow.
+- The blacksmith sells a shield and a bow (it never runs out of arrows).
+- **A mage doesn't shop with the blacksmith.** The **Bookseller** stands at the forge instead and sells spell books: books of spells for the staff (see below), the **Book of Warding** (a glowing magic ward to block with, like a shield) and, once the library is bigger, the **Book of Strong Warding** and the **Book of Stoneskin** (2 more health). No bow.
+- **A monk doesn't shop with the blacksmith either.** The **Mentor** stands at the forge and teaches techniques: new ways to punch and kick (see below), the **Iron Guard** (block with your arms, like a shield) and, once the training hall is built, the **Stone Guard** and **Inner Strength** (2 more health). No bow. A monk's combo is a jab, a cross and a spinning kick that sends monsters flying.
 - A mage casts bolts whenever they like and they cost no magic, but after **9 bolts** the magic is spent and has to rest for **4 seconds** before the next one. (Stop casting for 4 seconds before running out and all 9 come back too.) The Magic button counts the bolts left, and shows the rest. The staff spin and the Star Burst still work while the magic rests.
-- Pay 60 coins to build a bigger forge: it unlocks the big weapons on the weapon rack, the Power Bow (warriors only), Iron Shield and Knight Armor.
-- The forge has a **weapon rack** (the first thing in its menu). There are 13 weapons for a warrior and 13 staffs for a mage. Bobert keeps every weapon he gets and picks which one to use, at the rack or in his **weapons bag** (press B, or the pause menu).
+- Pay 60 coins to build a bigger forge (a mage: a bigger library; a monk: a training hall): it unlocks the big weapons on the weapon rack, the Power Bow (warriors only), Iron Shield and Knight Armor (or the mage's and monk's upgrades).
+- The forge has a **weapon rack** (the first thing in its menu; a mage's **spell books**, a monk's **techniques**). There are 13 weapons for a warrior, 13 spell books for a mage and 13 techniques for a monk. Bobert keeps every one he gets and picks which one to use, at the forge or in his **bag** (press B, or the pause menu).
   - **Warrior, simple weapons:** the Wooden-Handled Sword (the one you start with, 1 damage), the Quick Dagger (20 coins: 1 damage, very fast, short reach), the Spiked Club (30: 2 damage, slow, sends monsters flying) and the Long Spear (35: 1 damage, very long reach).
   - **Warrior, from the big forge:** the Knight's Sword (60: 2 damage), the Battle Axe (110: 3 damage, slow), the Wind Katana (140: 2 damage, very fast, long reach) and the War Hammer (150: 4 damage, very slow, sends monsters flying).
-  - **Mage, simple staffs:** the Apprentice Staff (the one you start with, 1 damage), the Quick Wand (20: 1 damage, very fast, 12 bolts before a rest), the Heavy Oak Staff (30: 2 damage, slow, 6 bolts) and the Far-Seer Staff (35: 1 damage, bolts fly twice as far).
-  - **Mage, from the big forge:** the Wizard's Staff (60: 2 damage), the Ember Staff (110: 2 damage, bolts burn every monster nearby), the Gale Staff (140: 2 damage, very fast, 12 bolts) and the Meteor Staff (150: 4 damage, very slow, 5 bolts).
+  - **Mage, first spell books:** a mage always carries a staff; the book they read from changes its magic, and how the staff looks. The Book of Sparks (the one you start with, 1 damage), the Book of Quick Sparks (20: 1 damage, very fast, 12 bolts before a rest), the Oakroot Tome (30: 2 damage, slow, 6 bolts) and the Far-Seer's Book (35: 1 damage, bolts fly twice as far).
+  - **Mage, from the big library:** the Wizard's Grimoire (60: 2 damage), the Book of Embers (110: 2 damage, bolts burn every monster nearby), the Book of Gales (140: 2 damage, very fast, 12 bolts) and the Book of Meteors (150: 4 damage, very slow, 5 bolts).
+  - **Monk, first techniques:** the Open Hand (the one you start with, 1 damage, fast), the Swift Palm (20: 1 damage, very fast, short reach), the Stone Fist (30: 2 damage, slow, sends monsters flying) and the Crane Kick (35: 1 damage, very long reach).
+  - **Monk, from the training hall:** the Tiger Claw (60: 2 damage), the Mountain Breaker (110: 3 damage, slow, sends monsters flying), Whirlwind Feet (140: 2 damage, very fast, long reach) and the Thunder Palm (150: 4 damage, very slow, sends monsters flying).
   - **Boss trophies** can't be bought. Beating a boss wins one (for whichever class you play):
-    - the **Viniac**: the Thorn Blade or the Vinewood Staff (2 damage, beating a monster heals 1 health)
-    - **Charibdis**: Charibdis's Fang or the Tide Staff (2 damage, freezes monsters for a moment; bosses can't be frozen)
-    - **Velizar**: the Dragon Blade or the Dragonfire Staff (3 damage, burns every monster nearby for 1)
-    - **Thomage**: the Dream Blade or the Nightmare Staff (3 damage, lightning jumps to a second monster)
-    - **King Stuart**: the King's Greatsword (4 damage, very long reach) or the Royal Scepter (4 damage, 12 bolts, a shorter rest)
+    - the **Viniac**: the Thorn Blade, the Book of Thorns or the Way of the Vine (2 damage, beating a monster heals 1 health)
+    - **Charibdis**: Charibdis's Fang, the Book of Tides or the Tide Palm (2 damage, freezes monsters for a moment; bosses can't be frozen)
+    - **Velizar**: the Dragon Blade, the Dragonfire Tome or the Dragon Fist (3 damage, burns every monster nearby for 1)
+    - **Thomage**: the Dream Blade, the Nightmare Tome or the Dream Step (3 damage, lightning jumps to a second monster)
+    - **King Stuart**: the King's Greatsword (4 damage, very long reach), the Royal Spellbook (4 damage, 12 bolts, a shorter rest) or the King's Strike (4 damage, long reach)
 - Hana sells apples, bread and berry pie, which heal you (carry up to 5).
 - Every five minutes day turns to night. At night everyone in town (even the shopkeepers) goes to bed and monsters get stronger.
 - Monsters that spot Bobert keep chasing him until he gets far away.
@@ -177,9 +182,18 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - **Ani**, who studies the volcano, asks Bobert to defeat **Velizar**, the dragon who lives in the lair beside the volcano.
 - **Velizar** (30 health) sleeps until Bobert comes close. He stomps after you (but never leaves his lair) and breathes fire: first he rears up and the ground in front of him glows red, then flames pour out (4 damage). Step out of the red, then hit him while he catches his breath. Get too close in front of him and he bites (2 damage). Ani pays 200 coins.
 
+## Chapter 13: The Deep
+*Checkpoint: `deep`*
+- Once Velizar is beaten, the **merchant** has one more story: long ago a Tulane treasure ship sank far out at sea, into **the Deep**, carrying the **Star of Tulane** (the kingdom's royal jewel). Bring it back, and the tale will cross the sea to Tulane.
+- The way down is out at sea, south of the island, where bubbles rise from a dark swirl on the seabed (a ring of foam shows it on the surface). Swim over it and press T to dive. A bubble lift where you land takes you back up.
+- The Deep is the bottom of a sea trench: dark sand, rock cliffs all round, kelp forests, glowing coral, anemones and mushrooms, rising bubbles and faint beams of sunlight from far above. There's a save point, and a treasure chest (60 coins).
+- **Sand crabs** (3 health) scuttle sideways and pinch, and **anglerfish** (4 health) float in the dark with glowing lures and lunge to bite (2 damage).
+- The sunken ship lies on its side at the far end, its mast snapped and its blue-and-gold sail in tatters. In front of it sleeps **Clawdia the Giant Crab** (30 health). She scuttles after you and lifts her huge claws: a red circle shows where they'll slam down (4 damage), then they're stuck in the sand for a moment (hit her now!). Get close to her face and she snaps (2 damage). At half health she gets faster.
+- Beat Clawdia and the **Star of Tulane** turns up in the sand. Bring it to the merchant for 150 coins.
+
 ## The last chapter: The King of Tulane
 *Checkpoint: `tulane`*
-- At 120 fame, word of Bobert's kindness reaches Tulane, and a **herald** comes to Crestview Village to take him back by ship. (Captain Finn can sail there too, from then on.)
+- When the Star of Tulane is back, the tale crosses the sea: a **herald** comes to Crestview Village to take Bobert back to Tulane by ship. (Captain Finn can sail there too, from then on.)
 - **King Stuart** waits on his throne. Talk to him and he fights (40 health):
   - his big shield blocks every hit from the front: get behind him, or use a spin attack or a Sky Strike;
   - he raises his sword (the ground in front of him glows red), then sweeps it (3 damage);
@@ -204,8 +218,14 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
     - **Summoner**: two little glowing spirits circle Bobert's head and fly out to zap any monster that comes close (1 damage each, about every second and a half). A midnight hat.
     - **Musician**: bolts are music notes that play a tune. Every third note is a loud chord that hits every monster nearby for 1, and a chord that hits a monster heals Bobert 1 health (at most once every 5 seconds). A teal cap with a yellow feather.
     - **Storm Mage**: lightning jumps from the monster a bolt hits to one more monster nearby, for the same damage, and Bobert casts 20% faster. A storm-blue hat.
-  - The subclass's hat is worn instead of the gold circlet (or the wizard hat).
-- Ten more roads lead from the Hall, like the spokes of a wheel, to a shrine for each path. The warriors' shrines are down the **west** side of the island (north to south: the **Knight's Keep**, the **Berserker's Ring**, the **Ranger's Lookout**, the **Rogue's Hideout**, the **Paladin's Chapel**), and the mages' are down the **east** side (the **Fire Spire**, the **Frost Spire**, the **Summoner's Circle**, the **Musician's Stage**, the **Storm Tower**). The rune stone in front of each one lets you choose that path too (or tells you about it, if it belongs to the other class). There are five treasure chests: four hidden behind shrines, and one at the far north of the island.
+  - A **monk** has five paths:
+    - **Tiger**: every hit does 1 more damage, strikes 25% faster, an orange striped headband.
+    - **Crane**: punches and kicks reach much further, a Perfect Dodge counter does 2 more damage, a white headband with a feather.
+    - **Turtle**: 2 more health, the guard blocks hits from every side, a green headband.
+    - **Dragon**: every hit burns every monster nearby for 1, every hit does 1 more damage, a fiery red headband.
+    - **Sage**: beating a monster heals 1 health, and health comes back even faster. A purple headband.
+  - The subclass's hat is worn instead of the gold circlet (or the class's hat or headband).
+- Fifteen more roads lead from the Hall, like the spokes of a wheel, to a shrine for each path. The warriors' shrines are down the **west** side of the island (north to south: the **Knight's Keep**, the **Berserker's Ring**, the **Ranger's Lookout**, the **Rogue's Hideout**, the **Paladin's Chapel**), the monks' little pagodas are across the **north** (west to east: the **Tiger's Den**, the **Crane's Perch**, the **Turtle's Rock**, the **Dragon's Gate**, the **Sage's Garden**), and the mages' are down the **east** side (the **Fire Spire**, the **Frost Spire**, the **Summoner's Circle**, the **Musician's Stage**, the **Storm Tower**). The rune stone in front of each one lets you choose that path too (or tells you about it, if it belongs to another class). There are five treasure chests: four hidden behind shrines, and one at the far north of the island.
 - Tough monsters roam the meadows: **panthers**, **gorillas** and **obsidian golems**, and **gargoyles** sleep on the tall old pillars along the roads. None of them start near the beach.
 
 ## What happens next?

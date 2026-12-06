@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial } from '../core/textures.js';
+import { stoneTexture, texturedVoxelMaterial, basaltMaterial } from '../core/textures.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { LavaMonster } from '../entities/LavaMonster.js';
 import { EmberBat, MagmaSlime, ObsidianGolem } from '../entities/FireMonsters.js';
 import { SEED, PLACES, SEA, FIRE } from '../config.js';
 
-const BASALT = ['#3a3533', '#433d3a', '#352f2d', '#4a4240'];
+const BASALT = ['#433c39', '#4a4340', '#403936', '#4f4643'];
 const ASH = ['#6e6560', '#7a706a'];
 const BLACK_SAND = '#2b2726';
 const rockMaterial = texturedVoxelMaterial(stoneTexture);
+const groundMaterial = basaltMaterial;
 // Lava glows on its own (and pulses a little, see update).
 const lavaMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ff4a12', emissiveIntensity: 0.85 });
 
@@ -151,13 +152,13 @@ export class FireIsland extends Entity {
           lava.box(x, -0.15, z, 1, 0.2, 1, rng.pick(['#ff5a1f', '#ff7a1f', '#ff3b12', '#ffb02e']));
           ground.add(x, -0.75, z, '#2a2422'); // the lava's bed
           this.lavaPoints.push({ x, z });
-        } else ground.add(x, -0.5, z, vary(rng.chance(0.15) ? rng.pick(ASH) : rng.pick(BASALT), rng, 0.06));
+        } else ground.add(x, -0.5, z, vary(this.noise(x * 0.07 + 40, z * 0.07 + 40) > 0.68 ? rng.pick(ASH) : rng.pick(BASALT), rng, 0.03)); // patches of ash, not a checkerboard
       }
     }
     // Keep only a few of the lava spots for monsters to climb out of.
     this.lavaPoints = this.lavaPoints.filter((_, i) => i % 9 === 0);
     this.lava = lava.build({ merge: true, cullBottom: true, castShadow: false, receiveShadow: false, material: lavaMaterial });
-    this.object3d.add(ground.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: rockMaterial }), sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }), this.lava);
+    this.object3d.add(ground.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: groundMaterial }), sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }), this.lava);
   }
 
   /** The volcano: a stack of dark rock rings with a glowing crater, and lava down its side. */

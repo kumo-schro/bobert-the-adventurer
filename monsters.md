@@ -436,6 +436,72 @@ Notes:
 
 -
 
+## The Deep
+
+The bottom of a sea trench, where the Tulane treasure ship sank (the merchant's quest after Velizar). How many there are is in `DEEP` in `src/config.js`.
+
+### Sand Crab
+
+`src/entities/DeepMonsters.js`, `SandCrab`. There are 8. It scuttles sideways around its spot, and comes after you to pinch.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 3 | `health` in the constructor |
+| Damage | 1 | `damage` in the constructor |
+| Chasing speed | 2.6 | `speed` in `think()` |
+| Wandering speed | 1.1 | `speed = 1.1` in `think()` |
+| Notices you at | 8 | `chasing(..., 8)` |
+
+Notes:
+
+-
+
+### Anglerfish
+
+`src/entities/DeepMonsters.js`, `Anglerfish`. There are 6. It floats in the dark with a glowing lure, swims up to you, lunges to bite, then backs off. It never leaves the Deep.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 4 | `health` in the constructor |
+| Damage | 2 | `damage` in the constructor |
+| Swimming speed | 3 | `speed` in `think()` |
+| Lunge speed | 9 | `speed = 9` in `think()` |
+| Lunges when you're within | 3.6 | `dist < 3.6` in `think()` |
+| A lunge lasts | 0.45 s | `lungeTimer` |
+| Backs off after biting for | 1.4 s | `attackTime(1.8)` in `bitPlayer()` |
+| Notices you at | 9 | `chasing(..., 9)` |
+
+Notes:
+
+-
+
+### Clawdia the Giant Crab (boss of the Deep)
+
+`src/entities/DeepMonsters.js`, `GiantCrab`. Most numbers are in `DEEP.boss` in `src/config.js`. She sleeps half-buried in front of the wreck and never goes far from it. At half health she gets faster (her wind-ups are 25% shorter, and she rests less between attacks).
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 30 | `health` |
+| Claw slam damage | 4 | `slamDamage` |
+| Claw slam size (the red circle) | 3.2 | `slamRadius` |
+| Slams where you stand, if you're within | 7 | `SLAM_REACH` in `DeepMonsters.js` |
+| Warning before a slam (red circle) | 0.95 s (0.7 s at half health) | `SLAM_WINDUP` |
+| Claws stuck in the sand after a slam | 1.4 s | `STUCK` |
+| Time between slams | 1.9 s (1.3 s at half health) | `attackTime(2.4)` (`attackTime(1.6)`) in `slam()` |
+| Snap damage (close in front of her) | 2 | `damage` |
+| Snap reaches | 3.4 (plus half her size) | `SNAP_RANGE` |
+| Warning before a snap | 0.35 s | `SNAP_WINDUP` |
+| Time between snaps | 1.3 s (0.9 s at half health) | `attackTime(1.6)` (`attackTime(1.1)`) in `snap()` |
+| Bumping into her | 2 | `damage` |
+| Walking speed | 1.9 (2.6 at half health) | `think()` |
+| Wakes up when you're within | 15 | `WAKE_RANGE` |
+| Stays within this far of her spot | 13 | `STAY_NEAR` |
+| Coins | 32 when she's beaten (her health plus her damage), and 150 more from the merchant | `coinsFor()` in `Monster.js`, `DEEP.reward` |
+
+Notes:
+
+-
+
 ## Tulane Kingdom
 
 ### King Stuart (the last boss)

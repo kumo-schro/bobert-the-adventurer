@@ -16,6 +16,7 @@ import { Jungle } from './world/Jungle.js';
 import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
 import { PathIsle } from './world/PathIsle.js';
+import { DeepWorld, DiveSpot } from './world/Deep.js';
 import { Intro, Ending, introSeen } from './ui/Cutscene.js';
 import { Underwater } from './world/Underwater.js';
 import { DreamWorld, DreamPortal } from './world/Dream.js';
@@ -79,13 +80,14 @@ import {
   VelizarQuest,
   ThomageQuest,
   KingQuest,
+  DeepQuest,
 } from './quest/sideQuests.js';
 import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
-import { SIDE_QUESTS, BLACKSMITH, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON } from './story.js';
+import { SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON } from './story.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS } from './shops.js';
-import { VILLAGE, SEA, PLACES, DREAM, JACKSON, FAME, CLASSES, CHEATS } from './config.js';
+import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS } from './config.js';
 
 const game = new Game(document.getElementById('app'));
 
@@ -120,6 +122,8 @@ const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
 const pathIsle = game.add(new PathIsle()); // the Isle of Paths: Winston sails you there after King Stuart, to choose a subclass
+const deep = game.add(new DeepWorld()); // the Deep: a sunken Tulane ship at the bottom of the sea (the merchant's last quest)
+const diveSpot = game.add(new DiveSpot()); // ...and where you dive down to it, out at sea
 game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
 const dream = game.add(new DreamWorld());
 dream.addWanderingWisps(game, (spot) => new Wisp(spot), { respawnSeconds: DREAM.wispRespawn });
@@ -162,6 +166,8 @@ game.add(new Boat(dock, boatMenu)); // built at the end of the dock once you've 
 const mainQuest = new ArtifactQuest(game, { cave });
 game.mainQuest = mainQuest;
 const afterMerchant = () => mainQuest.stage === 'complete';
+// The merchant's last quest, once Velizar is beaten: bring the Star of Tulane up from the Deep.
+const deepQuest = new DeepQuest(game, { deep, dive: diveSpot, requires: () => game.quests.velizar?.stage === 'complete' });
 const LATER = 60; // seconds before a villager has a new quest for you
 const houses = village.houses;
 const nearestHouse = (spot) => [...houses].sort((a, b) => Math.hypot(a.door.x - spot.x, a.door.z - spot.z) - Math.hypot(b.door.x - spot.x, b.door.z - spot.z))[0];
@@ -171,21 +177,31 @@ game.add(
     look: LOOKS.merchant,
     position: village.merchantSpot,
     facing: village.merchantFacing,
-    quest: mainQuest,
+    quests: [mainQuest, deepQuest],
     home: nearestHouse(village.merchantSpot).door,
   }),
 );
-game.add(
-  new Npc({
-    name: BLACKSMITH.name,
-    look: LOOKS.blacksmith,
-    position: village.blacksmithSpot,
-    facing: village.blacksmithFacing,
-    interactText: 'Press T to shop at the forge',
-    onInteract: () => forgeShop.open(),
-    home: village.forgeDoor,
-  }),
-);
+// At the forge: the blacksmith for a warrior, the Bookseller for a mage, the Mentor for a monk
+// (CLASSES.<class>.shop). Only the one for your class is there.
+const forgeKeepers = Object.entries(CLASSES).map(([id, def]) => {
+  const keeper = game.add(
+    new Npc({
+      name: def.shop.keeper,
+      look: LOOKS[def.shop.look],
+      position: village.blacksmithSpot,
+      facing: village.blacksmithFacing,
+      interactText: `Press T to see the ${def.shop.keeper.toLowerCase()}`,
+      onInteract: () => forgeShop.open(),
+      home: village.forgeDoor,
+    }),
+  );
+  keeper.forClass = id;
+  return keeper;
+});
+game.onClassChange = () => {
+  for (const keeper of forgeKeepers) keeper.setHidden(keeper.forClass !== player.class);
+};
+game.onClassChange();
 game.add(
   new Npc({
     name: BAKER.name,
@@ -469,15 +485,16 @@ for (const [spot, name] of [
   [freeSpotNear(tulane.captainSpot.x - 4, tulane.captainSpot.z - 2), 'the Tulane save point'],
   [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), 'the Isle of Paths save point'],
   [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point'], // on the Hall's floor, north of the Stone (between two roads)
+  [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
 ]) {
   game.add(new SavePoint(spot, name));
 }
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 const zachIsland = smallIslands.find((s) => s.center.x < 0 && s.center.z > 0) ?? smallIslands[0];
 game.add(new Npc({ name: 'Master Zach', look: LOOKS.zach, lines: ZACH, position: freeSpotNear(zachIsland.center.x + 2, zachIsland.center.z - 1), facing: Math.PI / 2 }));
-// Tulane Kingdom: King Stuart on his throne (the last boss, once you're famous again), his guards,
+// Tulane Kingdom: King Stuart on his throne (the last boss, once the Star of Tulane is found), his guards,
 // and Captain Finn at the pier to sail you home.
-const kingQuest = new KingQuest(game, { requires: () => player.fame >= FAME.needed });
+const kingQuest = new KingQuest(game, { requires: () => deepQuest.stage === 'complete' });
 game.kingNpc = game.add(new Npc({ name: 'King Stuart', look: LOOKS.king, position: tulane.kingSpot, facing: Math.PI, quest: kingQuest }));
 for (const spot of tulane.guardSpots) game.add(new Npc({ name: 'Tulane Guard', look: LOOKS.soldier, lines: TULANE_GUARD, position: spot, facing: spot.facing }));
 game.add(
@@ -490,7 +507,7 @@ game.add(
     onInteract: tripsFrom('tulane'),
   }),
 );
-// Once Bobert is famous again, Tulane's herald waits in Crestview Village to take him back.
+// Once Bobert brings the Star of Tulane up from the Deep, Tulane's herald waits in Crestview Village to take him back.
 const herald = game.add(new Npc({ name: 'Tulane Herald', look: LOOKS.herald, position: freeSpotNear(3, -3.5), facing: 0 }));
 herald.onInteract = (g) => {
   herald.say(g, HERALD, () => {
@@ -501,15 +518,15 @@ herald.onInteract = (g) => {
   return true;
 };
 const updateHerald = () => {
-  const famous = player.fame >= FAME.needed && kingQuest.stage !== 'complete';
-  herald.setHidden(!famous);
-  if (famous && kingQuest.stage === 'offer' && !game.questLog.entries.has('tulane')) {
-    game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'Your fame has spread across the sea! A herald from Tulane is waiting in Crestview Village.', target: herald });
+  const heard = deepQuest.stage === 'complete' && kingQuest.stage !== 'complete'; // Tulane has heard the tale
+  herald.setHidden(!heard);
+  if (heard && kingQuest.stage === 'offer' && !game.questLog.entries.has('tulane')) {
+    game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'The tale of the Star of Tulane has crossed the sea! A herald from Tulane is waiting in Crestview Village.', target: herald });
   }
 };
-game.onFamous = () => {
+game.onHeraldCame = () => {
   updateHerald();
-  game.questLog.toast('Your fame has spread across the sea... A herald from Tulane Kingdom has come to Crestview!', 6);
+  game.questLog.toast('The tale of the Star of Tulane crosses the sea... A herald from Tulane Kingdom has come to Crestview!', { icon: '📯', seconds: 6 });
 };
 // Max (Captain Finn's young deckhand) fishes on the beach on the other side of the dock from the
 // captain, and Ward the woodcutter works on the way from the village to the mountain cave.
@@ -614,6 +631,7 @@ game.quests.skyStrike = skyStrike;
 game.quests.jacksonDuel = jacksonDuel;
 game.quests.velizar = velizarQuest;
 game.quests.king = kingQuest;
+game.quests.deep = deepQuest;
 game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
 

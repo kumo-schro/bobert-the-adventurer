@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { Quest } from './Quest.js';
 import { Collectible } from '../entities/Collectible.js';
 import { Slime } from '../entities/Slime.js';
@@ -6,13 +7,14 @@ import { JacksonFighter } from '../entities/JacksonFighter.js';
 import { Velizar } from '../entities/Velizar.js';
 import { Thomage } from '../entities/Thomage.js';
 import { KingStuart } from '../entities/KingStuart.js';
+import { GiantCrab } from '../entities/DeepMonsters.js';
 import { TrainingPost } from '../entities/TrainingPost.js';
-import { createCharacter } from '../models/character.js';
+import { createCharacter, part } from '../models/character.js';
 import { LOOKS } from '../models/people.js';
 import { createMysteryCrystal, createKey } from '../models/gear.js';
 import { RAINBOW } from '../world/StoneCircle.js';
 import { createRng } from '../utils/random.js';
-import { SEED, PLACES, JACKSON, SKY_STRIKE, VELIZAR, THOMAGE } from '../config.js';
+import { SEED, PLACES, JACKSON, SKY_STRIKE, VELIZAR, THOMAGE, DEEP } from '../config.js';
 import { keyName } from '../controls.js';
 import { SIDE_QUESTS } from '../story.js';
 
@@ -681,13 +683,110 @@ export class VelizarQuest extends Quest {
   }
 }
 
+/** The Star of Tulane: a big golden star with a blue jewel in the middle. */
+function createStar() {
+  const star = new THREE.Group();
+  const gold = { emissive: '#ffb300' };
+  part(star, [0.32, 0.9, 0.18], '#ffd23f', [0, 0, 0], gold);
+  part(star, [0.9, 0.32, 0.18], '#ffd23f', [0, 0, 0], gold);
+  const diag = new THREE.Group();
+  diag.rotation.z = Math.PI / 4;
+  star.add(diag);
+  part(diag, [0.24, 0.7, 0.16], '#ffe66b', [0, 0, 0], gold);
+  part(diag, [0.7, 0.24, 0.16], '#ffe66b', [0, 0, 0], gold);
+  part(star, [0.26, 0.26, 0.24], '#3f7fff', [0, 0, 0], { emissive: '#3f7fff' });
+  star.traverse((o) => o.material && (o.material.emissiveIntensity = 0.5));
+  return star;
+}
+
+/**
+ * The merchant's last quest (once Velizar is beaten): a Tulane treasure ship sank into the Deep,
+ * with the Star of Tulane on board. Dive down where the bubbles rise out at sea (DiveSpot), beat
+ * Clawdia the giant crab who guards the wreck, and bring the Star back. Then the tale crosses the
+ * sea, and Tulane's herald comes to Crestview (game.onHeraldCame, see main.js).
+ */
+export class DeepQuest extends Quest {
+  constructor(game, { deep, dive, ...rest }) {
+    super(game, { id: 'deep', title: SIDE_QUESTS.deep.title, text: SIDE_QUESTS.deep.text, reward: DEEP.reward, ...rest });
+    this.deep = deep;
+    this.dive = dive;
+    this.crabBeaten = false;
+    this.where = null; // 'deep' or 'surface': which objective is showing
+  }
+
+  onStart() {
+    const { game } = this;
+    this.crabBeaten = false;
+    this.where = null;
+    this.crab = game.add(new GiantCrab(this.deep.crabSpot));
+    this.crab.onDefeated = () => {
+      this.crab = null;
+      this.crabBeaten = true;
+      this.showStar();
+    };
+    this.update();
+  }
+
+  /** The Star of Tulane turns up in the sand in front of the wreck. */
+  showStar() {
+    const { game } = this;
+    if (this.star) return;
+    this.star = game.add(new Collectible(this.deep.starSpot, { color: '#ffd23f', model: createStar() }));
+    this.star.onCollect = () => {
+      this.star = null;
+      this.readyToTurnIn('You found the Star of Tulane!');
+      this.where = null;
+      this.update();
+    };
+    this.where = null;
+    this.update();
+  }
+
+  saveProgress() {
+    return { crabBeaten: this.crabBeaten };
+  }
+
+  loadProgress(saved) {
+    if (!saved?.crabBeaten) return;
+    if (this.crab) this.game.remove(this.crab);
+    this.crab = null;
+    this.crabBeaten = true;
+    this.showStar();
+  }
+
+  /** The quest panel follows you: the dive spot up top, the crab (or the Star) down in the Deep. */
+  update() {
+    const { game } = this;
+    if (this.stage !== 'active' && this.stage !== 'turnIn') return;
+    const p = game.player.object3d.position;
+    const where = this.deep.contains(p.x, p.z) ? 'deep' : 'surface';
+    if (where === this.where) return;
+    this.where = where;
+    if (this.stage === 'turnIn') {
+      if (where === 'deep') this.setObjective('Swim back up (the bubble lift where you came down), and bring the Star to the merchant', this.deep);
+      else this.setObjective('Bring the Star of Tulane to the merchant', this.giver);
+    } else if (where === 'surface') {
+      this.setObjective('Swim out to where the bubbles rise, south of the island, and dive into the Deep', this.dive);
+    } else if (this.star) {
+      this.setObjective('Pick up the Star of Tulane', this.star);
+    } else {
+      this.setObjective('Find the sunken Tulane ship... and whatever guards it', this.crab ?? this.deep);
+    }
+  }
+
+  finish() {
+    super.finish();
+    this.game.onHeraldCame?.(); // the tale crosses the sea: Tulane's herald comes
+  }
+}
+
 /**
  * The last quest: back in Tulane Kingdom, King Stuart fights you (talk to him on his throne).
  * Knocked out? Talk to him to try again. When he's beaten, the ending plays (game.ending).
  */
 export class KingQuest extends Quest {
   constructor(game, rest = {}) {
-    super(game, { id: 'king', title: SIDE_QUESTS.king.title, text: SIDE_QUESTS.king.text, fame: 0, ...rest });
+    super(game, { id: 'king', title: SIDE_QUESTS.king.title, text: SIDE_QUESTS.king.text, ...rest });
     this.restartsWhenLoaded = true; // saved mid-fight? He's back on his throne
   }
 

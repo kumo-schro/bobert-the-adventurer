@@ -7,6 +7,7 @@ import { SEED, SEA, FOG, WORLD } from '../config.js';
 
 const DEEP = new THREE.Color('#14608f');
 const DREAMY = new THREE.Color('#3a2470');
+const ABYSS = new THREE.Color('#0f4a5e'); // the Deep, at the bottom of the sea
 const SEAWEED = ['#2f8f3a', '#3aa84a', '#1f7a35'];
 const CORAL = ['#ff6b8a', '#ff9a3d', '#b46bff', '#ffd23f'];
 
@@ -63,39 +64,49 @@ export class Underwater extends Entity {
     const water = game.entities.find((e) => e.constructor.name === 'Water');
     const surface = water ? water.mesh.position.y : SEA.level;
     const cam = game.camera.position;
-    // 'under' the sea, up in the 'dream' dimension, or 'normal'.
-    const mode = game.dream?.contains(cam.x, cam.y, cam.z) ? 'dream' : cam.y < surface ? 'under' : 'normal';
+    // 'under' the sea, down in the 'deep', up in the 'dream' dimension, or 'normal'.
+    let mode = 'normal';
+    if (game.dream?.contains(cam.x, cam.y, cam.z)) mode = 'dream';
+    else if (game.deep?.contains(cam.x, cam.z)) mode = 'deep';
+    else if (cam.y < surface) mode = 'under';
     const fog = game.scene.fog;
+    const look = LOOKS[mode];
     if (mode !== this.mode) {
       this.mode = mode;
-      const special = mode !== 'normal';
-      document.body.classList.toggle('underwater', mode === 'under');
+      document.body.classList.toggle('underwater', mode === 'under' || mode === 'deep');
       // Hide the faraway things you couldn't see from down there (or up there) anyway.
       for (const name of ['Sky', 'Mountains', 'Clouds']) {
         const e = game.entities.find((x) => x.constructor.name === name);
-        if (e) e.object3d.visible = !special;
+        if (e) e.object3d.visible = !look;
       }
       if (water) {
         water.mesh.material.side = mode === 'under' ? THREE.BackSide : THREE.FrontSide; // see the surface from below
-        water.object3d.visible = mode !== 'dream';
+        water.object3d.visible = mode === 'normal' || mode === 'under';
       }
       if (fog) {
-        fog.near = mode === 'under' ? 1 : mode === 'dream' ? 30 : FOG.near;
-        fog.far = mode === 'under' ? 55 : mode === 'dream' ? 260 : FOG.far;
+        fog.near = look?.near ?? FOG.near;
+        fog.far = look?.far ?? FOG.far;
         // Don't draw what the fog hides completely (the dream's stars are further out than its fog).
         game.camera.far = Math.max(fog.far, mode === 'dream' ? 400 : 0) + 20;
         game.camera.updateProjectionMatrix();
       }
-      game.scene.background = special ? (mode === 'under' ? DEEP : DREAMY).clone() : null;
+      game.scene.background = look ? look.color.clone() : null;
     }
-    this.under = mode === 'under';
-    if (special(mode) && fog) {
-      // Underwater gets darker at night, like the sky. The dream is always the same.
-      const night = mode === 'under' ? (game.dayNight?.nightness ?? 0) : 0;
-      fog.color.copy(mode === 'under' ? DEEP : DREAMY).multiplyScalar(1 - night * 0.6);
+    this.under = mode === 'under' || mode === 'deep';
+    if (look && fog) {
+      // The sea gets darker at night, like the sky. The dream is always the same.
+      const night = look.night ? (game.dayNight?.nightness ?? 0) * look.night : 0;
+      fog.color.copy(look.color).multiplyScalar(1 - night);
       game.scene.background.copy(fog.color);
     }
   }
 }
 
-const special = (mode) => mode !== 'normal';
+// The fog and background of each special place: its color, how near and far the fog is, and how
+// much darker it gets at night.
+const LOOKS = {
+  under: { color: DEEP, near: 1, far: 55, night: 0.6 },
+  deep: { color: ABYSS, near: 4, far: 62, night: 0.4 },
+  dream: { color: DREAMY, near: 30, far: 260, night: 0 },
+};
+
