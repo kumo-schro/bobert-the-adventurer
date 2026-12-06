@@ -86,10 +86,10 @@ export class CameraRig extends Entity {
       const offB = wrapAngle(line - Math.PI / 2 - this.yaw);
       this.yaw += (Math.abs(offA) < Math.abs(offB) ? offA : offB) * (1 - Math.exp(-3 * dt));
     }
-    // The customization screen: swing round to Bobert's front, close up and low, with him on the
+    // The customization screen (and the class picker): swing round to Bobert's front, close up and low, with him on the
     // left of the screen (the menu is on the right).
     let focusHeight = 1.4;
-    if (game.customizer?.isOpen) {
+    if (game.customizer?.isOpen || game.classPicker?.isOpen) {
       this.yaw += wrapAngle(this.target.model.root.rotation.y - this.yaw) * (dt === 0 ? 1 : 1 - Math.exp(-4 * dt));
       wantedZoom = 4.4;
       wantedTilt = 0.2;

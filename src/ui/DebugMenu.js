@@ -1,10 +1,11 @@
 import { Entity } from '../core/Entity.js';
 import { CHECKPOINTS, applyCheckpoint } from '../checkpoints.js';
+import { CLASSES } from '../config.js';
 
 /**
  * The debug menu, for testing: press ` (the key above Tab) to open it.
  *  - Jump to any point in the story (reloads the page at that checkpoint, see checkpoints.js).
- *  - Cheats: coins, magic, healing, can't-get-hurt mode, day/night, and teleports.
+ *  - Cheats: switch class, coins, magic, healing, can't-get-hurt mode, day/night, and teleports.
  * Opening the page with ?checkpoint=<id> also jumps there. Lives at game.debugMenu.
  */
 export class DebugMenu extends Entity {
@@ -38,7 +39,10 @@ export class DebugMenu extends Entity {
     const place = (x, z, y) => () => game.teleport(x, z, { y });
     const tower = game.quests.crystal.island.crystalSpot;
     const gate = game.charibdisCave.gateSpot;
+    const classes = Object.keys(CLASSES);
+    const nextClass = classes[(classes.indexOf(p.class) + 1) % classes.length];
     return [
+      { id: 'class', label: `Class: ${p.classDef.name} (switch to ${CLASSES[nextClass].name})`, run: () => p.setClass(nextClass) },
       { id: 'coins', label: '+100 coins', run: () => p.addCoins(100) },
       { id: 'magic', label: 'Magic conduit, full of magic', run: () => ((p.hasConduit = true), (p.magic = 100)) },
       { id: 'heal', label: 'Heal fully', run: () => (p.health = p.maxHealth) },

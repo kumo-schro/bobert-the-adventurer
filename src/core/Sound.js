@@ -14,6 +14,7 @@ const STORAGE_KEY = 'bobert-sound';
  *   thump   the extra weight of a finisher or a spin
  *   block   a hit bouncing off your shield
  *   jump, land, splash, swim     moving around (swim is one stroke of the front crawl)
+ *   bolt    a mage's magic bolt flying off
  *   coin, pickup, chest, eat, hurt, bow, dash, boing, dodge, magic, quest   everything else
  *
  * Browsers only allow sound after the player has pressed a key or clicked, so the audio starts
@@ -197,6 +198,10 @@ const RECIPES = {
   },
   magic(s, t, v, p) {
     [880, 1109, 1319].forEach((f, i) => s.tone(t + i * 0.05, { duration: 0.25, volume: 0.1 * v, frequency: f * p }));
+  },
+  bolt(s, t, v, p) {
+    s.tone(t, { duration: 0.2, volume: 0.16 * v, type: 'triangle', frequency: 1400 * p, endFrequency: 500 * p });
+    s.noise(t, { duration: 0.14, volume: 0.1 * v, frequency: 3200 * p, endFrequency: 1200, q: 1.2 });
   },
   charged(s, t, v) {
     s.tone(t, { duration: 0.18, volume: 0.1 * v, type: 'triangle', frequency: 1320, endFrequency: 1760 });

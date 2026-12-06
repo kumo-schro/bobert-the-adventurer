@@ -204,7 +204,7 @@ Object.assign(SIDE_QUESTS, {
     text: {
       offer: [
         'Hmm. A young adventurer, deep in my jungle. I am Master Oak.',
-        'I know a secret sword move: the SPIN ATTACK. But I only teach those who can beat me in battle.',
+        'I know a secret move: the SPIN ATTACK. But I only teach those who can beat me in battle.',
         'Be warned: my own spin attack hurts a LOT.',
         'Watch my staff. It will tell you when to strike, and when to run. I may be old, but I do not flinch!',
         'Are you ready? Then let us begin!',
@@ -212,7 +212,7 @@ Object.assign(SIDE_QUESTS, {
       active: ['Defeat Master Oak in battle! Watch his staff closely.'],
       turnIn: [
         'Ha! You have beaten me, fair and square. Now, the spin attack:',
-        'Hold down your sword button after a swing until your sword sparkles. Then let go, and spin round to hit everything near you!',
+        'Hold down your attack button until your weapon sparkles. Then let go, and spin round to hit everything near you!',
       ],
       complete: ['Practice your spin, young one. You will need it.'],
     },
@@ -256,7 +256,7 @@ Object.assign(SIDE_QUESTS, {
     title: 'The Sky Strike',
     text: {
       offer: [
-        'You have the spin. Now my second secret: the SKY STRIKE. Jump high, then swing your sword while you are in the air.',
+        'You have the spin. Now my second secret: the SKY STRIKE. Jump high, then attack while you are in the air.',
         'You will dive straight down and SLAM the ground, hitting everything around you!',
         'Show me you can do it: smash my three training posts. Only a Sky Strike can break them!',
       ],

@@ -14,7 +14,13 @@ npm run build    # production build into dist/
 
 **The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests can also go in `theme.md`, one line each.
 
-**Debug menu:** press **`** (the key above Tab) to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
+**Debug menu:** press **`** (the key above Tab) to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
+
+**⚔️🪄 Classes:** a new adventure starts by picking a class (it's saved with your game, and saves from before there were classes are warriors).
+- **Warrior:** fights up close. Sword combos, 6 health, and can use the bow.
+- **Mage:** fights from far away. The attack button fires a magic bolt from a staff at the nearest monster in front of you (it costs no magic, and every third bolt in a row is a big one that blasts the monster back). 4 health, a wizard hat, no bow, and once there's a magic conduit the magic slowly comes back by itself. The forge sells the Wizard's Staff instead of the Knight's Sword.
+
+The masters teach both classes the same moves (the spin, the Sky Strike, the Perfect Dodge). Classes are a table, `CLASSES` in `src/config.js`: add an entry to add a class (the picker, the forge and the HUD all read from it). To try one quickly, open a checkpoint with `&class=mage`, like `http://localhost:5173/?checkpoint=start&class=mage`, or switch class in the debug menu.
 
 **👕 Customize Bobert:** when you start a new adventure for the first time, and any time you press **P** (or pick it in the pause menu), pick Bobert's skin, hair color and style, shirt, trousers and shoes. The look is remembered in the browser and in saved games. The color choices are in `CUSTOMIZE` in `src/config.js`.
 

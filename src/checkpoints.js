@@ -139,7 +139,7 @@ export const CHECKPOINTS = [
     setup(game) {
       if (game.quests.keegan.stage === 'offer') game.quests.keegan.start();
       const p = game.player;
-      if (p.swordTier < 1) p.upgradeSword();
+      if (p.weaponTier < 1) p.upgradeWeapon();
       if (p.shieldTier < 1) p.upgradeShield();
       if (p.bowTier < 1) p.upgradeBow();
       p.giveArmor();

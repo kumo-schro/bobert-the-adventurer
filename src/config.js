@@ -68,7 +68,7 @@ export const CUSTOMIZE = {
 };
 
 export const PLAYER = {
-  maxHealth: 5, // hits you can take before you're knocked out
+  maxHealth: 5, // hits you can take before you're knocked out (a warrior has 1 more, a mage 1 less: see CLASSES)
   regenDelay: 6, // seconds without getting hit before health starts coming back
   regenInterval: 4, // seconds per point of health while regenerating
   walkSpeed: 6.5,
@@ -97,11 +97,70 @@ export const SWORDS = [
   { name: "Knight's Sword", damage: 2, reach: 1.5 },
 ];
 
+// A mage's staffs: the same idea as SWORDS (the forge upgrades the staff instead of the sword).
+// `damage` is how hard a magic bolt hits; `reach` is for the spin attack.
+export const STAFFS = [
+  { name: 'Apprentice Staff', damage: 1, reach: 1.1 },
+  { name: "Wizard's Staff", damage: 2, reach: 1.5 },
+];
+
+// A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
+// It costs no magic. Every third bolt in a row is a big one that blasts the monster back.
+export const BOLT = {
+  speed: 26,
+  range: 16, // how far a bolt flies
+  aim: 15, // it turns you toward a monster this close
+  knockback: 3, // a little push...
+  bigKnockback: 10, // ...and a big one from every third bolt
+};
+
+// The classes: you pick one when a new adventure starts, and it's saved with your game (saves
+// from before there were classes are warriors). To add a class, add an entry here; the picker,
+// the forge and the HUD read everything from it. What each field does:
+//   health       added to PLAYER.maxHealth
+//   attack       what tapping the attack button does: 'sword' (a combo up close) or 'bolt' (magic from far away)
+//   weapons      SWORDS or STAFFS (the forge sells the second one)
+//   weaponIcon   the action bar icon (ui/icons.js), `attackLabel` the word under it
+//   hat          a hat from models/gear.js (createHat), if the class wears one
+//   bow          can it use the bow?
+//   magicRegen   magic points a second that come back by themselves (once you have a conduit)
+// Subclasses could go here later as `subclasses: { id: { ...the fields it changes } }`.
+export const CLASSES = {
+  warrior: {
+    name: 'Warrior',
+    icon: '⚔️',
+    tagline: 'Strong and tough. Fights up close.',
+    perks: ['Sword combos that hit hard', '1 more health', 'Can use the bow'],
+    health: 1,
+    attack: 'sword',
+    weapons: SWORDS,
+    weaponIcon: 'sword',
+    attackLabel: 'Sword',
+    bow: true,
+    magicRegen: 0,
+  },
+  mage: {
+    name: 'Mage',
+    icon: '🪄',
+    tagline: 'Clever and magical. Fights from far away.',
+    perks: ['Magic bolts that fly at monsters', 'Magic comes back by itself', '1 less health, and no bow'],
+    health: -1,
+    attack: 'bolt',
+    weapons: STAFFS,
+    weaponIcon: 'staff',
+    attackLabel: 'Magic',
+    hat: 'wizard',
+    bow: false,
+    magicRegen: 0.5,
+  },
+};
+export const DEFAULT_CLASS = 'warrior';
+
 // What the blacksmith's forge sells. Pay to build a bigger forge to unlock the upgraded things.
 export const FORGE = {
   prices: { shield: 25, bow: 40 },
   biggerForge: 60,
-  upgrades: { sword: 60, powerBow: 70, ironShield: 60, armor: 90 },
+  upgrades: { sword: 60, powerBow: 70, ironShield: 60, armor: 90 }, // sword: the better sword, or a mage's better staff
   armorHearts: 2, // extra max health from the armor
 };
 

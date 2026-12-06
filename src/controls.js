@@ -9,7 +9,7 @@ export const ACTIONS = [
   { id: 'right', label: 'Move right', keys: ['KeyD', 'ArrowRight'] },
   { id: 'jump', label: 'Jump', keys: ['Space'] },
   { id: 'dodge', label: 'Roll (hold to run)', keys: ['ShiftLeft', 'ShiftRight'] },
-  { id: 'swing', label: 'Sword (hold for spin)', keys: ['Enter', 'NumpadEnter'] },
+  { id: 'swing', label: 'Attack: sword or magic (hold for spin)', keys: ['Enter', 'NumpadEnter'] },
   { id: 'shield', label: 'Block (hold)', keys: ['KeyJ'] },
   { id: 'bow', label: 'Bow (hold to charge)', keys: ['KeyK'] },
   { id: 'power', label: 'Star Burst (dream power)', keys: ['KeyL'] },

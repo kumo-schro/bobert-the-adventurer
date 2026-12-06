@@ -61,7 +61,7 @@ export class PauseMenu extends Entity {
       [key('jump'), p.hasDoubleJump ? 'Jump (again in the air!)' : 'Jump'],
       [key('dodge'), p.hasDreamDash ? 'Dream Dash · hold to run' : 'Roll · hold to run'],
       p.knowsPerfectDodge && [key('dodge'), 'Roll through a hit: Perfect Dodge!'],
-      [`${key('swing')} <kbd>Click</kbd>`, 'Sword · tap again for a combo'],
+      [`${key('swing')} <kbd>Click</kbd>`, p.casts ? 'Magic bolt · every third one is big' : 'Sword · tap again for a combo'],
       p.knowsSpin && [key('swing'), 'Hold, then let go: spin attack'],
       p.knowsSkyStrike && [key('swing'), 'In the air: Sky Strike'],
       p.hasShield && [key('shield'), 'Hold to block'],
@@ -77,6 +77,7 @@ export class PauseMenu extends Entity {
     this.el.innerHTML = `
       <div class="pause-card">
         <div class="pause-title">Paused</div>
+        <div class="pause-class">${p.classDef.icon} Bobert the ${p.classDef.name}</div>
         <div class="pause-buttons">
           <button class="primary" data-choice="resume">Resume</button>
           <button data-choice="map">Map</button>

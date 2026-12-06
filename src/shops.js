@@ -1,7 +1,7 @@
 // What each shop sells. Each function gets the player and returns the items for the Shop menu
 // (see ui/Shop.js for the fields). Add a new item by adding an entry to a list.
 
-import { SWORDS, FORGE, FOOD, BOW, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, FAME } from './config.js';
+import { FORGE, FOOD, BOW, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, FAME } from './config.js';
 import { BLACKSMITH, BAKER, PIP_CRYSTAL } from './story.js';
 
 const U = FORGE.upgrades;
@@ -13,6 +13,8 @@ export const FORGE_SHOP = {
   forgeBuilt: false,
   onBuilt: null, // set by main.js: makes the forge bigger in the village
   items(player) {
+    const def = player.classDef; // what the forge makes depends on your class: a mage has a staff, and no bow
+    const better = def.weapons[1].name;
     const list = [
       {
         name: 'Shield',
@@ -22,21 +24,23 @@ export const FORGE_SHOP = {
         owned: player.hasShield,
         buy: () => player.giveShield(),
       },
-      {
+    ];
+    if (def.bow) {
+      list.push({
         name: 'Bow',
         icon: '🏹',
         description: 'Press K to shoot. It aims at the closest monster in front of you, and never runs out of arrows.',
         price: FORGE.prices.bow,
         owned: player.hasBow,
         buy: () => player.giveBow(),
-      },
-    ];
+      });
+    }
     if (!this.forgeBuilt) {
       list.push({
         section: 'Upgrade',
         name: 'Bigger Forge',
         icon: '🔥',
-        description: 'Help build a bigger forge, and the blacksmith can make the Knight’s Sword, the Power Bow, the Iron Shield and Knight Armor!',
+        description: `Help build a bigger forge, and the blacksmith can make the ${better.replace("'", '’')}, ${def.bow ? 'the Power Bow, ' : ''}the Iron Shield and Knight Armor!`,
         price: FORGE.biggerForge,
         buy: () => {
           this.forgeBuilt = true;
@@ -50,23 +54,29 @@ export const FORGE_SHOP = {
     list.push(
       upgrade({
         section: 'From the big forge',
-        name: SWORDS[1].name,
-        icon: '⚔️',
-        description: 'Hits twice as hard and reaches farther.',
+        name: better,
+        icon: def.icon,
+        description: player.casts ? 'Your magic bolts hit twice as hard.' : 'Hits twice as hard and reaches farther.',
         price: U.sword,
-        owned: player.swordTier >= 1,
-        buy: () => player.upgradeSword(),
+        owned: player.weaponTier >= 1,
+        buy: () => player.upgradeWeapon(),
       }),
-      upgrade({
-        name: 'Power Bow',
-        icon: '🎯',
-        description: `Hold K to charge a stronger arrow, up to ${BOW.maxDamage} damage.`,
-        price: U.powerBow,
-        owned: player.bowTier >= 1,
-        locked: player.hasBow ? null : 'Needs the Bow',
-        lockedMessage: 'I can only upgrade a bow you already have. Buy the Bow first!',
-        buy: () => player.upgradeBow(),
-      }),
+    );
+    if (def.bow) {
+      list.push(
+        upgrade({
+          name: 'Power Bow',
+          icon: '🎯',
+          description: `Hold K to charge a stronger arrow, up to ${BOW.maxDamage} damage.`,
+          price: U.powerBow,
+          owned: player.bowTier >= 1,
+          locked: player.hasBow ? null : 'Needs the Bow',
+          lockedMessage: 'I can only upgrade a bow you already have. Buy the Bow first!',
+          buy: () => player.upgradeBow(),
+        }),
+      );
+    }
+    list.push(
       upgrade({
         name: 'Iron Shield',
         icon: '🔰',

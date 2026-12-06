@@ -404,7 +404,7 @@ export class OakDuelQuest extends DuelQuest {
 
   onFinish() {
     this.game.player.knowsSpin = true;
-    this.game.questLog.toast('You learned the SPIN ATTACK! Hold the sword button, then let go.', { seconds: 6, icon: '🌀' });
+    this.game.questLog.toast('You learned the SPIN ATTACK! Hold the attack button, then let go.', { seconds: 6, icon: '🌀' });
   }
 }
 

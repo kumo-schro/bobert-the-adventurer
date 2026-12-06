@@ -55,6 +55,7 @@ import { MapScreen } from './ui/MapScreen.js';
 import { Tips } from './ui/Tips.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { Customizer, storedLook } from './ui/Customizer.js';
+import { ClassPicker } from './ui/ClassPicker.js';
 import { Sound } from './core/Sound.js';
 import { Music } from './core/Music.js';
 import { ArtifactQuest } from './quest/ArtifactQuest.js';
@@ -82,7 +83,7 @@ import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
 import { SIDE_QUESTS, BLACKSMITH, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD } from './story.js';
 import { FORGE_SHOP, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS } from './shops.js';
-import { VILLAGE, SEA, PLACES, DREAM, JACKSON, FAME } from './config.js';
+import { VILLAGE, SEA, PLACES, DREAM, JACKSON, FAME, CLASSES } from './config.js';
 
 const game = new Game(document.getElementById('app'));
 
@@ -522,6 +523,7 @@ const debugMenu = game.add(new DebugMenu());
 game.add(new Suggestions()); // /: click on something and suggest a change
 const saveMenu = game.add(new SaveMenu()); // name and save your adventure, or load one
 const customizer = game.add(new Customizer()); // P: pick how Bobert looks
+const classPicker = game.add(new ClassPicker()); // warrior or mage, when a new adventure starts
 game.add(new MapScreen()); // M: where you are, and where your quest is
 game.add(new PauseMenu()); // Esc (after the menus it opens, so it knows when they close)
 const titleScreen = game.add(new TitleScreen());
@@ -546,22 +548,29 @@ game.quests.king = kingQuest;
 game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
 
-// Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story.
+// Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
+// (add &class=mage to try it as another class).
+const params = new URLSearchParams(location.search);
+const checkpoint = params.has('checkpoint');
+if (checkpoint && CLASSES[params.get('class')]) player.setClass(params.get('class'));
 debugMenu.start();
-const checkpoint = new URLSearchParams(location.search).has('checkpoint');
 // Bobert's look from last time, then a saved game to load (the page reloaded for it), which
 // brings its own look.
 const firstVisit = !storedLook() && !checkpoint;
 customizer.start();
 const loaded = saveMenu.start();
 updateHerald();
-// Otherwise, the title screen. A new adventure starts by picking how Bobert looks (the first
-// time), then the intro in Tulane Kingdom.
+// Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
+// (the first time), then the intro in Tulane Kingdom.
 if (!loaded && !checkpoint) {
   titleScreen.open({
     onNew: () => {
-      if (firstVisit) customizer.open();
-      if (!introSeen()) intro.queue();
+      classPicker.open({
+        onPick: () => {
+          if (firstVisit) customizer.open();
+          if (!introSeen()) intro.queue();
+        },
+      });
     },
   });
 }

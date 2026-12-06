@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut, colliderAt } from '../core/collision.js';
 import { createCharacter, poseWalk, turnToward, part } from '../models/character.js';
-import { createSword, createShield, createBow, addArmor } from '../models/gear.js';
+import { createSword, createStaff, createHat, createShield, createBow, addArmor } from '../models/gear.js';
 import { Arrow } from './Arrow.js';
+import { MagicBolt } from './MagicBolt.js';
 import { SwordTrail } from './SwordTrail.js';
-import { MOVES, poseAt } from './swordMoves.js';
-import { PLAYER, SWORDS, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, FAME } from '../config.js';
+import { MOVES, CASTS, poseAt } from './swordMoves.js';
+import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, FAME } from '../config.js';
 
 const WALK_SPEED = PLAYER.walkSpeed;
 const RUN_SPEED = PLAYER.runSpeed;
@@ -24,6 +25,7 @@ const SLASH_ARC = Math.cos(THREE.MathUtils.degToRad(80)); // the slash sweeps 80
 const SPIN_TIME = 0.6; // seconds for one spin attack
 const SPIN_CHARGE = 0.5; // hold the swing button this long (after a swing) to charge a spin
 const SWORD_REST = Math.PI / 2 - 0.5; // how the sword sits in the hand (see createSword)
+const STAFF_REST = 0.35; // a staff is carried nearly upright (see createStaff)
 const FOLLOW_THROUGH = 0.25; // seconds the bow stays up after the arrow flies
 const AIM_CONE = Math.cos(THREE.MathUtils.degToRad(35)); // arrows lock on to monsters roughly ahead
 const HURT_INVULNERABLE = 1.2; // seconds of safety after being hit
@@ -45,7 +47,11 @@ const _move = new THREE.Vector3();
  * dream power (L). Has health and coins, and gets back up at the last save crystal (or the
  * village) when knocked out. Controls are ignored while a dialog or menu is open.
  *
- * Gear from the shops: shieldTier (-1 none, 0 wooden, 1 iron), swordTier, bowTier (-1 none,
+ * The class (see CLASSES, and setClass) changes how you fight: a warrior swings a sword, a mage
+ * carries a staff and the attack button fires magic bolts instead (the spin and the Sky Strike
+ * work the same for both: the masters teach everyone).
+ *
+ * Gear from the shops: shieldTier (-1 none, 0 wooden, 1 iron), weaponTier, bowTier (-1 none,
  * 0 bow, 1 power bow), armor, food.
  */
 export class Player extends Entity {
@@ -64,9 +70,10 @@ export class Player extends Entity {
     this.object3d.add(this.model.root);
     this.object3d.position.copy(this.spawn);
 
-    this.swordTier = 0;
-    this.sword = createSword(this.swordTier);
-    this.model.handR.add(this.sword);
+    this.class = DEFAULT_CLASS; // an id from CLASSES (change it with setClass)
+    this.weaponTier = 0;
+    this.sword = null; // the weapon in the right hand: a sword, or a mage's staff
+    this.equipWeapon();
     this.shieldTier = -1; // bought from the blacksmith
     this.shield = createShield(0);
     this.shield.visible = false;
@@ -78,7 +85,7 @@ export class Player extends Entity {
     this.armor = false;
     this.food = []; // ids from FOOD.menu, at most FOOD.carry
 
-    this.maxHealth = PLAYER.maxHealth;
+    this.maxHealth = PLAYER.maxHealth + this.classDef.health;
     this.health = this.maxHealth;
     this.coins = 0;
     this.fame = 0; // won back by helping people (see FAME): with enough, Tulane's herald comes for you
@@ -160,8 +167,55 @@ export class Player extends Entity {
     this.trail = game.add(new SwordTrail());
   }
 
-  get swordStats() {
-    return SWORDS[this.swordTier];
+  /** Everything about our class (see CLASSES in config.js). */
+  get classDef() {
+    return CLASSES[this.class];
+  }
+
+  /** The weapon in hand: { name, damage, reach } from SWORDS (or STAFFS, for a mage). */
+  get weapon() {
+    return this.classDef.weapons[this.weaponTier];
+  }
+
+  /** Does the attack button fire magic bolts (instead of swinging a sword)? */
+  get casts() {
+    return this.classDef.attack === 'bolt';
+  }
+
+  /**
+   * Become a class from CLASSES ('warrior', 'mage'...): the weapon in hand, the hat, max health
+   * and what the attack button does all change. Picked when a new adventure starts.
+   */
+  setClass(id) {
+    if (!CLASSES[id]) id = DEFAULT_CLASS;
+    const missing = this.maxHealth - this.health;
+    this.maxHealth += CLASSES[id].health - this.classDef.health;
+    this.health = Math.max(1, this.maxHealth - missing);
+    this.class = id;
+    this.attackTimer = 0;
+    this.spinning = false;
+    this.comboStep = 0;
+    this.move = MOVES[0];
+    this.equipWeapon();
+    if (!this.classDef.bow) {
+      this.cancelDraw();
+      this.bowTier = -1;
+      this.bow.visible = false;
+    }
+    if (this.hat) this.model.head.remove(this.hat);
+    this.hat = this.classDef.hat ? createHat(this.classDef.hat) : null;
+    if (this.hat) {
+      this.model.head.add(this.hat);
+      this.hat.visible = !this.crown;
+    }
+  }
+
+  /** Put the right weapon for our class and weaponTier in the right hand. */
+  equipWeapon() {
+    if (this.sword) this.model.handR.remove(this.sword);
+    this.sword = this.casts ? createStaff(this.weaponTier) : createSword(this.weaponTier);
+    this.weaponRest = this.casts ? STAFF_REST : SWORD_REST;
+    this.model.handR.add(this.sword);
   }
 
   get hasShield() {
@@ -198,6 +252,7 @@ export class Player extends Entity {
   get inStrike() {
     if (!this.isAttacking) return false;
     if (this.spinning) return true;
+    if (!this.move.strike) return false; // casting a bolt: roll whenever you like
     const t = this.swingProgress;
     return t >= this.move.strike[0] * 0.6 && t <= this.move.strike[1];
   }
@@ -212,11 +267,12 @@ export class Player extends Entity {
     if (!this.isAttacking) return null;
     const counter = this.counterSwing === this.swingId;
     const bonus = counter ? DODGE.counterBonus : 0;
-    if (this.spinning) return { id: this.swingId, damage: this.swordStats.damage + 1 + bonus, counter, knockback: 9 };
+    if (this.spinning) return { id: this.swingId, damage: this.weapon.damage + 1 + bonus, counter, knockback: 9 };
+    if (!this.move.strike) return null; // casting a bolt: the bolt does the hitting
     const t = this.swingProgress;
     if (t < this.move.strike[0] || t > this.move.strike[1]) return null;
     const knockback = this.move.slam || counter ? 10 : 3.5;
-    return { id: this.swingId, damage: this.swordStats.damage + bonus, counter, knockback };
+    return { id: this.swingId, damage: this.weapon.damage + bonus, counter, knockback };
   }
 
   /** Is this monster inside the sideways sweep of the sword (a wide arc in front of us)? */
@@ -226,7 +282,7 @@ export class Player extends Entity {
     const dx = m.x - pos.x;
     const dz = m.z - pos.z;
     const dist = Math.hypot(dx, dz);
-    const reach = this.swordStats.reach + 0.9 + (this.spinning ? 1 : 0);
+    const reach = this.weapon.reach + 0.9 + (this.spinning ? 1 : 0);
     if (dist - monster.radius > reach) return false;
     if (monster.flying && Math.abs(m.y - (pos.y + 1)) > monster.radius + 1.6) return false;
     if (dist < monster.radius + 0.4 || this.spinning) return true; // right on top of us, or spinning all the way round
@@ -238,6 +294,7 @@ export class Player extends Entity {
   wearCrown() {
     if (this.crown) return;
     this.crowned = true;
+    if (this.hat) this.hat.visible = false; // the crown goes where the hat was
     this.crown = part(this.model.head, [0.66, 0.12, 0.66], '#ffcf3f', [0, 0.7, 0]);
     part(this.crown, [0.12, 0.12, 0.06], '#3fd0ff', [0, 0.02, 0.34]);
   }
@@ -300,20 +357,21 @@ export class Player extends Entity {
     this.model.handL.add(this.shield);
   }
 
-  upgradeSword() {
-    this.swordTier = Math.min(this.swordTier + 1, SWORDS.length - 1);
-    this.model.handR.remove(this.sword);
-    this.sword = createSword(this.swordTier);
-    this.model.handR.add(this.sword);
+  /** The better sword (or staff) from the big forge. */
+  upgradeWeapon() {
+    this.weaponTier = Math.min(this.weaponTier + 1, this.classDef.weapons.length - 1);
+    this.equipWeapon();
   }
 
   giveBow() {
+    if (!this.classDef.bow) return; // not every class uses one
     this.bowTier = Math.max(this.bowTier, 0);
     this.bow.visible = true;
   }
 
   /** The power bow: hold the bow key to charge up a stronger arrow. */
   upgradeBow() {
+    if (!this.classDef.bow) return;
     this.bowTier = 1;
     this.bow.scale.setScalar(1.25);
     this.bow.traverse((o) => o.material?.color.set?.(o.material.color.getHex() === 0xf4ecd8 ? '#ffe08a' : '#5e2b8a'));
@@ -520,6 +578,8 @@ export class Player extends Entity {
     } else {
       this.regenTimer = 0;
     }
+    // A mage's magic slowly comes back by itself (once there's a conduit to hold it).
+    if (this.hasConduit && this.classDef.magicRegen) this.magic = Math.min(MAGIC.max, this.magic + this.classDef.magicRegen * dt);
 
     const controls = !game.isUiOpen() && this.stunTimer === 0;
     this.shielding = controls && this.hasShield && !this.swimming && !this.usingBow && !this.rolling && input.held('shield');
@@ -601,7 +661,8 @@ export class Player extends Entity {
     if (free && swingPressed && this.knowsSkyStrike && !this.onGround && !this.swimming && !this.skyStriking && height > 1.2) {
       this.startSkyStrike(game);
     } else if (free && (swingPressed || this.queuedSwing)) {
-      this.startSwing(game);
+      if (this.casts) this.startCast(game);
+      else this.startSwing(game);
     } else if (free && this.hasBow && input.hit('bow')) {
       this.startDraw(game);
     }
@@ -626,6 +687,10 @@ export class Player extends Entity {
     // The overhead finisher slams into the ground.
     if (this.isAttacking && !this.spinning && this.move.slam && before < this.move.slam && this.swingProgress >= this.move.slam) {
       this.groundSlam(game);
+    }
+    // A mage's bolt flies off partway through the cast.
+    if (this.isAttacking && !this.spinning && this.move.cast && before < this.move.cast && this.swingProgress >= this.move.cast) {
+      this.castBolt(game);
     }
     if (this.drawing) {
       this.charge = Math.min(this.charge + dt, BOW.drawTime + BOW.maxDamage * BOW.secondsPerDamage);
@@ -806,8 +871,11 @@ export class Player extends Entity {
     game.sound?.play('draw');
   }
 
-  /** The monster we'd most like to hit: close by, and roughly where we're facing (or moving). */
-  aimTarget(game, range, facing) {
+  /**
+   * The monster we'd most like to hit: close by, and roughly where we're facing (or moving).
+   * `tall`: how far above or below us it can be (bolts reach flyers that a sword can't).
+   */
+  aimTarget(game, range, facing, tall = 3) {
     const pos = this.object3d.position;
     let best = null;
     let bestScore = Infinity;
@@ -817,9 +885,9 @@ export class Player extends Entity {
       const dx = mp.x - pos.x;
       const dz = mp.z - pos.z;
       const dist = Math.hypot(dx, dz) - m.radius;
-      if (dist > range || Math.abs(mp.y - pos.y) > 3 + m.radius) continue;
+      if (dist > range || Math.abs(mp.y - pos.y) > tall + m.radius) continue;
       const ahead = (dx * Math.sin(facing) + dz * Math.cos(facing)) / (Math.hypot(dx, dz) || 1);
-      if (ahead < -0.2 && dist > this.swordStats.reach + 1) continue; // behind us, unless it's close enough to turn and hit
+      if (ahead < -0.2 && dist > this.weapon.reach + 1) continue; // behind us, unless it's close enough to turn and hit
       const score = dist * (1.6 - ahead); // closer and more in front is better
       if (score < bestScore) {
         best = m;
@@ -896,13 +964,13 @@ export class Player extends Entity {
     // Aim: face the input direction if there is one, otherwise where we're already facing.
     let facing = this.model.root.rotation.y;
     if (_move.lengthSq() > 0) facing = Math.atan2(_move.x, _move.z);
-    const target = this.aimTarget(game, this.swordStats.reach + PLAYER.autoAim, facing);
+    const target = this.aimTarget(game, this.weapon.reach + PLAYER.autoAim, facing);
     if (target) {
       const pos = this.object3d.position;
       const mp = target.object3d.position;
       facing = Math.atan2(mp.x - pos.x, mp.z - pos.z);
       // Step in if it's a little out of reach.
-      const gap = Math.hypot(mp.x - pos.x, mp.z - pos.z) - target.radius - this.swordStats.reach;
+      const gap = Math.hypot(mp.x - pos.x, mp.z - pos.z) - target.radius - this.weapon.reach;
       if (gap > 0.3 && this.onGround && !this.swimming) {
         const step = Math.min(gap, 2.2) / LUNGE_TIME;
         this.velocity.x = Math.sin(facing) * step;
@@ -912,6 +980,55 @@ export class Player extends Entity {
     }
     this.model.root.rotation.y = facing;
     game.sound?.play('swish');
+  }
+
+  /**
+   * A mage's attack: start casting a magic bolt. It turns you toward the nearest monster in front
+   * of you; the bolt itself flies off partway through (castBolt). Keep casting to chain them:
+   * every third bolt is a big one.
+   */
+  startCast(game) {
+    const chained = this.queuedSwing || game.elapsed - this.lastSwingEnd < COMBO_WINDOW;
+    this.comboStep = chained ? (this.comboStep + 1) % CASTS.length : 0;
+    this.move = CASTS[this.comboStep];
+    this.attackDuration = this.attackTimer = this.move.duration;
+    this.queuedSwing = false;
+    this.swingId++;
+    if (this.counterTimer > 0) {
+      this.counterSwing = this.swingId; // the Perfect Dodge's counter-attack
+      this.counterTimer = 0;
+    }
+    let facing = this.model.root.rotation.y;
+    if (_move.lengthSq() > 0) facing = Math.atan2(_move.x, _move.z);
+    this.castTarget = this.aimTarget(game, BOLT.aim, facing, 12);
+    if (this.castTarget) {
+      const mp = this.castTarget.object3d.position;
+      facing = Math.atan2(mp.x - this.object3d.position.x, mp.z - this.object3d.position.z);
+    }
+    this.model.root.rotation.y = facing;
+    game.sound?.play('swish', { volume: 0.5 });
+  }
+
+  /** The bolt leaves the staff, straight at the monster we aimed at (or straight ahead). */
+  castBolt(game) {
+    const pos = this.object3d.position;
+    let angle = this.model.root.rotation.y;
+    const target = this.castTarget?.health > 0 && game.monsters.includes(this.castTarget) ? this.castTarget : null;
+    const aimAt = target?.object3d.position.clone().setY(target.object3d.position.y + target.radius);
+    if (aimAt) {
+      angle = Math.atan2(aimAt.x - pos.x, aimAt.z - pos.z);
+      this.model.root.rotation.y = angle;
+    }
+    // It starts at the staff, a little in front of us (but never past a monster that's right on top of us).
+    const gap = aimAt ? Math.hypot(aimAt.x - pos.x, aimAt.z - pos.z) : Infinity;
+    const ahead = Math.min(0.8, gap * 0.5);
+    const start = new THREE.Vector3(pos.x + Math.sin(angle) * ahead, pos.y + 1.35, pos.z + Math.cos(angle) * ahead);
+    const counter = this.counterSwing === this.swingId;
+    const big = !!this.move.big;
+    game.add(new MagicBolt(start, MagicBolt.aim(start, aimAt, angle), this.weapon.damage + (counter ? DODGE.counterBonus : 0), { big, counter }));
+    game.particles?.burst(start, { count: big ? 10 : 6, colors: ['#b98cff', '#ffffff', '#7af0ff'], speed: 2.5, size: 0.1, life: 0.3, gravity: 0 });
+    game.sound?.play('bolt', { volume: big ? 1.3 : 1 });
+    if (big) game.cameraRig?.shake(0.12);
   }
 
   /** Sky Strike (Master Oak's second move): dive straight down with the overhead swing. */
@@ -999,7 +1116,7 @@ export class Player extends Entity {
     if (this.swimming) return null;
     const pos = this.object3d.position;
     const facing = this.spinning ? this.spinFacing : this.model.root.rotation.y;
-    const reach = this.swordStats.reach + 0.6;
+    const reach = this.weapon.reach + 0.6;
     const angles = this.spinning ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i / 8) * Math.PI * 2) : [-0.9, -0.45, 0, 0.45, 0.9];
     const skip = (c) => c.isMonster || c.sound === false; // monsters make their own sound; villagers don't clink
     for (const a of angles) {
@@ -1247,7 +1364,7 @@ export class Player extends Entity {
     this.shield.rotation.y = this.shielding ? 0.5 : 0;
 
     armR.rotation.y = 0;
-    this.sword.rotation.x = SWORD_REST;
+    this.sword.rotation.x = this.weaponRest;
     if (this.usingBow) {
       // Bow arm straight out, string hand pulled back further the longer you draw.
       const pull = this.drawing ? Math.min(1, this.charge / BOW.drawTime) : 0;
@@ -1286,7 +1403,7 @@ export class Player extends Entity {
       pose.rotation.x = p.lean * w;
       pose.position.z = p.lunge * w;
       pose.position.y = p.drop * w;
-      this.sword.rotation.x = SWORD_REST + (Math.PI - 0.15 - SWORD_REST) * p.blade * w;
+      this.sword.rotation.x = this.weaponRest + (Math.PI - 0.15 - this.weaponRest) * p.blade * w;
     } else {
       armL.rotation.y = 0;
       if (this.running && this.onGround) pose.rotation.x = 0.18; // lean into a run
@@ -1312,11 +1429,12 @@ export class Player extends Entity {
   updateTrail() {
     if (!this.trail) return;
     if (!this.isAttacking || this.dead) return;
+    if (!this.spinning && !this.move.strike) return; // casting a bolt: nothing is being swung
     this.model.root.updateMatrixWorld(true);
-    const length = this.swordTier >= 1 ? 1.2 : 0.95;
+    const length = this.sword.userData.tip ?? (this.weaponTier >= 1 ? 1.2 : 0.95);
     const base = this.sword.localToWorld(_trailBase.set(0, 0.35, 0));
     const tip = this.sword.localToWorld(_trailTip.set(0, length, 0));
-    const color = this.counterSwing === this.swingId ? '#7af0ff' : this.spinning ? '#ffd23f' : this.move.slam ? '#ff9a3d' : this.swordTier >= 1 ? '#7fc4ff' : '#e8fbff';
+    const color = this.counterSwing === this.swingId ? '#7af0ff' : this.spinning ? '#ffd23f' : this.move.slam ? '#ff9a3d' : this.weaponTier >= 1 ? '#7fc4ff' : '#e8fbff';
     this.trail.add(base, tip, color);
   }
 }

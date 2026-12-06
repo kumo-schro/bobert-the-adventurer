@@ -199,7 +199,7 @@ export class Suggestions extends Entity {
         coins: p.coins,
         gear: [
           p.hasShield && (p.shieldTier >= 1 ? 'iron shield' : 'shield'),
-          p.swordTier >= 1 ? "knight's sword" : 'sword',
+          p.weapon.name.toLowerCase(),
           p.hasBow && (p.bowTier >= 1 ? 'power bow' : 'bow'),
           p.armor && 'armor',
           p.hasConduit && 'magic conduit',

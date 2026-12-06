@@ -461,6 +461,97 @@ button {
   color: #fff;
 }
 
+/* Pick a class (a new adventure): on the right, so Bobert shows on the left trying it on */
+.modal.class-picker {
+  top: 50%;
+  left: auto;
+  right: 24px;
+  width: min(520px, calc(100% - 24px));
+  transform: translateY(-50%);
+  animation: none;
+}
+
+.class-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.modal button.class-card {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 16px 14px 14px;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.modal button.class-card.chosen {
+  background: #fff6d6;
+  box-shadow: inset 0 -3px 0 var(--gold-deep), 0 0 0 3px var(--gold);
+}
+
+.class-icon {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.class-name {
+  font: 700 24px/1.1 var(--heading);
+}
+
+.class-tagline {
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.class-health {
+  display: flex;
+  gap: 3px;
+}
+
+.class-health svg {
+  width: 16px;
+  height: 14px;
+  fill: var(--red);
+  stroke: var(--red-deep);
+  stroke-width: 1;
+}
+
+.class-card ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.class-card li {
+  padding-left: 16px;
+  text-indent: -16px;
+}
+
+.class-card li::before {
+  content: '★ ';
+  color: var(--gold-deep);
+}
+
+.modal.class-picker .modal-footer button {
+  font: 600 18px/1.1 var(--heading);
+  padding: 12px 20px;
+}
+
+@media (max-width: 760px) {
+  .modal.class-picker {
+    right: 50%;
+    transform: translate(50%, -50%);
+  }
+}
+
 body.customizing .hud,
 body.customizing .actions,
 body.customizing .quests {
@@ -537,6 +628,13 @@ body.picking #app canvas {
 
 .pause-title {
   font: 700 34px/1 var(--heading);
+}
+
+.pause-class {
+  margin-top: -6px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: center;
 }
 
 .pause-buttons {

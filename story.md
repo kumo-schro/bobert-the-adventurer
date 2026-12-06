@@ -5,7 +5,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 (press ` in the game) can jump you.
 
 ## Characters
-- **Bobert** (you): banished from Tulane Kingdom after a sword juggling accident. Starts with a sword and 5 health, no shield. He can roll out of the way of anything from the very start.
+- **Bobert** (you): banished from Tulane Kingdom after a sword juggling accident. Starts as a **warrior** (a sword, 6 health) or a **mage** (a staff that fires magic bolts, a wizard hat, 4 health): you pick when a new adventure starts. No shield yet. He can roll out of the way of anything from the very start.
 - **King Stuart**: the king of Tulane Kingdom. His son, the prince, was hit by Bobert's juggling sword.
 - **The Tulane Herald**: comes to Crestview once Bobert is famous again.
 - **The Merchant**: purple robe, white beard, travels with a big backpack. Runs the market stall.
@@ -41,7 +41,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - Bobert juggles swords for **King Stuart** and his son, the prince. One sword flies off... and hits the prince.
 - The king banishes Bobert forever. Tulane soldiers march him to **Crestview Village**, while the story is told:
   > After being banished from the Tulane Kingdom, Bobert is taken to Crestview Village as punishment for killing King Stuart's son in a sword juggling accident. You must work your way to fame again through acts of kindness and helping others in the village. Once more powerful, you must come and do your duty by killing the king of Tulane Kingdom. So, are you ready? Because your story starts... NOW.
-- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. The intro plays once for a new adventure (after picking Bobert's look). Esc or the Skip button skips it.
+- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior or mage), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
 - **Fame:** every quest Bobert finishes gives 10 fame (shown as ⭐ in the status bar).
 
 ## Chapter 1: The village in danger
@@ -65,8 +65,8 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - Jonah: defeat 5 blue slimes in his meadow, then find the 5 red fence planks the wind blew away.
   - Elda: step on the rainbow stones in order, then backwards.
   - Julian: find 5 blue stones that rolled away from the old well.
-- The blacksmith sells a shield and a bow (it never runs out of arrows).
-- Pay 60 coins to build a bigger forge: it unlocks the Knight's Sword, Power Bow, Iron Shield and Knight Armor.
+- The blacksmith sells a shield and a bow (it never runs out of arrows). A mage has magic bolts instead, so the forge doesn't sell them the bow.
+- Pay 60 coins to build a bigger forge: it unlocks the Knight's Sword (for a mage, the Wizard's Staff), Power Bow (warriors only), Iron Shield and Knight Armor.
 - Hana sells apples, bread and berry pie, which heal you (carry up to 5).
 - Every five minutes day turns to night. At night everyone in town (even the shopkeepers) goes to bed and monsters get stronger.
 - Monsters that spot Bobert keep chasing him until he gets far away.
@@ -137,7 +137,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 ## Chapter 10½: Master Jackson
 *Checkpoint: `jackson`*
 - After the Viniac, Oak tells Bobert about his old friend Master Jackson, who trains alone on a little island far east of the village.
-- Jackson only trains Oak's students. He challenges Bobert to a duel: he dodges every sword swing, arrow and Sky Strike. Only a spin attack (it comes from every side at once) can hit him. He has 6 health, and darts in with quick jabs of his wooden practice sword (2 damage).
+- Jackson only trains Oak's students. He challenges Bobert to a duel: he dodges every sword swing, arrow, magic bolt and Sky Strike. Only a spin attack (it comes from every side at once) can hit him. He has 6 health, and darts in with quick jabs of his wooden practice sword (2 damage).
 - When Bobert wins, Jackson teaches him the **Perfect Dodge**: roll through an attack just as it lands, and time slows down for a moment, and his next swing is a big counter-attack (2 extra damage). Jackson pays 60 coins.
 
 ## Chapter 11: The dream dimension

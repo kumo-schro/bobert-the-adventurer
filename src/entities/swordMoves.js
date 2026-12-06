@@ -52,7 +52,22 @@ export const MOVES = [
   },
 ];
 
-export const POSE_KEYS = ['armRx', 'armRy', 'armLx', 'armLy', 'twist', 'lean', 'lunge', 'drop', 'blade'];
+// A mage's attack: swing the staff up and thrust it forward. Instead of `strike` it has `cast`,
+// the moment (0..1) the magic bolt flies off. Every third one in a row is the big bolt.
+const castKeys = (lift, thrust) => [
+  { t: 0 },
+  { t: 0.3, ease: 'out', armRx: -2.5 * lift, armRy: -0.25, armLx: -0.5, armLy: 0.3, twist: -0.3 * lift, lean: -0.1 * lift, blade: 0.35 },
+  { t: 0.5, ease: 'snap', armRx: -1.5, armRy: 0.1, armLx: 0.2, twist: 0.22 * thrust, lean: 0.16 * thrust, lunge: 0.14 * thrust, drop: -0.04, blade: 1 },
+  { t: 0.72, ease: 'smooth', armRx: -1.45, lean: 0.1, lunge: 0.1, blade: 1 },
+  { t: 1, ease: 'smooth' },
+];
+export const CASTS = [
+  { name: 'magic bolt', duration: 0.55, cast: 0.42, keys: castKeys(1, 1) },
+  { name: 'magic bolt', duration: 0.55, cast: 0.42, keys: castKeys(1, 1) },
+  { name: 'big bolt', duration: 0.65, cast: 0.45, big: true, keys: castKeys(1.2, 1.8) },
+];
+
+export const POSE_KEYS =['armRx', 'armRy', 'armLx', 'armLy', 'twist', 'lean', 'lunge', 'drop', 'blade'];
 
 const EASES = {
   linear: (u) => u,

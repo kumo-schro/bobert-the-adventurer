@@ -26,6 +26,59 @@ export function createSword(tier = 0) {
 }
 
 /**
+ * A mage's staff, held like the sword (the hand is at the origin, the top points along +Y).
+ * tier 0 = the Apprentice Staff (wood, purple gem), tier 1 = the Wizard's Staff from the forge
+ * (taller, dark wood, a bigger blue gem in a gold claw).
+ */
+export function createStaff(tier = 0) {
+  const staff = new THREE.Group();
+  const wizard = tier >= 1;
+  const wood = wizard ? '#4a2f5e' : '#8a5a35';
+  const gem = wizard ? '#5fd8ff' : '#b98cff';
+  const top = wizard ? 1.05 : 0.9;
+  part(staff, [0.08, top + 0.45, 0.08], wood, [0, (top - 0.45) / 2, 0]); // shaft, from below the hand to the top
+  part(staff, [0.11, 0.14, 0.11], wizard ? GOLD : '#5e3b22', [0, 0, 0], wizard ? { emissive: GOLD } : {}); // grip
+  part(staff, [0.16, 0.06, 0.16], GOLD, [0, top, 0], { emissive: GOLD }); // collar under the gem
+  if (wizard) {
+    for (const [x, z] of [[0.11, 0], [-0.11, 0], [0, 0.11], [0, -0.11]]) part(staff, [0.04, 0.2, 0.04], GOLD, [x, top + 0.12, z], { emissive: GOLD }); // claw
+  }
+  const size = wizard ? 0.22 : 0.18;
+  const orb = part(staff, [size, size, size], gem, [0, top + 0.06 + size / 2, 0], { emissive: gem });
+  orb.material.emissiveIntensity = 0.9;
+  orb.rotation.y = Math.PI / 4;
+  staff.userData.tip = top + 0.06 + size / 2; // where the magic comes out
+  staff.rotation.x = 0.35;
+  return staff;
+}
+
+/** A class's hat, to sit on a character's head (add it to model.head). So far there's one: a pointed wizard hat. */
+export function createHat(_kind = 'wizard') {
+  const hat = new THREE.Group();
+  const cloth = '#5b3fa8';
+  part(hat, [0.92, 0.07, 0.92], cloth, [0, 0, 0]); // brim
+  part(hat, [0.66, 0.12, 0.66], GOLD, [0, 0.09, 0], { emissive: GOLD }); // band
+  part(hat, [0.56, 0.2, 0.56], cloth, [0, 0.24, 0]);
+  part(hat, [0.42, 0.2, 0.42], cloth, [0, 0.43, -0.03]);
+  part(hat, [0.28, 0.2, 0.28], cloth, [0, 0.61, -0.08]);
+  part(hat, [0.15, 0.18, 0.15], cloth, [0, 0.78, -0.15]); // the tip flops back a little
+  part(hat, [0.1, 0.1, 0.02], '#ffe66b', [0.12, 0.3, 0.285], { emissive: '#ffe66b' }); // a star
+  hat.position.y = 0.72;
+  return hat;
+}
+
+/** A mage's magic bolt: a glowing gem that tumbles as it flies. `big`: every third one. */
+export function createBolt(big = false) {
+  const bolt = new THREE.Group();
+  const size = big ? 0.44 : 0.32;
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshBasicMaterial({ color: big ? '#ffe66b' : '#a66bff' }));
+  const core = new THREE.Mesh(new THREE.BoxGeometry(size * 0.85, size * 0.85, size * 0.85), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  glow.rotation.set(0.6, 0.6, 0);
+  core.rotation.set(0, Math.PI / 4, Math.PI / 4); // its corners poke out of the colored box, like a star
+  bolt.add(glow, core);
+  return bolt;
+}
+
+/**
  * A shield that faces forward (+Z). tier 0 = the blue wooden shield,
  * tier 1 = the Iron Shield from the forge (bigger, steel with a red emblem and studs).
  */

@@ -1,6 +1,6 @@
 // Saved games, kept in the browser (localStorage). Press Esc in the game to save or load.
 //
-// A save remembers the player (gear, coins, powers, where they are), every quest's stage, and
+// A save remembers the player (class, gear, coins, powers, where they are), every quest's stage, and
 // the things that change in the world (the bigger forge, the boat, opened chests...). It does not
 // remember every monster: they come back when a save is loaded, like after a fresh start.
 //
@@ -10,7 +10,7 @@
 
 import { Chest } from './entities/Chest.js';
 import { FORGE_SHOP } from './shops.js';
-import { SAVES } from './config.js';
+import { SAVES, CLASSES, DEFAULT_CLASS } from './config.js';
 
 const STORAGE_KEY = 'bobert-saves';
 const LOAD_KEY = 'bobert-load-save'; // the save to load after the page reloads
@@ -115,7 +115,8 @@ function collect(game) {
   const pos = p.object3d.position;
   const player = Object.fromEntries(PLAYER_FIELDS.map((f) => [f, structuredClone(p[f])]));
   Object.assign(player, {
-    swordTier: p.swordTier,
+    class: p.class,
+    weaponTier: p.weaponTier,
     shieldTier: p.shieldTier,
     bowTier: p.bowTier,
     armor: p.armor,
@@ -150,7 +151,7 @@ function summarize(game) {
   const area = game.suggestions?.areaName(pos.x, pos.y, pos.z) ?? '';
   const done = allQuests(game).filter((q) => q.stage === 'complete').length;
   const where = area ? `${area[0].toUpperCase()}${area.slice(1)} · ` : ''; // "The jungle · ..."
-  return `${where}${p.coins} coins · ${done} quest${done === 1 ? '' : 's'} done`;
+  return `${p.classDef.name} · ${where}${p.coins} coins · ${done} quest${done === 1 ? '' : 's'} done`;
 }
 
 // ---- Setting a fresh game up from a save ----
@@ -170,9 +171,10 @@ function apply(game, data) {
 
 function applyPlayer(game, saved) {
   const p = game.player;
+  p.setClass(CLASSES[saved.class] ? saved.class : DEFAULT_CLASS); // saves from before there were classes are warriors
   if (saved.shieldTier >= 0) p.giveShield();
   if (saved.shieldTier >= 1) p.upgradeShield();
-  while (p.swordTier < saved.swordTier) p.upgradeSword();
+  while (p.weaponTier < (saved.weaponTier ?? saved.swordTier ?? 0)) p.upgradeWeapon(); // swordTier: its name in older saves
   if (saved.bowTier >= 0) p.giveBow();
   if (saved.bowTier >= 1) p.upgradeBow();
   if (saved.armor) p.giveArmor();

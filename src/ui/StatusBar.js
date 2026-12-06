@@ -146,7 +146,8 @@ export class StatusBar extends Entity {
         }<kbd>${key(action)}</kbd><div class="slot-label">${label}</div></div>`,
       );
     slot('roll', icon('roll'), p.hasDreamDash ? 'Dash' : 'Roll', 'dodge', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
-    slot('sword', icon('sword'), p.knowsSpin ? 'Sword · hold' : 'Sword', 'swing', { hot: p.counterTimer > 0 });
+    const attack = p.classDef.attackLabel; // 'Sword', or a mage's 'Magic'
+    slot('sword', icon(p.classDef.weaponIcon), p.knowsSpin ? `${attack} · hold` : attack, 'swing', { hot: p.counterTimer > 0 });
     if (p.hasShield) slot('shield', icon('shield'), 'Block', 'shield', { off: p.swimming, hot: p.shielding });
     if (p.hasBow) slot('bow', icon('bow'), p.bowTier >= 1 ? 'Bow · hold' : 'Bow', 'bow', { hot: p.drawing });
     if (p.hasConduit) {
