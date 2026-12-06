@@ -186,8 +186,8 @@ export const PLACES = {
   kraken: { x: 130, z: -240 },
   seaSerpent: { x: -260, z: 13 },
   charibdisCave: { x: -39, z: 266 }, // rocky sea cave, locked with the key
-  jungle: { x: 0, z: -1000, radius: 77 }, // the jungle island, far across the sea (Max takes you)
-  cellar: { x: 900, z: 0 }, // Old Man Ward's cellar, under the trapdoor (built far away, out of sight)
+  jungle: { x: 0, z: -1000, radius: 77 }, // the jungle island, far across the sea (Finn takes you)
+  cellar: { x: 900, z: 0 }, // Old Man Keegan's cellar, under the trapdoor (built far away, out of sight)
   dream: { x: -1000, z: 0, y: 140 }, // the dream dimension, floating high in the sky far away
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
   tulane: { x: -900, z: 900, radius: 46 }, // Tulane Kingdom, where Bobert comes from (the intro starts here)
@@ -281,7 +281,7 @@ export const CRYSTALS = {
   frost: { price: 30 }, // Frosty Feet for five minutes: lava doesn't burn you (see BUFFS.frostyFeet)
 };
 
-// The fire island: a volcano across the sea. You can go once the Viniac is beaten (Captain Max
+// The fire island: a volcano across the sea. You can go once the Viniac is beaten (Captain Finn
 // on the jungle beach takes you, or sail there). Lava hurts to walk on.
 export const FIRE = {
   lavaDamage: 1, // on lava, you get burned for this much...

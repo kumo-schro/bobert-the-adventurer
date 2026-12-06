@@ -487,7 +487,7 @@ export class Player extends Entity {
     if (game.towerIsland?.railingBlocks(pos, x, z)) return false;
     if (game.isWalkable(x, z)) return game.heightAt(x, z) <= pos.y + STEP_UP;
     // You get into the sea off the dock (or off the shore of an island out at sea). Once Captain
-    // Max has shown you how, you can wade in from any beach of the home island too.
+    // Finn has shown you how, you can wade in from any beach of the home island too.
     if (game.dock?.isInside(pos.x, pos.z)) return true;
     if (this.canSwimFromBeach && game.terrain.isInside(pos.x, pos.z) && Math.hypot(x, z) < SEA.radius) return true;
     return game.lands.some((land) => land.swimFromShore && land.isInside(pos.x, pos.z) && pos.y < 0.5);

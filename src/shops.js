@@ -152,7 +152,7 @@ export const BOAT_MENU = {
       action: true,
       name: inJungleSea ? 'Sail home' : 'Sail back to the dock',
       icon: '⚓',
-      description: 'Back to Captain Max\'s dock on the home island.',
+      description: 'Back to Captain Finn\'s dock on the home island.',
       price: 0,
       buttonLabel: 'Set sail',
       buy: () => {
@@ -291,11 +291,11 @@ export const PIP_SHOP = {
 };
 
 /**
- * Captain Max's trips (on the jungle beach and the fire island): home to the dock, to the
+ * Captain Finn's trips (on the jungle beach and the fire island): home to the dock, to the
  * jungle, or (once the Viniac is beaten) to the fire island.
  */
 export const FINN_TRIPS = {
-  title: '⚓ Captain Max',
+  title: '⚓ Captain Finn',
   greeting: 'Where to, adventurer?',
   game: null, // set in main.js
   here: null, // set by whoever opens it: 'jungle' or 'fire'

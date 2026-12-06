@@ -219,7 +219,7 @@ function applyWorld(game, world) {
     game.pip.openShop();
     if (game.quests.crystal.stage === 'complete') game.quests.crystal.pointToTrapdoor();
   }
-  // The trapdoor's quest-log line is done once you've met Old Man Ward.
+  // The trapdoor's quest-log line is done once you've met Old Man Keegan.
   if (game.quests.keegan.stage !== 'offer') game.questLog.complete('trapdoor');
 }
 

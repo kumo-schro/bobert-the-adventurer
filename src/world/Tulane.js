@@ -76,7 +76,7 @@ export class Tulane extends Entity {
     this.buildCastle(game);
   }
 
-  /** The herald's ship (or Captain Max) brings you here. */
+  /** The herald's ship (or Captain Finn) brings you here. */
   travel(game) {
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });

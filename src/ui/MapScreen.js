@@ -61,7 +61,7 @@ export class MapScreen extends Entity {
     this.game.sound?.play('close');
   }
 
-  /** The region the player is in (or null somewhere with no map, like Ward's cellar). */
+  /** The region the player is in (or null somewhere with no map, like Keegan's cellar). */
   region() {
     const p = this.game.player.object3d.position;
     return REGIONS.find((r) => Math.hypot(p.x - r.x, p.z - r.z) < r.half * 1.4) ?? null;
