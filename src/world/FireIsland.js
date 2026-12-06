@@ -17,7 +17,7 @@ const lavaMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive:
 
 /**
  * The fire island: a volcano island far across the sea, open once the Viniac is beaten. Captain
- * Max (on the jungle beach) takes you here, or you can sail your boat. Rivers of lava run down
+ * Finn (on the jungle beach) takes you here, or you can sail your boat. Rivers of lava run down
  * from the volcano: walking on them burns (Frosty Feet from Pip's Frost Crystal stops that), and
  * now and then a lava monster climbs out of one. Velizar the dragon lives in the lair beside the
  * volcano. Exposes `arrive`, `finnSpot`, `emberSpot`, `lairSpot`; `travel(game)` takes you there.
@@ -120,7 +120,7 @@ export class FireIsland extends Entity {
     }
   }
 
-  /** Captain Max (or your boat) brings you here. */
+  /** Captain Finn (or your boat) brings you here. */
   travel(game) {
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });

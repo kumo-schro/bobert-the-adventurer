@@ -88,7 +88,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'crystal-quest',
-    label: "6. Captain Max's mystery crystal",
+    label: "6. Captain Finn's mystery crystal",
     setup(game) {
       if (game.quests.crystal.stage === 'offer') game.quests.crystal.start();
     },
@@ -112,7 +112,7 @@ export const CHECKPOINTS = [
     setup(game) {
       const q = game.quests.crystal;
       if (q.crystal && game.entities.includes(q.crystal)) game.remove(q.crystal);
-      if (q.stage !== 'complete') q.finish(); // Max lets you keep the crystal
+      if (q.stage !== 'complete') q.finish(); // Finn lets you keep the crystal
     },
     place(game) {
       const t = game.quests.crystal.trapdoor.object3d.position;
@@ -121,9 +121,9 @@ export const CHECKPOINTS = [
   },
   {
     id: 'keegan',
-    label: "9. Old Man Ward's cellar",
+    label: "9. Old Man Keegan's cellar",
     setup(game) {
-      game.pip.openShop(); // Pip told you about Ward, and opened his crystal shop
+      game.pip.openShop(); // Pip told you about Keegan, and opened his crystal shop
       const trapdoor = game.quests.crystal.trapdoor;
       if (!trapdoor.open) trapdoor.unlock(game);
       game.questLog.complete('trapdoor');
@@ -177,7 +177,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'charibdis-done',
-    label: '13. Charibdis slain: to the jungle with Max',
+    label: '13. Charibdis slain: to the jungle with Finn',
     setup(game) {
       const q = game.quests.keegan;
       if (q.charibdis && game.monsters.includes(q.charibdis)) game.remove(q.charibdis);
@@ -192,7 +192,7 @@ export const CHECKPOINTS = [
     id: 'jungle',
     label: '14. The jungle island',
     setup(game) {
-      if (game.quests.jungle.stage === 'offer') game.quests.jungle.start(); // Max takes you there
+      if (game.quests.jungle.stage === 'offer') game.quests.jungle.start(); // Finn takes you there
     },
     place() {},
   },

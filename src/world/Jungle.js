@@ -15,10 +15,10 @@ const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
 
 /**
- * The jungle island, far across the sea. Captain Max brings you here after Charibdis is
+ * The jungle island, far across the sea. Captain Finn brings you here after Charibdis is
  * slain. Huge trees with vines, ferns, an old temple with treasure, and monsters: giant Venus
  * fly traps, snakes and gorillas. You can't swim away (the currents are too strong); talk to
- * Max on the beach to go home. Master Oak lives in a clearing to the west, and the Vine (the
+ * Finn on the beach to go home. Master Oak lives in a clearing to the west, and the Vine (the
  * jungle's boss) grows to the east. Exposes `arrive`, `finnSpot`, `oakSpot`, `vineSpot`,
  * `portalSpot`, `barrettSpot`; `travel(game)` takes you there.
  */
@@ -71,12 +71,12 @@ export class Jungle extends Entity {
     this.spawnMonsters(game);
   }
 
-  /** Captain Max takes you here. */
+  /** Captain Finn takes you here. */
   travel(game) {
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
     game.player.visitedJungle = true; // now a boat can be built at the dock
-    game.questLog?.toast('Captain Max takes you to the jungle island!');
+    game.questLog?.toast('Captain Finn takes you to the jungle island!');
   }
 
   buildGround() {

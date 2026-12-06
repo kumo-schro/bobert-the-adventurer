@@ -167,6 +167,35 @@ export const LOOKS = {
     },
   },
 
+  // Max, Captain Finn's young deckhand, who fishes off the dock: a red bandana, a striped shirt
+  // and a fishing rod.
+  max: {
+    colors: { skin: '#f0c8a0', shirt: '#ffffff', pants: '#3a5a9e', shoes: '#5e3b22', hair: '#c9722e' },
+    decorate({ head, root, handR }) {
+      for (const y of [0.85, 1.05, 1.25]) part(root, [0.64, 0.08, 0.38], '#d6402f', [0, y, 0]); // striped shirt
+      part(head, [0.66, 0.16, 0.66], '#d6402f', [0, 0.62, 0]); // bandana
+      part(head, [0.14, 0.14, 0.2], '#d6402f', [0.2, 0.56, -0.4]); // its knot
+      part(handR, [0.06, 0.06, 1.7], '#8a5a35', [0, 0, 0.8]); // a fishing rod
+      part(handR, [0.03, 0.7, 0.03], '#f2f2f2', [0, -0.35, 1.62]); // the line
+      part(handR, [0.1, 0.1, 0.1], '#e23b4a', [0, -0.72, 1.62]); // a little red float
+    },
+  },
+
+  // Ward the woodcutter, who lives between the village and the mountain: a big brown beard, a
+  // green wool hat and an axe.
+  ward: {
+    colors: { skin: '#d9a066', shirt: '#b8322a', pants: '#4a3a2a', shoes: '#3a2a1a', hair: '#6b3f1d' },
+    decorate({ head, root, handR }) {
+      part(head, [0.66, 0.2, 0.66], '#3f7a45', [0, 0.64, 0]); // wool hat
+      part(head, [0.2, 0.16, 0.2], '#f2f2f2', [0, 0.82, 0]); // its bobble
+      part(head, [0.6, 0.36, 0.1], '#6b3f1d', [0, 0.02, 0.32]); // big beard
+      part(root, [0.64, 0.1, 0.38], '#2b2b2b', [0, 0.78, 0]); // belt
+      for (const x of [-0.16, 0.16]) part(root, [0.08, 0.5, 0.38], '#7a1f1a', [x, 1.1, 0.01]); // checked shirt
+      part(handR, [0.08, 1.1, 0.08], '#8a5a35', [0, 0.35, 0.1]); // an axe
+      part(handR, [0.34, 0.26, 0.06], '#b0b6bd', [0.14, 0.78, 0.1]);
+    },
+  },
+
   // Master Zach, who taught Master Oak and Master Jackson: a long white beard, a robe and a staff.
   zach: {
     colors: { skin: '#e8c29a', shirt: '#3b5f9e', pants: '#2b3a55', shoes: '#5e3b22', hair: '#f2f2f2' },

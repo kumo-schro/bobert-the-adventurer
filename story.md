@@ -15,8 +15,10 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - **Jonah**: a farmer with a slime problem and a broken fence.
 - **Elda**: an old lady who knows the riddle of the rainbow stones.
 - **Julian**: a friendly villager who gives handy tips.
-- **Captain Max**: a sailor with an eye patch who lives by the dock.
-- **Old Man Ward**: lives under an old trapdoor. Knows the secrets of the sea.
+- **Captain Finn**: a sailor with an eye patch who lives by the dock.
+- **Max**: Captain Finn's young deckhand, in a red bandana. He fishes on the beach beside the dock and knows the sailors' stories about the sea.
+- **Old Man Keegan**: lives under an old trapdoor. Knows the secrets of the sea.
+- **Ward**: a woodcutter with a big beard and a green wool hat. He chops wood on the way from the village to the mountain, and warns you about the cave.
 - **Clara, Emi, Hatty, Eve, Evie**: villagers who live in the outer houses and love to chat.
 - **Master Oak**: an old jungle master with a leafy beard and a glowing staff.
 - **The Dream Keeper**: guards the dream dimension and its stars.
@@ -73,13 +75,13 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 
 ## Chapter 4: The mystery crystal
 *Checkpoints: `crystal-quest`, `tower-top`*
-- A road leads from town to Captain Max's dock.
-- Max asks Bobert to fetch the mystery crystal from the top of a huge tower on an island out at sea.
+- A road leads from town to Captain Finn's dock.
+- Finn asks Bobert to fetch the mystery crystal from the top of a huge tower on an island out at sea.
 - Bobert jumps off the dock and swims there, underwater, past lots of sharks and a few electric eels.
-- After talking to Max once, Bobert can swim from any beach.
+- After talking to Finn once, Bobert can swim from any beach.
 - Stone gargoyles guard the tower's spiral stairs.
-- Bobert brings the crystal back, and Max lets him keep it.
-- Pip, who collects crystals, gasps when he sees it. He tells Bobert about Old Man Ward, who lives under the old trapdoor by the road, and opens a crystal shop: a little stall on the plaza, where he works from then on.
+- Bobert brings the crystal back, and Finn lets him keep it.
+- Pip, who collects crystals, gasps when he sees it. He tells Bobert about Old Man Keegan, who lives under the old trapdoor by the road, and opens a crystal shop: a little stall on the plaza, where he works from then on.
   - **Heart Crystal** (80 coins): 1 more max health, up to 2 of them.
   - **Magic Crystal** (30 coins): fills your magic all the way. (It needs a magic conduit, see chapter 11.)
   - **Frost Crystal** (30 coins): Frosty Feet for five minutes, so lava can't burn you (see chapter 12).
@@ -87,11 +89,11 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - **Sea Crystal** (90 coins): swim much faster, for good.
   - **Lucky Crystal** (150 coins): every monster drops 1 more coin, for good.
 
-## Chapter 5: Old Man Ward
+## Chapter 5: Old Man Keegan
 *Checkpoints: `crystal-done`, `keegan`*
 - The crystal opens the trapdoor outside town.
-- Down the ladder is Old Man Ward's cozy cellar.
-- Ward tells of Charibdis: a fish with a huge mouth, covered in eyes, whose whirlpool sinks ships.
+- Down the ladder is Old Man Keegan's cozy cellar.
+- Keegan tells of Charibdis: a fish with a huge mouth, covered in eyes, whose whirlpool sinks ships.
 - Charibdis lives in a flooded sea cave, locked with a key.
 
 ## Chapter 6: The key
@@ -108,14 +110,14 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - The whirlpool spins for 5 seconds, then stops for 9, then starts again.
 - While it spins, the water shields Charibdis, and it spits water balls at anyone outside.
 - While it's stopped, Bobert can attack, but Charibdis bites anyone who gets too close (3 damage).
-- Bobert slays Charibdis and tells Ward, who gives him his treasure (150 coins).
+- Bobert slays Charibdis and tells Keegan, who gives him his treasure (150 coins).
 
 ## Chapter 8: The jungle island
 *Checkpoint: `jungle`*
-- Captain Max takes Bobert through the sea currents to a wild jungle island.
+- Captain Finn takes Bobert through the sea currents to a wild jungle island.
 - Giant Venus fly traps can't move and bite slowly, but each bite does 5 damage. One hit defeats them.
 - Snakes and gorillas roam the jungle. An old temple hides treasure.
-- Bobert defeats all the fly traps and Max brings him home a hero.
+- Bobert defeats all the fly traps and Finn brings him home a hero.
 - Now that Bobert has seen the jungle, he can build a boat at the dock (60 coins) to sail the ocean or go back to the jungle any time.
 - *Checkpoint: `boat`*
 
@@ -155,7 +157,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 
 ## Chapter 12: The fire island
 *Checkpoints: `fire-island`, `velizar`*
-- When the Viniac falls, the old volcano across the sea wakes up. Captain Max on the jungle beach can now take Bobert to the fire island (or he can sail his boat there).
+- When the Viniac falls, the old volcano across the sea wakes up. Captain Finn on the jungle beach can now take Bobert to the fire island (or he can sail his boat there).
 - The island is dark rock and black sand, with a smoking volcano and rivers of lava. Walking on lava burns (1 damage at a time, and it pushes you back out). Jump over the rivers, or use Pip's Frost Crystal.
 - Now and then (it's rare), a **lava monster** climbs out of a lava flow: a lump of rock with glowing cracks (4 health, 2 damage). Never more than two at a time.
 - Other fire monsters live on the island too: **ember bats** (swoop and nip, 2 health), **magma slimes** (hopping molten blobs, 3 health, 2 damage) and **obsidian golems** (slow and tough, 8 health; they pound the ground around them for 3 after a red circle shows).
@@ -164,7 +166,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 
 ## The last chapter: The King of Tulane
 *Checkpoint: `tulane`*
-- At 120 fame, word of Bobert's kindness reaches Tulane, and a **herald** comes to Crestview Village to take him back by ship. (Captain Max can sail there too, from then on.)
+- At 120 fame, word of Bobert's kindness reaches Tulane, and a **herald** comes to Crestview Village to take him back by ship. (Captain Finn can sail there too, from then on.)
 - **King Stuart** waits on his throne. Talk to him and he fights (40 health):
   - his big shield blocks every hit from the front: get behind him, or use a spin attack or a Sky Strike;
   - he raises his sword (the ground in front of him glows red), then sweeps it (3 damage);

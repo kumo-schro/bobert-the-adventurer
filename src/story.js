@@ -75,7 +75,7 @@ export const SIDE_QUESTS = {
     },
   },
   crystal: {
-    giver: 'Captain Max',
+    giver: 'Captain Finn',
     title: 'The Mystery Crystal',
     text: {
       offer: [
@@ -96,7 +96,7 @@ export const SIDE_QUESTS = {
     },
   },
   charibdis: {
-    giver: 'Old Man Ward',
+    giver: 'Old Man Keegan',
     title: 'Slay Charibdis',
     text: {
       offer: [
@@ -177,11 +177,11 @@ Object.assign(SIDE_QUESTS, {
     },
   },
   jungle: {
-    giver: 'Captain Max',
+    giver: 'Captain Finn',
     title: 'The Jungle Island',
     text: {
       offer: [
-        'Ahoy, hero! Old Ward told me you slew Charibdis! Now the sea is safe, I can show you something.',
+        'Ahoy, hero! Old Keegan told me you slew Charibdis! Now the sea is safe, I can show you something.',
         'Far away there is a wild jungle island. I know a secret way there through the sea currents.',
         'But beware: some of the plants there BITE. They are slow, but you do not want to find out how hard.',
         'Hold on tight... here we go!',
@@ -375,11 +375,11 @@ Object.assign(SIDE_QUESTS, {
   },
 });
 
-// Pip, once you've got the mystery crystal: he tells you about Old Man Ward, and opens a crystal shop.
+// Pip, once you've got the mystery crystal: he tells you about Old Man Keegan, and opens a crystal shop.
 export const PIP_CRYSTAL = {
   first: [
     'Whoa! Is that... a MYSTERY CRYSTAL? I collect crystals, and I have never seen one that glows like that!',
-    'You know who would love to see it? Old Man Ward. Nobody ever sees him. They say he lives UNDER the ground, below an old trapdoor near a road.',
+    'You know who would love to see it? Old Man Keegan. Nobody ever sees him. They say he lives UNDER the ground, below an old trapdoor near a road.',
     'Grown-ups say he knows all about the monsters out at sea. And I bet his trapdoor has a crystal-shaped lock...',
     'Hey, since you like crystals too: I am opening a crystal shop! You will find me at my stall on the plaza from now on.',
   ],
@@ -421,6 +421,20 @@ export const ENDING = [
   'THE END... but the adventure goes on!',
 ];
 
+// Max, Captain Finn's young deckhand, fishes on the beach beside the dock.
+export const MAX = [
+  'Ahoy! I am Max. Captain Finn is teaching me to be a sailor. So far I mostly scrub the dock.',
+  'I fish here every day. Sharks swim out past the dock. If you see a fin, swim for the shore!',
+  'Sailors say a giant Kraken lives far to the south, and a sea serpent far to the west. I am NOT fishing there.',
+];
+
+// Ward the woodcutter chops wood on the way from the village to the mountain.
+export const WARD = [
+  'Hello there! I am Ward. I chop the wood for every fireplace in Crestview.',
+  'See the mountain to the south-east? There is a cave in it. I hear skittering in there... spiders. Big ones.',
+  'If you go in, take a shield with you. The blacksmith sells them.',
+];
+
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 export const ZACH = [
   'Oh! A visitor. Not many people find this island. I am Zach.',
@@ -452,7 +466,7 @@ export const VILLAGER_CHATTER = {
   ],
   Emi: [
     'I am going to be a famous fisherman one day!',
-    'Have you seen the sharks out there? Captain Max says the water is safe if you keep swimming. I am not so sure.',
+    'Have you seen the sharks out there? Captain Finn says the water is safe if you keep swimming. I am not so sure.',
   ],
   Hatty: [
     'Back in my day we did not have fancy iron shields. We had a stick! And we liked it!',
@@ -469,7 +483,7 @@ export const VILLAGER_CHATTER = {
   Julian: [
     'Lovely day for a walk! If you want to look around, drag with the mouse, or press Q and E to turn the camera.',
     'Press C to put the camera right behind you. Handy when you get turned around!',
-    'Captain Max at the dock on the east beach is looking for a brave swimmer.',
+    'Captain Finn at the dock on the east beach is looking for a brave swimmer.',
   ],
 };
 

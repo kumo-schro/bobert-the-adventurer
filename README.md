@@ -61,7 +61,7 @@ src/
                        Cave (mountain + tunnels), StoneCircle (puzzle), Forest, Flowers,
                        Dock (where you jump in to swim), Road (town to dock), TowerIsland (tower +
                        spiral stairs), SmallIsland, CharibdisCave (locked sea cave), Cellar
-                       (Ward's room under the trapdoor), DayNight (lighting cycle),
+                       (Keegan's room under the trapdoor), DayNight (lighting cycle),
                        Gathering (boulders), Jungle (the jungle island), FireIsland (volcano, lava, Velizar's lair), Tulane (the castle: intro and last boss),
                        Underwater (seabed + underwater/dream look), Dream (dream dimension + portal)
   entities/            Player, Npc (townsfolk), Monster (base) -> Slime, Spider, Shark, Eel (and

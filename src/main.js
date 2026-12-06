@@ -81,7 +81,7 @@ import {
 import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
-import { SIDE_QUESTS, BLACKSMITH, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD } from './story.js';
+import { SIDE_QUESTS, BLACKSMITH, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD } from './story.js';
 import { FORGE_SHOP, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS } from './shops.js';
 import { VILLAGE, SEA, PLACES, DREAM, JACKSON, FAME, CLASSES } from './config.js';
 
@@ -139,7 +139,7 @@ const pipShop = new Shop(PIP_SHOP);
 PIP_SHOP.game = game;
 const finnTrips = new Shop(FINN_TRIPS);
 FINN_TRIPS.game = game;
-/** Captain Max's trip menu, from the jungle beach or the fire island. */
+/** Captain Finn's trip menu, from the jungle beach or the fire island. */
 const tripsFrom = (here) => () => {
   FINN_TRIPS.here = here;
   finnTrips.open();
@@ -205,15 +205,15 @@ game.add(
     look: LOOKS.sailor,
     position: dock.keeperSpot,
     facing: -Math.PI / 2,
-    // After talking to Max you can jump in the sea from any beach, not just the dock.
+    // After talking to Finn you can jump in the sea from any beach, not just the dock.
     onTalk: (g) => {
       if (g.player.canSwimFromBeach) return;
       g.player.canSwimFromBeach = true;
-      g.questLog.toast('Captain Max showed you how to swim from any beach!');
+      g.questLog.toast('Captain Finn showed you how to swim from any beach!');
     },
     quests: [
       crystalQuest,
-      // After Charibdis is slain (and you've told Ward), Max takes you to the jungle.
+      // After Charibdis is slain (and you've told Keegan), Finn takes you to the jungle.
       jungleQuest,
     ],
   }),
@@ -227,27 +227,27 @@ game.add(
     quest: keeganQuest,
   }),
 );
-// Max waits on the jungle beach to take you home (or, once the Viniac is beaten, to the fire island).
+// Finn waits on the jungle beach to take you home (or, once the Viniac is beaten, to the fire island).
 game.jungleFinn = game.add(
   new Npc({
-    name: 'Captain Max',
+    name: 'Captain Finn',
     look: LOOKS.sailor,
     position: jungle.finnSpot,
     facing: Math.PI,
-    interactText: 'Press T to sail with Captain Max',
+    interactText: 'Press T to sail with Captain Finn',
     onInteract: tripsFrom('jungle'),
   }),
 );
 
-// The fire island: Max waits on the beach, and Ani (who studies the volcano) asks you to
+// The fire island: Finn waits on the beach, and Ani (who studies the volcano) asks you to
 // defeat Velizar the dragon.
 game.add(
   new Npc({
-    name: 'Captain Max',
+    name: 'Captain Finn',
     look: LOOKS.sailor,
     position: fireIsland.finnSpot,
     facing: Math.PI,
-    interactText: 'Press T to sail with Captain Max',
+    interactText: 'Press T to sail with Captain Finn',
     onInteract: tripsFrom('fire'),
   }),
 );
@@ -393,7 +393,7 @@ const villagers = [
 villagers.forEach((v, i) => {
   game.add(new Npc({ ...v, position: { x: v.at[0], z: v.at[1] }, wander: strolling, home: houses[i].door }));
 });
-// Pip collects crystals. Show him the mystery crystal and he tells you about Old Man Ward, then
+// Pip collects crystals. Show him the mystery crystal and he tells you about Old Man Keegan, then
 // sells you crystals from his collection (after that, his shop opens unless he has a quest to talk about).
 const pip = game.entities.find((e) => e.name === SIDE_QUESTS.gems.giver);
 game.pip = pip;
@@ -466,17 +466,17 @@ for (const [spot, name] of [
 const zachIsland = smallIslands.find((s) => s.center.x < 0 && s.center.z > 0) ?? smallIslands[0];
 game.add(new Npc({ name: 'Master Zach', look: LOOKS.zach, lines: ZACH, position: freeSpotNear(zachIsland.center.x + 2, zachIsland.center.z - 1), facing: Math.PI / 2 }));
 // Tulane Kingdom: King Stuart on his throne (the last boss, once you're famous again), his guards,
-// and Captain Max at the pier to sail you home.
+// and Captain Finn at the pier to sail you home.
 const kingQuest = new KingQuest(game, { requires: () => player.fame >= FAME.needed });
 game.kingNpc = game.add(new Npc({ name: 'King Stuart', look: LOOKS.king, position: tulane.kingSpot, facing: Math.PI, quest: kingQuest }));
 for (const spot of tulane.guardSpots) game.add(new Npc({ name: 'Tulane Guard', look: LOOKS.soldier, lines: TULANE_GUARD, position: spot, facing: spot.facing }));
 game.add(
   new Npc({
-    name: 'Captain Max',
+    name: 'Captain Finn',
     look: LOOKS.sailor,
     position: tulane.captainSpot,
     facing: Math.PI,
-    interactText: 'Press T to sail with Captain Max',
+    interactText: 'Press T to sail with Captain Finn',
     onInteract: tripsFrom('tulane'),
   }),
 );
@@ -501,6 +501,10 @@ game.onFamous = () => {
   updateHerald();
   game.questLog.toast('Your fame has spread across the sea... A herald from Tulane Kingdom has come to Crestview!', 6);
 };
+// Max (Captain Finn's young deckhand) fishes on the beach on the other side of the dock from the
+// captain, and Ward the woodcutter works on the way from the village to the mountain cave.
+game.add(new Npc({ name: 'Max', look: LOOKS.max, lines: MAX, position: freeSpotNear(dock.keeperSpot.x, dock.z + 3.5), facing: Math.PI / 2 }));
+game.add(new Npc({ name: 'Ward', look: LOOKS.ward, lines: WARD, position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
 
