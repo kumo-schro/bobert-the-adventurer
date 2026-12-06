@@ -1,8 +1,8 @@
 // What each shop sells. Each function gets the player and returns the items for the Shop menu
 // (see ui/Shop.js for the fields). Add a new item by adding an entry to a list.
 
-import { FORGE, FOOD, BOW, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, FAME } from './config.js';
-import { BLACKSMITH, BAKER, PIP_CRYSTAL } from './story.js';
+import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, FAME } from './config.js';
+import { BLACKSMITH, BAKER, PIP_CRYSTAL, WINSTON } from './story.js';
 
 const U = FORGE.upgrades;
 
@@ -16,6 +16,15 @@ export const FORGE_SHOP = {
     const def = player.classDef; // what the forge makes depends on your class: a mage has a staff, and no bow
     const better = def.weapons[1].name;
     const list = [
+      {
+        action: true,
+        name: 'Weapon rack',
+        icon: def.icon,
+        description: player.casts ? 'Staffs and wands of every kind. Buy new ones, or pick which one to use.' : 'Swords, axes, hammers and spears. Buy new ones, or pick which one to use.',
+        price: 0,
+        buttonLabel: 'Look',
+        buy: () => this.weaponRack?.open(),
+      },
       {
         name: 'Shield',
         icon: '🛡️',
@@ -40,7 +49,7 @@ export const FORGE_SHOP = {
         section: 'Upgrade',
         name: 'Bigger Forge',
         icon: '🔥',
-        description: `Help build a bigger forge, and the blacksmith can make the ${better.replace("'", '’')}, ${def.bow ? 'the Power Bow, ' : ''}the Iron Shield and Knight Armor!`,
+        description: `Help build a bigger forge, and the blacksmith can make the ${better.replace("'", '’')} and more big weapons, ${def.bow ? 'the Power Bow, ' : ''}the Iron Shield and Knight Armor!`,
         price: FORGE.biggerForge,
         buy: () => {
           this.forgeBuilt = true;
@@ -51,20 +60,11 @@ export const FORGE_SHOP = {
       return list;
     }
     const upgrade = (item) => ({ bought: 'Fresh from the big forge. Use it well!', ...item });
-    list.push(
-      upgrade({
-        section: 'From the big forge',
-        name: better,
-        icon: def.icon,
-        description: player.casts ? 'Your magic bolts hit twice as hard.' : 'Hits twice as hard and reaches farther.',
-        price: U.sword,
-        owned: player.weaponTier >= 1,
-        buy: () => player.upgradeWeapon(),
-      }),
-    );
+    let section = 'From the big forge';
     if (def.bow) {
       list.push(
         upgrade({
+          section,
           name: 'Power Bow',
           icon: '🎯',
           description: `Hold K to charge a stronger arrow, up to ${BOW.maxDamage} damage.`,
@@ -76,8 +76,10 @@ export const FORGE_SHOP = {
         }),
       );
     }
+    if (def.bow) section = undefined; // (the heading goes on the first of them)
     list.push(
       upgrade({
+        section,
         name: 'Iron Shield',
         icon: '🔰',
         description: 'Walk at full speed while blocking, and monsters bounce off it.',
@@ -97,6 +99,87 @@ export const FORGE_SHOP = {
       }),
     );
     return list;
+  },
+};
+
+/** One line about a weapon (from SWORDS or STAFFS): its numbers in words, then what's special about it. */
+export function describeWeapon(w, staff) {
+  const bits = [`${w.damage} damage`];
+  const speed = w.speed ?? 1;
+  if (speed !== 1) bits.push(speed >= 1.3 ? 'very fast' : speed > 1 ? 'fast' : speed <= 0.65 ? 'very slow' : 'slow');
+  if (!staff) {
+    if (w.reach >= 2) bits.push('very long reach');
+    else if (w.reach >= 1.6) bits.push('long reach');
+    else if (w.reach < 1) bits.push('short reach');
+    if (w.knockback > 1) bits.push('sends monsters flying');
+  } else {
+    if (w.casts && w.casts !== BOLT.casts) bits.push(`${w.casts} bolts before a rest`);
+    if (w.cooldown && w.cooldown < BOLT.cooldown) bits.push('a shorter rest');
+    if (w.range) bits.push('bolts fly twice as far');
+  }
+  if (w.heal) bits.push(`beating a monster heals ${w.heal} health`);
+  if (w.burn) bits.push('burns every monster nearby');
+  if (w.freeze) bits.push('freezes monsters');
+  if (w.chain) bits.push('lightning jumps to a second monster');
+  const text = bits.join(', ');
+  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+}
+
+/** A weapon as a row of a Shop menu: owned ones can be picked up ("Use"). */
+function weaponItem(player, w, extra = {}) {
+  return {
+    name: w.name,
+    icon: w.icon,
+    description: describeWeapon(w, player.casts),
+    price: w.price ?? 0,
+    owned: player.ownsWeapon(w.id),
+    using: player.weapon === w,
+    use: () => player.useWeapon(w.id),
+    buy: () => player.giveWeapon(w.id),
+    bought: `One ${w.name}, yours to keep! It's in your hand now.`,
+    ...extra,
+  };
+}
+
+/**
+ * The forge's weapon rack (open it from the forge): every weapon for your class (SWORDS or STAFFS
+ * in config.js). The simple ones are always for sale, the best need the bigger forge, and the
+ * trophies can't be bought: you win them from bosses.
+ */
+export const WEAPON_RACK = {
+  title: '⚔️ Weapon rack',
+  greeting: 'Take your pick! Buy a weapon and it is yours to keep. You can swap between the ones you own here, or in your weapons bag.',
+  items(player) {
+    const weapons = player.classDef.weapons;
+    const sections = [
+      ['Simple weapons', weapons.filter((w) => !w.forge && !w.trophy), () => ({})],
+      [
+        'From the big forge',
+        weapons.filter((w) => w.forge),
+        () => (FORGE_SHOP.forgeBuilt ? {} : { locked: 'Needs the big forge', lockedMessage: 'I need a bigger forge to make that one. Help me build it! (Ask me at the forge.)' }),
+      ],
+      [
+        'Boss trophies',
+        weapons.filter((w) => w.trophy),
+        (w) => ({ locked: w.from, lockedMessage: `That one can't be bought. ${w.from} and it's yours!` }),
+      ],
+    ];
+    return sections.flatMap(([section, list, extra]) => list.map((w, i) => weaponItem(player, w, { section: i === 0 ? section : undefined, ...(player.ownsWeapon(w.id) ? {} : extra(w)) })));
+  },
+};
+
+/** Your weapons bag (press B, or the pause menu): the weapons you own. Pick the one to use. */
+export const WEAPON_BAG = {
+  title: '🎒 Your weapons',
+  key: 'weapons',
+  greeting(player) {
+    const total = player.classDef.weapons.length;
+    const owned = player.ownedWeapons.length;
+    if (owned === 1) return `This is your only weapon so far. There are ${total} to collect: the forge's weapon rack sells lots, and bosses guard the best ones!`;
+    return `You have ${owned} of ${total} weapons. Pick the one to use.`;
+  },
+  items(player) {
+    return player.ownedWeapons.map((w) => weaponItem(player, w));
   },
 };
 
@@ -329,7 +412,31 @@ export const FINN_TRIPS = {
       });
     }
     if (this.here !== 'tulane' && famous) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
+    if (game.player.visitedIsle) list.push(trip('To the Isle of Paths', '🧭', 'The huge island where heroes choose their path.', () => game.pathIsle.travel(game)));
     return list;
+  },
+};
+
+/**
+ * Winston's trips (once he's out of his cage): from Tulane to the Isle of Paths, and from the
+ * isle back to Tulane or home to the dock.
+ */
+export const WINSTON_TRIPS = {
+  title: '🧭 Winston the Wayfinder',
+  greeting: WINSTON.tripsGreeting,
+  game: null, // set in main.js
+  here: null, // set by whoever opens it: 'tulane' or 'isle'
+  items() {
+    const game = this.game;
+    const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
+    if (this.here !== 'isle') return [trip('To the Isle of Paths', '🧭', 'A huge island, far across the sea, where heroes choose their path.', () => game.pathIsle.travel(game))];
+    return [
+      trip('To Tulane Kingdom', '🏰', 'Back to the castle.', () => game.tulane.travel(game)),
+      trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
+        game.teleport(game.dock.keeperSpot.x - 1.5, game.dock.keeperSpot.z, { facing: -Math.PI / 2 });
+        game.questLog.toast('Back home at the dock!');
+      }),
+    ];
   },
 };
 

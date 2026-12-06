@@ -46,8 +46,8 @@ function localRecommendations() {
 export default defineConfig({
   plugins: [localRecommendations()],
   build: {
-    // three.js alone is ~500 kB, so raise the warning threshold.
-    chunkSizeWarningLimit: 1000,
+    // three.js alone is ~500 kB (the whole game is ~1 MB, ~280 kB gzipped), so raise the warning threshold.
+    chunkSizeWarningLimit: 1400,
     // Keep class names when minifying: the game looks some entities up by name (and the
     // suggestion tool reports what you clicked on by its class name).
     rolldownOptions: { output: { keepNames: true } },

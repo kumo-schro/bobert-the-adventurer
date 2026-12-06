@@ -139,6 +139,14 @@ export class Npc extends Entity {
     });
   }
 
+  /** Walk to a new spot and stand there from now on (even while you're standing close by). */
+  moveTo({ x, z, facing = 0 }) {
+    this.post = { x, z, facing };
+    this.errand = true;
+    this.stuckTimer = 0;
+    this.returnTimer = 0;
+  }
+
   goToSleep() {
     this.asleep = true;
     this.stuckTimer = 0;
@@ -228,6 +236,15 @@ export class Npc extends Entity {
         const left = this.walkToward(this.home.x, this.home.z, WALK_SPEED * 1.3, dt, game);
         if (left < 0.4 || this.stuckTimer > 1.5) this.goToSleep();
         else if (dist < NEAR_DISTANCE) game.dialog.offerInteraction(this.interactText, dist, () => this.talk(game));
+      } else if (this.errand) {
+        // On the way to a new post (moveTo): keep walking, whoever is near.
+        const left = this.walkToward(this.post.x, this.post.z, WALK_SPEED, dt, game);
+        this.returnTimer += dt;
+        if (left < 0.3 || this.stuckTimer > 2 || this.returnTimer > 15) {
+          if (left >= 0.3) pos.set(this.post.x, pos.y, this.post.z);
+          this.errand = false;
+          this.returnTimer = 0;
+        }
       } else if (dist < NEAR_DISTANCE) {
         turnToward(this.model, Math.atan2(dx, dz), dt, 5);
         game.dialog.offerInteraction(this.interactText, dist, () => this.talk(game));

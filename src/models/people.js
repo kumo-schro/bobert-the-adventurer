@@ -196,6 +196,24 @@ export const LOOKS = {
     },
   },
 
+  // Winston the wayfinder (locked in a cage in Tulane until King Stuart is beaten): an old explorer
+  // with a big white moustache, a wide hat and a spyglass.
+  winston: {
+    colors: { skin: '#c98f5e', shirt: '#4f7a3a', pants: '#6b4a2b', shoes: '#3a2a1a', hair: '#f2f2f2' },
+    decorate({ head, root, handR }) {
+      part(head, [0.98, 0.07, 0.98], '#8a5a2b', [0, 0.6, 0]); // wide hat brim
+      part(head, [0.6, 0.26, 0.6], '#8a5a2b', [0, 0.75, 0]); // hat
+      part(head, [0.62, 0.07, 0.62], '#d9b24a', [0, 0.66, 0]); // hat band
+      part(head, [0.46, 0.1, 0.08], '#f2f2f2', [0, 0.16, 0.32]); // moustache
+      part(head, [0.12, 0.16, 0.08], '#f2f2f2', [-0.2, 0.08, 0.32]);
+      part(head, [0.12, 0.16, 0.08], '#f2f2f2', [0.2, 0.08, 0.32]);
+      part(root, [0.1, 0.62, 0.4], '#6b4a2b', [0.12, 1.02, 0.0]); // a satchel strap
+      part(root, [0.3, 0.3, 0.16], '#8a5a2b', [-0.38, 0.72, 0.1]); // the satchel (full of maps)
+      part(handR, [0.1, 0.1, 0.5], '#d9b24a', [0, 0, 0.22]); // a brass spyglass
+      part(handR, [0.14, 0.14, 0.1], '#3a2a1a', [0, 0, 0.5]);
+    },
+  },
+
   // Master Zach, who taught Master Oak and Master Jackson: a long white beard, a robe and a staff.
   zach: {
     colors: { skin: '#e8c29a', shirt: '#3b5f9e', pants: '#2b3a55', shoes: '#5e3b22', hair: '#f2f2f2' },

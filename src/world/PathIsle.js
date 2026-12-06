@@ -1,0 +1,599 @@
+import * as THREE from 'three';
+import { Entity } from '../core/Entity.js';
+import { VoxelBuilder } from '../core/VoxelBuilder.js';
+import { barkTexture, leafTexture, stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
+import { createRng, createNoise2D } from '../utils/random.js';
+import { vary } from '../utils/color.js';
+import { part } from '../models/character.js';
+import { Chest } from '../entities/Chest.js';
+import { Gargoyle } from '../entities/Gargoyle.js';
+import { Gorilla, Panther } from '../entities/JungleMonsters.js';
+import { ObsidianGolem } from '../entities/FireMonsters.js';
+import { SEED, PLACES, SEA, ISLE, CLASSES } from '../config.js';
+
+const GRASS = ['#9bbf45', '#a8c84f', '#8fb23e', '#b3cf5a']; // a sunny, golden meadow
+const SAND = '#f2dca0';
+const WET_SAND = '#dcc58a';
+const COBBLE = ['#b9b2a4', '#c6bfb1', '#aaa395', '#d0c9bb'];
+const MARBLE = ['#efe9dc', '#e6dfd0', '#f6f1e6', '#ddd5c4'];
+// Autumn trees: every one is orange, red or gold.
+const LEAVES = [
+  ['#e8842a', '#f09a3a', '#d9731f'],
+  ['#c9402c', '#d9553a', '#b33524'],
+  ['#f2c14e', '#e8b23a', '#ffd76b'],
+];
+const PLAZA = 14; // radius of the Hall of Paths' round floor
+const PATH = 1.7; // half the width of the roads
+
+const barkMaterial = texturedVoxelMaterial(barkTexture);
+const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
+const stoneMaterial = texturedVoxelMaterial(stoneTexture);
+const glow = (emissive) => new THREE.MeshLambertMaterial({ color: '#ffffff', emissive, emissiveIntensity: 0.85 });
+const goldGlow = glow('#ffb300');
+
+/**
+ * Something to walk up to and use with T: the Stone of Paths in the Hall, and the rune stone in
+ * front of each shrine. `prompt` is the text shown; `onUse(game)` runs when T is pressed.
+ * `big`: the Hall's own stone, with a star of light floating over it.
+ */
+export class PathStone extends Entity {
+  constructor({ x, z }, { prompt, onUse, color = '#ffe66b', big = false }) {
+    super();
+    this.prompt = prompt;
+    this.onUse = onUse;
+    this.object3d.position.set(x, 0, z);
+    if (big) {
+      part(this.object3d, [3.2, 0.3, 3.2], MARBLE[0], [0, 0.15, 0]);
+      part(this.object3d, [2.2, 0.3, 2.2], MARBLE[1], [0, 0.45, 0]);
+      part(this.object3d, [0.9, 1.0, 0.9], MARBLE[2], [0, 1.1, 0]);
+      part(this.object3d, [1.1, 0.14, 1.1], '#ffcf3f', [0, 1.67, 0], { emissive: '#ffcf3f' });
+    } else {
+      part(this.object3d, [1.1, 0.3, 0.8], '#8d8f96', [0, 0.15, 0]);
+      part(this.object3d, [0.8, 1.3, 0.4], '#a8a39a', [0, 0.95, 0]);
+      part(this.object3d, [0.6, 0.2, 0.42], '#8d8f96', [0, 1.65, 0]);
+    }
+    // The light: a star over the big stone, a rune glowing on the front of a small one.
+    this.light = new THREE.Group();
+    this.light.position.set(0, big ? 2.5 : 1.05, big ? 0 : 0.22);
+    const size = big ? 0.5 : 0.26;
+    for (const turn of big ? [0, Math.PI / 4] : [0]) {
+      const gem = part(this.light, [size, size, big ? size : 0.06], color, [0, 0, 0], { emissive: color });
+      gem.material.emissiveIntensity = 0.95;
+      gem.rotation.set(big ? turn : 0, big ? turn : 0, Math.PI / 4);
+      gem.castShadow = false;
+    }
+    this.object3d.add(this.light);
+    this.big = big;
+    this.radius = big ? 3.4 : 2.6; // how close you need to be
+    this.collider = big ? { x, z, halfX: 1.6, halfZ: 1.6, sound: 'stone' } : { x, z, radius: 0.6, sound: 'stone' };
+  }
+
+  onAdd(game) {
+    game.colliders.push(this.collider);
+  }
+
+  update(dt, game) {
+    if (this.big) {
+      this.light.rotation.y += dt * 1.2;
+      this.light.position.y = 2.5 + Math.sin(game.elapsed * 2) * 0.15;
+    }
+    const p = game.player.object3d.position;
+    const pos = this.object3d.position;
+    const dist = Math.hypot(p.x - pos.x, p.z - pos.z);
+    if (dist < this.radius && !game.isUiOpen() && !game.player.dead) game.dialog?.offerInteraction(this.prompt, dist, () => this.onUse(game));
+  }
+}
+
+/**
+ * The Isle of Paths: a huge island of golden meadows and autumn trees, far across the sea.
+ * Winston sails you here from Tulane once King Stuart is beaten and you've let him out of his cage.
+ * A road runs from the south beach to the Hall of Paths in the middle, where you choose a subclass
+ * at the Stone of Paths (choose(game)). More roads lead out from the Hall like the spokes of a wheel,
+ * one to a shrine for every subclass in CLASSES (config.js): the warriors' paths are in the west of
+ * the island and the mages' in the east. At a shrine's rune stone you can read about its path and
+ * choose it too. Old pillars line the roads (gargoyles sleep on the tall ones), tough monsters roam
+ * the meadows, and there's treasure behind some of the shrines. You can't swim away.
+ * A shrine is built by SHRINES[<subclass id>] at the bottom of this file (a plain glowing stone if
+ * a subclass has none yet).
+ * Exposes `arrive`, `winstonSpot`, `hall`, `hallStone`, `shrines`; `travel(game)` takes you there.
+ */
+export class PathIsle extends Entity {
+  constructor({ x, z, radius } = PLACES.pathIsle) {
+    super();
+    this.center = { x, z };
+    this.radius = radius;
+    this.noise = createNoise2D(SEED + 171);
+    this.rng = createRng(SEED + 171);
+    const south = this.edgeRadius(0, -1) - 4;
+    this.arrive = { x, z: z - south + 3, facing: 0 }; // on the south beach, looking up the road
+    this.winstonSpot = { x: x + 3.5, z: z - south + 5 };
+    this.hall = { x, z: z + 6 };
+    // One shrine for every subclass in the game, on a ring round the Hall: the first class's (the
+    // warriors') down the west side from north to south, the next class's (the mages') down the east.
+    this.shrines = [];
+    Object.values(CLASSES).forEach((c, side) => {
+      const paths = Object.entries(c.subclasses ?? {});
+      paths.forEach(([id, path], i) => {
+        const a = (((i + 0.5) / paths.length) * Math.PI) * (side % 2 ? 1 : -1); // 0 = north of the Hall
+        this.shrines.push({
+          id,
+          path,
+          owner: c,
+          side: side % 2 ? 'east' : 'west',
+          name: path.shrine ?? `the shrine of the ${path.name}`,
+          short: path.name,
+          color: path.color ?? '#ffe66b',
+          x: this.hall.x + Math.sin(a) * ISLE.shrineRing,
+          z: this.hall.z + Math.cos(a) * ISLE.shrineRing,
+        });
+      });
+    });
+    for (const s of this.shrines) {
+      // The rune stone stands in front of the shrine, on the side facing the Hall.
+      const d = Math.hypot(this.hall.x - s.x, this.hall.z - s.z);
+      s.toHall = { x: (this.hall.x - s.x) / d, z: (this.hall.z - s.z) / d };
+      s.turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(s.toHall.x, s.toHall.z)); // turns +Z to face the Hall
+      s.stone = { x: s.x + s.toHall.x * 5.5, z: s.z + s.toHall.z * 5.5 };
+    }
+    // The roads: beach to Hall, and Hall to each shrine.
+    this.roads = [[[this.arrive.x, this.arrive.z - 2], [this.hall.x, this.hall.z]], ...this.shrines.map((s) => [[this.hall.x, this.hall.z], [s.x, s.z]])];
+    this.trees = [];
+    this.pillars = [];
+  }
+
+  edgeRadius(dx, dz) {
+    const a = Math.atan2(dz, dx);
+    return this.radius + (this.noise(Math.cos(a) * 1.7 + 80, Math.sin(a) * 1.7 + 80) - 0.5) * 18;
+  }
+
+  isInside(x, z, margin = 0) {
+    const dx = x - this.center.x;
+    const dz = z - this.center.z;
+    return Math.hypot(dx, dz) < this.edgeRadius(dx, dz) - 2 - margin;
+  }
+
+  heightAt() {
+    return null;
+  }
+
+  /** Somewhere on the island? */
+  contains(x, z) {
+    return this.isInside(x, z, -6);
+  }
+
+  /** How far (x, z) is from the nearest road. */
+  roadDistance(x, z) {
+    return Math.min(...this.roads.map(([a, b]) => distToSegment(x, z, a, b)));
+  }
+
+  /** Is (x, z) somewhere scenery and monsters should keep out of (roads, the Hall, the shrines, the landing)? */
+  isKeptClear(x, z, margin = 0) {
+    if (this.roadDistance(x, z) < PATH + 1.5 + margin) return true;
+    if (Math.hypot(x - this.hall.x, z - this.hall.z) < PLAZA + 3 + margin) return true;
+    if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 10 + margin) return true;
+    return this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 9 + margin);
+  }
+
+  onAdd(game) {
+    game.lands.push(this);
+    game.pathIsle = this;
+    this.buildGround();
+    this.buildHall(game);
+    this.buildShrines(game);
+    this.buildPillars(game);
+    this.buildTrees(game);
+    this.placeTreasure(game);
+    this.spawnMonsters(game);
+  }
+
+  /** Winston's boat brings you here. */
+  travel(game) {
+    const p = game.player;
+    p.boat = null;
+    game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
+    if (!p.visitedIsle) game.questLog?.toast('The Isle of Paths! Follow the road to the Hall of Paths.', { seconds: 6, icon: '🧭' });
+    p.visitedIsle = true;
+    this.updateQuest(game);
+  }
+
+  /** The quest log line, from Winston getting out of his cage until a path is chosen. */
+  updateQuest(game) {
+    const p = game.player;
+    const log = game.questLog;
+    if (!log) return;
+    const title = 'The Isle of Paths';
+    if (p.subclass) {
+      if (log.entries.has('isle') && !log.entries.get('isle').done) log.complete('isle');
+    } else if (p.visitedIsle) {
+      log.set('isle', { title, objective: 'Follow the road to the Hall of Paths, in the middle of the island, and choose your path', target: this.hallStone });
+    } else if (p.winstonFreed) {
+      log.set('isle', { title, objective: 'Winston will sail you to the Isle of Paths. Talk to him in Tulane.', target: game.winston });
+    }
+  }
+
+  /**
+   * Choose a subclass (at the Stone of Paths, or a shrine's rune stone: `id` is that shrine's path).
+   * A shrine for another class's path just tells you about it.
+   */
+  choose(game, id = null) {
+    const p = game.player;
+    const mine = p.classDef.subclasses ?? {};
+    if (id && !mine[id]) {
+      const shrine = this.shrines.find((s) => s.id === id);
+      const side = this.shrines.find((s) => s.owner === p.classDef)?.side;
+      game.dialog.show('A rune stone', [
+        `"The path of the ${shrine?.path.name ?? '???'}. ${shrine?.path.tagline ?? ''}"`,
+        `Only a ${shrine?.owner.name.toLowerCase() ?? 'stranger'} can walk this path. You are a ${p.classDef.name.toLowerCase()}: your paths are in the ${side ?? 'other half'} of the island.`,
+      ]);
+      return;
+    }
+    // Turn our back to the stone, so the picker's view of Bobert has the open meadow behind it.
+    const stone = id ? this.shrines.find((s) => s.id === id).stone : this.hall;
+    const pos = p.object3d.position;
+    if (Math.hypot(pos.x - stone.x, pos.z - stone.z) < 6) p.model.root.rotation.y = Math.atan2(pos.x - stone.x, pos.z - stone.z);
+    game.classPicker.open({ subclass: true, onPick: (picked) => this.chosen(game, picked) });
+    if (id) game.classPicker.select(id);
+  }
+
+  chosen(game, id) {
+    const p = game.player;
+    const pos = p.object3d.position;
+    const path = p.classDef.subclasses[id];
+    game.particles?.burst(pos.clone().setY(pos.y + 1.2), { count: 40, colors: ['#ffe66b', '#ffffff', '#c8a8ff'], speed: 5, size: 0.14, gravity: -3, life: 1.2 });
+    game.questLog?.toast(`You walk the path of the ${path.name}!`, { seconds: 6, icon: path.icon });
+    game.sound?.play('quest');
+    this.updateQuest(game);
+  }
+
+  buildGround() {
+    const { rng } = this;
+    const grass = new VoxelBuilder();
+    const sand = new VoxelBuilder();
+    const stone = new VoxelBuilder();
+    const { x: X, z: Z } = this.center;
+    const reach = this.radius + 12;
+    for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
+      for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
+        const x = ix + 0.5;
+        const z = iz + 0.5;
+        const d = Math.hypot(x - X, z - Z);
+        const edge = this.edgeRadius(x - X, z - Z);
+        if (d > edge) continue;
+        const toHall = Math.hypot(x - this.hall.x, z - this.hall.z);
+        if (d > edge - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary(WET_SAND, rng));
+        else if (d > edge - 5) sand.add(x, -0.5, z, vary(SAND, rng));
+        else if (toHall < PLAZA) stone.add(x, -0.5, z, vary(rng.pick(MARBLE), rng, 0.03));
+        else if (this.roadDistance(x, z) < PATH || this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
+        else grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
+      }
+    }
+    this.object3d.add(
+      grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
+      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
+      stone.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: stoneMaterial }),
+    );
+  }
+
+  /** The Hall of Paths: a ring of tall white pillars round the Stone of Paths. */
+  buildHall(game) {
+    const { rng } = this;
+    const b = new VoxelBuilder();
+    const gold = new VoxelBuilder();
+    const { x: HX, z: HZ } = this.hall;
+    // A pillar between every two roads that come in (and none where there's no room).
+    const angles = this.roads.map(([from, to]) => Math.atan2(to[0] === HX && to[1] === HZ ? from[0] - HX : to[0] - HX, to[0] === HX && to[1] === HZ ? from[1] - HZ : to[1] - HZ)).sort((p, q) => p - q);
+    for (let i = 0; i < angles.length; i++) {
+      const next = i + 1 < angles.length ? angles[i + 1] : angles[0] + Math.PI * 2;
+      const a = (angles[i] + next) / 2;
+      const x = HX + Math.sin(a) * (PLAZA - 2);
+      const z = HZ + Math.cos(a) * (PLAZA - 2);
+      if (this.roadDistance(x, z) < PATH + 1.3) continue;
+      b.box(x, 0.25, z, 1.6, 0.5, 1.6, vary(MARBLE[3], rng, 0.03));
+      b.box(x, 3.5, z, 1, 6, 1, vary(rng.pick(MARBLE), rng, 0.03));
+      b.box(x, 6.75, z, 1.6, 0.5, 1.6, vary(MARBLE[3], rng, 0.03));
+      gold.box(x, 7.25, z, 0.6, 0.5, 0.6, '#ffcf3f');
+      game.colliders.push({ x, z, radius: 0.8, sound: 'stone' });
+    }
+    const pillars = b.build({ merge: true, material: stoneMaterial });
+    this.object3d.add(pillars, gold.build({ merge: true, castShadow: false, material: goldGlow }));
+    game.cameraBlockers.push(pillars);
+    this.hallStone = game.add(new PathStone(this.hall, { prompt: 'Press T to touch the Stone of Paths', onUse: (g) => this.choose(g), big: true }));
+  }
+
+  /** A shrine for each path, with its rune stone out front. */
+  buildShrines(game) {
+    const { rng } = this;
+    const stone = new VoxelBuilder();
+    const deco = new VoxelBuilder();
+    const glows = new Map(); // glowing parts, one builder for each color of light
+    const glowing = (emissive) => glows.get(emissive) ?? glows.set(emissive, new VoxelBuilder()).get(emissive);
+    const builders = { stone, deco, fire: glowing('#ff5a14'), ice: glowing('#4fc3ff'), glowing, rng };
+    for (const s of this.shrines) {
+      (SHRINES[s.id] ?? plainShrine)(builders, s, game);
+      s.entity = game.add(new PathStone(s.stone, { prompt: `Press T to read the rune stone (${s.path.name})`, onUse: (g) => this.choose(g, s.id), color: s.color }));
+    }
+    const walls = stone.build({ merge: true, chunk: 48, material: stoneMaterial });
+    this.object3d.add(walls, deco.build({ merge: true, chunk: 48, material: blockMaterial }));
+    for (const [emissive, b] of glows) if (b.count) this.object3d.add(b.build({ merge: true, castShadow: false, material: glow(emissive) }));
+    game.cameraBlockers.push(walls);
+  }
+
+  /** Old pillars along the roads, some broken. Gargoyles sleep on the tall ones. */
+  buildPillars(game) {
+    const { rng } = this;
+    const b = new VoxelBuilder();
+    for (const [a, c] of this.roads) {
+      const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const dir = { x: (c[0] - a[0]) / len, z: (c[1] - a[1]) / len };
+      let side = 1;
+      const spoke = a[0] === this.hall.x && a[1] === this.hall.z; // a road out to a shrine (not the one up from the beach)
+      for (let t = spoke ? 30 : 14; t < len - 12; t += spoke ? 18 : 12) {
+        side = -side;
+        const x = a[0] + dir.x * t - dir.z * side * (PATH + 1.6);
+        const z = a[1] + dir.z * t + dir.x * side * (PATH + 1.6);
+        if (!this.isInside(x, z, 4) || Math.hypot(x - this.hall.x, z - this.hall.z) < PLAZA + 2) continue;
+        if (this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 9) || this.roadDistance(x, z) < PATH + 1) continue;
+        const h = rng.chance(0.4) ? rng.int(1, 2) : rng.int(4, 5);
+        b.box(x, 0.2, z, 1.5, 0.4, 1.5, vary(MARBLE[3], rng, 0.04));
+        b.box(x, h / 2 + 0.2, z, 1, h, 1, vary(rng.pick(MARBLE), rng, 0.04));
+        if (h > 3) b.box(x, h + 0.35, z, 1.4, 0.3, 1.4, vary(MARBLE[3], rng, 0.04));
+        else b.box(x + rng.range(-1.4, 1.4), 0.3, z + rng.range(-1.4, 1.4), 0.9, 0.6, 0.9, vary(MARBLE[1], rng, 0.04)); // a fallen piece
+        const pillar = { x, z, radius: 0.75, sound: 'stone', top: h > 3 ? h + 0.5 : null };
+        this.pillars.push(pillar);
+        game.colliders.push(pillar);
+      }
+    }
+    this.object3d.add(b.build({ merge: true, chunk: 48, material: stoneMaterial }));
+  }
+
+  buildTrees(game) {
+    const { rng } = this;
+    const trunks = new VoxelBuilder();
+    const leaves = new VoxelBuilder();
+    const { x: X, z: Z } = this.center;
+    for (let attempt = 0; attempt < 6000 && this.trees.length < ISLE.trees; attempt++) {
+      const x = Math.floor(X + rng.range(-this.radius, this.radius)) + 0.5;
+      const z = Math.floor(Z + rng.range(-this.radius, this.radius)) + 0.5;
+      if (!this.isInside(x, z, 6) || this.isKeptClear(x, z, 2)) continue;
+      if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 7)) continue;
+      // A round autumn tree.
+      const h = rng.int(4, 6);
+      const r = rng.range(2.1, 2.9);
+      const palette = rng.pick(LEAVES);
+      for (let y = 0; y < h; y++) trunks.add(x, y + 0.5, z, vary('#7a5230', rng, 0.05));
+      const top = Math.ceil(r);
+      for (let dx = -top; dx <= top; dx++) {
+        for (let dy = -1; dy <= top; dy++) {
+          for (let dz = -top; dz <= top; dz++) {
+            if (dx * dx + dy * dy * 1.4 + dz * dz > r * r + rng.range(-0.8, 0.6)) continue;
+            leaves.add(x + dx, h + dy + 0.5, z + dz, vary(rng.pick(palette), rng, 0.05));
+          }
+        }
+      }
+      const tree = { x, z, radius: 0.8, sound: 'wood' };
+      this.trees.push(tree);
+      game.colliders.push(tree);
+    }
+    this.object3d.add(trunks.build({ merge: true, chunk: 48, material: barkMaterial }), leaves.build({ merge: true, chunk: 48, material: leafMaterial }));
+  }
+
+  /** A chest behind some of the shrines (spread round the ring), and the last one at the far north end of the island. */
+  placeTreasure(game) {
+    const behind = ISLE.chests.length - 1;
+    const step = Math.max(1, Math.ceil(this.shrines.length / Math.max(1, behind)));
+    const spots = this.shrines.filter((_, i) => i % step === 0).slice(0, behind).map((s) => ({ x: s.x - s.toHall.x * 6.5, z: s.z - s.toHall.z * 6.5, facing: Math.atan2(s.toHall.x, s.toHall.z) }));
+    spots.push({ x: this.center.x, z: this.center.z + this.edgeRadius(0, 1) - 12, facing: Math.PI });
+    spots.forEach((spot, i) => game.add(new Chest(spot, { coins: ISLE.chests[i + ISLE.chests.length - spots.length], facing: spot.facing })));
+  }
+
+  /** Gargoyles on the tall pillars; panthers, gorillas and golems in the meadows (not near the landing). */
+  spawnMonsters(game) {
+    const rng = createRng(SEED + 173);
+    const { x: X, z: Z } = this.center;
+    const tall = this.pillars.filter((p) => p.top && Math.hypot(p.x - this.arrive.x, p.z - this.arrive.z) > 30);
+    for (let i = 0; i < ISLE.monsters.gargoyles && tall.length; i++) {
+      const p = tall.splice(rng.int(0, tall.length - 1), 1)[0];
+      game.add(new Gargoyle({ x: p.x, y: p.top, z: p.z }));
+    }
+    const spots = [];
+    const pick = (fromBeach) => {
+      for (let attempt = 0; attempt < 300; attempt++) {
+        const x = X + rng.range(-this.radius, this.radius);
+        const z = Z + rng.range(-this.radius, this.radius);
+        if (!this.isInside(x, z, 5) || this.isKeptClear(x, z, 4)) continue;
+        if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < fromBeach) continue;
+        if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.5)) continue;
+        if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 12)) continue;
+        const spot = { x, z };
+        spots.push(spot);
+        return spot;
+      }
+      return null;
+    };
+    for (const [Kind, count, from] of [[Panther, ISLE.monsters.panthers, 34], [Gorilla, ISLE.monsters.gorillas, 40], [ObsidianGolem, ISLE.monsters.golems, 46]]) {
+      for (let i = 0; i < count; i++) {
+        const s = pick(from);
+        if (s) game.add(new Kind(s));
+      }
+    }
+  }
+}
+
+// How each path's shrine is built: (builders, shrine, game).
+const SHRINES = {
+  /** The Knight's Keep: a little stone tower with battlements and a shield banner. */
+  knight({ stone, deco, rng }, s, game) {
+    const wall = ['#a8a39a', '#b5b0a6', '#9a958c'];
+    stone.box(s.x, 3.5, s.z, 5, 7, 5, vary(rng.pick(wall), rng, 0.03));
+    for (const [dx, dz] of [[-2, -2], [0, -2], [2, -2], [-2, 0], [2, 0], [-2, 2], [0, 2], [2, 2]]) stone.box(s.x + dx, 7.4, s.z + dz, 1, 0.8, 1, vary(rng.pick(wall), rng, 0.03));
+    // The door and the banner are on the side facing the Hall.
+    const f = s.toHall;
+    const face = (out, up, w, h, color, side = 0) => deco.box(s.x + f.x * out - f.z * side, up, s.z + f.z * out + f.x * side, Math.abs(f.z) * w + Math.abs(f.x) * 0.12 + 0.02, h, Math.abs(f.x) * w + Math.abs(f.z) * 0.12 + 0.02, color);
+    face(2.56, 1.2, 1.5, 2.4, '#4a2f1a'); // door
+    face(2.6, 4.6, 1.8, 2.4, '#2f5fb8'); // banner
+    face(2.66, 4.8, 0.9, 1.1, '#ffcf3f'); // a gold shield on it
+    deco.box(s.x, 8.6, s.z, 0.14, 1.8, 0.14, '#5e3b22');
+    deco.box(s.x + 0.5, 9.1, s.z, 0.9, 0.6, 0.06, '#2f5fb8'); // flag
+    game.colliders.push({ x: s.x, z: s.z, halfX: 2.5, halfZ: 2.5, sound: 'stone' });
+  },
+
+  /** The Berserker's Ring: a ring of great bone tusks round a bonfire. */
+  berserker({ deco, fire, rng }, s, game) {
+    const bone = '#f2ead8';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.39;
+      const x = s.x + Math.sin(a) * 4.4;
+      const z = s.z + Math.cos(a) * 4.4;
+      const lean = { x: -Math.sin(a) * 0.35, z: -Math.cos(a) * 0.35 }; // each tusk curves in over the fire
+      for (let k = 0; k < 4; k++) deco.box(x + lean.x * k * k * 0.5, 0.6 + k * 1.15, z + lean.z * k * k * 0.5, 0.75 - k * 0.14, 1.25, 0.75 - k * 0.14, vary(bone, rng, 0.03));
+      game.colliders.push({ x, z, radius: 0.5, sound: 'wood' });
+    }
+    for (const [dx, dz, r] of [[0.5, 0, 0], [-0.3, 0.4, 1.1], [-0.2, -0.45, 2.2]]) deco.box(s.x + dx, 0.2, s.z + dz, 1.5, 0.3, 0.32, '#5e3b22', new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r)); // logs
+    fire.box(s.x, 0.6, s.z, 0.8, 0.7, 0.8, '#ff7a2a');
+    fire.box(s.x, 1.2, s.z, 0.5, 0.6, 0.5, '#ffb347');
+    fire.box(s.x, 1.7, s.z, 0.25, 0.4, 0.25, '#ffe08a');
+    game.colliders.push({ x: s.x, z: s.z, radius: 1, sound: 'wood' });
+  },
+
+  /** The Fire Spire: black rock, cracked with glowing lava. */
+  fire({ stone, fire, rng }, s, game) {
+    const rock = ['#3a3533', '#433d3a', '#352f2d'];
+    let y = 0;
+    for (const [w, h] of [[4.4, 1.6], [3.4, 2], [2.4, 2.2], [1.5, 2.2], [0.8, 1.6]]) {
+      stone.box(s.x + rng.range(-0.2, 0.2), y + h / 2, s.z + rng.range(-0.2, 0.2), w, h, w, vary(rng.pick(rock), rng, 0.03));
+      for (const side of [-1, 1]) fire.box(s.x + side * (w / 2 + 0.01), y + h / 2, s.z + rng.range(-w / 4, w / 4), 0.06, h * 0.7, 0.3, '#ff7a2a'); // lava cracks
+      fire.box(s.x + rng.range(-w / 4, w / 4), y + h / 2, s.z + w / 2 + 0.01, 0.3, h * 0.6, 0.06, '#ff9a3d');
+      y += h;
+    }
+    fire.box(s.x, y + 0.5, s.z, 0.7, 0.9, 0.7, '#ffb347'); // a flame at the very top
+    game.colliders.push({ x: s.x, z: s.z, radius: 2.4, sound: 'stone' });
+  },
+
+  /** The Frost Spire: a cluster of tall ice crystals. */
+  frost({ ice, rng }, s, game) {
+    ice.box(s.x, 4, s.z, 1.5, 8, 1.5, '#bfe9ff');
+    ice.box(s.x, 8.5, s.z, 0.8, 1.2, 0.8, '#e8fbff');
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const d = rng.range(1.4, 2.4);
+      const h = rng.range(2.4, 5.2);
+      const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)), 0.28);
+      ice.box(s.x + Math.sin(a) * d, h / 2, s.z + Math.cos(a) * d, 0.9, h, 0.9, rng.pick(['#9fdcff', '#bfe9ff', '#7ad8ff']), tilt);
+    }
+    game.colliders.push({ x: s.x, z: s.z, radius: 2.6, sound: 'stone' });
+  },
+};
+
+/**
+ * For shrines that face the Hall: box(builder, right, up, forward, w, h, d, color) puts a box
+ * `forward` blocks toward the Hall from the shrine's middle and `right` blocks to the side, turned
+ * to face the Hall.
+ */
+const facingHall = (s) => (b, right, up, forward, w, h, d, color) =>
+  b.box(s.x + s.toHall.x * forward + s.toHall.z * right, up, s.z + s.toHall.z * forward - s.toHall.x * right, w, h, d, color, s.turn);
+
+Object.assign(SHRINES, {
+  /** The Ranger's Lookout: a wooden watchtower with a green roof, and an archery target beside it. */
+  ranger({ deco, rng }, s, game) {
+    const box = facingHall(s);
+    const wood = ['#8a5a35', '#7a4f2e', '#96633b'];
+    for (const [x, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) box(deco, x, 3, z, 0.4, 6, 0.4, vary(rng.pick(wood), rng, 0.04)); // legs
+    box(deco, 0, 6.1, 0, 4, 0.3, 4, vary(wood[0], rng, 0.04)); // the platform...
+    for (const [x, z, w, d] of [[0, -1.9, 4, 0.2], [-1.9, 0, 0.2, 4], [1.9, 0, 0.2, 4]]) box(deco, x, 6.8, z, w, 0.2, d, wood[1]); // ...its railing
+    for (const [x, z] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) box(deco, x, 7.4, z, 0.2, 2.4, 0.2, wood[1]);
+    for (let i = 0; i < 4; i++) box(deco, 0, 8.8 + i * 0.5, 0, 4.6 - i * 1.2, 0.5, 4.6 - i * 1.2, vary('#3f8a45', rng, 0.04)); // roof
+    for (let i = 0; i < 6; i++) box(deco, 0, 0.5 + i, -1.5, 1, 0.14, 0.14, wood[2]); // a ladder up the back
+    // The target, off to one side.
+    box(deco, 4, 0.9, 0, 0.2, 1.8, 0.2, wood[1]);
+    box(deco, 4, 1.9, 0.02, 1.5, 1.5, 0.2, '#f2f2f2');
+    box(deco, 4, 1.9, 0.08, 1, 1, 0.2, '#d6402f');
+    box(deco, 4, 1.9, 0.14, 0.45, 0.45, 0.2, '#ffd23f');
+    game.colliders.push({ x: s.x, z: s.z, radius: 2.3, sound: 'wood' }, { x: s.x + s.toHall.z * 4, z: s.z - s.toHall.x * 4, radius: 0.6, sound: 'wood' });
+  },
+
+  /** The Rogue's Hideout: a dark tent with a purple lantern by the door. */
+  rogue({ deco, glowing, rng }, s, game) {
+    const box = facingHall(s);
+    const cloth = ['#2b2b3a', '#33334a', '#252533'];
+    for (let i = 0; i < 5; i++) box(deco, 0, 0.45 + i * 0.9, 0, 4.6 - i * 1, 0.9, 4.2, vary(rng.pick(cloth), rng, 0.02)); // the tent, narrower toward the top
+    box(deco, 0, 1.1, 2.12, 1.1, 2.2, 0.06, '#12121a'); // the way in
+    box(deco, 0, 4.9, 0, 0.3, 0.6, 4.6, '#5e3b22'); // ridge pole
+    box(deco, 1.9, 1.2, 2.6, 0.16, 2.4, 0.16, '#5e3b22'); // a post...
+    box(glowing('#b98cff'), 1.9, 2.5, 2.6, 0.4, 0.45, 0.4, '#d9c2ff'); // ...with a lantern
+    box(deco, -1.6, 0.35, 2.7, 0.8, 0.7, 0.8, '#6b4423'); // a crate of loot
+    game.colliders.push({ x: s.x, z: s.z, radius: 2.5, sound: 'wood' });
+  },
+
+  /** The Paladin's Chapel: white columns under a golden roof, round a light that never goes out. */
+  paladin({ stone, deco, glowing, rng }, s, game) {
+    const box = facingHall(s);
+    box(stone, 0, 0.25, 0, 5, 0.5, 5, vary(MARBLE[1], rng, 0.03));
+    for (const [x, z] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) box(stone, x, 2.75, z, 0.8, 4.5, 0.8, vary(MARBLE[2], rng, 0.03));
+    for (let i = 0; i < 4; i++) box(deco, 0, 5.3 + i * 0.6, 0, 5.2 - i * 1.3, 0.6, 5.2 - i * 1.3, vary('#f2c94c', rng, 0.03)); // golden roof
+    box(stone, 0, 1, 0, 1.2, 1, 1.2, vary(MARBLE[0], rng, 0.03)); // an altar...
+    box(glowing('#ffcf3f'), 0, 2.2, 0, 0.7, 0.7, 0.7, '#fff2b0'); // ...and its light
+    game.colliders.push({ x: s.x, z: s.z, radius: 2.9, sound: 'stone' });
+  },
+
+  /** The Summoner's Circle: a ring of dark stones with glowing runes, round a floating crystal. */
+  summoner({ stone, glowing, rng }, s, game) {
+    const green = glowing('#58e07a');
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const x = s.x + Math.sin(a) * 4;
+      const z = s.z + Math.cos(a) * 4;
+      const h = rng.range(2.6, 3.8);
+      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);
+      stone.box(x, h / 2, z, 1.1, h, 0.8, vary('#4a4266', rng, 0.03), turn);
+      green.box(s.x + Math.sin(a) * 3.58, h * 0.6, s.z + Math.cos(a) * 3.58, 0.4, 0.6, 0.06, '#b8ffd6', turn); // a rune, facing in
+      game.colliders.push({ x, z, radius: 0.65, sound: 'stone' });
+    }
+    stone.box(s.x, 0.2, s.z, 2.2, 0.4, 2.2, vary('#3a3350', rng, 0.03));
+    green.box(s.x, 2.2, s.z, 0.8, 1.2, 0.8, '#b8ffd6', new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6, 0.6, 0)));
+    game.colliders.push({ x: s.x, z: s.z, radius: 1.1, sound: 'stone' });
+  },
+
+  /** The Musician's Stage: a wooden stage with a red curtain, and a giant glowing music note. */
+  musician({ deco, glowing, rng }, s, game) {
+    const box = facingHall(s);
+    const pink = glowing('#ff4fb0');
+    for (let x = -2.5; x <= 2.5; x += 1) box(deco, x, 0.3, 0, 0.96, 0.6, 4.4, vary('#a0703f', rng, 0.05)); // the stage
+    box(deco, 0, 2.6, -2.1, 6, 4, 0.3, vary('#b02a2a', rng, 0.02)); // the curtain behind it
+    box(deco, 0, 4.75, -2.1, 6.4, 0.4, 0.5, '#ffcf3f');
+    for (const x of [-2.9, 2.9]) box(deco, x, 2.5, -1.9, 0.5, 5, 0.5, '#5e3b22');
+    // The note.
+    box(pink, -0.5, 1.2, 0, 1.2, 0.9, 0.6, '#ffc2e6');
+    box(pink, 0, 2.5, 0, 0.26, 2.8, 0.26, '#ffc2e6');
+    box(pink, 0.5, 3.7, 0, 1, 0.5, 0.26, '#ffc2e6');
+    game.colliders.push({ x: s.x, z: s.z, radius: 2.9, sound: 'wood' });
+  },
+
+  /** The Storm Tower: a thin dark tower with a lightning rod, and lightning running down it. */
+  storm({ stone, deco, glowing, rng }, s, game) {
+    const yellow = glowing('#ffd21a');
+    const rock = ['#3f4a66', '#475274', '#38425c'];
+    for (let i = 0; i < 5; i++) stone.box(s.x, 1 + i * 2, s.z, 2.6 - i * 0.2, 2, 2.6 - i * 0.2, vary(rng.pick(rock), rng, 0.03));
+    stone.box(s.x, 10.3, s.z, 3, 0.6, 3, vary(rock[1], rng, 0.03)); // the top
+    deco.box(s.x, 12.2, s.z, 0.2, 3.2, 0.2, '#b0b6bd'); // the rod
+    yellow.box(s.x, 14, s.z, 0.6, 0.6, 0.6, '#fff2b0');
+    // A zig-zag of lightning down the side that faces the Hall.
+    const box = facingHall(s);
+    for (let i = 0; i < 6; i++) box(yellow, i % 2 ? 0.35 : -0.35, 8.6 - i * 1.4, 1.34 - (i > 3 ? 0 : 0.1 * (4 - i)) + 0.1, 0.3, 1.5, 0.08, '#fff2b0');
+    game.colliders.push({ x: s.x, z: s.z, radius: 1.7, sound: 'stone' });
+  },
+});
+
+/** A shrine for a subclass that has no building of its own yet: a tall stone with a glowing top. */
+function plainShrine({ stone, glowing, rng }, s, game) {
+  stone.box(s.x, 0.3, s.z, 2.4, 0.6, 2.4, vary('#8d8f96', rng, 0.03));
+  stone.box(s.x, 3, s.z, 1.4, 4.8, 1.4, vary('#a8a39a', rng, 0.03));
+  glowing(s.color).box(s.x, 5.8, s.z, 0.9, 0.9, 0.9, '#ffffff');
+  game.colliders.push({ x: s.x, z: s.z, radius: 1.3, sound: 'stone' });
+}
+
+function distToSegment(x, z, [ax, az], [bx, bz]) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
+  return Math.hypot(x - (ax + vx * t), z - (az + vz * t));
+}

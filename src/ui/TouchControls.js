@@ -126,6 +126,7 @@ export class TouchControls extends Entity {
       this.attackIcon = p.classDef.weaponIcon; // a sword, or a mage's staff
       this.el.querySelector('.attack').innerHTML = icon(this.attackIcon);
     }
+    this.el.querySelector('.attack').classList.toggle('resting', p.casts && p.castsLeft <= 0); // a mage's magic is resting
     this.el.querySelector('.shield').classList.toggle('hidden', !p.hasShield);
     this.el.querySelector('.bow').classList.toggle('hidden', !p.hasBow);
     this.el.querySelector('.burst').classList.toggle('hidden', !p.hasConduit);

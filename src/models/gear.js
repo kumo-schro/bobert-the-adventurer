@@ -4,78 +4,246 @@ import { part } from './character.js';
 const GOLD = '#ffc93c';
 
 /**
- * A voxel sword. Attach to a hand; the blade points forward and a little up.
- * tier 0 = starting sword, tier 1 = the Knight's Sword from the shop (longer, blue, with a gem).
+ * A warrior's weapon, to hold in a hand: the hand is at the origin and the blade points along +Y
+ * (then the whole thing is tipped forward). `look` comes from a weapon in SWORDS (config.js):
+ *   kind    'sword' (also daggers and katanas: it's all in the numbers), 'club', 'spear', 'axe' or 'hammer'
+ *   length  how long the blade (or the shaft) is
+ *   width, guard          a sword's blade and crossguard widths
+ *   grip, blade, glow, groove, wood, metal, band   colors
+ *   gem     a gem's color in the crossguard;  spikes: the color of little teeth along the blade
+ * With no look it's the plain starting sword. userData.tip is how far the tip is from the hand.
  */
-export function createSword(tier = 0) {
+export function createSword(look = {}) {
   const sword = new THREE.Group();
-  const knight = tier >= 1;
-  const blade = knight ? '#cfe6ff' : '#dfe9f2';
-  const glow = knight ? '#7fc4ff' : '#bfe6ff';
-  const length = knight ? 0.95 : 0.7;
-
-  part(sword, [0.08, 0.22, 0.08], knight ? '#2b3a8f' : '#6b3e1f', [0, 0, 0]); // grip
-  part(sword, [0.12, 0.08, 0.12], GOLD, [0, -0.14, 0], { emissive: GOLD }); // pommel
-  part(sword, [knight ? 0.5 : 0.36, 0.07, 0.1], GOLD, [0, 0.14, 0], { emissive: GOLD }); // crossguard
-  if (knight) part(sword, [0.1, 0.1, 0.12], '#3fd0ff', [0, 0.14, 0], { emissive: '#3fd0ff' }); // gem
-  part(sword, [knight ? 0.13 : 0.1, length, 0.04], blade, [0, 0.18 + length / 2, 0], { emissive: glow }); // blade
-  part(sword, [0.03, length - 0.04, 0.05], knight ? '#5b8fd6' : '#a9bccd', [0, 0.16 + length / 2, 0]); // groove
-  part(sword, [0.06, 0.08, 0.04], blade, [0, 0.22 + length, 0], { emissive: glow }); // tip
+  const { kind = 'sword', length = 0.7, glow = '#bfe6ff' } = look;
+  let tip = length;
+  if (kind === 'club') {
+    const { wood = '#7a4a25', metal = '#c9ced6' } = look;
+    part(sword, [0.08, 0.34, 0.08], '#3a2a1a', [0, 0, 0]); // grip
+    part(sword, [0.1, 0.06, 0.1], metal, [0, -0.18, 0]); // pommel
+    part(sword, [0.13, length * 0.45, 0.13], wood, [0, 0.17 + length * 0.225, 0]); // neck
+    const head = length * 0.55;
+    part(sword, [0.22, head, 0.22], wood, [0, 0.17 + length * 0.45 + head / 2, 0], { emissive: glow }); // head
+    const top = 0.17 + length;
+    for (const y of [top - head * 0.75, top - head * 0.3]) {
+      for (const [x, z] of [[0.14, 0], [-0.14, 0], [0, 0.14], [0, -0.14]]) part(sword, [0.07, 0.07, 0.07], metal, [x, y, z]); // spikes
+    }
+    part(sword, [0.07, 0.08, 0.07], metal, [0, top + 0.03, 0]); // the spike on top
+    tip = top + 0.07;
+  } else if (kind === 'spear') {
+    const { wood = '#8a5a35', blade = '#dfe9f2', band = '#c0392b' } = look;
+    part(sword, [0.07, length + 0.5, 0.07], wood, [0, length / 2 - 0.25, 0]); // shaft (it sticks out behind the hand too)
+    part(sword, [0.1, 0.14, 0.1], band, [0, 0, 0]); // grip wrap
+    part(sword, [0.11, 0.06, 0.11], band, [0, length - 0.02, 0]); // collar under the blade
+    part(sword, [0.16, 0.22, 0.04], blade, [0, length + 0.12, 0], { emissive: glow }); // blade
+    part(sword, [0.08, 0.12, 0.04], blade, [0, length + 0.29, 0], { emissive: glow }); // point
+    tip = length + 0.35;
+  } else if (kind === 'axe') {
+    const { wood = '#5e3b22', blade = '#c9d3dd' } = look;
+    part(sword, [0.08, length + 0.3, 0.08], wood, [0, length / 2 - 0.15, 0]); // shaft
+    part(sword, [0.11, 0.07, 0.11], GOLD, [0, -0.3, 0], { emissive: GOLD }); // pommel
+    part(sword, [0.12, 0.3, 0.12], '#8f98a3', [0, length - 0.2, 0]); // socket
+    part(sword, [0.24, 0.34, 0.05], blade, [0.17, length - 0.2, 0]); // the head...
+    part(sword, [0.1, 0.5, 0.05], blade, [0.33, length - 0.2, 0], { emissive: glow }); // ...and its wide edge
+    part(sword, [0.14, 0.12, 0.05], blade, [-0.12, length - 0.2, 0]); // the spike on the back
+    tip = length + 0.05;
+  } else if (kind === 'hammer') {
+    const { wood = '#4a3a2a', metal = '#8f98a3' } = look;
+    part(sword, [0.09, length + 0.3, 0.09], wood, [0, length / 2 - 0.15, 0]); // shaft
+    part(sword, [0.12, 0.07, 0.12], GOLD, [0, -0.3, 0], { emissive: GOLD }); // pommel
+    part(sword, [0.56, 0.3, 0.3], metal, [0, length - 0.1, 0]); // head
+    for (const x of [-0.3, 0.3]) part(sword, [0.06, 0.36, 0.36], GOLD, [x, length - 0.1, 0], { emissive: glow }); // gold faces
+    tip = length + 0.08;
+  } else {
+    const { width = 0.1, guard = 0.36, grip = '#6b3e1f', blade = '#dfe9f2', groove = '#a9bccd', gem, spikes } = look;
+    part(sword, [0.08, 0.22, 0.08], grip, [0, 0, 0]); // grip
+    part(sword, [0.12, 0.08, 0.12], GOLD, [0, -0.14, 0], { emissive: GOLD }); // pommel
+    part(sword, [guard, 0.07, 0.1], GOLD, [0, 0.14, 0], { emissive: GOLD }); // crossguard
+    if (gem) part(sword, [0.1, 0.1, 0.12], gem, [0, 0.14, 0], { emissive: gem });
+    part(sword, [width, length, 0.04], blade, [0, 0.18 + length / 2, 0], { emissive: glow }); // blade
+    part(sword, [0.03, length - 0.04, 0.05], groove, [0, 0.16 + length / 2, 0]); // groove
+    part(sword, [Math.max(0.04, width * 0.5), 0.08, 0.04], blade, [0, 0.22 + length, 0], { emissive: glow }); // tip
+    if (spikes) {
+      // Little teeth down both edges.
+      for (let y = 0.34; y < length; y += 0.24) for (const x of [-1, 1]) part(sword, [0.07, 0.07, 0.04], spikes, [x * (width / 2 + 0.03), y, 0]);
+    }
+    tip = 0.26 + length;
+  }
+  sword.userData.tip = tip;
+  sword.userData.glow = glow;
   sword.rotation.x = Math.PI / 2 - 0.5;
   return sword;
 }
 
 /**
  * A mage's staff, held like the sword (the hand is at the origin, the top points along +Y).
- * tier 0 = the Apprentice Staff (wood, purple gem), tier 1 = the Wizard's Staff from the forge
- * (taller, dark wood, a bigger blue gem in a gold claw).
+ * `look` comes from a weapon in STAFFS (config.js):
+ *   top     how tall it is above the hand;  wood, gem: colors;  size: how big the gem is
+ *   claw    a gold claw round the gem;  goldGrip: a gold grip;  ring: a ring of this color under the gem
+ *   thick   a heavier shaft;  short: a wand (nothing sticks out below the hand)
+ * With no look it's the Apprentice Staff (wood, a purple gem).
  */
-export function createStaff(tier = 0) {
+export function createStaff(look = {}) {
   const staff = new THREE.Group();
-  const wizard = tier >= 1;
-  const wood = wizard ? '#4a2f5e' : '#8a5a35';
-  const gem = wizard ? '#5fd8ff' : '#b98cff';
-  const top = wizard ? 1.05 : 0.9;
-  part(staff, [0.08, top + 0.45, 0.08], wood, [0, (top - 0.45) / 2, 0]); // shaft, from below the hand to the top
-  part(staff, [0.11, 0.14, 0.11], wizard ? GOLD : '#5e3b22', [0, 0, 0], wizard ? { emissive: GOLD } : {}); // grip
-  part(staff, [0.16, 0.06, 0.16], GOLD, [0, top, 0], { emissive: GOLD }); // collar under the gem
-  if (wizard) {
-    for (const [x, z] of [[0.11, 0], [-0.11, 0], [0, 0.11], [0, -0.11]]) part(staff, [0.04, 0.2, 0.04], GOLD, [x, top + 0.12, z], { emissive: GOLD }); // claw
+  const { top = 0.9, wood = '#8a5a35', gem = '#b98cff', size = 0.18, claw = false, goldGrip = false, thick = false, short = false, ring } = look;
+  const w = thick ? 0.11 : 0.08;
+  const below = short ? 0.12 : 0.45; // how far it sticks out under the hand
+  part(staff, [w, top + below, w], wood, [0, (top - below) / 2, 0]); // shaft
+  part(staff, [w + 0.03, 0.14, w + 0.03], goldGrip ? GOLD : '#5e3b22', [0, 0, 0], goldGrip ? { emissive: GOLD } : {}); // grip
+  part(staff, [w + 0.08, 0.06, w + 0.08], GOLD, [0, top, 0], { emissive: GOLD }); // collar under the gem
+  if (ring) part(staff, [w + 0.14, 0.04, w + 0.14], ring, [0, top - 0.12, 0], { emissive: ring });
+  if (claw) {
+    const r = size / 2;
+    for (const [x, z] of [[r, 0], [-r, 0], [0, r], [0, -r]]) part(staff, [0.04, size * 0.9, 0.04], GOLD, [x, top + size * 0.5, z], { emissive: GOLD });
   }
-  const size = wizard ? 0.22 : 0.18;
   const orb = part(staff, [size, size, size], gem, [0, top + 0.06 + size / 2, 0], { emissive: gem });
   orb.material.emissiveIntensity = 0.9;
   orb.rotation.y = Math.PI / 4;
   staff.userData.tip = top + 0.06 + size / 2; // where the magic comes out
+  staff.userData.glow = gem;
   staff.rotation.x = 0.35;
   return staff;
 }
 
-/** A class's hat, to sit on a character's head (add it to model.head). So far there's one: a pointed wizard hat. */
-export function createHat(_kind = 'wizard') {
+const WIZARD_HATS = {
+  wizard: { cloth: '#5b3fa8', band: GOLD, star: '#ffe66b' },
+  fire: { cloth: '#c9302c', band: '#ff9a2a', star: '#ffe66b' },
+  frost: { cloth: '#4fa8e0', band: '#e8fbff', star: '#ffffff' },
+  summoner: { cloth: '#2b1b4f', band: '#7dffb0', star: '#b8ffd6' },
+  storm: { cloth: '#2f3f8f', band: '#ffe14a', star: '#ffffff' },
+};
+
+/**
+ * A class's (or subclass's) hat, to sit on a character's head (add it to model.head):
+ * 'wizard' (purple and pointed), 'fire', 'frost', 'summoner' and 'storm' (the same hat in that
+ * subclass's colors), 'musician' (a floppy cap with a big feather), 'knight' (a steel helmet with a
+ * red plume), 'berserker' (an iron cap with horns), 'ranger' (a green cap with a feather), 'rogue'
+ * (a dark hood and mask) or 'paladin' (a golden helmet with white wings).
+ */
+export function createHat(kind = 'wizard') {
   const hat = new THREE.Group();
-  const cloth = '#5b3fa8';
-  part(hat, [0.92, 0.07, 0.92], cloth, [0, 0, 0]); // brim
-  part(hat, [0.66, 0.12, 0.66], GOLD, [0, 0.09, 0], { emissive: GOLD }); // band
-  part(hat, [0.56, 0.2, 0.56], cloth, [0, 0.24, 0]);
-  part(hat, [0.42, 0.2, 0.42], cloth, [0, 0.43, -0.03]);
-  part(hat, [0.28, 0.2, 0.28], cloth, [0, 0.61, -0.08]);
-  part(hat, [0.15, 0.18, 0.15], cloth, [0, 0.78, -0.15]); // the tip flops back a little
-  part(hat, [0.1, 0.1, 0.02], '#ffe66b', [0.12, 0.3, 0.285], { emissive: '#ffe66b' }); // a star
-  hat.position.y = 0.72;
+  if (kind === 'knight') {
+    const steel = '#b9c2cc';
+    part(hat, [0.7, 0.28, 0.7], steel, [0, 0.64, 0]); // dome
+    part(hat, [0.72, 0.08, 0.72], '#7d8590', [0, 0.5, 0]); // rim
+    for (const side of [-1, 1]) part(hat, [0.07, 0.34, 0.46], steel, [side * 0.335, 0.32, -0.02]); // cheek guards
+    part(hat, [0.7, 0.4, 0.08], steel, [0, 0.3, -0.33]); // neck guard
+    part(hat, [0.08, 0.2, 0.06], steel, [0, 0.42, 0.335]); // nose guard
+    part(hat, [0.12, 0.26, 0.5], '#d9293f', [0, 0.9, -0.06], { emissive: '#d9293f' }); // plume
+    return hat;
+  }
+  if (kind === 'berserker') {
+    const iron = '#6f7780';
+    const horn = '#f2ead8';
+    part(hat, [0.7, 0.22, 0.7], iron, [0, 0.62, 0]); // cap
+    part(hat, [0.72, 0.08, 0.72], '#8a5a35', [0, 0.52, 0]); // fur band
+    part(hat, [0.12, 0.12, 0.74], '#4a5058', [0, 0.75, 0]); // ridge
+    for (const side of [-1, 1]) {
+      part(hat, [0.2, 0.14, 0.14], horn, [side * 0.43, 0.64, 0]); // horns: out...
+      part(hat, [0.12, 0.26, 0.12], horn, [side * 0.52, 0.82, 0]); // ...and up
+      part(hat, [0.08, 0.12, 0.08], horn, [side * 0.52, 1.0, 0]);
+    }
+    return hat;
+  }
+  if (kind === 'ranger') {
+    const green = '#3f8a45';
+    part(hat, [0.7, 0.2, 0.7], green, [0, 0.62, 0]); // cap
+    part(hat, [0.5, 0.16, 0.5], '#357a3b', [0, 0.78, -0.04]);
+    part(hat, [0.46, 0.06, 0.3], green, [0, 0.55, 0.44]); // a pointed brim...
+    part(hat, [0.24, 0.06, 0.16], green, [0, 0.55, 0.64]);
+    part(hat, [0.06, 0.42, 0.16], '#e23b4a', [0.33, 0.9, -0.12], { emissive: '#e23b4a' }); // ...and a red feather
+    return hat;
+  }
+  if (kind === 'rogue') {
+    const cloth = '#2b2b3a';
+    part(hat, [0.72, 0.2, 0.72], cloth, [0, 0.62, 0]); // hood
+    for (const side of [-1, 1]) part(hat, [0.07, 0.56, 0.62], cloth, [side * 0.345, 0.26, -0.03]);
+    part(hat, [0.72, 0.56, 0.08], cloth, [0, 0.26, -0.34]);
+    part(hat, [0.3, 0.14, 0.2], cloth, [0, 0.72, -0.34]); // its point, at the back
+    part(hat, [0.64, 0.2, 0.05], '#3d3d52', [0, 0.1, 0.31]); // a mask over the mouth
+    return hat;
+  }
+  if (kind === 'paladin') {
+    const gold = '#f2c94c';
+    part(hat, [0.7, 0.26, 0.7], gold, [0, 0.64, 0], { emissive: gold }); // dome
+    part(hat, [0.72, 0.08, 0.72], '#fff6d6', [0, 0.5, 0]); // rim
+    part(hat, [0.14, 0.14, 0.05], '#3fd0ff', [0, 0.66, 0.36], { emissive: '#3fd0ff' }); // a blue gem
+    for (const side of [-1, 1]) {
+      part(hat, [0.06, 0.3, 0.34], '#ffffff', [side * 0.4, 0.74, -0.06]); // wings
+      part(hat, [0.06, 0.22, 0.22], '#ffffff', [side * 0.4, 0.96, -0.18]);
+    }
+    return hat;
+  }
+  if (kind === 'musician') {
+    const teal = '#2f9e8f';
+    part(hat, [0.74, 0.1, 0.74], '#24806f', [0, 0.57, 0]); // band
+    part(hat, [0.92, 0.16, 0.86], teal, [0.08, 0.68, 0]); // a floppy cap, off to one side
+    part(hat, [0.6, 0.1, 0.56], teal, [0.14, 0.8, 0]);
+    part(hat, [0.08, 0.5, 0.2], '#ffe66b', [-0.3, 0.98, -0.14], { emissive: '#ffe66b' }); // a big yellow feather
+    part(hat, [0.08, 0.2, 0.14], '#ffe66b', [-0.3, 1.26, -0.26], { emissive: '#ffe66b' });
+    return hat;
+  }
+  const { cloth, band, star } = WIZARD_HATS[kind] ?? WIZARD_HATS.wizard;
+  part(hat, [0.92, 0.07, 0.92], cloth, [0, 0.72, 0]); // brim
+  part(hat, [0.66, 0.12, 0.66], band, [0, 0.81, 0], { emissive: band }); // band
+  part(hat, [0.56, 0.2, 0.56], cloth, [0, 0.96, 0]);
+  part(hat, [0.42, 0.2, 0.42], cloth, [0, 1.15, -0.03]);
+  part(hat, [0.28, 0.2, 0.28], cloth, [0, 1.33, -0.08]);
+  part(hat, [0.15, 0.18, 0.15], cloth, [0, 1.5, -0.15]); // the tip flops back a little
+  part(hat, [0.1, 0.1, 0.02], star, [0.12, 1.02, 0.285], { emissive: star }); // a star
   return hat;
 }
 
-/** A mage's magic bolt: a glowing gem that tumbles as it flies. `big`: every third one. */
-export function createBolt(big = false) {
+/**
+ * A mage's magic bolt: a glowing gem that tumbles as it flies. `big`: every third one. `color`: a
+ * subclass's own. `shape: 'note'`: a musician's music note instead.
+ */
+export function createBolt(big = false, color = null, shape = null) {
   const bolt = new THREE.Group();
   const size = big ? 0.44 : 0.32;
-  const glow = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshBasicMaterial({ color: big ? '#ffe66b' : '#a66bff' }));
+  if (shape === 'note') {
+    const ink = new THREE.MeshBasicMaterial({ color: color ?? '#ff7ac8' });
+    const box = (w, h, d, x, y) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ink);
+      mesh.position.set(x, y, 0);
+      bolt.add(mesh);
+    };
+    const k = big ? 1.5 : 1;
+    box(0.26 * k, 0.2 * k, 0.14 * k, 0, -0.16 * k); // the round part
+    box(0.06 * k, 0.5 * k, 0.08 * k, 0.1 * k, 0.1 * k); // the stem
+    box(0.2 * k, 0.1 * k, 0.08 * k, 0.2 * k, 0.3 * k); // the flag
+    if (big) {
+      box(0.26 * k, 0.2 * k, 0.14 * k, -0.34 * k, -0.24 * k); // a second note, joined to the first: a chord
+      box(0.06 * k, 0.5 * k, 0.08 * k, -0.24 * k, 0.02 * k);
+      box(0.4 * k, 0.08 * k, 0.08 * k, -0.07 * k, 0.3 * k);
+    }
+    return bolt;
+  }
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), new THREE.MeshBasicMaterial({ color: color ?? (big ? '#ffe66b' : '#a66bff') }));
   const core = new THREE.Mesh(new THREE.BoxGeometry(size * 0.85, size * 0.85, size * 0.85), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   glow.rotation.set(0.6, 0.6, 0);
   core.rotation.set(0, Math.PI / 4, Math.PI / 4); // its corners poke out of the colored box, like a star
   bolt.add(glow, core);
   return bolt;
+}
+
+/** One of a summoner's spirits: a little glowing ghost with a wispy tail. It faces +Z. */
+export function createSpirit(color = '#7dffb0') {
+  const spirit = new THREE.Group();
+  const glow = (size, at, c = color) => {
+    const mesh = part(spirit, size, c, at, { emissive: c });
+    mesh.material.emissiveIntensity = 0.9;
+    mesh.castShadow = false;
+    return mesh;
+  };
+  glow([0.36, 0.34, 0.34], [0, 0, 0]); // head and body in one
+  glow([0.26, 0.16, 0.26], [0, -0.22, -0.02]);
+  glow([0.14, 0.14, 0.14], [0, -0.36, -0.06]); // tail
+  for (const side of [-1, 1]) {
+    part(spirit, [0.07, 0.1, 0.03], '#12202b', [side * 0.09, 0.03, 0.172]).castShadow = false; // eyes
+    glow([0.08, 0.1, 0.1], [side * 0.22, -0.04, 0.02]); // stubby arms
+  }
+  return spirit;
 }
 
 /**

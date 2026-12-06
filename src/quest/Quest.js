@@ -124,6 +124,7 @@ export class Quest {
     }
     if (this.fame) game.player.addFame(game, this.fame, { quiet: true }); // the banner shows it
     game.questLog.complete(this.id);
+    game.player.winTrophies(game, this.id); // beating some bosses wins a weapon (see SWORDS and STAFFS)
     this.onFinish();
   }
 

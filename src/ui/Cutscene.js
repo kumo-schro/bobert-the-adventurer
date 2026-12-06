@@ -175,7 +175,7 @@ export class Intro extends Cutscene {
     game.teleport(p.x, p.z, { facing: 0 }); // facing the king on his throne
     this.prince = figure(game, LOOKS.prince, tulane.princeSpot.x, tulane.princeSpot.z, Math.PI);
     this.swords = [0, 1, 2].map(() => {
-      const s = createSword(0);
+      const s = createSword();
       game.scene.add(s);
       return s;
     });
@@ -394,7 +394,7 @@ export class Ending extends Cutscene {
 
   close() {
     this.end();
-    this.game.questLog?.toast('Bobert of Tulane! (Keep exploring: the adventure goes on.)', 5);
+    this.game.questLog?.toast('Bobert of Tulane! But someone is still locked in a cage in the courtyard...', 6);
   }
 
   update(dt, game) {

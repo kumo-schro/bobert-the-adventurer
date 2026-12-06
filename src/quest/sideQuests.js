@@ -304,6 +304,7 @@ export class JungleQuest extends Quest {
   onStart() {
     const { game } = this;
     this.traps = game.monsters.filter((m) => m.isFlyTrap);
+    this.allTraps = [...this.traps]; // (to save which ones are gone)
     for (const trap of this.traps) {
       const done = trap.onDefeated;
       trap.onDefeated = (where) => {
@@ -319,6 +320,16 @@ export class JungleQuest extends Quest {
   dialogFor() {
     if (this.stage === 'complete') return { pages: this.text.complete, onClose: () => this.jungle.travel(this.game) };
     return super.dialogFor();
+  }
+
+  saveProgress() {
+    return this.allTraps.flatMap((t, i) => (this.traps.includes(t) ? [] : [i]));
+  }
+
+  loadProgress(gone) {
+    for (const i of gone) if (this.allTraps[i]) this.game.remove(this.allTraps[i]);
+    this.traps = this.allTraps.filter((_, i) => !gone.includes(i));
+    this.updateObjective();
   }
 
   trapDefeated(trap) {
@@ -377,6 +388,7 @@ class DuelQuest extends Quest {
   update() {
     const { game } = this;
     if (this.stage !== 'active' || !game.player.dead || !this.fighter) return;
+    for (const guard of this.fighter.guards) if (game.monsters.includes(guard)) game.remove(guard); // they go back to their posts
     game.remove(this.fighter);
     this.endDuel();
     this.fighter = null;
@@ -696,6 +708,7 @@ export class KingQuest extends Quest {
   update() {
     const { game } = this;
     if (this.stage !== 'active' || !game.player.dead || !this.fighter) return;
+    for (const guard of this.fighter.guards) if (game.monsters.includes(guard)) game.remove(guard); // they go back to their posts
     game.remove(this.fighter);
     this.fighter = null;
     this.giver.setHidden(false);
@@ -708,5 +721,6 @@ export class KingQuest extends Quest {
     this.giver.setHidden(true);
     this.game.player.wearCrown();
     this.game.questLog.remove('tulane');
+    this.game.onKingDefeated?.(); // Winston's cage can be opened now (see main.js)
   }
 }

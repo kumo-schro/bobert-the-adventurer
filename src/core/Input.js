@@ -85,10 +85,16 @@ export class Input {
     return (this.held(positive) ? 1 : 0) - (this.held(negative) ? 1 : 0);
   }
 
-  /** Give an action a new key (taking it away from any other action that used it). */
+  /**
+   * Give an action a new key. Another action that used that key gets this action's old key
+   * instead (a swap), so no action is ever left without a key.
+   */
   rebind(action, code) {
+    const old = this.bindings[action] ?? [];
     for (const [id, keys] of Object.entries(this.bindings)) {
-      if (id !== action && keys.includes(code)) this.bindings[id] = keys.filter((k) => k !== code);
+      if (id === action || !keys.includes(code)) continue;
+      const rest = keys.filter((k) => k !== code);
+      this.bindings[id] = rest.length ? rest : old.filter((k) => k !== code).slice(0, 1);
     }
     this.bindings[action] = [code];
     saveBindings(this.bindings);

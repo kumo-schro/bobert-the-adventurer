@@ -1,6 +1,6 @@
 // Saved games, kept in the browser (localStorage). Press Esc in the game to save or load.
 //
-// A save remembers the player (class, gear, coins, powers, where they are), every quest's stage, and
+// A save remembers the player (class and subclass, gear, coins, powers, where they are), every quest's stage, and
 // the things that change in the world (the bigger forge, the boat, opened chests...). It does not
 // remember every monster: they come back when a save is loaded, like after a fresh start.
 //
@@ -9,6 +9,7 @@
 // (or teach migrate() how to bring the older saves up to date).
 
 import { Chest } from './entities/Chest.js';
+import { Pickup } from './entities/Pickup.js';
 import { FORGE_SHOP } from './shops.js';
 import { SAVES, CLASSES, DEFAULT_CLASS } from './config.js';
 
@@ -96,7 +97,7 @@ export function applyPendingLoad(game) {
 const PLAYER_FIELDS = [
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'fame', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
-  'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach',
+  'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'subclassBow',
 ];
 
 /** Every quest in the game (they all belong to someone), in the order they're given out. */
@@ -114,9 +115,13 @@ function collect(game) {
   const p = game.player;
   const pos = p.object3d.position;
   const player = Object.fromEntries(PLAYER_FIELDS.map((f) => [f, structuredClone(p[f])]));
+  // Coins still flying to Bobert (from a chest just opened, or a monster) count as his already.
+  player.coins += game.entities.reduce((sum, e) => sum + (e instanceof Pickup && e.kind === 'coin' ? e.value : 0), 0);
   Object.assign(player, {
     class: p.class,
-    weaponTier: p.weaponTier,
+    subclass: p.subclass,
+    weapons: [...p.weapons], // every weapon owned (both classes'), and the one in use for each class
+    equipped: { ...p.equipped },
     shieldTier: p.shieldTier,
     bowTier: p.bowTier,
     armor: p.armor,
@@ -151,7 +156,7 @@ function summarize(game) {
   const area = game.suggestions?.areaName(pos.x, pos.y, pos.z) ?? '';
   const done = allQuests(game).filter((q) => q.stage === 'complete').length;
   const where = area ? `${area[0].toUpperCase()}${area.slice(1)} · ` : ''; // "The jungle · ..."
-  return `${p.classDef.name} · ${where}${p.coins} coins · ${done} quest${done === 1 ? '' : 's'} done`;
+  return `${p.className} · ${where}${p.coins} coins · ${done} quest${done === 1 ? '' : 's'} done`;
 }
 
 // ---- Setting a fresh game up from a save ----
@@ -162,6 +167,9 @@ function apply(game, data) {
   try {
     applyPlayer(game, data.player);
     applyQuests(game, data.quests);
+    // Saves from before there was fame: the quests they finished give it now (or the King of
+    // Tulane could never be reached).
+    if (data.player.fame === undefined) game.player.fame = allQuests(game).reduce((sum, q) => sum + (q.stage === 'complete' ? (q.fame ?? 0) : 0), 0);
     applyWorld(game, data.world);
     placePlayer(game, data.player);
   } finally {
@@ -172,9 +180,17 @@ function apply(game, data) {
 function applyPlayer(game, saved) {
   const p = game.player;
   p.setClass(CLASSES[saved.class] ? saved.class : DEFAULT_CLASS); // saves from before there were classes are warriors
+  p.setSubclass(saved.subclass ?? null); // chosen on the Isle of Paths
   if (saved.shieldTier >= 0) p.giveShield();
   if (saved.shieldTier >= 1) p.upgradeShield();
-  while (p.weaponTier < (saved.weaponTier ?? saved.swordTier ?? 0)) p.upgradeWeapon(); // swordTier: its name in older saves
+  if (saved.weapons) {
+    for (const id of saved.weapons) p.weapons.add(id);
+    Object.assign(p.equipped, saved.equipped);
+    if (!p.ownsWeapon(p.weapon.id)) delete p.equipped[p.class]; // (not ours after all? back to the first one)
+    p.useWeapon(p.weapon.id);
+  } else if ((saved.weaponTier ?? saved.swordTier ?? 0) >= 1) {
+    p.upgradeWeapon(); // saves from when there was only one better weapon (swordTier: its name in even older ones)
+  }
   if (saved.bowTier >= 0) p.giveBow();
   if (saved.bowTier >= 1) p.upgradeBow();
   if (saved.armor) p.giveArmor();
@@ -192,6 +208,7 @@ function applyQuests(game, saved) {
       quest.stage = 'complete';
       quest.completedAt = game.elapsed - 9999; // long ago, so the next quest in a chain is ready
       game.questLog.complete(quest.id);
+      game.player.winTrophies(game, quest.id, { quiet: true }); // a boss's weapon (saves from before there were trophies get theirs now)
       quest.onFinish(); // what finishing it changed for good (no reward again)
     } else if (stage === 'turnIn') {
       quest.readyToTurnIn();

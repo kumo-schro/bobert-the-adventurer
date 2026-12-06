@@ -139,15 +139,23 @@ export class StatusBar extends Entity {
     const p = game.player;
     const key = (action) => keyName(game.input.bindings[action]?.[0] ?? '?');
     const slots = [];
-    const slot = (id, icon, label, action, { off = false, badge = '', hot = false, cooldown = 0 } = {}) =>
+    const slot = (id, icon, label, action, { off = false, badge = '', badgeClass = '', hot = false, cooldown = 0 } = {}) =>
       slots.push(
-        `<div class="slot${off ? ' off' : ''}${hot ? ' hot' : ''}" data-id="${id}"><div class="slot-icon">${icon}</div>${badge ? `<span class="badge">${badge}</span>` : ''}${
+        `<div class="slot${off ? ' off' : ''}${hot ? ' hot' : ''}" data-id="${id}"><div class="slot-icon">${icon}</div>${badge ? `<span class="badge${badgeClass ? ` ${badgeClass}` : ''}">${badge}</span>` : ''}${
           cooldown > 0 ? `<div class="cooldown" style="--cd:${cooldown}"></div>` : ''
         }<kbd>${key(action)}</kbd><div class="slot-label">${label}</div></div>`,
       );
     slot('roll', icon('roll'), p.hasDreamDash ? 'Dash' : 'Roll', 'dodge', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
     const attack = p.classDef.attackLabel; // 'Sword', or a mage's 'Magic'
-    slot('sword', icon(p.classDef.weaponIcon), p.knowsSpin ? `${attack} · hold` : attack, 'swing', { hot: p.counterTimer > 0 });
+    // A mage's button counts the bolts left, and shows the rest once they've all been used.
+    const resting = p.casts && p.castsLeft <= 0;
+    slot('sword', icon(p.classDef.weaponIcon), p.knowsSpin ? `${attack} · hold` : attack, 'swing', {
+      hot: p.counterTimer > 0,
+      off: resting,
+      badge: p.casts && !resting ? p.castsLeft : '',
+      badgeClass: 'casts',
+      cooldown: resting ? Math.round((p.castCooldown / p.castRestTime) * 20) / 20 : 0,
+    });
     if (p.hasShield) slot('shield', icon('shield'), 'Block', 'shield', { off: p.swimming, hot: p.shielding });
     if (p.hasBow) slot('bow', icon('bow'), p.bowTier >= 1 ? 'Bow · hold' : 'Bow', 'bow', { hot: p.drawing });
     if (p.hasConduit) {

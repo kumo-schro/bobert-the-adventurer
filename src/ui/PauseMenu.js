@@ -69,6 +69,7 @@ export class PauseMenu extends Entity {
       p.hasConduit && [key('power'), 'Star Burst'],
       [key('eat'), 'Eat food'],
       [key('interact'), 'Talk · open · use'],
+      [key('weapons'), 'Weapons bag: pick your weapon'],
       ['<kbd>Drag</kbd>', 'Look around · scroll to zoom'],
       [key('quests'), 'All your quests'],
       [key('map'), 'Map'],
@@ -77,10 +78,11 @@ export class PauseMenu extends Entity {
     this.el.innerHTML = `
       <div class="pause-card">
         <div class="pause-title">Paused</div>
-        <div class="pause-class">${p.classDef.icon} Bobert the ${p.classDef.name}</div>
+        <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>
         <div class="pause-buttons">
           <button class="primary" data-choice="resume">Resume</button>
           <button data-choice="map">Map</button>
+          <button data-choice="weapons">Weapons</button>
           <button data-choice="save">Save &amp; load</button>
           <button data-choice="look">Customize Bobert</button>
           <button data-choice="controls">Controls</button>
@@ -100,6 +102,7 @@ export class PauseMenu extends Entity {
     game.sound?.play('click');
     if (choice === 'resume') this.close();
     else if (choice === 'map') this.openChild(game.map);
+    else if (choice === 'weapons') this.openChild(game.weaponBag);
     else if (choice === 'save') this.openChild(game.saveMenu);
     else if (choice === 'look') this.openChild(game.customizer);
     else if (choice === 'controls') this.openChild(game.controlsMenu);

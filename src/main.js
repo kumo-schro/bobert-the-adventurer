@@ -15,6 +15,7 @@ import { Gathering } from './world/Gathering.js';
 import { Jungle } from './world/Jungle.js';
 import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
+import { PathIsle } from './world/PathIsle.js';
 import { Intro, Ending, introSeen } from './ui/Cutscene.js';
 import { Underwater } from './world/Underwater.js';
 import { DreamWorld, DreamPortal } from './world/Dream.js';
@@ -45,6 +46,7 @@ import { QuestLog } from './ui/QuestLog.js';
 import { StatusBar } from './ui/StatusBar.js';
 import { ControlsMenu } from './ui/ControlsMenu.js';
 import { DebugMenu } from './ui/DebugMenu.js';
+import { CHECKPOINTS } from './checkpoints.js';
 import { Suggestions } from './ui/Suggestions.js';
 import { SaveMenu } from './ui/SaveMenu.js';
 import { PauseMenu } from './ui/PauseMenu.js';
@@ -81,9 +83,9 @@ import {
 import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
-import { SIDE_QUESTS, BLACKSMITH, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD } from './story.js';
-import { FORGE_SHOP, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS } from './shops.js';
-import { VILLAGE, SEA, PLACES, DREAM, JACKSON, FAME, CLASSES } from './config.js';
+import { SIDE_QUESTS, BLACKSMITH, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON } from './story.js';
+import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS } from './shops.js';
+import { VILLAGE, SEA, PLACES, DREAM, JACKSON, FAME, CLASSES, CHEATS } from './config.js';
 
 const game = new Game(document.getElementById('app'));
 
@@ -117,6 +119,7 @@ const charibdisCave = game.add(new CharibdisCave());
 const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
+const pathIsle = game.add(new PathIsle()); // the Isle of Paths: Winston sails you there after King Stuart, to choose a subclass
 game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
 const dream = game.add(new DreamWorld());
 dream.addWanderingWisps(game, (spot) => new Wisp(spot), { respawnSeconds: DREAM.wispRespawn });
@@ -131,6 +134,9 @@ game.add(new Grayson(game)); // a friendly fish who gives free buffs (and turns 
 // Shops (their menus open when you talk to the shopkeeper).
 const forgeShop = new Shop(FORGE_SHOP);
 FORGE_SHOP.onBuilt = () => village.upgradeForge(game); // the forge grows a big new wing
+const weaponRack = new Shop(WEAPON_RACK); // opened from the forge's menu
+FORGE_SHOP.weaponRack = weaponRack;
+const weaponBag = new Shop(WEAPON_BAG); // opened with B, or from the pause menu
 const bakeryShop = new Shop(BAKERY_SHOP);
 const boatMenu = new Shop(BOAT_MENU);
 const dreamShrine = new Shop(DREAM_SHRINE);
@@ -144,6 +150,8 @@ const tripsFrom = (here) => () => {
   FINN_TRIPS.here = here;
   finnTrips.open();
 };
+const winstonTrips = new Shop(WINSTON_TRIPS);
+WINSTON_TRIPS.game = game;
 BARRETT_SHOP.game = game;
 BOAT_MENU.game = game;
 game.add(new Boat(dock, boatMenu)); // built at the end of the dock once you've been to the jungle
@@ -459,6 +467,8 @@ for (const [spot, name] of [
   [freeSpotNear(fireIsland.arrive.x - 5, fireIsland.arrive.z + 3), 'the fire island save point'],
   [freeSpotNear(dream.arrive.x + 3, dream.arrive.z - 2, dream.y), 'the dream save point'],
   [freeSpotNear(tulane.captainSpot.x - 4, tulane.captainSpot.z - 2), 'the Tulane save point'],
+  [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), 'the Isle of Paths save point'],
+  [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point'], // on the Hall's floor, north of the Stone (between two roads)
 ]) {
   game.add(new SavePoint(spot, name));
 }
@@ -505,29 +515,84 @@ game.onFamous = () => {
 // captain, and Ward the woodcutter works on the way from the village to the mountain cave.
 game.add(new Npc({ name: 'Max', look: LOOKS.max, lines: MAX, position: freeSpotNear(dock.keeperSpot.x, dock.z + 3.5), facing: Math.PI / 2 }));
 game.add(new Npc({ name: 'Ward', look: LOOKS.ward, lines: WARD, position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
+// Winston the wayfinder: locked in a cage in Tulane's courtyard until King Stuart is beaten. Open
+// his cage and he sails you to the Isle of Paths, where you choose a subclass; he waits on its
+// beach to sail you back.
+const winston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: tulane.cageSpot, facing: Math.PI / 2, lines: WINSTON.caged }));
+game.winston = winston;
+const sailWithWinston = (here) => {
+  WINSTON_TRIPS.here = here;
+  winstonTrips.open();
+};
+/** Winston stands outside his open cage (straight away when a save is loaded; otherwise he walks out). */
+const letWinstonOut = (quiet) => {
+  const { x, z, facing } = tulane.winstonSpot;
+  tulane.openCage(game, { quiet });
+  if (quiet) {
+    winston.post = { x, z, facing };
+    winston.object3d.position.set(x, 0, z);
+  } else {
+    winston.moveTo({ x, z, facing });
+  }
+};
+winston.onInteract = (g) => {
+  if (kingQuest.stage !== 'complete') return false; // still locked in: he tells you why
+  if (player.winstonFreed) {
+    sailWithWinston('tulane');
+    return true;
+  }
+  player.winstonFreed = true;
+  letWinstonOut(false);
+  g.questLog.complete('winston');
+  winston.say(g, WINSTON.freed, updateWinston);
+  return true;
+};
+/** Winston's prompt and the quest log, for how far along things are (also after loading a save). */
+const updateWinston = () => {
+  const kingBeaten = kingQuest.stage === 'complete';
+  if (player.winstonFreed) {
+    if (!tulane.cageOpen) letWinstonOut(true);
+    winston.interactText = 'Press T to sail with Winston';
+  } else if (kingBeaten) {
+    winston.interactText = "Press T to open Winston's cage";
+    game.questLog.set('winston', { title: 'The prisoner of Tulane', objective: "Open the cage in Tulane's courtyard and set Winston free", target: winston });
+  }
+  pathIsle.updateQuest(game);
+};
+game.onKingDefeated = updateWinston;
+const isleWinston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: pathIsle.winstonSpot, facing: Math.PI, interactText: 'Press T to talk to Winston' }));
+isleWinston.onInteract = (g) => {
+  if (player.subclass || isleWinston.greeted) sailWithWinston('isle');
+  else isleWinston.say(g, WINSTON.isle, () => (isleWinston.greeted = true)); // the first time: where to go
+  return true;
+};
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
 game.add(new Dialog());
 game.add(forgeShop);
+game.add(weaponRack);
+game.add(weaponBag);
+game.weaponBag = weaponBag;
 game.add(bakeryShop);
 game.add(boatMenu);
 game.add(dreamShrine);
 game.add(barrettShop);
 game.add(pipShop);
 game.add(finnTrips);
+game.add(winstonTrips);
 game.add(new QuestLog());
 game.add(new StatusBar());
 game.add(new BossBar()); // a big health bar while you fight a boss
 game.add(new Tips()); // how-to-play tips, each once, when they're useful
 game.add(new TouchControls()); // a stick and buttons on phones and tablets
 game.add(new ControlsMenu());
-const debugMenu = game.add(new DebugMenu());
+const debugMenu = CHEATS ? game.add(new DebugMenu()) : null; // `: cheats and story checkpoints (only when running locally)
 game.add(new Suggestions()); // /: click on something and suggest a change
 const saveMenu = game.add(new SaveMenu()); // name and save your adventure, or load one
 const customizer = game.add(new Customizer()); // P: pick how Bobert looks
-const classPicker = game.add(new ClassPicker()); // warrior or mage, when a new adventure starts
+const classPicker = game.add(new ClassPicker()); // warrior or mage, when a new adventure starts (and subclasses, at the Hall of Paths)
 game.add(new MapScreen()); // M: where you are, and where your quest is
 game.add(new PauseMenu()); // Esc (after the menus it opens, so it knows when they close)
 const titleScreen = game.add(new TitleScreen());
@@ -553,17 +618,18 @@ game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
-// (add &class=mage to try it as another class).
+// (add &class=mage to try it as another class). Only when running locally (CHEATS).
 const params = new URLSearchParams(location.search);
-const checkpoint = params.has('checkpoint');
+const checkpoint = CHEATS && CHECKPOINTS.some((c) => c.id === params.get('checkpoint')); // (an unknown one: the title screen, as usual)
 if (checkpoint && CLASSES[params.get('class')]) player.setClass(params.get('class'));
-debugMenu.start();
+debugMenu?.start();
 // Bobert's look from last time, then a saved game to load (the page reloaded for it), which
 // brings its own look.
 const firstVisit = !storedLook() && !checkpoint;
 customizer.start();
 const loaded = saveMenu.start();
 updateHerald();
+updateWinston();
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.
 if (!loaded && !checkpoint) {
@@ -586,5 +652,5 @@ const loading = document.getElementById('loading');
 loading?.classList.add('done');
 setTimeout(() => loading?.remove(), 600);
 
-// Handy for poking at things from the browser console.
-window.game = game;
+// Handy for poking at things from the browser console (only locally: it's a cheat too).
+if (CHEATS) window.game = game;

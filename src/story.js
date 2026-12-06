@@ -435,6 +435,31 @@ export const WARD = [
   'If you go in, take a shield with you. The blacksmith sells them.',
 ];
 
+// Winston the wayfinder. King Stuart locked him in a cage in the courtyard of Tulane; once the king
+// is beaten you can let him out, and he sails you to the Isle of Paths to choose a subclass.
+export const WINSTON = {
+  // Before King Stuart is beaten.
+  caged: [
+    'Psst! You there! I am Winston the wayfinder. I have sailed to every island on the map... and a few that are not.',
+    'King Stuart wanted my map to the Isle of Paths. I said no. So he locked me in this cage!',
+    'Only the king can open it. Beat King Stuart, and you could let me out. I would be ever so grateful.',
+  ],
+  // King Stuart is beaten, and you open the cage.
+  freed: [
+    'The door is open! Oh, my poor legs. Thank you, thank you!',
+    'You beat King Stuart AND you set me free. You are a true hero. Let me pay you back.',
+    'Far across the sea is a huge island: the Isle of Paths. Every hero who goes there chooses a path, and comes back stronger.',
+    'My boat is ready. Talk to me whenever you want to sail!',
+  ],
+  // On the beach of the Isle of Paths, before you've chosen a path.
+  isle: [
+    'Here we are: the Isle of Paths! Bigger than you thought, eh?',
+    'Follow the road north to the Hall of Paths, in the middle of the island, and touch the Stone of Paths.',
+    'Careful! The monsters out here are tough. Stay on the road if you want a quiet walk.',
+  ],
+  tripsGreeting: 'Where shall we sail, my friend?',
+};
+
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 export const ZACH = [
   'Oh! A visitor. Not many people find this island. I am Zach.',

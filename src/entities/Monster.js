@@ -182,6 +182,7 @@ export class Monster extends Entity {
       else {
         player.swordHit?.(game, this);
         this.hit(game, toPlayer, strike.damage, { knockback: strike.knockback });
+        player.weaponStruck?.(game, this); // what the weapon does besides damage: fire, ice, lightning
         if (this.health <= 0) return;
       }
     }
@@ -310,6 +311,9 @@ export class Monster extends Entity {
     if (player.health < player.maxHealth && !this.noCoins && Math.random() < DROPS.healthChance) {
       game.add(new Pickup('health', where.clone().setY(where.y + 0.6), 1));
     }
+    // A paladin (and some weapons) get a little health back for every monster beaten.
+    const blessing = player.healOnDefeat ?? 0;
+    if (blessing && !this.noCoins && !player.dead && player.heal(blessing) > 0) game.sound?.play('heart', { volume: 0.7 });
     // Magic points for the dream abilities: (health + damage) / 4, at least 1 (with a magic conduit).
     if (game.player.hasConduit) {
       game.player.addMagic(magicPoints(this));

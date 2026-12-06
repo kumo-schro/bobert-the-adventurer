@@ -4,8 +4,24 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const boxCache = new Map();
 function boxGeometry(w, h, d) {
   const key = `${w},${h},${d}`;
-  if (!boxCache.has(key)) boxCache.set(key, new THREE.BoxGeometry(w, h, d));
+  if (!boxCache.has(key)) {
+    const geometry = new THREE.BoxGeometry(w, h, d);
+    geometry.userData.shared = true; // other parts use it too: never dispose it
+    boxCache.set(key, geometry);
+  }
   return boxCache.get(key);
+}
+
+/**
+ * Free the GPU memory of a model that's thrown away for good (a magic bolt that popped, a weapon
+ * that was swapped): its materials, and its geometries unless they're shared (see boxGeometry).
+ */
+export function disposeModel(object) {
+  object?.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.geometry.userData.shared) o.geometry.dispose();
+    for (const m of [o.material].flat()) m.dispose();
+  });
 }
 
 /** Adds a colored box to `parent`. Shared by the character and the items they hold. */

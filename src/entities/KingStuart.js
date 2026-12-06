@@ -77,13 +77,16 @@ export class KingStuart extends Monster {
     if (!this.calledGuards && this.health > 0 && this.health <= this.maxHealth / 2) this.callGuards(game);
   }
 
+  /** The guards he called (KingQuest sends them away if the fight starts over). */
+  guards = [];
+
   callGuards(game) {
     this.calledGuards = true;
     game.questLog?.toast('King Stuart calls his guards!');
     const pos = this.object3d.position;
     for (let i = 0; i < KING.guards; i++) {
       const a = this.facing + Math.PI + (i - (KING.guards - 1) / 2) * 1.2;
-      game.add(new TulaneGuard({ x: pos.x + Math.sin(a) * 5, z: pos.z + Math.cos(a) * 5 }));
+      this.guards.push(game.add(new TulaneGuard({ x: pos.x + Math.sin(a) * 5, z: pos.z + Math.cos(a) * 5 })));
     }
   }
 
