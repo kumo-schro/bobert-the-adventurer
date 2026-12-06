@@ -180,7 +180,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - Now and then (it's rare), a **lava monster** climbs out of a lava flow: a lump of rock with glowing cracks (4 health, 2 damage). Never more than two at a time.
 - Other fire monsters live on the island too: **ember bats** (swoop and nip, 2 health), **magma slimes** (hopping molten blobs, 3 health, 2 damage) and **obsidian golems** (slow and tough, 8 health; they pound the ground around them for 3 after a red circle shows).
 - **Ani**, who studies the volcano, asks Bobert to defeat **Velizar**, the dragon who lives in the lair beside the volcano.
-- **Velizar** (30 health) sleeps until Bobert comes close. He stomps after you (but never leaves his lair) and breathes fire: first he rears up and the ground in front of him glows red, then flames pour out (4 damage). Step out of the red, then hit him while he catches his breath. Get too close in front of him and he bites (2 damage). Ani pays 200 coins.
+- **Velizar** (30 health) sleeps until Bobert comes close. He stomps after you (but never leaves his lair) and breathes fire: first he rears up and the ground in front of him glows red, then flames pour out (4 damage). Step out of the red, then hit him while he catches his breath. Get too close in front of him and he bites (2 damage). Ani pays 200 coins, and tells Bobert the merchant in Crestview has been asking about him (the quest log points back to the merchant).
 
 ## Chapter 13: The Deep
 *Checkpoint: `deep`*
@@ -188,7 +188,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - The way down is out at sea, south of the island, where bubbles rise from a dark swirl on the seabed (a ring of foam shows it on the surface). Swim over it and press T to dive. A bubble lift where you land takes you back up.
 - The Deep is the bottom of a sea trench: dark sand, rock cliffs all round, kelp forests, glowing coral, anemones and mushrooms, rising bubbles and faint beams of sunlight from far above. There's a save point, and a treasure chest (60 coins).
 - **Sand crabs** (3 health) scuttle sideways and pinch, and **anglerfish** (4 health) float in the dark with glowing lures and lunge to bite (2 damage).
-- The sunken ship lies on its side at the far end, its mast snapped and its blue-and-gold sail in tatters. In front of it sleeps **Clawdia the Giant Crab** (30 health). She scuttles after you and lifts her huge claws: a red circle shows where they'll slam down (4 damage), then they're stuck in the sand for a moment (hit her now!). Get close to her face and she snaps (2 damage). At half health she gets faster.
+- The sunken ship lies on its side at the far end, its mast snapped and its blue-and-gold sail in tatters. In front of it sleeps **Clawdia the Giant Crab** (30 health), half buried. Her shell shrugs off a sneak attack and she wakes up. She scuttles after you and lifts her huge claws: a red circle shows where they'll slam down (4 damage), then they're stuck in the sand for a moment (hit her now!). Get close to her face and she snaps (2 damage). At half health she gets faster.
 - Beat Clawdia and the **Star of Tulane** turns up in the sand. Bring it to the merchant for 150 coins.
 
 ## The last chapter: The King of Tulane

@@ -4,6 +4,7 @@ import { pushOut, colliderAt } from '../core/collision.js';
 import { createCharacter, poseWalk, turnToward, part, disposeModel } from '../models/character.js';
 import { createSword, createStaff, createFists, createWraps, createSpellBook, createHat, createShield, createGuard, createWard, createBow, addArmor } from '../models/gear.js';
 import { Arrow } from './Arrow.js';
+import { Boat } from './Boat.js';
 import { MagicBolt } from './MagicBolt.js';
 import { Familiar } from './Familiar.js';
 import { freezeMonster, burnNearby, chainLightning } from './effects.js';
@@ -307,11 +308,10 @@ export class Player extends Entity {
     this.move = this.moves[0];
     this.equipWeapon();
     this.makeShield();
-    if (!this.classDef.bow) {
-      this.cancelDraw();
-      this.bowTier = -1;
-      this.bow.visible = false;
-    }
+    // Bows are kept (a warrior's Power Bow is still there if you come back), but only a class that uses one can.
+    if (!this.classDef.bow) this.cancelDraw();
+    this.bow.visible = this.hasBow;
+    if (this.hasBow && this.bowTier >= 1) this.upgradeBow();
     this.wearHat();
     this.game?.onClassChange?.(); // the right shopkeeper at the forge (see main.js)
   }
@@ -400,7 +400,7 @@ export class Player extends Entity {
   }
 
   get hasBow() {
-    return this.bowTier >= 0;
+    return this.bowTier >= 0 && !!this.classDef.bow;
   }
 
   /** True in the middle of a roll (or a Dream Dash). */
@@ -557,6 +557,8 @@ export class Player extends Entity {
   upgradeBow() {
     if (!this.classDef.bow) return;
     this.bowTier = 1;
+    if (this.bowPowered) return; // (already looks like a power bow)
+    this.bowPowered = true;
     this.bow.scale.setScalar(1.25);
     this.bow.traverse((o) => o.material?.color.set?.(o.material.color.getHex() === 0xf4ecd8 ? '#ffe08a' : '#5e2b8a'));
   }
@@ -725,7 +727,7 @@ export class Player extends Entity {
     if (this.swimming) {
       // Climb out wherever there's low land (a beach, the dock).
       if (game.isWalkable(x, z)) return game.heightAt(x, z) <= SEA.level + 1.5;
-      return Math.hypot(x, z) < SEA.radius;
+      return Boat.inSea(game, x, z);
     }
     if (game.towerIsland?.railingBlocks(pos, x, z)) return false;
     if (game.isWalkable(x, z)) return game.heightAt(x, z) <= pos.y + STEP_UP;

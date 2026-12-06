@@ -63,7 +63,7 @@ export class Quest {
     switch (this.stage) {
       case 'offer':
         if (!this.available) return { pages: this.waitingLines() };
-        return { pages: this.text.offer, onClose: () => this.start() };
+        return { pages: typeof this.text.offer === 'function' ? this.text.offer(this.game.player.class) : this.text.offer, onClose: () => this.start() };
       case 'turnIn':
         return { pages: this.text.turnIn, onClose: () => this.finish() };
       case 'complete':

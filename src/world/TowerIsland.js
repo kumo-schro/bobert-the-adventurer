@@ -129,8 +129,9 @@ export class TowerIsland extends Entity {
     if (d0 > TOWER_RADIUS + STAIR_WIDTH) return false; // not on the tower
     // Never drop off onto a much lower step (from the edge of the roof, or across the spiral): a
     // roll used to carry you off the roof and down ten steps.
-    const h = this.heightAt(x, z);
-    if (h !== null && h < from.y - 1.2 && from.y - this.heightAt(from.x, from.z) < 0.6) return true;
+    // (A gap in the stairs, where heightAt() is null, drops all the way to the ground.)
+    const h = this.heightAt(x, z) ?? 0;
+    if (h < from.y - 1.2 && from.y - (this.heightAt(from.x, from.z) ?? 0) < 0.6) return true;
     if (d0 < TOWER_RADIUS - 0.3) return false; // on the roof
     const d1 = Math.hypot(x - X, z - Z);
     if (d1 > TOWER_RADIUS + STAIR_WIDTH - 0.3) return true; // over the side

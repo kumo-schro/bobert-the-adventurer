@@ -259,13 +259,7 @@ export class GiantCrab extends Monster {
     this.moving = 0;
     this.velocity.x = this.velocity.z = 0;
     if (!this.awake) {
-      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown) {
-        this.awake = true;
-        game.cameraRig?.shake(0.4);
-        game.sound?.play('thump', { volume: 1.5 });
-        game.particles?.burst(pos.clone().setY(1), { count: 40, colors: ['#8a8a78', '#c9b77a', '#ffffff'], speed: 6, size: 0.25, up: 0.6 });
-        game.questLog?.toast('The sand shakes... CLAWDIA THE GIANT CRAB wakes up!', 4);
-      }
+      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown) this.wake(game);
       return;
     }
     if (toPlayer.playerDown) this.state = 'walk';
@@ -313,6 +307,24 @@ export class GiantCrab extends Monster {
     }
   }
 
+  wake(game) {
+    this.awake = true;
+    game.cameraRig?.shake(0.4);
+    game.sound?.play('thump', { volume: 1.5 });
+    game.particles?.burst(this.object3d.position.clone().setY(1), { count: 40, colors: ['#8a8a78', '#c9b77a', '#ffffff'], speed: 6, size: 0.25, up: 0.6 });
+    game.questLog?.toast('The sand shakes... CLAWDIA THE GIANT CRAB wakes up!', 4);
+  }
+
+  /** Asleep, her buried shell shrugs off the first hit, and she wakes up (no sneaking up on her from afar). */
+  hit(game, toPlayer, damage = 1, how = {}) {
+    if (!this.awake) {
+      this.wake(game);
+      game.sound?.play('block');
+      return false;
+    }
+    return super.hit(game, toPlayer, damage, how);
+  }
+
   slam(game) {
     this.warning.visible = false;
     this.state = 'stuck';
@@ -333,7 +345,7 @@ export class GiantCrab extends Monster {
     game.sound?.play('swish', { volume: 0.9 });
     const player = game.player;
     const facingPlayer = Math.cos(Math.atan2(toPlayer.x, toPlayer.z) - this.facing) > 0.5;
-    if (!player.dead && toPlayer.dist < SNAP_RANGE + this.radius * 0.6 && facingPlayer) {
+    if (!player.dead && toPlayer.dist < SNAP_RANGE + this.radius * 0.5 && facingPlayer) {
       const pos = this.object3d.position;
       player.takeDamage(game, this.power, pos.x, pos.z);
     }

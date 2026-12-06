@@ -390,7 +390,6 @@ class DuelQuest extends Quest {
   update() {
     const { game } = this;
     if (this.stage !== 'active' || !game.player.dead || !this.fighter) return;
-    for (const guard of this.fighter.guards) if (game.monsters.includes(guard)) game.remove(guard); // they go back to their posts
     game.remove(this.fighter);
     this.endDuel();
     this.fighter = null;
@@ -680,6 +679,11 @@ export class VelizarQuest extends Quest {
     this.dragon = game.add(new Velizar(this.island.lairSpot));
     this.dragon.onDefeated = () => this.readyToTurnIn('You defeated Velizar the dragon!');
     this.setObjective("Defeat Velizar in his lair beside the volcano. When the ground glows red, get out of the way!", this.dragon);
+  }
+
+  finish() {
+    super.finish();
+    this.game.onVelizarBeaten?.(); // the merchant has one more story for you (see main.js)
   }
 }
 

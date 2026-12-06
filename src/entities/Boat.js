@@ -124,6 +124,11 @@ export class Boat extends Entity {
   /** Can the boat be here? Open water in the home sea, or around the jungle or the fire island. */
   canSail(game, x, z) {
     if (game.isWalkable(x, z, -1.6)) return false;
+    return Boat.inSea(game, x, z);
+  }
+
+  /** Is (x, z) out in one of the seas (the home sea, or round the jungle or the fire island)? Swimming uses this too. */
+  static inSea(game, x, z) {
     if (Math.hypot(x, z) < SEA.radius) return true;
     return [game.jungle, game.fireIsland].some((isle) => isle && Math.hypot(x - isle.center.x, z - isle.center.z) < isle.radius + 45);
   }

@@ -10,9 +10,11 @@ const SEEN_KEY = 'bobert-intro-seen';
 const TYPE_SPEED = 45; // letters a second
 const _look = new THREE.Vector3();
 
-export function introSeen() {
+/** Has this class's opening been seen in this browser? (Each class's is a bit different.) */
+export function introSeen(cls) {
   try {
-    return localStorage.getItem(SEEN_KEY) === '1';
+    const seen = (localStorage.getItem(SEEN_KEY) ?? '').split(',');
+    return seen.includes(cls) || (cls === 'warrior' && seen.includes('1')); // ('1': from before there were classes)
   } catch {
     return true;
   }
@@ -376,7 +378,9 @@ export class Intro extends Cutscene {
     }
     if (skipped || this.phase !== 'arrive') game.teleport(1.5, 3, { facing: Math.PI });
     try {
-      localStorage.setItem(SEEN_KEY, '1');
+      const seen = new Set((localStorage.getItem(SEEN_KEY) ?? '').split(',').filter(Boolean));
+      seen.add(game.player.class);
+      localStorage.setItem(SEEN_KEY, [...seen].join(','));
     } catch {
       // storage blocked: it'll play again next time
     }

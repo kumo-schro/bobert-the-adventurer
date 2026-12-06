@@ -142,6 +142,13 @@ export class KingStuart extends Monster {
     const where = this.object3d.position.clone();
     game.particles?.burst(where.clone().setY(where.y + 1.5), { count: 80, colors: ['#ffcf3f', '#c0392b', '#ffffff', '#2f5fb8'], speed: 8, size: 0.22, life: 1.6 });
     game.cameraRig?.shake(0.6);
+    // His guards drop their spears and run off.
+    for (const guard of this.guards) {
+      if (!game.monsters.includes(guard)) continue;
+      const at = guard.object3d.position;
+      game.particles?.burst(at.clone().setY(at.y + 1), { count: 20, colors: ['#ffffff', '#c9d3dd'], speed: 4, size: 0.16 });
+      game.remove(guard);
+    }
     super.defeat(game);
   }
 

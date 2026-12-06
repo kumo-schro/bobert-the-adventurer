@@ -25,6 +25,7 @@ These apply to every monster unless a monster below says otherwise.
 | Knockback when a monster hits you | 9 | `Player.js`, `takeDamage()` |
 | Time before touching you hurts again | 0.8 s | `Monster.js`, `CONTACT_COOLDOWN` |
 | Gives up chasing at | 30 | `Monster.js`, `GIVE_UP_DISTANCE` |
+| Stands still (to save work) when you're farther than | 250 | `Monster.js`, `ASLEEP_DISTANCE` |
 | Speed at night | ×1.2 | `Monster.js`, `NIGHT_SPEED` |
 | Extra damage at night | +1 | `Monster.js`, `NIGHT_DAMAGE` |
 | Attack speed | ×1.25 | `config.js`, `MONSTERS.attackSpeed` |
@@ -494,7 +495,7 @@ Notes:
 | Time between snaps | 1.3 s (0.9 s at half health) | `attackTime(1.6)` (`attackTime(1.1)`) in `snap()` |
 | Bumping into her | 2 | `damage` |
 | Walking speed | 1.9 (2.6 at half health) | `think()` |
-| Wakes up when you're within | 15 | `WAKE_RANGE` |
+| Wakes up when you're within (or the first time she's hit, which her buried shell shrugs off) | 15 | `WAKE_RANGE` |
 | Stays within this far of her spot | 13 | `STAY_NEAR` |
 | Coins | 32 when she's beaten (her health plus her damage), and 150 more from the merchant | `coinsFor()` in `Monster.js`, `DEEP.reward` |
 
