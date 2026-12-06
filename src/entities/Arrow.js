@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { colliderAt } from '../core/collision.js';
 import { createArrow } from '../models/gear.js';
+import { disposeModel } from '../models/character.js';
 import { BOW, SEA } from '../config.js';
 
 export const ARROW_GRAVITY = 3;
@@ -22,7 +23,12 @@ export class Arrow extends Entity {
     this.stuck = 0; // > 0 once it has hit something: sits there for a moment, then vanishes
   }
 
+  onRemove() {
+    disposeModel(this.object3d);
+  }
+
   update(dt, game) {
+    if (game.isUiOpen()) return; // it waits in the air, like the monsters
     if (this.stuck > 0) {
       if ((this.stuck -= dt) <= 0) game.remove(this);
       return;

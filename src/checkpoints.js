@@ -1,4 +1,4 @@
-// Story checkpoints for the debug menu (press ` in the game), so you can jump straight to any
+// Story checkpoints for the debug menu (press ` when running locally with npm run dev), so you can jump straight to any
 // part of the story without playing all the way there. They match the sections in story.md.
 //
 // Each checkpoint has:
@@ -18,6 +18,7 @@ function skipQuest(game, quest) {
   quest.stage = 'complete';
   quest.completedAt = game.elapsed - 9999; // long ago, so the next quest in a chain is ready
   game.player.fame += quest.fame ?? 0; // the fame it would have given
+  game.player.winTrophies(game, quest.id, { quiet: true }); // and the weapon, if it's a boss's
   game.questLog.complete(quest.id);
 }
 
@@ -139,7 +140,7 @@ export const CHECKPOINTS = [
     setup(game) {
       if (game.quests.keegan.stage === 'offer') game.quests.keegan.start();
       const p = game.player;
-      if (p.swordTier < 1) p.upgradeSword();
+      if (p.weaponTier < 1) p.upgradeWeapon();
       if (p.shieldTier < 1) p.upgradeShield();
       if (p.bowTier < 1) p.upgradeBow();
       p.giveArmor();
@@ -328,6 +329,31 @@ export const CHECKPOINTS = [
       game.tulane.travel(game);
       const k = game.tulane.kingSpot;
       go(game, k.x, k.z - 5, { facing: 0 });
+    },
+  },
+  {
+    id: 'winston',
+    label: '25. King Stuart is beaten: free Winston',
+    setup(game) {
+      const king = game.quests.king;
+      skipQuest(game, king);
+      king.onFinish(); // the crown, the empty throne, and Winston's cage can be opened
+    },
+    place(game) {
+      game.tulane.travel(game);
+      const w = game.tulane.winstonSpot;
+      go(game, w.x + 2, w.z, { facing: -Math.PI / 2 });
+    },
+  },
+  {
+    id: 'isle',
+    label: '26. The Isle of Paths: choose a subclass',
+    setup(game) {
+      game.player.winstonFreed = true;
+      game.onKingDefeated?.(); // Winston is out of his cage
+    },
+    place(game) {
+      game.pathIsle.travel(game);
     },
   },
 ];

@@ -17,14 +17,19 @@ const glowMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive:
 const HALF = 15; // the castle walls make a square this far from the middle of the courtyard
 const WALL_HEIGHT = 5;
 const GATE = 2.6; // half the width of the gate
+const CAGE = 1.5; // Winston's cage is a square this far from its middle
+const IRON = ['#3a3d45', '#44474f', '#33363d'];
 
 /**
  * Tulane Kingdom, Bobert's home, far across the sea. A white stone castle with corner towers,
  * blue and gold banners, a cobbled courtyard and King Stuart's golden throne. The intro starts
  * here (Bobert juggling swords for the king), and once Bobert is famous again, Tulane's herald
  * brings him back to face the king. You can't swim away (the currents are too strong).
+ * In the west of the courtyard stands an iron cage: King Stuart locked Winston the wayfinder in it.
+ * Once the king is beaten you can open it (openCage), and Winston sails you to the Isle of Paths.
  * Exposes `arrive`, `captainSpot`, `courtyard`, `jugglerSpot`, `kingSpot`, `princeSpot`, `throneSpot`,
- * `guardSpots`; `travel(game)` takes you there.
+ * `guardSpots`, `cageSpot` (inside the cage) and `winstonSpot` (where Winston stands once he's out);
+ * `travel(game)` takes you there.
  */
 export class Tulane extends Entity {
   constructor({ x, z, radius } = PLACES.tulane) {
@@ -41,6 +46,9 @@ export class Tulane extends Entity {
     this.kingSpot = { x, z: this.throneSpot.z - 1.6 };
     this.princeSpot = { x: x + 2.6, z: this.throneSpot.z - 2 };
     this.jugglerSpot = { x, z: this.courtyard.z + 2 };
+    this.cageSpot = { x: x - 10.5, z: this.courtyard.z - 4 };
+    this.winstonSpot = { x: this.cageSpot.x + CAGE + 2.2, z: this.cageSpot.z, facing: Math.PI / 2 }; // just outside its door
+    this.cageOpen = false;
     this.guardSpots = [
       { x: x - 4.5, z: this.courtyard.z + 8, facing: Math.PI / 2 },
       { x: x + 4.5, z: this.courtyard.z + 8, facing: -Math.PI / 2 },
@@ -74,6 +82,58 @@ export class Tulane extends Entity {
     game.tulane = this;
     this.buildGround();
     this.buildCastle(game);
+    this.buildCage(game);
+  }
+
+  /** Winston's cage: iron bars on three sides, and a barred door (with a big gold lock) facing the courtyard. */
+  buildCage(game) {
+    const { rng } = this;
+    const { x: X, z: Z } = this.cageSpot;
+    const cage = new VoxelBuilder();
+    const door = new VoxelBuilder();
+    const bar = (b, x, z) => b.box(x, 1.6, z, 0.16, 3.2, 0.16, vary(rng.pick(IRON), rng, 0.02));
+    cage.box(X, 0.08, Z, CAGE * 2 + 0.4, 0.16, CAGE * 2 + 0.4, '#8d8f96'); // a stone floor
+    cage.box(X, 3.3, Z, CAGE * 2 + 0.4, 0.22, CAGE * 2 + 0.4, IRON[0]); // the roof
+    for (let t = -CAGE; t <= CAGE; t += 0.5) {
+      bar(cage, X - CAGE, Z + t);
+      bar(cage, X + t, Z - CAGE);
+      bar(cage, X + t, Z + CAGE);
+      if (Math.abs(t) < CAGE) bar(door, X + CAGE, Z + t);
+    }
+    for (const t of [-CAGE, CAGE]) bar(cage, X + CAGE, Z + t); // the door's posts
+    for (const y of [0.9, 2.4]) {
+      cage.box(X - CAGE, y, Z, 0.2, 0.14, CAGE * 2, IRON[1]);
+      cage.box(X, y, Z - CAGE, CAGE * 2, 0.14, 0.2, IRON[1]);
+      cage.box(X, y, Z + CAGE, CAGE * 2, 0.14, 0.2, IRON[1]);
+      door.box(X + CAGE, y, Z, 0.2, 0.14, CAGE * 2 - 0.4, IRON[1]);
+    }
+    door.box(X + CAGE + 0.14, 1.5, Z, 0.16, 0.5, 0.44, GOLD); // the lock
+    door.box(X + CAGE + 0.23, 1.42, Z, 0.04, 0.16, 0.1, '#2b2b2b'); // its keyhole
+    this.cageDoor = door.build({ merge: true, material: blockMaterial });
+    this.object3d.add(cage.build({ merge: true, material: blockMaterial }), this.cageDoor);
+    const wall = (x, z, halfX, halfZ) => {
+      const c = { x, z, halfX, halfZ, sound: 'stone' };
+      game.colliders.push(c);
+      return c;
+    };
+    wall(X - CAGE, Z, 0.15, CAGE + 0.15);
+    wall(X, Z - CAGE, CAGE + 0.15, 0.15);
+    wall(X, Z + CAGE, CAGE + 0.15, 0.15);
+    this.cageDoorCollider = wall(X + CAGE, Z, 0.15, CAGE + 0.15);
+  }
+
+  /** Swing Winston's cage open (for good): the door and its lock are gone. `quiet`: no sound or sparkles (loading a save). */
+  openCage(game, { quiet = false } = {}) {
+    if (this.cageOpen) return;
+    this.cageOpen = true;
+    this.object3d.remove(this.cageDoor);
+    const i = game.colliders.indexOf(this.cageDoorCollider);
+    if (i !== -1) game.colliders.splice(i, 1);
+    if (quiet) return;
+    const { x, z } = this.cageSpot;
+    game.sound?.play('chest');
+    game.particles?.burst(new THREE.Vector3(x + CAGE, 1.5, z), { count: 26, colors: ['#ffcf3f', '#ffffff', '#8d8f96'], speed: 4.5, size: 0.13, life: 0.9 });
+    game.cameraRig?.shake(0.2);
   }
 
   /** The herald's ship (or Captain Finn) brings you here. */

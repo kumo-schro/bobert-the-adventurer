@@ -1,16 +1,20 @@
 import { Entity } from '../core/Entity.js';
 import { CHECKPOINTS, applyCheckpoint } from '../checkpoints.js';
+import { CLASSES, CHEATS } from '../config.js';
 
 /**
- * The debug menu, for testing: press ` (the key above Tab) to open it.
+ * The debug menu, for testing. It only exists when the game runs locally (`npm run dev`, see
+ * CHEATS in config.js): on the website there's no way to open it. Locally, ` (the key above Tab)
+ * opens it:
  *  - Jump to any point in the story (reloads the page at that checkpoint, see checkpoints.js).
- *  - Cheats: coins, magic, healing, can't-get-hurt mode, day/night, and teleports.
- * Opening the page with ?checkpoint=<id> also jumps there. Lives at game.debugMenu.
+ *  - Cheats: switch class, coins, magic, healing, can't-get-hurt mode, day/night, and teleports.
+ * Locally, opening the page with ?checkpoint=<id> also jumps there. Lives at game.debugMenu.
  */
 export class DebugMenu extends Entity {
   constructor() {
     super();
     this.isOpen = false;
+    this.enabled = CHEATS; // on the website, the ` key does nothing
     this.el = document.createElement('div');
     this.el.className = 'modal debug-menu hidden';
     document.body.append(this.el);
@@ -29,7 +33,7 @@ export class DebugMenu extends Entity {
   /** Called once everything is set up: jump to ?checkpoint=... if the URL asks for one. */
   start() {
     const id = new URLSearchParams(location.search).get('checkpoint');
-    if (id) applyCheckpoint(this.game, id);
+    if (id && this.enabled && CHECKPOINTS.some((c) => c.id === id)) applyCheckpoint(this.game, id);
   }
 
   get cheats() {
@@ -38,8 +42,15 @@ export class DebugMenu extends Entity {
     const place = (x, z, y) => () => game.teleport(x, z, { y });
     const tower = game.quests.crystal.island.crystalSpot;
     const gate = game.charibdisCave.gateSpot;
+    const classes = Object.keys(CLASSES);
+    const nextClass = classes[(classes.indexOf(p.class) + 1) % classes.length];
+    const subclasses = [null, ...Object.keys(p.classDef.subclasses ?? {})];
+    const nextSubclass = subclasses[(subclasses.indexOf(p.subclass) + 1) % subclasses.length];
     return [
+      { id: 'class', label: `Class: ${p.classDef.name} (switch to ${CLASSES[nextClass].name})`, run: () => p.setClass(nextClass) },
+      { id: 'subclass', label: `Subclass: ${p.subclassDef?.name ?? 'none'} (switch to ${p.classDef.subclasses?.[nextSubclass]?.name ?? 'none'})`, run: () => p.setSubclass(nextSubclass) },
       { id: 'coins', label: '+100 coins', run: () => p.addCoins(100) },
+      { id: 'weapons', label: 'Get every weapon', run: () => Object.values(CLASSES).forEach((c) => c.weapons.forEach((w) => p.giveWeapon(w.id, { use: false }))) },
       { id: 'magic', label: 'Magic conduit, full of magic', run: () => ((p.hasConduit = true), (p.magic = 100)) },
       { id: 'heal', label: 'Heal fully', run: () => (p.health = p.maxHealth) },
       { id: 'god', label: `Can't get hurt: ${p.godMode ? 'ON' : 'off'}`, run: () => (p.godMode = !p.godMode) },
@@ -84,7 +95,7 @@ export class DebugMenu extends Entity {
   update(_dt, game) {
     const { input } = game;
     if (!this.isOpen) {
-      if (input.wasPressed('Backquote') && !game.isUiOpen()) this.open();
+      if (this.enabled && input.wasPressed('Backquote') && !game.isUiOpen()) this.open();
       return;
     }
     const pending = this.pending;

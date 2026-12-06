@@ -71,7 +71,8 @@ export class SaveMenu extends Entity {
     this.confirming = null;
     this.loadOnly = loadOnly;
     this.el.querySelector('.save-new').classList.toggle('hidden', loadOnly);
-    this.nameEl.value = this.game.saveName ?? listSaves().find(canLoad)?.name ?? '';
+    this.overwrite = null;
+    this.nameEl.value = this.game.saveName ?? ''; // (a new adventure starts with an empty name, so it can't save over another by accident)
     if (loadOnly) this.show('Pick an adventure to carry on with.');
     else this.show(this.game.player.dead ? "You can save once you're back on your feet." : 'Type a name and press Save. Using the same name again saves over it.');
     this.el.classList.remove('hidden');
@@ -97,6 +98,12 @@ export class SaveMenu extends Entity {
     if (!name) return this.show('Give your save a name first.');
     if (this.game.player.dead) return this.show("You can save once you're back on your feet.");
     const replacing = listSaves().some((s) => s.name.toLowerCase() === name.toLowerCase());
+    // Saving over a different adventure takes two clicks, so nothing's lost by accident.
+    const other = replacing && name.toLowerCase() !== this.game.saveName?.toLowerCase();
+    if (other && this.overwrite !== name.toLowerCase()) {
+      this.overwrite = name.toLowerCase();
+      return this.show(`There's already an adventure called “${name}”. Press Save again to save over it, or pick another name.`);
+    }
     try {
       saveGame(this.game, name);
     } catch {

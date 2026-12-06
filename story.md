@@ -2,12 +2,13 @@
 
 Edit anything here (add details, change what happens, add new chapters) and ask Claude to
 "update the game from story.md". Each chapter's **checkpoint** is where the debug menu
-(press ` in the game) can jump you.
+(press ` when the game runs locally with `npm run dev`; the website has no cheats) can jump you.
 
 ## Characters
-- **Bobert** (you): banished from Tulane Kingdom after a sword juggling accident. Starts with a sword and 5 health, no shield. He can roll out of the way of anything from the very start.
+- **Bobert** (you): banished from Tulane Kingdom after a sword juggling accident. Starts as a **warrior** (a sword, 6 health) or a **mage** (a staff that fires magic bolts, a wizard hat, 4 health): you pick when a new adventure starts. No shield yet. He can roll out of the way of anything from the very start.
 - **King Stuart**: the king of Tulane Kingdom. His son, the prince, was hit by Bobert's juggling sword.
 - **The Tulane Herald**: comes to Crestview once Bobert is famous again.
+- **Winston**: an old wayfinder with a big white moustache, a wide hat and a spyglass. King Stuart locked him in a cage in Tulane's courtyard for keeping his map of the Isle of Paths to himself.
 - **The Merchant**: purple robe, white beard, travels with a big backpack. Runs the market stall.
 - **The Blacksmith**: sells gear and upgrades at the forge.
 - **Hana**: the baker. Sells food that heals you.
@@ -33,7 +34,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 ## Things that are true everywhere
 - Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1). Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
 - Bosses (the Gelationus Slime, the Kraken, the Sea Serpent, Charibdis, Master Oak, the Viniac, Master Jackson, Velizar and King Stuart) show a big health bar at the top of the screen.
-- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension and Tulane Kingdom. Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
+- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, Tulane Kingdom and the Isle of Paths (two: the beach and the Hall of Paths). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
 
@@ -43,7 +44,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - Bobert juggles swords for **King Stuart** and his son, the prince. One sword flies off... and hits the prince.
 - The king banishes Bobert forever. Tulane soldiers march him to **Crestview Village**, while the story is told:
   > After being banished from the Tulane Kingdom, Bobert is taken to Crestview Village as punishment for killing King Stuart's son in a sword juggling accident. You must work your way to fame again through acts of kindness and helping others in the village. Once more powerful, you must come and do your duty by killing the king of Tulane Kingdom. So, are you ready? Because your story starts... NOW.
-- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. The intro plays once for a new adventure (after picking Bobert's look). Esc or the Skip button skips it.
+- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior or mage), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
 - **Fame:** every quest Bobert finishes gives 10 fame (shown as ⭐ in the status bar).
 
 ## Chapter 1: The village in danger
@@ -67,8 +68,20 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - Jonah: defeat 5 blue slimes in his meadow, then find the 5 red fence planks the wind blew away.
   - Elda: step on the rainbow stones in order, then backwards.
   - Julian: find 5 blue stones that rolled away from the old well.
-- The blacksmith sells a shield and a bow (it never runs out of arrows).
-- Pay 60 coins to build a bigger forge: it unlocks the Knight's Sword, Power Bow, Iron Shield and Knight Armor.
+- The blacksmith sells a shield and a bow (it never runs out of arrows). A mage has magic bolts instead, so the forge doesn't sell them the bow.
+- A mage casts bolts whenever they like and they cost no magic, but after **9 bolts** the magic is spent and has to rest for **4 seconds** before the next one. (Stop casting for 4 seconds before running out and all 9 come back too.) The Magic button counts the bolts left, and shows the rest. The staff spin and the Star Burst still work while the magic rests.
+- Pay 60 coins to build a bigger forge: it unlocks the big weapons on the weapon rack, the Power Bow (warriors only), Iron Shield and Knight Armor.
+- The forge has a **weapon rack** (the first thing in its menu). There are 13 weapons for a warrior and 13 staffs for a mage. Bobert keeps every weapon he gets and picks which one to use, at the rack or in his **weapons bag** (press B, or the pause menu).
+  - **Warrior, simple weapons:** the Wooden-Handled Sword (the one you start with, 1 damage), the Quick Dagger (20 coins: 1 damage, very fast, short reach), the Spiked Club (30: 2 damage, slow, sends monsters flying) and the Long Spear (35: 1 damage, very long reach).
+  - **Warrior, from the big forge:** the Knight's Sword (60: 2 damage), the Battle Axe (110: 3 damage, slow), the Wind Katana (140: 2 damage, very fast, long reach) and the War Hammer (150: 4 damage, very slow, sends monsters flying).
+  - **Mage, simple staffs:** the Apprentice Staff (the one you start with, 1 damage), the Quick Wand (20: 1 damage, very fast, 12 bolts before a rest), the Heavy Oak Staff (30: 2 damage, slow, 6 bolts) and the Far-Seer Staff (35: 1 damage, bolts fly twice as far).
+  - **Mage, from the big forge:** the Wizard's Staff (60: 2 damage), the Ember Staff (110: 2 damage, bolts burn every monster nearby), the Gale Staff (140: 2 damage, very fast, 12 bolts) and the Meteor Staff (150: 4 damage, very slow, 5 bolts).
+  - **Boss trophies** can't be bought. Beating a boss wins one (for whichever class you play):
+    - the **Viniac**: the Thorn Blade or the Vinewood Staff (2 damage, beating a monster heals 1 health)
+    - **Charibdis**: Charibdis's Fang or the Tide Staff (2 damage, freezes monsters for a moment; bosses can't be frozen)
+    - **Velizar**: the Dragon Blade or the Dragonfire Staff (3 damage, burns every monster nearby for 1)
+    - **Thomage**: the Dream Blade or the Nightmare Staff (3 damage, lightning jumps to a second monster)
+    - **King Stuart**: the King's Greatsword (4 damage, very long reach) or the Royal Scepter (4 damage, 12 bolts, a shorter rest)
 - Hana sells apples, bread and berry pie, which heal you (carry up to 5).
 - Every five minutes day turns to night. At night everyone in town (even the shopkeepers) goes to bed and monsters get stronger.
 - Monsters that spot Bobert keep chasing him until he gets far away.
@@ -87,7 +100,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - **Frost Crystal** (30 coins): Frosty Feet for five minutes, so lava can't burn you (see chapter 12).
   - **Swift Crystal** (120 coins): walk and run a little faster, for good.
   - **Sea Crystal** (90 coins): swim much faster, for good.
-  - **Lucky Crystal** (150 coins): every monster drops 1 more coin, for good.
+  - **Lucky Crystal** (150 coins): every monster drops 2 more coins, for good.
 
 ## Chapter 5: Old Man Keegan
 *Checkpoints: `crystal-done`, `keegan`*
@@ -139,7 +152,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 ## Chapter 10½: Master Jackson
 *Checkpoint: `jackson`*
 - After the Viniac, Oak tells Bobert about his old friend Master Jackson, who trains alone on a little island far east of the village.
-- Jackson only trains Oak's students. He challenges Bobert to a duel: he dodges every sword swing, arrow and Sky Strike. Only a spin attack (it comes from every side at once) can hit him. He has 6 health, and darts in with quick jabs of his wooden practice sword (2 damage).
+- Jackson only trains Oak's students. He challenges Bobert to a duel: he dodges every sword swing, arrow, magic bolt and Sky Strike. Only a spin attack (it comes from every side at once) can hit him. He has 6 health, and darts in with quick jabs of his wooden practice sword (2 damage).
 - When Bobert wins, Jackson teaches him the **Perfect Dodge**: roll through an attack just as it lands, and time slows down for a moment, and his next swing is a big counter-attack (2 extra damage). Jackson pays 60 coins.
 
 ## Chapter 11: The dream dimension
@@ -172,6 +185,28 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - he raises his sword (the ground in front of him glows red), then sweeps it (3 damage);
   - at half health he calls two Tulane guards (4 health, 2 damage).
 - When he's defeated, the ending plays: the people of Tulane remember who Bobert really was, and welcome him home. Bobert wears a gold circlet from then on. The adventure goes on.
+- **Winston** is in an iron cage in the west of the courtyard the whole time. Before the king is beaten he can only tell you why he's locked up.
+
+## After the story: Winston and the Isle of Paths
+*Checkpoints: `winston` (the king is beaten, the cage is still shut), `isle` (on the island)*
+- Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to the **Isle of Paths**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
+- The **Isle of Paths** is a huge island (much bigger than the jungle) of golden meadows and autumn trees, far across the sea. Winston waits on the south beach to sail you back to Tulane or home to the dock.
+- A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick, and you can come back and change it.
+  - A **warrior** has five paths:
+    - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
+    - **Berserker**: every sword hit does 1 more damage, swings 25% faster, a horned helmet.
+    - **Ranger**: specializes in the bow. Comes with a bow (no need to buy one), every arrow does 1 more damage, and the bow draws twice as fast. A green cap with a red feather.
+    - **Rogue**: 1 less health, but swings 50% faster and every sword hit does 1 more damage. A dark hood and mask.
+    - **Paladin**: beating a monster heals 1 health. A golden winged helmet.
+  - A **mage** has five paths:
+    - **Fire Mage**: bolts explode and burn every monster nearby for 1, every bolt does 1 more damage, a flame-red hat.
+    - **Frost Mage**: bolts freeze a monster for a moment so it can't move or bite, 1 more health, an ice-blue hat. Bosses can't be frozen.
+    - **Summoner**: two little glowing spirits circle Bobert's head and fly out to zap any monster that comes close (1 damage each, about every second and a half). A midnight hat.
+    - **Musician**: bolts are music notes that play a tune. Every third note is a loud chord that hits every monster nearby for 1, and a chord that hits a monster heals Bobert 1 health (at most once every 5 seconds). A teal cap with a yellow feather.
+    - **Storm Mage**: lightning jumps from the monster a bolt hits to one more monster nearby, for the same damage, and Bobert casts 20% faster. A storm-blue hat.
+  - The subclass's hat is worn instead of the gold circlet (or the wizard hat).
+- Ten more roads lead from the Hall, like the spokes of a wheel, to a shrine for each path. The warriors' shrines are down the **west** side of the island (north to south: the **Knight's Keep**, the **Berserker's Ring**, the **Ranger's Lookout**, the **Rogue's Hideout**, the **Paladin's Chapel**), and the mages' are down the **east** side (the **Fire Spire**, the **Frost Spire**, the **Summoner's Circle**, the **Musician's Stage**, the **Storm Tower**). The rune stone in front of each one lets you choose that path too (or tells you about it, if it belongs to the other class). There are five treasure chests: four hidden behind shrines, and one at the far north of the island.
+- Tough monsters roam the meadows: **panthers**, **gorillas** and **obsidian golems**, and **gargoyles** sleep on the tall old pillars along the roads. None of them start near the beach.
 
 ## What happens next?
 

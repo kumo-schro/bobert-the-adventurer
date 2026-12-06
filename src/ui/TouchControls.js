@@ -20,7 +20,7 @@ export class TouchControls extends Entity {
     this.el.innerHTML = `
       <div class="stick"><div class="stick-knob"></div></div>
       <div class="touch-buttons">
-        <button data-action="swing" class="big">${icon('sword')}</button>
+        <button data-action="swing" class="big attack">${icon('sword')}</button>
         <button data-action="jump" class="jump"><span>Jump</span></button>
         <button data-action="dodge" class="roll">${icon('roll')}</button>
         <button data-action="interact" class="talk"><span>Use</span></button>
@@ -122,6 +122,11 @@ export class TouchControls extends Entity {
     const p = game.player;
     const hidden = game.isUiOpen() || document.body.classList.contains('title-open');
     this.el.classList.toggle('hidden', hidden);
+    if (p.classDef.weaponIcon !== this.attackIcon) {
+      this.attackIcon = p.classDef.weaponIcon; // a sword, or a mage's staff
+      this.el.querySelector('.attack').innerHTML = icon(this.attackIcon);
+    }
+    this.el.querySelector('.attack').classList.toggle('resting', p.casts && p.castsLeft <= 0); // a mage's magic is resting
     this.el.querySelector('.shield').classList.toggle('hidden', !p.hasShield);
     this.el.querySelector('.bow').classList.toggle('hidden', !p.hasBow);
     this.el.querySelector('.burst').classList.toggle('hidden', !p.hasConduit);

@@ -6,7 +6,7 @@ const STORAGE_KEY = 'bobert-tips-seen';
 /**
  * Gentle how-to-play tips, each shown once (remembered in the browser) at the moment it's useful:
  * how to move when you first get control, how to fight when a monster first spots you, how to
- * eat and so on. Each tip is { id, when(game) -> true when it's time, text(key, touch) }
+ * eat and so on. Each tip is { id, when(game) -> true when it's time, text(key, touch, game) }
  * (touch: true on a touch screen, which has buttons instead of keys).
  */
 const TIPS = [
@@ -19,7 +19,11 @@ const TIPS = [
   {
     id: 'fight',
     when: (g) => g.monsters.some((m) => m.aggro),
-    text: (k, touch) => (touch ? 'A monster! Tap the sword to swing, and the swirl to roll out of the way.' : `A monster! ${k('swing')} (or click) swings your sword. ${k('dodge')} rolls out of the way.`),
+    text: (k, touch, g) => {
+      const mage = g.player.casts;
+      if (touch) return `A monster! Tap the ${mage ? 'staff to fire a magic bolt' : 'sword to swing'}, and the swirl to roll out of the way.`;
+      return `A monster! ${k('swing')} (or click) ${mage ? 'fires a magic bolt at it' : 'swings your sword'}. ${k('dodge')} rolls out of the way.`;
+    },
   },
   { id: 'hurt', when: (g) => g.player.health < g.player.maxHealth && g.player.food.length > 0, text: (k, touch) => (touch ? 'Hurt? Tap the apple to eat.' : `Hurt? Press ${k('eat')} to eat some food.`) },
   { id: 'shield', when: (g) => g.player.hasShield, text: (k, touch) => `${touch ? 'Hold the shield button' : `Hold ${k('shield')}`} to block attacks with your shield.` },
@@ -45,7 +49,7 @@ export class Tips extends Entity {
     const tip = TIPS.find((t) => !this.seen.has(t.id) && t.when(game));
     if (!tip) return;
     const key = (action) => `${keyName(game.input.bindings[action]?.[0] ?? '?')}`;
-    game.questLog.toast(tip.text(key, document.body.classList.contains('touch')), { seconds: 6, icon: '💡' });
+    game.questLog.toast(tip.text(key, document.body.classList.contains('touch'), game), { seconds: 6, icon: '💡' });
     this.seen.add(tip.id);
     this.cooldown = 7; // one at a time
     try {

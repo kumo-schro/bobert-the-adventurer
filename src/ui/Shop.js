@@ -8,6 +8,9 @@ const NUMBER_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
  *
  *   new Shop({ title: "Blacksmith's Forge", greeting: 'Welcome!', items: (player) => [...] })
  *
+ * `greeting` can be a function of the player too. `key`: a control (from controls.js) that opens
+ * and closes this menu from anywhere (the weapons bag).
+ *
  * `items(player)` returns what's for sale right now (see shops.js):
  *   { name, icon, description, price, owned, locked, buy, bought, section }
  *   price:  coins
@@ -15,6 +18,8 @@ const NUMBER_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
  *   action: true for menu choices that aren't things you buy (like "Sail to the jungle"):
  *           the button shows `buttonLabel` and the menu closes after
  *   owned:  already bought (shows "Owned")
+ *   use():  for something you own and can switch to (a weapon): the button says "Use" and calls
+ *           this; `using: true` on the one in use (it says "Using")
  *   locked: a short reason it can't be bought yet (shown on the button), or null
  *   lockedMessage: what the shopkeeper says if you try anyway (optional)
  *   buy():  give the item to the player
@@ -49,7 +54,7 @@ export class Shop extends Entity {
   open() {
     this.isOpen = true;
     this.openedFrame = true;
-    this.message = this.greeting;
+    this.message = typeof this.greeting === 'function' ? this.greeting.call(this.config, this.game.player) : this.greeting;
     this.mood = '';
     this.render();
     this.el.classList.remove('hidden');
@@ -65,7 +70,17 @@ export class Shop extends Entity {
   buy(index) {
     const item = this.items()[index];
     const player = this.game.player;
-    if (!item || item.owned) return;
+    if (!item) return;
+    if (item.owned) {
+      // Something we own and can switch to (a weapon).
+      if (!item.use || item.using) return;
+      item.use();
+      this.message = item.used ?? `The ${item.name} is in your hand now.`;
+      this.mood = 'yes';
+      this.game.sound?.play('click');
+      this.render();
+      return;
+    }
     if (item.locked) {
       this.message = item.lockedMessage ?? `Sorry, you can't buy that yet: ${item.locked}.`;
       this.mood = 'no';
@@ -99,7 +114,8 @@ export class Shop extends Entity {
   render() {
     const { coins } = this.game.player;
     const button = (item) => {
-      if (item.owned) return 'Owned';
+      if (item.using) return 'Using';
+      if (item.owned) return item.use ? 'Use' : 'Owned';
       if (item.locked) return item.locked;
       if (item.action) return item.buttonLabel ?? 'Go';
       return `<span class="coin"></span>${item.price}`;
@@ -115,14 +131,14 @@ export class Shop extends Entity {
       ${this.items()
         .map(
           (item, i) => `${item.section ? `<div class="shop-section">${item.section}</div>` : ''}
-        <div class="shop-item${item.owned ? ' owned' : ''}${item.locked && !item.owned ? ' locked' : ''}">
+        <div class="shop-item${item.owned && !item.use ? ' owned' : ''}${item.using ? ' using' : ''}${item.locked && !item.owned ? ' locked' : ''}">
           <div class="shop-icon">${item.icon}</div>
           <div class="shop-info">
             <div class="shop-name">${item.name}</div>
             <div class="shop-desc">${item.description}</div>
           </div>
-          <button data-index="${i}" class="buy${item.action ? ' action' : ''}${!item.action && (coins < item.price || item.locked) ? ' cant-afford' : ''}" ${item.owned ? 'disabled' : ''}>
-            <kbd>${i + 1}</kbd>${button(item)}
+          <button data-index="${i}" class="buy${item.action || (item.owned && item.use && !item.using) ? ' action' : ''}${!item.action && !item.owned && (coins < item.price || item.locked) ? ' cant-afford' : ''}" ${item.owned && (!item.use || item.using) ? 'disabled' : ''}>
+            ${i < NUMBER_KEYS.length ? `<kbd>${i + 1}</kbd>` : ''}${button(item)}
           </button>
         </div>`,
         )
@@ -132,17 +148,23 @@ export class Shop extends Entity {
   }
 
   update(_dt, game) {
-    if (!this.isOpen) return;
     const { input } = game;
+    const hotKey = this.config.key && input.hit(this.config.key);
+    if (!this.isOpen) {
+      if (hotKey && !game.isUiOpen() && !game.player.dead && !document.body.classList.contains('title-open') && !document.body.classList.contains('in-cutscene')) this.open();
+      return;
+    }
     if (this.pendingBuy !== undefined) {
       this.buy(this.pendingBuy);
       this.pendingBuy = undefined;
     }
-    NUMBER_KEYS.forEach((code, i) => {
-      if (input.wasPressed(code, `Numpad${i + 1}`)) this.buy(i);
-    });
-    // Ignore T on the frame the shop opened (that same T press opened it).
-    const closeKey = input.wasPressed('Escape') || (!this.openedFrame && input.hit('interact'));
+    // Ignore the keys on the frame the shop opened (that same press opened it, maybe from another menu).
+    if (!this.openedFrame) {
+      NUMBER_KEYS.forEach((code, i) => {
+        if (input.wasPressed(code, `Numpad${i + 1}`)) this.buy(i);
+      });
+    }
+    const closeKey = input.wasPressed('Escape') || (!this.openedFrame && (input.hit('interact') || hotKey));
     if (this.isOpen && (this.pendingClose || closeKey)) this.close();
     this.pendingClose = false;
     this.openedFrame = false;

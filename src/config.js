@@ -2,6 +2,10 @@ import * as THREE from 'three';
 
 // Central place for tweakable world settings. Change these to restyle the game.
 
+// Cheats (the debug menu, ?checkpoint=... story jumps, and `game` in the browser console) only
+// work when the game runs locally with `npm run dev`. The website (a production build) has none.
+export const CHEATS = import.meta.env.DEV;
+
 export const SEED = 1337;
 
 export const WORLD = {
@@ -68,7 +72,7 @@ export const CUSTOMIZE = {
 };
 
 export const PLAYER = {
-  maxHealth: 5, // hits you can take before you're knocked out
+  maxHealth: 5, // hits you can take before you're knocked out (a warrior has 1 more, a mage 1 less: see CLASSES)
   regenDelay: 6, // seconds without getting hit before health starts coming back
   regenInterval: 4, // seconds per point of health while regenerating
   walkSpeed: 6.5,
@@ -92,16 +96,346 @@ export const DODGE = {
   counterBonus: 2, // extra damage it does
 };
 
+// Every weapon in the game. A warrior uses SWORDS (swords, axes, hammers, spears...), a mage uses
+// STAFFS. The first one in each list is what you start with; the second is the class's classic
+// upgrade (the Knight's Sword, the Wizard's Staff). You own as many as you like and pick which one
+// to use: at the forge's weapon rack, or in your weapons bag (press B, or the pause menu).
+// What each field does:
+//   damage     how hard a sword hit or a magic bolt lands
+//   reach      how far a swing reaches (for a staff: its spin attack)
+//   speed      swings (or casts) this many times as fast (1 if left out)
+//   knockback  sword hits push monsters this many times as far (1 if left out)
+//   price      coins at the forge's weapon rack. `forge: true`: only once the bigger forge is built
+//   trophy     instead of a price: you win it by finishing this quest (its id); `from` says how
+//   heal       beating a monster heals this much health
+//   burn       [how far, damage]: every hit also burns the other monsters this close
+//   freeze     seconds a monster you hit is frozen (it can't move or bite; bosses can't be frozen)
+//   chain      lightning jumps to one more monster this close, for the same damage
+//   casts, cooldown   (staffs) bolts before the magic needs a rest, and how long the rest is (see BOLT)
+//   range      (staffs) how far its bolts fly (BOLT.range if left out)
+//   colors     (staffs) the bolt's colors
+//   look       how it's drawn: see createSword and createStaff in models/gear.js
 export const SWORDS = [
-  { name: 'Wooden-Handled Sword', damage: 1, reach: 1.1 },
-  { name: "Knight's Sword", damage: 2, reach: 1.5 },
+  { id: 'wooden', name: 'Wooden-Handled Sword', icon: '🗡️', damage: 1, reach: 1.1, look: { kind: 'sword', length: 0.7 } },
+  {
+    id: 'knight', name: "Knight's Sword", icon: '⚔️', damage: 2, reach: 1.5, price: 60, forge: true,
+    look: { kind: 'sword', length: 0.95, width: 0.13, guard: 0.5, grip: '#2b3a8f', blade: '#cfe6ff', glow: '#7fc4ff', groove: '#5b8fd6', gem: '#3fd0ff' },
+  },
+  {
+    id: 'dagger', name: 'Quick Dagger', icon: '🔪', damage: 1, reach: 0.9, speed: 1.4, price: 20,
+    look: { kind: 'sword', length: 0.42, width: 0.09, guard: 0.26, grip: '#3a2a1a', blade: '#e6f0f5', glow: '#d6f5ff' },
+  },
+  {
+    id: 'club', name: 'Spiked Club', icon: '🏏', damage: 2, reach: 1.0, speed: 0.8, knockback: 2, price: 30,
+    look: { kind: 'club', length: 0.75, wood: '#7a4a25', metal: '#c9ced6', glow: '#ffd9a0' },
+  },
+  {
+    id: 'spear', name: 'Long Spear', icon: '🔱', damage: 1, reach: 2.2, price: 35,
+    look: { kind: 'spear', length: 1.5, wood: '#8a5a35', blade: '#dfe9f2', glow: '#e8fbff', band: '#c0392b' },
+  },
+  {
+    id: 'axe', name: 'Battle Axe', icon: '🪓', damage: 3, reach: 1.3, speed: 0.75, price: 110, forge: true,
+    look: { kind: 'axe', length: 0.95, wood: '#5e3b22', blade: '#c9d3dd', glow: '#ffb070' },
+  },
+  {
+    id: 'katana', name: 'Wind Katana', icon: '🌬️', damage: 2, reach: 1.7, speed: 1.3, price: 140, forge: true,
+    look: { kind: 'sword', length: 1.15, width: 0.07, guard: 0.2, grip: '#1d1d2b', blade: '#f4fbff', glow: '#9df0d0', groove: '#bfe9dc' },
+  },
+  {
+    id: 'hammer', name: 'War Hammer', icon: '🔨', damage: 4, reach: 1.2, speed: 0.6, knockback: 2.5, price: 150, forge: true,
+    look: { kind: 'hammer', length: 0.95, wood: '#4a3a2a', metal: '#8f98a3', glow: '#ffd23f' },
+  },
+  {
+    id: 'thorn', name: 'Thorn Blade', icon: '🌿', damage: 2, reach: 1.6, heal: 1, trophy: 'vine', from: 'Beat the Viniac',
+    look: { kind: 'sword', length: 1.0, width: 0.12, guard: 0.44, grip: '#3b2a17', blade: '#8fd96a', glow: '#3fbf4a', groove: '#2f8f3a', gem: '#ff5a8a', spikes: '#2f8f3a' },
+  },
+  {
+    id: 'fang', name: "Charibdis's Fang", icon: '🦷', damage: 2, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    look: { kind: 'sword', length: 0.95, width: 0.16, guard: 0.4, grip: '#1f4f6b', blade: '#e8fbff', glow: '#7ad8ff', groove: '#9adfff', gem: '#3fd0ff' },
+  },
+  {
+    id: 'dragon', name: 'Dragon Blade', icon: '🔥', damage: 3, reach: 1.6, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar',
+    look: { kind: 'sword', length: 1.05, width: 0.15, guard: 0.56, grip: '#3a1010', blade: '#ff8a3d', glow: '#ff5a14', groove: '#ffd23f', gem: '#ffd23f', spikes: '#c9302c' },
+  },
+  {
+    id: 'dream', name: 'Dream Blade', icon: '🌙', damage: 3, reach: 1.8, speed: 1.15, chain: 6, trophy: 'thomage', from: 'Beat Thomage',
+    look: { kind: 'sword', length: 1.15, width: 0.11, guard: 0.5, grip: '#2b1b4f', blade: '#d9c8ff', glow: '#b98cff', groove: '#7af0ff', gem: '#7af0ff' },
+  },
+  {
+    id: 'king', name: "King's Greatsword", icon: '👑', damage: 4, reach: 2.0, trophy: 'king', from: 'Beat King Stuart',
+    look: { kind: 'sword', length: 1.3, width: 0.18, guard: 0.7, grip: '#6b1020', blade: '#fff3b0', glow: '#ffc93c', groove: '#f0a500', gem: '#e23b4a' },
+  },
 ];
+
+// A mage's staffs: the same idea as SWORDS. `damage` is how hard a magic bolt hits.
+export const STAFFS = [
+  { id: 'apprentice', name: 'Apprentice Staff', icon: '🪄', damage: 1, reach: 1.1, look: { top: 0.9 } },
+  {
+    id: 'wizard', name: "Wizard's Staff", icon: '🔮', damage: 2, reach: 1.5, price: 60, forge: true,
+    colors: ['#5fd8ff', '#ffffff', '#b98cff'],
+    look: { top: 1.05, wood: '#4a2f5e', gem: '#5fd8ff', size: 0.22, claw: true, goldGrip: true },
+  },
+  {
+    id: 'wand', name: 'Quick Wand', icon: '✨', damage: 1, reach: 0.9, speed: 1.35, casts: 12, price: 20,
+    colors: ['#ffe66b', '#ffffff', '#ffb3e6'],
+    look: { top: 0.5, wood: '#f4ecd8', gem: '#ffe66b', size: 0.14, short: true },
+  },
+  {
+    id: 'oak', name: 'Heavy Oak Staff', icon: '🌳', damage: 2, reach: 1.3, speed: 0.8, casts: 6, price: 30,
+    colors: ['#8fd96a', '#ffffff', '#c9a15a'],
+    look: { top: 1.0, wood: '#6b4a2a', gem: '#8fd96a', size: 0.26, thick: true },
+  },
+  {
+    id: 'far', name: 'Far-Seer Staff', icon: '🔭', damage: 1, reach: 1.2, range: 30, price: 35,
+    colors: ['#9ad8ff', '#ffffff', '#ffffff'],
+    look: { top: 1.2, wood: '#39507a', gem: '#e8fbff', size: 0.16, ring: '#9ad8ff' },
+  },
+  {
+    id: 'ember', name: 'Ember Staff', icon: '🔥', damage: 2, reach: 1.4, burn: [2.5, 1], price: 110, forge: true,
+    colors: ['#ff7a2a', '#ffd23f', '#ffffff'],
+    look: { top: 1.05, wood: '#3a1a12', gem: '#ff7a2a', size: 0.22, claw: true },
+  },
+  {
+    id: 'gale', name: 'Gale Staff', icon: '🌬️', damage: 2, reach: 1.4, speed: 1.3, casts: 12, price: 140, forge: true,
+    colors: ['#9df0d0', '#ffffff', '#d6fff2'],
+    look: { top: 1.1, wood: '#dfe9f2', gem: '#9df0d0', size: 0.18, ring: '#ffffff' },
+  },
+  {
+    id: 'meteor', name: 'Meteor Staff', icon: '☄️', damage: 4, reach: 1.3, speed: 0.6, casts: 5, price: 150, forge: true,
+    colors: ['#ff5a14', '#ffd23f', '#8f98a3'],
+    look: { top: 1.05, wood: '#2b2b33', gem: '#ff5a14', size: 0.3, claw: true, thick: true },
+  },
+  {
+    id: 'vine', name: 'Vinewood Staff', icon: '🌿', damage: 2, reach: 1.5, heal: 1, trophy: 'vine', from: 'Beat the Viniac',
+    colors: ['#8fd96a', '#ffffff', '#ff5a8a'],
+    look: { top: 1.1, wood: '#2f6b2a', gem: '#ff5a8a', size: 0.2, ring: '#8fd96a' },
+  },
+  {
+    id: 'tide', name: 'Tide Staff', icon: '🌊', damage: 2, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    colors: ['#7ad8ff', '#e8fbff', '#ffffff'],
+    look: { top: 1.1, wood: '#1f4f6b', gem: '#7ad8ff', size: 0.22, claw: true, goldGrip: true },
+  },
+  {
+    id: 'dragonfire', name: 'Dragonfire Staff', icon: '🐉', damage: 3, reach: 1.6, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar',
+    colors: ['#ff5a14', '#ffd23f', '#ffffff'],
+    look: { top: 1.15, wood: '#3a1010', gem: '#ffd23f', size: 0.24, claw: true, goldGrip: true, ring: '#c9302c' },
+  },
+  {
+    id: 'nightmare', name: 'Nightmare Staff', icon: '🌙', damage: 3, reach: 1.6, chain: 7, trophy: 'thomage', from: 'Beat Thomage',
+    colors: ['#b98cff', '#7af0ff', '#ffffff'],
+    look: { top: 1.2, wood: '#2b1b4f', gem: '#b98cff', size: 0.24, claw: true, ring: '#7af0ff' },
+  },
+  {
+    id: 'scepter', name: 'Royal Scepter', icon: '👑', damage: 4, reach: 1.8, casts: 12, cooldown: 3, trophy: 'king', from: 'Beat King Stuart',
+    colors: ['#ffc93c', '#fff3b0', '#e23b4a'],
+    look: { top: 1.15, wood: '#6b1020', gem: '#e23b4a', size: 0.26, claw: true, goldGrip: true, ring: '#ffc93c' },
+  },
+];
+
+// A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
+// It costs no magic. Every third bolt in a row is a big one that blasts the monster back.
+// You can cast `casts` bolts whenever you like; then the magic is spent and has to rest for
+// `cooldown` seconds before you can cast again. (Stop casting for that long before you run out
+// and they all come back too.) The number left is on the Magic button.
+export const BOLT = {
+  casts: 9, // bolts before the magic needs a rest
+  cooldown: 4, // seconds the rest takes
+  speed: 26,
+  range: 16, // how far a bolt flies
+  aim: 15, // it turns you toward a monster this close
+  knockback: 3, // a little push...
+  bigKnockback: 10, // ...and a big one from every third bolt
+};
+
+// The classes: you pick one when a new adventure starts, and it's saved with your game (saves
+// from before there were classes are warriors). To add a class, add an entry here; the picker,
+// the forge and the HUD read everything from it. What each field does:
+//   health       added to PLAYER.maxHealth
+//   attack       what tapping the attack button does: 'sword' (a combo up close) or 'bolt' (magic from far away)
+//   weapons      SWORDS or STAFFS (the forge sells the second one)
+//   weaponIcon   the action bar icon (ui/icons.js), `attackLabel` the word under it
+//   hat          a hat from models/gear.js (createHat), if the class wears one
+//   bow          can it use the bow?
+//   magicRegen   magic points a second that come back by themselves (once you have a conduit)
+//   subclasses   the paths this class can choose on the Isle of Paths (after King Stuart, see ISLE).
+//                Each one has a name, icon, tagline, perks and `hat` like a class, a `shrine` (what
+//                its shrine on the island is called) and `color` (its rune stone's glow), and any of:
+//     health         extra max health (or less: a rogue has -1)
+//     damage         extra damage on every sword hit and bolt
+//     swingSpeed     how much faster the attack is (1.25 = 25% faster)
+//     blockAllSides  the shield blocks hits from behind too
+//     healOnDefeat   health back every time a monster is beaten
+//     bow            { free: comes with a bow, damage: extra damage on every arrow, drawSpeed: how
+//                    much faster the bow is drawn (2 = twice as fast) }
+//     summon         little spirits that follow you and fight: { count, damage, every: seconds
+//                    between one spirit's hits, range: how close a monster has to come }
+//     tune           every cast plays the next note of a little tune
+//     bolt           for magic bolts: { colors, shape: 'note' (a music note instead of a gem),
+//                    splash: radius, splashDamage, bigSplash: a splash for the big third bolt only,
+//                    freeze: seconds, chain: radius, heal + healEvery }
+//                    (splash hurts every other monster that close; freeze stops a monster moving,
+//                    bosses shrug it off; chain: lightning jumps to one more monster that close for
+//                    the same damage; heal: a big bolt that hits a monster gives you that much
+//                    health back, at most once every healEvery seconds)
+export const CLASSES = {
+  warrior: {
+    name: 'Warrior',
+    icon: '⚔️',
+    tagline: 'Strong and tough. Fights up close.',
+    perks: ['Sword combos that hit hard', '1 more health', 'Can use the bow'],
+    health: 1,
+    attack: 'sword',
+    weapons: SWORDS,
+    weaponIcon: 'sword',
+    attackLabel: 'Sword',
+    bow: true,
+    magicRegen: 0,
+    subclasses: {
+      knight: {
+        name: 'Knight',
+        icon: '🛡️',
+        tagline: 'A wall of steel. Nothing gets past you.',
+        perks: ['2 more health', 'Your shield blocks hits from every side', 'A shining knight helmet'],
+        health: 2,
+        blockAllSides: true,
+        hat: 'knight',
+        shrine: "the Knight's Keep",
+        color: '#7fb2ff',
+      },
+      berserker: {
+        name: 'Berserker',
+        icon: '🪓',
+        tagline: 'Wild and fast. Hits like a storm.',
+        perks: ['Every sword hit does 1 more damage', 'You swing 25% faster', 'A horned helmet'],
+        damage: 1,
+        swingSpeed: 1.25,
+        hat: 'berserker',
+        shrine: "the Berserker's Ring",
+        color: '#ff8a3d',
+      },
+      ranger: {
+        name: 'Ranger',
+        icon: '🏹',
+        tagline: 'A sharp eye. Hits monsters from far away.',
+        perks: ['Comes with a bow', 'Every arrow does 1 more damage', 'You draw the bow twice as fast'],
+        bow: { free: true, damage: 1, drawSpeed: 2 },
+        hat: 'ranger',
+        shrine: "the Ranger's Lookout",
+        color: '#6fd96a',
+      },
+      rogue: {
+        name: 'Rogue',
+        icon: '🗡️',
+        tagline: 'Quick and sneaky. In and out before they blink.',
+        perks: ['You swing 50% faster', 'Every sword hit does 1 more damage', '1 less health'],
+        health: -1,
+        damage: 1,
+        swingSpeed: 1.5,
+        hat: 'rogue',
+        shrine: "the Rogue's Hideout",
+        color: '#b98cff',
+      },
+      paladin: {
+        name: 'Paladin',
+        icon: '✨',
+        tagline: 'A hero of light. Every win makes you stronger.',
+        perks: ['Beating a monster heals 1 health', 'A golden winged helmet'],
+        healOnDefeat: 1,
+        hat: 'paladin',
+        shrine: "the Paladin's Chapel",
+        color: '#ffe066',
+      },
+    },
+  },
+  mage: {
+    name: 'Mage',
+    icon: '🪄',
+    tagline: 'Clever and magical. Fights from far away.',
+    perks: ['Magic bolts that fly at monsters', `After ${BOLT.casts} bolts, your magic needs a short rest`, 'Magic comes back by itself', '1 less health, and no bow'],
+    health: -1,
+    attack: 'bolt',
+    weapons: STAFFS,
+    weaponIcon: 'staff',
+    attackLabel: 'Magic',
+    hat: 'wizard',
+    bow: false,
+    magicRegen: 0.5,
+    subclasses: {
+      fire: {
+        name: 'Fire Mage',
+        icon: '🔥',
+        tagline: 'Hot-headed. Your bolts go BOOM.',
+        perks: ['Bolts explode and burn every monster nearby', 'Every bolt does 1 more damage', 'A flame-red hat'],
+        damage: 1,
+        bolt: { colors: ['#ff7a2a', '#ffd23f', '#ffffff'], splash: 3, splashDamage: 1 },
+        hat: 'fire',
+        shrine: 'the Fire Spire',
+        color: '#ff5a14',
+      },
+      frost: {
+        name: 'Frost Mage',
+        icon: '❄️',
+        tagline: 'Cool and calm. Your bolts freeze monsters solid.',
+        perks: ['Bolts freeze monsters so they cannot move or bite', '1 more health', 'An ice-blue hat'],
+        health: 1,
+        bolt: { colors: ['#7ad8ff', '#e8fbff', '#ffffff'], freeze: 1.8 },
+        hat: 'frost',
+        shrine: 'the Frost Spire',
+        color: '#7ad8ff',
+      },
+      summoner: {
+        name: 'Summoner',
+        icon: '👻',
+        tagline: 'Never alone. Your spirits fight beside you.',
+        perks: ['Two little spirits follow you everywhere', 'They zap any monster that comes close', 'A midnight hat'],
+        summon: { count: 2, damage: 1, every: 1.4, range: 10 },
+        hat: 'summoner',
+        shrine: "the Summoner's Circle",
+        color: '#7dffb0',
+      },
+      musician: {
+        name: 'Musician',
+        icon: '🎵',
+        tagline: 'Fights with songs. Music hurts monsters and heals you.',
+        perks: ['Your bolts are music notes', 'Every third note is a loud chord that hits every monster nearby', 'A chord that hits a monster heals you 1 health'],
+        tune: true,
+        bolt: { colors: ['#ff7ac8', '#ffe66b', '#ffffff'], shape: 'note', bigSplash: 3.5, splashDamage: 1, heal: 1, healEvery: 5 },
+        hat: 'musician',
+        shrine: "the Musician's Stage",
+        color: '#ff7ac8',
+      },
+      storm: {
+        name: 'Storm Mage',
+        icon: '⚡',
+        tagline: 'Quick as lightning. One bolt, two monsters.',
+        perks: ['Lightning jumps from the monster you hit to another one nearby', 'You cast 20% faster', 'A storm-blue hat'],
+        swingSpeed: 1.2,
+        bolt: { colors: ['#ffe14a', '#ffffff', '#9ad8ff'], chain: 7 },
+        hat: 'storm',
+        shrine: 'the Storm Tower',
+        color: '#ffe14a',
+      },
+    },
+  },
+};
+export const DEFAULT_CLASS = 'warrior';
+
+// The Isle of Paths: the huge island Winston sails you to once King Stuart is beaten and you've
+// let Winston out of his cage in Tulane. At the Hall of Paths in the middle you choose a subclass
+// (CLASSES.<class>.subclasses), and you can come back and change it. Every subclass has a shrine
+// on a ring round the Hall (warriors' in the west, mages' in the east). Tough monsters guard it.
+export const ISLE = {
+  trees: 150,
+  shrineRing: 80, // how far the shrines are from the Hall
+  chests: [60, 60, 80, 80, 100], // coins in the treasure chests around the island (the last one is at the far north; the others are behind shrines)
+  monsters: { gargoyles: 9, panthers: 7, gorillas: 5, golems: 5 },
+};
 
 // What the blacksmith's forge sells. Pay to build a bigger forge to unlock the upgraded things.
 export const FORGE = {
   prices: { shield: 25, bow: 40 },
   biggerForge: 60,
-  upgrades: { sword: 60, powerBow: 70, ironShield: 60, armor: 90 },
+  upgrades: { powerBow: 70, ironShield: 60, armor: 90 }, // (weapons have their own prices: see SWORDS and STAFFS)
   armorHearts: 2, // extra max health from the armor
 };
 
@@ -191,6 +525,7 @@ export const PLACES = {
   dream: { x: -1000, z: 0, y: 140 }, // the dream dimension, floating high in the sky far away
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
   tulane: { x: -900, z: 900, radius: 46 }, // Tulane Kingdom, where Bobert comes from (the intro starts here)
+  pathIsle: { x: 900, z: -900, radius: 118 }, // the Isle of Paths: a huge island where you choose a subclass (Winston takes you, after King Stuart)
 };
 
 // All monsters attack this many times faster than their base timings below and in their files

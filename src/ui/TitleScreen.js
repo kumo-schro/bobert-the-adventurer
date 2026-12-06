@@ -78,8 +78,7 @@ export class TitleScreen extends Entity {
 
   update(_dt, game) {
     if (this.waitingForSaveMenu && !game.saveMenu.isOpen) {
-      this.waitingForSaveMenu = false;
-      this.isOpen = true;
+      this.open({ onNew: this.onNew }); // back from the saved games (maybe one was deleted: Continue is the newest one left)
     }
     if (!this.isOpen) return;
     if (this.pending) this.choose(this.pending);

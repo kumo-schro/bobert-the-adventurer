@@ -11,6 +11,7 @@ const REGIONS = [
   { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 110 },
   { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 100 },
   { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 75 },
+  { id: 'isle', name: 'The Isle of Paths', ...PLACES.pathIsle, half: 150 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
 ];
 
@@ -86,7 +87,7 @@ export class MapScreen extends Entity {
         const z = r.z + r.half - (iy + 0.5) * cell;
         if (!game.isWalkable(x, z, -1)) continue;
         const beach = r.id === 'home' && game.terrain && !game.terrain.isGrass(x, z) && game.terrain.isInside(x, z, -2);
-        ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : '#86cf63';
+        ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'isle' ? '#b5cc5c' : '#86cf63';
         ctx.fillRect(ix, iy, 1, 1);
       }
     }
@@ -116,6 +117,7 @@ export class MapScreen extends Entity {
     ctx.restore();
 
     if (r.id === 'home') this.drawHomeLandmarks(r);
+    if (r.id === 'isle') this.drawIsleLandmarks(r);
     for (const s of game.savePoints ?? []) {
       const [x, y] = this.toMap(r, s.object3d.position.x, s.object3d.position.z);
       if (x < 0 || y < 0 || x > SIZE || y > SIZE) continue;
@@ -135,6 +137,14 @@ export class MapScreen extends Entity {
     ctx.fillText('N', SIZE - 34, 35);
   }
 
+  /** The Isle of Paths: the Hall in the middle, and the four shrines. */
+  drawIsleLandmarks(r) {
+    const isle = this.game.pathIsle;
+    if (!isle) return;
+    this.label(r, isle.hall.x, isle.hall.z, 'Hall of Paths');
+    for (const s of isle.shrines) this.label(r, s.x, s.z, s.short);
+  }
+
   drawHomeLandmarks(r) {
     const game = this.game;
     const p = game.player;
@@ -152,6 +162,7 @@ export class MapScreen extends Entity {
       p.visitedJungle && { ...PLACES.jungle, label: 'Jungle' },
       p.visitedFire && { ...PLACES.fireIsland, label: 'Fire island' },
       p.visitedTulane && { ...PLACES.tulane, label: 'Tulane' },
+      p.visitedIsle && { ...PLACES.pathIsle, label: 'Isle of Paths' },
     ].filter(Boolean);
     for (const f of far) this.edgeArrow(r, f.x, f.z, f.label, '#ffffff');
     // How far out you can swim

@@ -14,6 +14,7 @@ const STORAGE_KEY = 'bobert-sound';
  *   thump   the extra weight of a finisher or a spin
  *   block   a hit bouncing off your shield
  *   jump, land, splash, swim     moving around (swim is one stroke of the front crawl)
+ *   bolt    a mage's magic bolt flying off
  *   coin, pickup, chest, eat, hurt, bow, dash, boing, dodge, magic, quest   everything else
  *
  * Browsers only allow sound after the player has pressed a key or clicked, so the audio starts
@@ -75,13 +76,12 @@ export class Sound extends Entity {
     game.questLog?.toast(this.muted ? 'Sound off (turn it back on in the pause menu)' : 'Sound on', { icon: this.muted ? '🔇' : '🔊' });
   }
 
-  /** Play a sound by name. volume 0..1 on top of SOUND.volume. */
-  play(name, { volume = 1 } = {}) {
+  /** Play a sound by name. volume 0..1 on top of SOUND.volume. `pitch`: play it higher (2 = an octave up) or lower, for tunes. */
+  play(name, { volume = 1, pitch = null } = {}) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     const recipe = RECIPES[name];
     if (!recipe) return;
-    const pitch = 0.9 + Math.random() * 0.2; // a little different every time
-    recipe(this, this.ctx.currentTime, volume, pitch);
+    recipe(this, this.ctx.currentTime, volume, pitch ?? 0.9 + Math.random() * 0.2); // (a little different every time, unless a pitch is asked for)
   }
 
   // ---- Building blocks ----
@@ -197,6 +197,15 @@ const RECIPES = {
   },
   magic(s, t, v, p) {
     [880, 1109, 1319].forEach((f, i) => s.tone(t + i * 0.05, { duration: 0.25, volume: 0.1 * v, frequency: f * p }));
+  },
+  bolt(s, t, v, p) {
+    s.tone(t, { duration: 0.2, volume: 0.16 * v, type: 'triangle', frequency: 1400 * p, endFrequency: 500 * p });
+    s.noise(t, { duration: 0.14, volume: 0.1 * v, frequency: 3200 * p, endFrequency: 1200, q: 1.2 });
+  },
+  // A musician's note: a plucked string (give it a `pitch` to play a tune).
+  note(s, t, v, p) {
+    s.tone(t, { duration: 0.45, volume: 0.2 * v, type: 'triangle', frequency: 392 * p });
+    s.tone(t, { duration: 0.2, volume: 0.07 * v, type: 'square', frequency: 784 * p });
   },
   charged(s, t, v) {
     s.tone(t, { duration: 0.18, volume: 0.1 * v, type: 'triangle', frequency: 1320, endFrequency: 1760 });

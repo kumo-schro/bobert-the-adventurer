@@ -45,7 +45,7 @@ Notes:
 | --- | --- | --- |
 | Health | 10 | `config.js`, `QUEST.slimeHealth` |
 | Damage | 1 | Monster default |
-| Coins | 0 (you get 100 from the quest) | `Slime.boss()`, `config.js` `QUEST.rewardCoins` |
+| Coins | 11 when it's beaten (its health plus its damage, like every monster), and 100 more from the quest | `coinsFor()` in `Monster.js`, `config.js` `QUEST.rewardCoins` |
 | Hop speed | 3.2 | `HOP_SPEED` (times a size factor) |
 | Notices you at | 11 | `chaseRange` in `Slime.boss()` |
 | Size | 0.7 | `size` in `Slime.boss()` |
@@ -205,14 +205,14 @@ Notes:
 
 ### Venus Flytrap
 
-`src/entities/JungleMonsters.js`, `FlyTrap`. There are 6. It can't move.
+`src/entities/JungleMonsters.js`, `FlyTrap`. There are 8. It can't move.
 
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 1 | `health` in the constructor |
 | Damage | 5 | `damage` in the constructor |
 | Opens its mouth when you're within | 5 | `TRAP_NOTICE` |
-| Bite reaches | 2.8 | `TRAP_BITE_RANGE` |
+| Bite reaches | 2.8 from its edge (3.25 from its middle) | `TRAP_BITE_RANGE` (plus half its size) |
 | Mouth stays open before it snaps | 1.4 s | `TRAP_WINDUP` |
 | Time between bites | 1.9 s | `TRAP_COOLDOWN` |
 
@@ -222,7 +222,7 @@ Notes:
 
 ### Snake
 
-`src/entities/JungleMonsters.js`, `Snake`. There are 8.
+`src/entities/JungleMonsters.js`, `Snake`. There are 12.
 
 | Stat | Value | Code |
 | --- | --- | --- |
@@ -237,7 +237,7 @@ Notes:
 
 ### Gorilla
 
-`src/entities/JungleMonsters.js`, `Gorilla`. There are 3.
+`src/entities/JungleMonsters.js`, `Gorilla`. There are 4.
 
 | Stat | Value | Code |
 | --- | --- | --- |
@@ -252,7 +252,7 @@ Notes:
 
 ### Poison Dart Frog
 
-`src/entities/JungleMonsters.js`, `Frog`. There are 5.
+`src/entities/JungleMonsters.js`, `Frog`. There are 7.
 
 | Stat | Value | Code |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ Notes:
 
 ### Panther
 
-`src/entities/JungleMonsters.js`, `Panther`. There are 3.
+`src/entities/JungleMonsters.js`, `Panther`. There are 4.
 
 | Stat | Value | Code |
 | --- | --- | --- |
@@ -472,6 +472,10 @@ Notes:
 Notes:
 
 -
+
+## The Isle of Paths
+
+No new monsters live here: the island (after King Stuart, see `story.md`) is home to more **gargoyles** (9, asleep on the tall pillars), **panthers** (7), **gorillas** (5) and **obsidian golems** (5). They use the same stats as above. How many of each is in `ISLE.monsters` in `src/config.js`; where they start is in `src/world/PathIsle.js`.
 
 ## The dream dimension
 

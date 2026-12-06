@@ -171,6 +171,9 @@ export class Suggestions extends Entity {
     if (game.dream?.contains(x, y, z)) return 'the dream dimension';
     if (game.cellar?.isInside(x, z, -2)) return "Keegan's cellar";
     if (game.jungle?.isInside(x, z, -6)) return 'the jungle island';
+    if (game.pathIsle?.contains(x, z)) return 'the Isle of Paths';
+    if (game.fireIsland?.contains(x, z)) return 'the fire island';
+    if (game.tulane?.contains(x, z)) return 'Tulane Kingdom';
     if (game.charibdisCave?.isInsideCave(x, z)) return "inside Charibdis's sea cave";
     if (game.cave?.isUnderRoof(x, z)) return 'inside the mountain cave';
     for (const land of game.lands) {
@@ -199,7 +202,7 @@ export class Suggestions extends Entity {
         coins: p.coins,
         gear: [
           p.hasShield && (p.shieldTier >= 1 ? 'iron shield' : 'shield'),
-          p.swordTier >= 1 ? "knight's sword" : 'sword',
+          p.weapon.name.toLowerCase(),
           p.hasBow && (p.bowTier >= 1 ? 'power bow' : 'bow'),
           p.armor && 'armor',
           p.hasConduit && 'magic conduit',

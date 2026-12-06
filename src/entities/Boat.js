@@ -121,12 +121,11 @@ export class Boat extends Entity {
     return null;
   }
 
-  /** Can the boat be here? Open water in the home sea or around the jungle island. */
+  /** Can the boat be here? Open water in the home sea, or around the jungle or the fire island. */
   canSail(game, x, z) {
     if (game.isWalkable(x, z, -1.6)) return false;
     if (Math.hypot(x, z) < SEA.radius) return true;
-    const j = game.jungle;
-    return !!j && Math.hypot(x - j.center.x, z - j.center.z) < j.radius + 45;
+    return [game.jungle, game.fireIsland].some((isle) => isle && Math.hypot(x - isle.center.x, z - isle.center.z) < isle.radius + 45);
   }
 
   seat() {

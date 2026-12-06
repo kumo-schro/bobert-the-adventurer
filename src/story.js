@@ -204,7 +204,7 @@ Object.assign(SIDE_QUESTS, {
     text: {
       offer: [
         'Hmm. A young adventurer, deep in my jungle. I am Master Oak.',
-        'I know a secret sword move: the SPIN ATTACK. But I only teach those who can beat me in battle.',
+        'I know a secret move: the SPIN ATTACK. But I only teach those who can beat me in battle.',
         'Be warned: my own spin attack hurts a LOT.',
         'Watch my staff. It will tell you when to strike, and when to run. I may be old, but I do not flinch!',
         'Are you ready? Then let us begin!',
@@ -212,7 +212,7 @@ Object.assign(SIDE_QUESTS, {
       active: ['Defeat Master Oak in battle! Watch his staff closely.'],
       turnIn: [
         'Ha! You have beaten me, fair and square. Now, the spin attack:',
-        'Hold down your sword button after a swing until your sword sparkles. Then let go, and spin round to hit everything near you!',
+        'Hold down your attack button until your weapon sparkles. Then let go, and spin round to hit everything near you!',
       ],
       complete: ['Practice your spin, young one. You will need it.'],
     },
@@ -256,7 +256,7 @@ Object.assign(SIDE_QUESTS, {
     title: 'The Sky Strike',
     text: {
       offer: [
-        'You have the spin. Now my second secret: the SKY STRIKE. Jump high, then swing your sword while you are in the air.',
+        'You have the spin. Now my second secret: the SKY STRIKE. Jump high, then attack while you are in the air.',
         'You will dive straight down and SLAM the ground, hitting everything around you!',
         'Show me you can do it: smash my three training posts. Only a Sky Strike can break them!',
       ],
@@ -434,6 +434,31 @@ export const WARD = [
   'See the mountain to the south-east? There is a cave in it. I hear skittering in there... spiders. Big ones.',
   'If you go in, take a shield with you. The blacksmith sells them.',
 ];
+
+// Winston the wayfinder. King Stuart locked him in a cage in the courtyard of Tulane; once the king
+// is beaten you can let him out, and he sails you to the Isle of Paths to choose a subclass.
+export const WINSTON = {
+  // Before King Stuart is beaten.
+  caged: [
+    'Psst! You there! I am Winston the wayfinder. I have sailed to every island on the map... and a few that are not.',
+    'King Stuart wanted my map to the Isle of Paths. I said no. So he locked me in this cage!',
+    'Only the king can open it. Beat King Stuart, and you could let me out. I would be ever so grateful.',
+  ],
+  // King Stuart is beaten, and you open the cage.
+  freed: [
+    'The door is open! Oh, my poor legs. Thank you, thank you!',
+    'You beat King Stuart AND you set me free. You are a true hero. Let me pay you back.',
+    'Far across the sea is a huge island: the Isle of Paths. Every hero who goes there chooses a path, and comes back stronger.',
+    'My boat is ready. Talk to me whenever you want to sail!',
+  ],
+  // On the beach of the Isle of Paths, before you've chosen a path.
+  isle: [
+    'Here we are: the Isle of Paths! Bigger than you thought, eh?',
+    'Follow the road north to the Hall of Paths, in the middle of the island, and touch the Stone of Paths.',
+    'Careful! The monsters out here are tough. Stay on the road if you want a quiet walk.',
+  ],
+  tripsGreeting: 'Where shall we sail, my friend?',
+};
 
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 export const ZACH = [

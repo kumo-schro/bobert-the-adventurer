@@ -9,12 +9,13 @@ export const ACTIONS = [
   { id: 'right', label: 'Move right', keys: ['KeyD', 'ArrowRight'] },
   { id: 'jump', label: 'Jump', keys: ['Space'] },
   { id: 'dodge', label: 'Roll (hold to run)', keys: ['ShiftLeft', 'ShiftRight'] },
-  { id: 'swing', label: 'Sword (hold for spin)', keys: ['Enter', 'NumpadEnter'] },
+  { id: 'swing', label: 'Attack: sword or magic (hold for spin)', keys: ['Enter', 'NumpadEnter'] },
   { id: 'shield', label: 'Block (hold)', keys: ['KeyJ'] },
   { id: 'bow', label: 'Bow (hold to charge)', keys: ['KeyK'] },
   { id: 'power', label: 'Star Burst (dream power)', keys: ['KeyL'] },
   { id: 'eat', label: 'Eat food', keys: ['KeyF'] },
   { id: 'interact', label: 'Talk / open / use', keys: ['KeyT'] },
+  { id: 'weapons', label: 'Weapons bag', keys: ['KeyB'] },
   { id: 'camLeft', label: 'Turn camera left', keys: ['KeyQ'] },
   { id: 'camRight', label: 'Turn camera right', keys: ['KeyE'] },
   { id: 'tiltUp', label: 'Tilt camera up', keys: ['KeyR'] },
@@ -30,7 +31,7 @@ export const ACTIONS = [
 ];
 
 // Keys the game itself uses for menus; they can't be given to anything else.
-export const RESERVED = new Set(['MetaLeft', 'MetaRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'Escape', 'Backquote']); // ` = debug menu
+export const RESERVED = new Set(['MetaLeft', 'MetaRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'Escape', 'Backquote']); // ` = the debug menu (only when running locally)
 
 const NAMES = {
   Space: 'Space',
@@ -63,6 +64,7 @@ const NAMES = {
 
 /** A short, friendly name for a key code ('KeyW' -> 'W'). */
 export function keyName(code) {
+  if (!code) return '?'; // (an action with no key)
   if (NAMES[code]) return NAMES[code];
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
