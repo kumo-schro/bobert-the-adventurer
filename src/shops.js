@@ -223,10 +223,13 @@ export const BOAT_MENU = {
   items() {
     const game = this.game;
     const boat = game.boat;
-    const inJungleSea = Math.hypot(boat.object3d.position.x, boat.object3d.position.z) > 400;
+    const at = boat.object3d.position;
     const jungle = game.jungle;
+    const near = (isle) => Math.hypot(at.x - isle.center.x, at.z - isle.center.z) < isle.radius + 60;
+    const inJungleSea = near(jungle);
+    const inFireSea = near(game.fireIsland);
     const list = [];
-    if (game.quests.vine.stage === 'complete') {
+    if (game.quests.vine.stage === 'complete' && !inFireSea) {
       const fire = game.fireIsland;
       list.push({
         action: true,
@@ -237,6 +240,7 @@ export const BOAT_MENU = {
         buttonLabel: 'Set sail',
         buy: () => {
           boat.sailTo(game, fire.center.x, fire.center.z - fire.edgeRadius(0, -1) - 8, 0);
+          fire.arrived(game);
           game.questLog.toast('You sailed to the fire island! It is hot here...');
         },
       });
@@ -257,7 +261,7 @@ export const BOAT_MENU = {
     }
     list.push({
       action: true,
-      name: inJungleSea ? 'Sail home' : 'Sail back to the dock',
+      name: inJungleSea || inFireSea ? 'Sail home' : 'Sail back to the dock',
       icon: '⚓',
       description: 'Back to Captain Finn\'s dock on the home island.',
       price: 0,

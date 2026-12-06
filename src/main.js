@@ -128,6 +128,33 @@ game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
 const dream = game.add(new DreamWorld());
 dream.addWanderingWisps(game, (spot) => new Wisp(spot), { respawnSeconds: DREAM.wispRespawn });
 
+// The quest arrow never points across the sea (or through a mountain): when what you're after
+// is somewhere else, it points at the way there first (see QuestLog). Areas far from home are
+// told apart by how close they are to their middle.
+const AREAS = {
+  cave: { inside: (x, z) => !!cave.cells.get(`${Math.floor(x)},${Math.floor(z)}`), from: 'home', way: cave.entrance, out: cave.entrance },
+  cellar: { at: PLACES.cellar, r: 80, from: 'home', way: road.trapdoorSpot, out: cellar.ladder },
+  jungle: { at: PLACES.jungle, r: 160, from: 'home', way: dock.keeperSpot, out: jungle.finnSpot },
+  dream: { at: PLACES.dream, r: 160, from: 'jungle', way: jungle.portalSpot, out: dream.wakeSpot },
+  fire: { at: PLACES.fireIsland, r: 160, from: 'home', way: dock.keeperSpot, out: fireIsland.finnSpot },
+  tulane: { at: PLACES.tulane, r: 160, from: 'home', way: dock.keeperSpot, out: tulane.captainSpot },
+  isle: { at: PLACES.pathIsle, r: 260, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
+  deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
+};
+const areaOf = (x, z) => Object.keys(AREAS).find((id) => {
+  const a = AREAS[id];
+  return a.inside ? a.inside(x, z) : Math.hypot(x - a.at.x, z - a.at.z) < a.r;
+}) ?? 'home';
+game.route = (to) => {
+  const p = game.player.object3d.position;
+  const here = areaOf(p.x, p.z);
+  let there = areaOf(to.x, to.z);
+  if (here === there) return to;
+  if (here !== 'home' && AREAS[there]?.from !== here) return AREAS[here].out; // leave this place first
+  while (AREAS[there] && AREAS[there].from !== here) there = AREAS[there].from; // the first step on the way
+  return AREAS[there]?.way ?? to;
+};
+
 // Living things. The player spawns in the middle of the village plaza.
 game.add(new Particles());
 game.add(new Butterflies());
@@ -181,13 +208,6 @@ const merchant = game.add(
     home: nearestHouse(village.merchantSpot).door,
   }),
 );
-/** After Velizar, the quest log points back to the merchant (the Deep quest's own objectives take over once it starts). */
-const pointToMerchant = () => {
-  if (game.quests.velizar?.stage === 'complete' && deepQuest.stage === 'offer') {
-    game.questLog.set('deep', { title: 'The Deep', objective: 'The merchant in Crestview has heard of your adventures. Go and see him!', target: merchant });
-  }
-};
-game.onVelizarBeaten = pointToMerchant;
 // At the forge: the blacksmith for a warrior, the Bookseller for a mage, the Mentor for a monk
 // (CLASSES.<class>.shop). Only the one for your class is there.
 const forgeKeepers = Object.entries(CLASSES).map(([id, def]) => {
@@ -230,7 +250,7 @@ const crystalQuest = new CrystalQuest(game, { island: towerIsland, trapdoor, req
 const jungleQuest = new JungleQuest(game, { jungle, after: crystalQuest, requires: () => keeganQuest.stage === 'complete' });
 // The big story quests, by name (the debug menu's checkpoints use these).
 game.quests = { main: mainQuest, crystal: crystalQuest, keegan: keeganQuest, jungle: jungleQuest };
-game.add(
+const dockFinn = game.add(
   new Npc({
     name: SIDE_QUESTS.crystal.giver,
     look: LOOKS.sailor,
@@ -292,7 +312,7 @@ const oakDuel = new OakDuelQuest(game);
 const skyStrike = new SkyStrikeQuest(game, { place: jungle.oakSpot, after: oakDuel });
 const vineQuest = new VineQuest(game, { jungle, after: skyStrike });
 const findJackson = new FindJacksonQuest(game, { after: vineQuest });
-game.add(
+const oakNpc = game.add(
   new Npc({
     name: 'Master Oak',
     look: LOOKS.oak,
@@ -661,7 +681,19 @@ customizer.start();
 const loaded = saveMenu.start();
 updateHerald();
 updateWinston();
-pointToMerchant();
+// Between the big story quests, the quest log says who to see next (until their quest starts).
+const NEXT_STEPS = [
+  { ready: () => mainQuest.stage === 'complete', quest: crystalQuest, objective: 'Captain Finn at the dock is looking for a brave swimmer', who: dockFinn },
+  { ready: () => keeganQuest.stage === 'complete', quest: jungleQuest, objective: 'Captain Finn at the dock has something to show you', who: dockFinn },
+  { ready: () => jungleQuest.stage === 'complete', quest: oakDuel, objective: 'Master Oak waits in his clearing in the jungle', who: oakNpc },
+  { ready: () => velizarQuest.stage === 'complete', quest: deepQuest, objective: 'The merchant in Crestview has heard of your adventures. Go and see him!', who: merchant },
+];
+game.onStoryStep = () => {
+  const step = NEXT_STEPS.find((s) => s.ready() && s.quest.stage === 'offer' && s.quest.available);
+  if (step) game.questLog.set('next', { title: 'Next', objective: step.objective, target: step.who });
+  else game.questLog.remove('next');
+};
+game.onStoryStep();
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.
 if (!loaded && !checkpoint) {

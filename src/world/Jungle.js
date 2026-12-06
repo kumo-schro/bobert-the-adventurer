@@ -29,6 +29,7 @@ export class Jungle extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 111);
     this.rng = createRng(SEED + 111);
+    this.swimFromShore = true; // walk off the beach into the sea (to swim out to your boat)
     // You arrive on the south beach.
     const south = this.edgeRadius(0, 1) - 4;
     this.arrive = { x, z: z + south - 2, facing: Math.PI };

@@ -1875,6 +1875,23 @@ body.touch .prompt {
   opacity: 0.4; /* a mage's magic is resting */
 }
 
+.touch-controls .touch-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 26px;
+  padding: 3px 6px;
+  border-radius: 13px;
+  background: #7b4dff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  font: 800 13px var(--body);
+  line-height: 1;
+}
+
+.quests-head {
+  cursor: pointer;
+}
+
 .touch-controls button svg {
   width: 55%;
   height: 55%;

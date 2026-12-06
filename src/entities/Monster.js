@@ -161,7 +161,10 @@ export class Monster extends Entity {
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz) || 0.001;
     // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
-    if (dist > ASLEEP_DISTANCE) return;
+    if (dist > ASLEEP_DISTANCE) {
+      this.whileFarAway?.(game); // (a boss can settle down while you're gone)
+      return;
+    }
     const toPlayer = { x: dx / dist, z: dz / dist, dist, playerDown: player.dead };
 
     this.stunTimer -= dt;

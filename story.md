@@ -39,6 +39,9 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and the Isle of Paths (two: the beach and the Hall of Paths). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
+  - Between the big story quests, a **Next** line says who to see (Finn after the merchant, Finn again after Keegan, Master Oak after the jungle, the merchant after Velizar).
+  - When what you're after is somewhere else (across the sea, down in the cellar, in the cave or the dream), the arrow points at the way there first: Finn, the boat dock, the ladder, the cave mouth, the dream portal.
+- Eels rear up high and crackle before they lunge, and only zap during the lunge. Sleeping bosses (Velizar, Clawdia) shrug off a sneak attack from far away and wake up.
 
 ## Prologue: Banished from Tulane
 *Checkpoint: `intro`*
@@ -135,7 +138,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - Captain Finn takes Bobert through the sea currents to a wild jungle island.
 - Giant Venus fly traps can't move and bite slowly, but each bite does 5 damage. One hit defeats them.
 - Snakes and gorillas roam the jungle. An old temple hides treasure.
-- Bobert defeats all the fly traps and Finn brings him home a hero.
+- Bobert defeats all the fly traps and Finn brings him home a hero. (Came home before they were all gone? Finn at the dock sails you back.)
 - Now that Bobert has seen the jungle, he can build a boat at the dock (60 coins) to sail the ocean or go back to the jungle any time.
 - *Checkpoint: `boat`*
 

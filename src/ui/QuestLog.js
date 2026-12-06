@@ -28,6 +28,8 @@ export class QuestLog extends Entity {
       <div class="quests-list"></div>`;
     this.list = this.panel.querySelector('.quests-list');
     this.hintEl = this.panel.querySelector('.quests-hint');
+    // Tapping the heading shows every quest (or just the one you're on), like Tab does.
+    this.panel.querySelector('.quests-head').addEventListener('pointerdown', () => (this.expanded = !this.expanded));
     this.toastsEl = document.createElement('div');
     this.toastsEl.className = 'toasts';
     this.bannerEl = document.createElement('div');
@@ -155,7 +157,9 @@ export class QuestLog extends Entity {
 
     // Tab (or Option / Alt) shows every quest; otherwise just the one you're tracking.
     if (game.input.hit('quests') || game.input.wasPressed('AltLeft', 'AltRight')) this.expanded = !this.expanded;
-    this.hintEl.innerHTML = this.entries.size > 1 ? `<kbd>${keyName(game.input.bindings.quests[0] ?? 'Tab')}</kbd> ${this.expanded ? 'less' : `all ${this.entries.size}`}` : '';
+    const touch = document.body.classList.contains('touch');
+    const hint = this.entries.size > 1 ? `${touch ? '' : `<kbd>${keyName(game.input.bindings.quests[0] ?? 'Tab')}</kbd> `}${this.expanded ? 'less' : `all ${this.entries.size}`}${touch ? (this.expanded ? ' ▴' : ' ▾') : ''}` : '';
+    if (this.hintEl.innerHTML !== hint) this.hintEl.innerHTML = hint;
 
     for (const [id, entry] of this.entries) {
       if (entry.done && (entry.done -= dt) <= 0) {
@@ -174,7 +178,8 @@ export class QuestLog extends Entity {
       entry.el.classList.toggle('collapsed', !tracked && !this.expanded && !entry.done);
       const direction = entry.el.querySelector('.quest-direction');
       const target = typeof entry.target === 'function' ? entry.target() : entry.target;
-      const to = target?.questPosition ?? target?.object3d?.position;
+      const goal = target?.questPosition ?? target?.object3d?.position;
+      const to = goal && (game.route?.(goal) ?? goal); // (the way there, when it's somewhere else)
       const show = tracked && to && game.player;
       direction.classList.toggle('hidden', !show);
       if (!show) continue;
