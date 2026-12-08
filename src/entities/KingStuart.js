@@ -23,6 +23,7 @@ export class KingStuart extends Monster {
   constructor({ x, z }) {
     super({ x, z, health: KING.health, damage: KING.damage, radius: 0.7, barHeight: 2.9, colors: ['#ffcf3f', '#c0392b', '#ffffff'], touchDamage: false });
     this.boss = 'King Stuart';
+    this.strongestAttack = { damage: KING.damage, cooldown: attackTime(1.6), windup: WINDUP }; // (for monsterXp) the sword sweep
     this.model = createCharacter(LOOKS.king.colors);
     LOOKS.king.decorate(this.model);
     part(this.model.handR, [0.14, 1.5, 0.08], '#e8edf2', [0, -0.1, 0.75]).rotation.x = Math.PI / 2; // big sword

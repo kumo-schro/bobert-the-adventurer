@@ -5,6 +5,7 @@ import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { FlyTrap, Snake, Gorilla, Frog, Panther } from '../entities/JungleMonsters.js';
+import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA } from '../config.js';
 
 const GRASS = ['#2f9e3a', '#38a83f', '#278a33', '#44b04a'];
@@ -211,7 +212,7 @@ export class Jungle extends Entity {
     for (const [Kind, count, from] of [[FlyTrap, 8, 14], [Snake, 12, 16], [Gorilla, 4, 22], [Frog, 7, 14], [Panther, 4, 24]]) {
       for (let i = 0; i < count; i++) {
         const s = pick(from);
-        if (s) game.add(new Kind(s));
+        if (s) addWild(game, () => new Kind(s));
       }
     }
   }

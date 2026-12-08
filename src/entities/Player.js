@@ -11,7 +11,8 @@ import { freezeMonster, burnNearby, chainLightning } from './effects.js';
 import { keyName } from '../controls.js';
 import { SwordTrail } from './SwordTrail.js';
 import { MOVES, STRIKES, CASTS, poseAt } from './swordMoves.js';
-import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS } from '../config.js';
+import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, LEVELING } from '../config.js';
+import { emptyEffects, resolveEffects, xpForNext, pendingChoice } from '../leveling.js';
 
 const WALK_SPEED = PLAYER.walkSpeed;
 const RUN_SPEED = PLAYER.runSpeed;
@@ -77,8 +78,17 @@ export class Player extends Entity {
     this.object3d.position.copy(this.spawn);
 
     this.class = DEFAULT_CLASS; // an id from CLASSES (change it with setClass)
-    this.subclass = null; // an id from the class's `subclasses`, chosen on the Isle of Paths (setSubclass)
+    this.subclass = null; // an id from the class's `subclasses`, chosen at the Hall of Paths on Amberfall (setSubclass)
     this.subclassBow = false; // is our bow the one that came with a subclass (a ranger's)?
+    this.xp = 0; // xp towards the next level (monsters give it, see Monster.defeat)
+    this.level = 1; // see LEVELING in config.js and leveling.js
+    this.levelPicks = {}; // level -> 0 or 1: which of the level's two boosts we chose
+    this.shownLevel = 1; // the highest level the level-up menu has shown us (not saved)
+    this.fx = emptyEffects(); // what our level adds up to (refreshLevelStats)
+    this.levelHealth = 0; // the part of maxHealth that came from our level
+    this.secondWindTimer = 0; // seconds until a Second Wind ability can save us again
+    this.smiteKills = 0; // monsters beaten towards a paladin's next Divine Smite...
+    this.smiteReady = false; // ...and whether it's charged: the next sword hit smites
     this.familiars = []; // a summoner's spirits (see updateFamiliars)
     this.tuneStep = 0; // where a musician is in their tune
     this.weapons = new Set(); // ids of the weapons we own (SWORDS and STAFFS), besides the one each class starts with
@@ -99,7 +109,7 @@ export class Player extends Entity {
     this.health = this.maxHealth;
     this.coins = 0;
     this.winstonFreed = false; // let Winston out of his cage in Tulane (after King Stuart)
-    this.visitedIsle = false; // sailed to the Isle of Paths with him
+    this.visitedIsle = false; // sailed to Amberfall with him
     this.heartCrystals = 0; // from Pip's crystal shop: +1 max health each
     this.swiftCrystal = false; // more of Pip's crystals: a little faster on foot...
     this.seaCrystal = false; // ...faster swimming...
@@ -197,17 +207,18 @@ export class Player extends Entity {
 
   /** How hard a sword hit or a magic bolt lands: the weapon, plus what a subclass adds. */
   get attackDamage() {
-    return this.weapon.damage + (this.subclassDef?.damage ?? 0);
+    const rage = this.health <= this.maxHealth / 2 ? this.fx.rage : 0; // a berserker's Battle Rage
+    return this.weapon.damage + (this.subclassDef?.damage ?? 0) + this.fx.damage + rage;
   }
 
   /** How fast we swing (or cast): 1 is normal. The weapon and the subclass both count. */
   get attackSpeed() {
-    return (this.subclassDef?.swingSpeed ?? 1) * (this.weapon.speed ?? 1);
+    return (this.subclassDef?.swingSpeed ?? 1) * (this.weapon.speed ?? 1) * (1 + this.fx.speed);
   }
 
   /** How far our attacks reach: the weapon's reach, plus a subclass's (a crane's long kicks). */
   get reach() {
-    return this.weapon.reach + (this.subclassDef?.reach ?? 0);
+    return this.weapon.reach + (this.subclassDef?.reach ?? 0) + this.fx.reach;
   }
 
   /** Our close-up combo: sword moves, or a monk's punches and kicks (see swordMoves.js). */
@@ -217,17 +228,17 @@ export class Player extends Entity {
 
   /** How fast health comes back: 1 is normal (a monk's calm mind is quicker, a sage's even more). */
   get regenSpeed() {
-    return (this.classDef.regen ?? 1) * (this.subclassDef?.regen ?? 1);
+    return (this.classDef.regen ?? 1) * (this.subclassDef?.regen ?? 1) * (1 + this.fx.regen);
   }
 
   /** Extra damage a Perfect Dodge's counter-attack does (a crane's is bigger). */
   get counterBonus() {
-    return DODGE.counterBonus + (this.subclassDef?.counter ?? 0);
+    return DODGE.counterBonus + (this.subclassDef?.counter ?? 0) + this.fx.counter;
   }
 
   /** Health back for every monster beaten (a paladin, and some weapons). */
   get healOnDefeat() {
-    return (this.subclassDef?.healOnDefeat ?? 0) + (this.weapon.heal ?? 0);
+    return (this.subclassDef?.healOnDefeat ?? 0) + (this.weapon.heal ?? 0) + this.fx.defeatHeal;
   }
 
   /** The weapon in hand: an entry of SWORDS (or STAFFS, for a mage) in config.js. */
@@ -318,7 +329,7 @@ export class Player extends Entity {
 
   /**
    * Choose a subclass of our class (an id from its `subclasses`, like 'knight'), or null for none.
-   * Chosen at the Hall of Paths on the Isle of Paths; you can go back and change it.
+   * Chosen at the Hall of Paths on Amberfall; you can go back and change it.
    */
   setSubclass(id) {
     if (!this.classDef.subclasses?.[id]) id = null;
@@ -331,6 +342,8 @@ export class Player extends Entity {
       this.bow.visible = false;
     }
     this.subclassBow = false;
+    this.smiteKills = 0;
+    this.smiteReady = false;
     this.subclass = id;
     this.maxHealth += this.subclassDef?.health ?? 0;
     this.health = Math.max(1, this.maxHealth - missing);
@@ -341,12 +354,117 @@ export class Player extends Entity {
     this.attackTimer = 0;
     this.comboStep = 0;
     this.wearHat();
+    this.refreshLevelStats(); // the choices we've made at each level mean different things on a different path
   }
 
-  /** A summoner's spirits: make sure there are as many as the subclass says (none, for anyone else). */
+  // ---- Levels (see leveling.js) ----
+
+  /** xp we need to get to the next level, or 0 at the top level. */
+  get xpToNext() {
+    return this.level >= LEVELING.maxLevel ? 0 : xpForNext(this.level);
+  }
+
+  /** The next level whose choice we haven't made yet (the level-up menu asks us), or null. */
+  get pendingLevel() {
+    return pendingChoice(this);
+  }
+
+  /** Get some xp (from a monster). Enough of it is a new level. Returns how many levels that was. */
+  addXp(amount) {
+    if (amount <= 0 || this.level >= LEVELING.maxLevel) return 0;
+    this.xp += amount;
+    let gained = 0;
+    while (this.level < LEVELING.maxLevel && this.xp >= xpForNext(this.level)) {
+      this.xp -= xpForNext(this.level);
+      this.level++;
+      gained++;
+    }
+    if (this.level >= LEVELING.maxLevel) this.xp = 0;
+    if (gained) {
+      this.refreshLevelStats();
+      this.game?.levelUp?.reached(this);
+    }
+    return gained;
+  }
+
+  /** Choose the first (0) or second (1) boost of a level. */
+  chooseBoost(level, slot) {
+    this.levelPicks[level] = slot;
+    this.refreshLevelStats();
+  }
+
+  /**
+   * Add up everything our level gives us (this.fx), and change max health to match: we get the
+   * health when we gain it, and just lose the extra space if it goes away (a different subclass).
+   */
+  refreshLevelStats() {
+    this.fx = resolveEffects(this);
+    const change = this.fx.health - this.levelHealth;
+    this.levelHealth = this.fx.health;
+    this.maxHealth += change;
+    this.health = Math.min(this.maxHealth, Math.max(1, this.health + Math.max(0, change)));
+    this.castsLeft = Math.min(this.castsLeft, this.maxCasts);
+  }
+
+  /** A critical hit does double damage. Rolled once for every swing or cast (see fx.crit). */
+  get critSwing() {
+    if (this.critRolledFor !== this.swingId) {
+      this.critRolledFor = this.swingId;
+      this.critNow = this.fx.crit > 0 && Math.random() < this.fx.crit;
+    }
+    return this.critNow;
+  }
+
+  /** A paladin's Divine Smite: { every, damage } (the subclass's, plus our level's), or null for anyone else. */
+  get smite() {
+    const s = this.subclassDef?.smite;
+    if (!s) return null;
+    return { every: Math.max(2, s.every - this.fx.smiteFaster), damage: s.damage + this.fx.smiteDamage };
+  }
+
+  /** A monster was beaten: a paladin gets a step closer to the next smite. A charged smite doesn't stack, so nothing counts while one is waiting. */
+  countSmiteKill(game) {
+    const smite = this.smite;
+    if (!smite || this.smiteReady) return;
+    if (++this.smiteKills < smite.every) return;
+    this.smiteKills = 0;
+    this.smiteReady = true;
+    const pos = this.object3d.position;
+    game.floatText?.(pos.clone().setY(pos.y + 2.4), 'Smite ready!', 'perfect');
+    game.particles?.burst(pos.clone().setY(pos.y + 1.2), { count: 24, colors: ['#ffe066', '#ffffff'], speed: 4, size: 0.14, life: 0.7, gravity: -2 });
+    game.sound?.play('charged');
+  }
+
+  /**
+   * Our sword hit `monster`: if a smite is charged, it goes off: returns the extra damage (and uses it up). One smite
+   * a swing, even if the swing hits lots of monsters.
+   */
+  useSmite(game, monster) {
+    const smite = this.smite;
+    if (!smite || !this.smiteReady) return 0;
+    this.smiteReady = false;
+    const mp = monster.object3d.position;
+    game.floatText?.(new THREE.Vector3(mp.x, mp.y + monster.radius * 2 + 1.6, mp.z), 'Divine Smite!', 'level');
+    // A pillar of golden light comes down on it.
+    for (let i = 0; i < 6; i++) game.particles?.burst(new THREE.Vector3(mp.x, mp.y + 0.4 + i * 0.7, mp.z), { count: 8, colors: ['#ffe066', '#fff6c2', '#ffffff'], speed: 2.5, size: 0.2, life: 0.6, gravity: 0 });
+    game.sound?.play('magic');
+    game.cameraRig?.shake(0.25);
+    return smite.damage;
+  }
+
+  /** A summoner's spirits: how many, how hard they zap and how often (the subclass's, plus our level's), or null for anyone else. */
+  get summon() {
+    const s = this.subclassDef?.summon;
+    if (!s) return null;
+    return { ...s, count: s.count + this.fx.spirits, damage: s.damage + this.fx.spiritDamage, every: s.every / (1 + this.fx.spiritSpeed) };
+  }
+
+  /** A summoner's spirits: make sure there are as many as we should have (none, for anyone else). */
   updateFamiliars(game) {
-    const want = this.subclassDef?.summon?.count ?? 0;
-    while (this.familiars.length > want) game.remove(this.familiars.pop());
+    const want = this.summon?.count ?? 0;
+    if (this.familiars.length === want) return;
+    // (Start them all again, so they spread themselves out round us evenly.)
+    while (this.familiars.length) game.remove(this.familiars.pop());
     while (this.familiars.length < want) this.familiars.push(game.add(new Familiar(this, this.familiars.length, want)));
   }
 
@@ -410,7 +528,7 @@ export class Player extends Entity {
 
   /** Damage the arrow would do if it flew right now. The power bow hits harder the longer you charge. */
   get arrowDamage() {
-    const bonus = this.subclassDef?.bow?.damage ?? 0; // a ranger's arrows hit harder
+    const bonus = (this.subclassDef?.bow?.damage ?? 0) + this.fx.arrow; // a ranger's arrows hit harder
     if (this.bowTier < 1) return BOW.damage + bonus;
     const charged = Math.max(0, this.charge - this.drawTime);
     return THREE.MathUtils.clamp(1 + Math.floor(charged / BOW.secondsPerDamage), 1, BOW.maxDamage) + bonus;
@@ -418,7 +536,7 @@ export class Player extends Entity {
 
   /** Seconds to pull the bowstring back before the arrow flies (a ranger is quicker). */
   get drawTime() {
-    return BOW.drawTime / (this.subclassDef?.bow?.drawSpeed ?? 1);
+    return BOW.drawTime / ((this.subclassDef?.bow?.drawSpeed ?? 1) * (1 + this.fx.draw));
   }
 
   /** How far through the current swing we are, 0..1. */
@@ -450,12 +568,13 @@ export class Player extends Entity {
     if (!this.isAttacking) return null;
     const counter = this.counterSwing === this.swingId;
     const bonus = counter ? this.counterBonus : 0;
-    if (this.spinning) return { id: this.swingId, damage: this.attackDamage + 1 + bonus, counter, knockback: 9 };
+    const crit = this.critSwing ? 2 : 1;
+    if (this.spinning) return { id: this.swingId, damage: (this.attackDamage + 1 + bonus) * crit, counter, knockback: 9 };
     if (!this.move.strike) return null; // casting a bolt: the bolt does the hitting
     const t = this.swingProgress;
     if (t < this.move.strike[0] || t > this.move.strike[1]) return null;
     const knockback = Math.min(18, (this.move.slam || this.move.launch || counter ? 10 : 3.5) * (this.weapon.knockback ?? 1)); // a club or a hammer sends them flying
-    return { id: this.swingId, damage: this.attackDamage + bonus, counter, knockback };
+    return { id: this.swingId, damage: (this.attackDamage + bonus) * crit, counter, knockback };
   }
 
   /** Is this monster inside the sideways sweep of the sword (a wide arc in front of us)? */
@@ -628,6 +747,13 @@ export class Player extends Entity {
     }
     if (this.invulnerable > 0) return 'ignored';
     const pos = this.object3d.position;
+    // Shadow Step and Wing Dance: some hits just miss.
+    if (!hazard && this.fx.evade > 0 && Math.random() < this.fx.evade) {
+      this.invulnerable = 0.3;
+      game.floatText?.(pos.clone().setY(pos.y + 2.4), 'Missed!', 'perfect');
+      game.particles?.burst(pos.clone().setY(pos.y + 1), { count: 10, colors: ['#ffffff', '#b98cff'], speed: 4, size: 0.1, life: 0.4 });
+      return 'dodged';
+    }
     let dx = pos.x - fromX;
     let dz = pos.z - fromZ;
     const len = Math.hypot(dx, dz) || 1;
@@ -663,6 +789,15 @@ export class Player extends Entity {
     }
 
     if (this.buffs.toughScales) amount = Math.max(1, amount - 1);
+    if (this.fx.guard > 0) amount = Math.max(1, amount - this.fx.guard); // Iron Skin, Hard Shell, Frost Armor
+    // Last Stand, Divine Shield and Solid as a Rock: the hit that would knock us out leaves us on 1 health, once in a while.
+    if (amount >= this.health && this.fx.secondWind > 0 && this.secondWindTimer <= 0) {
+      amount = this.health - 1;
+      this.secondWindTimer = this.fx.secondWind;
+      game.floatText?.(pos.clone().setY(pos.y + 2.4), 'Second wind!', 'perfect');
+      game.particles?.burst(pos.clone().setY(pos.y + 1), { count: 24, colors: ['#ffe66b', '#ffffff', '#7af0ff'], speed: 5, size: 0.14, life: 0.7 });
+      game.sound?.play('magic');
+    }
     this.health = Math.max(0, this.health - amount);
     this.invulnerable = HURT_INVULNERABLE;
     this.sinceHurt = 0;
@@ -745,6 +880,7 @@ export class Player extends Entity {
     this.stunTimer = Math.max(0, this.stunTimer - dt);
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.sinceHurt += dt;
+    if (!game.isUiOpen()) this.secondWindTimer = Math.max(0, this.secondWindTimer - dt);
 
     if (this.dead) {
       this.deadTimer -= dt;
@@ -815,6 +951,7 @@ export class Player extends Entity {
     if (this.swimming && this.buffs.fastFins) speed *= BUFFS.fastFins.swim;
     if (this.swimming && this.seaCrystal) speed *= CRYSTALS.sea.swim;
     if (!this.swimming && this.swiftCrystal) speed *= CRYSTALS.swift.speed;
+    if (!this.swimming) speed *= 1 + this.fx.move; // Fleet feet, from levelling up
     if (!this.swimming && this.buffs.quickFeet) speed *= BUFFS.quickFeet.speed;
     this.updateAbilities(dt, game);
     this.lungeTimer = Math.max(0, (this.lungeTimer ?? 0) - dt);
@@ -1220,7 +1357,7 @@ export class Player extends Entity {
     const counter = this.counterSwing === this.swingId;
     const big = !!this.move.big;
     const magic = this.boltMagic; // a fire mage's bolts explode, a frost mage's freeze, and so on
-    game.add(new MagicBolt(start, MagicBolt.aim(start, aimAt, angle), this.attackDamage + (counter ? this.counterBonus : 0), { big, counter, ...magic }));
+    game.add(new MagicBolt(start, MagicBolt.aim(start, aimAt, angle), (this.attackDamage + (counter ? this.counterBonus : 0)) * (this.critSwing ? 2 : 1), { big, counter, ...magic }));
     game.particles?.burst(start, { count: big ? 10 : 6, colors: magic.colors ?? ['#b98cff', '#ffffff', '#7af0ff'], speed: 2.5, size: 0.1, life: 0.3, gravity: 0 });
     if (this.subclassDef?.tune) {
       // A musician plays the next note of the tune (and the big one is a chord).
@@ -1240,11 +1377,11 @@ export class Player extends Entity {
 
   /** How many bolts a mage can cast before the magic needs a rest, and how long the rest is (some staffs change them). */
   get maxCasts() {
-    return this.weapon.casts ?? BOLT.casts;
+    return (this.weapon.casts ?? BOLT.casts) + this.fx.bolts;
   }
 
   get castRestTime() {
-    return this.weapon.cooldown ?? BOLT.cooldown;
+    return (this.weapon.cooldown ?? BOLT.cooldown) * (1 - this.fx.rest);
   }
 
   /** What our bolts do besides damage: the staff's magic, then the subclass's on top. */
@@ -1256,7 +1393,17 @@ export class Player extends Entity {
     if (w.freeze) magic.freeze = w.freeze;
     if (w.chain) magic.chain = w.chain;
     if (w.range) magic.range = w.range;
-    return { ...magic, ...(this.subclassDef?.bolt ?? {}) };
+    const bolt = { ...magic, ...(this.subclassDef?.bolt ?? {}) };
+    // What our level adds to the magic we already have (nothing happens for a bolt that doesn't explode, freeze...).
+    const fx = this.fx;
+    if (bolt.splash != null) bolt.splash += fx.splash;
+    if (bolt.bigSplash != null) bolt.bigSplash += fx.splash;
+    if (bolt.splashDamage != null) bolt.splashDamage += fx.splashDamage;
+    if (bolt.freeze != null) bolt.freeze += fx.freeze;
+    if (bolt.chain != null) bolt.chain += fx.chain;
+    if (bolt.heal != null) bolt.heal += fx.songHeal;
+    if (bolt.healEvery != null) bolt.healEvery = Math.max(1.5, bolt.healEvery - fx.songFaster);
+    return bolt;
   }
 
   /**
@@ -1267,7 +1414,8 @@ export class Player extends Entity {
     const w = this.weapon;
     if (this.casts) return; // a staff's magic is in its bolts, not its spin
     if (w.freeze && monster.health > 0 && !monster.boss) freezeMonster(game, monster, w.freeze);
-    const burn = w.burn ?? (this.casts ? null : this.subclassDef?.burn); // a dragon monk's fists burn too
+    let burn = w.burn ?? (this.casts ? null : this.subclassDef?.burn); // a dragon monk's fists burn too
+    if (burn) burn = [burn[0] + this.fx.burnRadius, burn[1] + this.fx.burnDamage];
     if ((!burn && !w.chain) || this.effectSwing === this.swingId) return;
     this.effectSwing = this.swingId;
     const mp = monster.object3d.position;

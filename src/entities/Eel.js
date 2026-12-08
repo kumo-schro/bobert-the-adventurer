@@ -35,6 +35,7 @@ export class Eel extends Monster {
     this.windTimer = 0;
     this.touchDamage = false; // (only while it lunges: see think())
     this.lungeCooldown = 1;
+    this.strongestAttack = { damage: this.damage, cooldown: attackTime(2), windup: WINDUP }; // (for monsterXp) the lunge
     this.retreatTimer = 0;
     this.sparkTimer = 0;
     this.wanderAngle = Math.random() * Math.PI * 2;

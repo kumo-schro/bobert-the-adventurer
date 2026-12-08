@@ -7,11 +7,18 @@ import { vary } from '../utils/color.js';
 import { part } from '../models/character.js';
 import { Chest } from '../entities/Chest.js';
 import { Gargoyle } from '../entities/Gargoyle.js';
+import { NightBat } from '../entities/NightBat.js';
+import { amberSlime } from '../entities/IsleBosses.js';
+import { addWild } from '../entities/Monster.js';
 import { Gorilla, Panther } from '../entities/JungleMonsters.js';
 import { ObsidianGolem } from '../entities/FireMonsters.js';
-import { SEED, PLACES, SEA, ISLE, CLASSES } from '../config.js';
+import { IsleVillage } from './IsleVillage.js';
+import { LanternRing, BellFrame, ChimeStones } from './IslePuzzles.js';
+import { SEED, PLACES, SEA, ISLE, CLASSES, QUEST } from '../config.js';
+import { AMBERFALL } from '../story.js';
 
 const GRASS = ['#9bbf45', '#a8c84f', '#8fb23e', '#b3cf5a']; // a sunny, golden meadow
+const TRAMPLED = ['#8a8f3a', '#7d8434', '#958f45']; // the flattened grass of a boss's clearing
 const SAND = '#f2dca0';
 const WET_SAND = '#dcc58a';
 const COBBLE = ['#b9b2a4', '#c6bfb1', '#aaa395', '#d0c9bb'];
@@ -85,7 +92,8 @@ export class PathStone extends Entity {
 }
 
 /**
- * The Isle of Paths: a huge island of golden meadows and autumn trees, far across the sea.
+ * Amberfall (it used to be called the Isle of Paths): a huge island of golden meadows and autumn
+ * trees, far across the sea.
  * Winston sails you here from Tulane once King Stuart is beaten and you've let him out of his cage.
  * A road runs from the south beach to the Hall of Paths in the middle, where you choose a subclass
  * at the Stone of Paths (choose(game)). More roads lead out from the Hall like the spokes of a wheel,
@@ -93,9 +101,13 @@ export class PathStone extends Entity {
  * the island and the mages' in the east. At a shrine's rune stone you can read about its path and
  * choose it too. Old pillars line the roads (gargoyles sleep on the tall ones), tough monsters roam
  * the meadows, and there's treasure behind some of the shrines. You can't swim away.
+ * Further out are three villages (IsleVillage.js: Maplewood in the west, Hollowmere in the north
+ * and Emberbrook in the east), each with its own road from the Hall, a puzzle out in the meadow
+ * (IslePuzzles.js) and a clearing where a boss waits (their quests are in quest/isleQuests.js).
+ * Amber slimes roam the meadows, and at night bats come out (updateBats).
  * A shrine is built by SHRINES[<subclass id>] at the bottom of this file (a plain glowing stone if
  * a subclass has none yet).
- * Exposes `arrive`, `winstonSpot`, `hall`, `hallStone`, `shrines`; `travel(game)` takes you there.
+ * Exposes `arrive`, `winstonSpot`, `hall`, `hallStone`, `shrines`, `villages`, `puzzles`; `travel(game)` takes you there.
  */
 export class PathIsle extends Entity {
   constructor({ x, z, radius } = PLACES.pathIsle) {
@@ -141,10 +153,39 @@ export class PathIsle extends Entity {
       s.turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(s.toHall.x, s.toHall.z)); // turns +Z to face the Hall
       s.stone = { x: s.x + s.toHall.x * 5.5, z: s.z + s.toHall.z * 5.5 };
     }
-    // The roads: beach to Hall, and Hall to each shrine.
-    this.roads = [[[this.arrive.x, this.arrive.z - 2], [this.hall.x, this.hall.z]], ...this.shrines.map((s) => [[this.hall.x, this.hall.z], [s.x, s.z]])];
+    this.placeVillages();
+    // The roads: beach to Hall, Hall to each shrine, and Hall to each village.
+    this.roads = [
+      [[this.arrive.x, this.arrive.z - 2], [this.hall.x, this.hall.z]],
+      ...this.shrines.map((s) => [[this.hall.x, this.hall.z], [s.x, s.z]]),
+      ...this.villages.map((v) => [[this.hall.x, this.hall.z], [v.center.x + v.toHall.x * 6, v.center.z + v.toHall.z * 6]]),
+    ];
     this.trees = [];
     this.pillars = [];
+  }
+
+  /**
+   * The three villages, out past the shrines: roughly west, north and east of the Hall, each in
+   * the middle of a gap between two shrine roads so its own road doesn't run into a shrine.
+   */
+  placeVillages() {
+    const { hall } = this;
+    const taken = [...this.shrines.map((s) => Math.atan2(s.x - hall.x, s.z - hall.z)), Math.PI].sort((a, b) => a - b); // (and the road up from the beach)
+    const gaps = taken.map((a, i) => {
+      const b = i + 1 < taken.length ? taken[i + 1] : taken[0] + Math.PI * 2;
+      return (a + b) / 2;
+    });
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    this.villages = AMBERFALL.villages.map((def, i) => {
+      const want = [-1.75, 0, 1.75][i];
+      const a = gaps.reduce((best, g) => (Math.abs(wrap(g - want)) < Math.abs(wrap(best - want)) ? g : best));
+      const center = { x: hall.x + Math.sin(a) * ISLE.villageRing, z: hall.z + Math.cos(a) * ISLE.villageRing };
+      const toHall = { x: -Math.sin(a), z: -Math.cos(a) };
+      const village = new IsleVillage({ name: def.name, center, toHall, roofs: def.roofs, seed: SEED + 400 + i * 17 });
+      village.toHall = toHall;
+      village.def = def;
+      return village;
+    });
   }
 
   edgeRadius(dx, dz) {
@@ -172,9 +213,13 @@ export class PathIsle extends Entity {
     return Math.min(...this.roads.map(([a, b]) => distToSegment(x, z, a, b)));
   }
 
-  /** Is (x, z) somewhere scenery and monsters should keep out of (roads, the Hall, the shrines, the landing)? */
+  /** Is (x, z) somewhere scenery and monsters should keep out of (roads, the Hall, the shrines, the villages, the landing)? */
   isKeptClear(x, z, margin = 0) {
     if (this.roadDistance(x, z) < PATH + 1.5 + margin) return true;
+    for (const v of this.villages) {
+      if (v.contains(x, z, margin)) return true;
+      if (Math.hypot(x - v.puzzleSpot.x, z - v.puzzleSpot.z) < 9 + margin || Math.hypot(x - v.bossSpot.x, z - v.bossSpot.z) < 12 + margin) return true;
+    }
     if (Math.hypot(x - this.hall.x, z - this.hall.z) < PLAZA + 3 + margin) return true;
     if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 10 + margin) return true;
     return this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 9 + margin);
@@ -186,6 +231,13 @@ export class PathIsle extends Entity {
     this.buildGround();
     this.buildHall(game);
     this.buildShrines(game);
+    for (const v of this.villages) game.add(v);
+    const [maple, hollow, ember] = this.villages;
+    this.puzzles = {
+      lanterns: game.add(new LanternRing(maple.puzzleSpot)),
+      bells: game.add(new BellFrame(hollow.puzzleSpot)),
+      chimes: game.add(new ChimeStones(ember.puzzleSpot, SEED + 333)),
+    };
     this.buildPillars(game);
     this.buildTrees(game);
     this.placeTreasure(game);
@@ -197,7 +249,7 @@ export class PathIsle extends Entity {
     const p = game.player;
     p.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
-    if (!p.visitedIsle) game.questLog?.toast('The Isle of Paths! Follow the road to the Hall of Paths.', { seconds: 6, icon: '🧭' });
+    if (!p.visitedIsle) game.questLog?.toast(`${ISLE.name}! Follow the road to the Hall of Paths.`, { seconds: 6, icon: '🧭' });
     p.visitedIsle = true;
     this.updateQuest(game);
   }
@@ -207,13 +259,13 @@ export class PathIsle extends Entity {
     const p = game.player;
     const log = game.questLog;
     if (!log) return;
-    const title = 'The Isle of Paths';
+    const title = `The Hall of Paths`;
     if (p.subclass) {
       if (log.entries.has('isle') && !log.entries.get('isle').done) log.complete('isle');
     } else if (p.visitedIsle) {
       log.set('isle', { title, objective: 'Follow the road to the Hall of Paths, in the middle of the island, and choose your path', target: this.hallStone });
     } else if (p.winstonFreed) {
-      log.set('isle', { title, objective: 'Winston will sail you to the Isle of Paths. Talk to him in Tulane.', target: game.winston });
+      log.set('isle', { title, objective: `Winston will sail you to ${ISLE.name}, where heroes choose their path. Talk to him in Tulane.`, target: game.winston });
     }
   }
 
@@ -270,6 +322,8 @@ export class PathIsle extends Entity {
         else if (d > edge - 5) sand.add(x, -0.5, z, vary(SAND, rng));
         else if (toHall < PLAZA) stone.add(x, -0.5, z, vary(rng.pick(MARBLE), rng, 0.03));
         else if (this.roadDistance(x, z) < PATH || this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
+        else if (this.villages.some((v) => Math.hypot(x - v.puzzleSpot.x, z - v.puzzleSpot.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
+        else if (this.villages.some((v) => Math.hypot(x - v.bossSpot.x, z - v.bossSpot.z) < 9 - rng.range(0, 1.5))) grass.add(x, -0.5, z, vary(rng.pick(TRAMPLED), rng, 0.05)); // a boss's clearing
         else grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
       }
     }
@@ -344,6 +398,7 @@ export class PathIsle extends Entity {
         const z = a[1] + dir.z * t + dir.x * side * (PATH + 1.6);
         if (!this.isInside(x, z, 4) || Math.hypot(x - this.hall.x, z - this.hall.z) < PLAZA + 2) continue;
         if (this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 9) || this.roadDistance(x, z) < PATH + 1) continue;
+        if (this.villages.some((v) => v.contains(x, z, 4))) continue;
         const h = rng.chance(0.4) ? rng.int(1, 2) : rng.int(4, 5);
         b.box(x, 0.2, z, 1.5, 0.4, 1.5, vary(MARBLE[3], rng, 0.04));
         b.box(x, h / 2 + 0.2, z, 1, h, 1, vary(rng.pick(MARBLE), rng, 0.04));
@@ -362,7 +417,7 @@ export class PathIsle extends Entity {
     const trunks = new VoxelBuilder();
     const leaves = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
-    for (let attempt = 0; attempt < 6000 && this.trees.length < ISLE.trees; attempt++) {
+    for (let attempt = 0; attempt < 40000 && this.trees.length < ISLE.trees; attempt++) {
       const x = Math.floor(X + rng.range(-this.radius, this.radius)) + 0.5;
       const z = Math.floor(Z + rng.range(-this.radius, this.radius)) + 0.5;
       if (!this.isInside(x, z, 6) || this.isKeptClear(x, z, 2)) continue;
@@ -401,10 +456,11 @@ export class PathIsle extends Entity {
   spawnMonsters(game) {
     const rng = createRng(SEED + 173);
     const { x: X, z: Z } = this.center;
-    const tall = this.pillars.filter((p) => p.top && Math.hypot(p.x - this.arrive.x, p.z - this.arrive.z) > 30);
+    const nearVillage = (x, z, d) => this.villages.some((v) => Math.hypot(x - v.center.x, z - v.center.z) < v.radius + d);
+    const tall = this.pillars.filter((p) => p.top && Math.hypot(p.x - this.arrive.x, p.z - this.arrive.z) > 30 && !nearVillage(p.x, p.z, 18));
     for (let i = 0; i < ISLE.monsters.gargoyles && tall.length; i++) {
       const p = tall.splice(rng.int(0, tall.length - 1), 1)[0];
-      game.add(new Gargoyle({ x: p.x, y: p.top, z: p.z }));
+      addWild(game, () => new Gargoyle({ x: p.x, y: p.top, z: p.z }));
     }
     const spots = [];
     const pick = (fromBeach) => {
@@ -412,7 +468,7 @@ export class PathIsle extends Entity {
         const x = X + rng.range(-this.radius, this.radius);
         const z = Z + rng.range(-this.radius, this.radius);
         if (!this.isInside(x, z, 5) || this.isKeptClear(x, z, 4)) continue;
-        if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < fromBeach) continue;
+        if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < fromBeach || nearVillage(x, z, 20)) continue;
         if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.5)) continue;
         if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 12)) continue;
         const spot = { x, z };
@@ -424,8 +480,73 @@ export class PathIsle extends Entity {
     for (const [Kind, count, from] of [[Panther, ISLE.monsters.panthers, 34], [Gorilla, ISLE.monsters.gorillas, 40], [ObsidianGolem, ISLE.monsters.golems, 46]]) {
       for (let i = 0; i < count; i++) {
         const s = pick(from);
-        if (s) game.add(new Kind(s));
+        if (s) addWild(game, () => new Kind(s));
       }
+    }
+    // Amber slimes: the Gelationus Slime's stats, out in the meadows.
+    for (let i = 0; i < ISLE.monsters.slimes; i++) {
+      const s = pick(30);
+      if (s) addWild(game, () => amberSlime(s, QUEST.slimeHealth));
+    }
+  }
+
+  /**
+   * More treasure out in the wilds, past the villages. (Added after everything else in the world,
+   * so the chests saved games already know about keep their places in the list: see saves.js.)
+   */
+  placeWildTreasure(game) {
+    const { x: X, z: Z } = this.center;
+    ISLE.wildChests.forEach((coins, i) => {
+      // Between the villages and the shore, spread round the island (not the south, where you land).
+      const a = -2.2 + (i / Math.max(1, ISLE.wildChests.length - 1)) * 4.4;
+      for (let d = 0.8; d > 0.5; d -= 0.03) {
+        const x = X + Math.sin(a) * this.edgeRadius(Math.sin(a), Math.cos(a)) * d;
+        const z = Z + Math.cos(a) * this.edgeRadius(Math.sin(a), Math.cos(a)) * d;
+        if (!this.isInside(x, z, 8) || this.isKeptClear(x, z, 2)) continue;
+        if (game.colliders.some((c) => c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 2)) continue;
+        game.add(new Chest({ x, z }, { coins, facing: Math.atan2(X - x, Z - z) }));
+        return;
+      }
+    });
+  }
+
+  update(dt, game) {
+    this.updateBats(dt, game);
+  }
+
+  /**
+   * Night bats: while it's night and you're on the island, now and then a bat comes flapping out
+   * of the dark somewhere near you (never in a village), up to ISLE.bats.most at once. At dawn
+   * they all fly away. Sail away and they're gone.
+   */
+  updateBats(dt, game) {
+    const p = game.player.object3d.position;
+    const here = this.contains(p.x, p.z);
+    if (!game.dayNight?.isNight || !here) {
+      if (!this.batsOut) return;
+      this.batsOut = false;
+      for (const m of [...game.monsters]) {
+        if (!m.isNightBat) continue;
+        if (here && m.object3d.position.distanceTo(p) < 200) m.flyAway();
+        else game.remove(m);
+      }
+      return;
+    }
+    this.batTimer = (this.batTimer ?? 2) - dt;
+    if (this.batTimer > 0 || game.player.dead || game.isUiOpen()) return;
+    const [lo, hi] = ISLE.bats.every;
+    this.batTimer = lo + Math.random() * (hi - lo);
+    if (game.monsters.filter((m) => m.isNightBat && !m.leaving).length >= ISLE.bats.most) return;
+    const [near, far] = ISLE.bats.near;
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = near + Math.random() * (far - near);
+      const x = p.x + Math.cos(a) * d;
+      const z = p.z + Math.sin(a) * d;
+      if (!this.isInside(x, z, 4) || this.villages.some((v) => v.contains(x, z, 8))) continue;
+      game.add(new NightBat({ x, y: 2.5 + Math.random() * 1.5, z }));
+      this.batsOut = true;
+      return;
     }
   }
 }

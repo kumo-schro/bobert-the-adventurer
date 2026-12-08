@@ -98,6 +98,8 @@ const PLAYER_FIELDS = [
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'subclassBow',
+  'xp', 'level', 'levelPicks', // levelling up (see leveling.js)
+  'smiteKills', 'smiteReady', // a paladin's Divine Smite
 ];
 
 /** Every quest in the game (they all belong to someone), in the order they're given out. */
@@ -178,7 +180,7 @@ function apply(game, data) {
 function applyPlayer(game, saved) {
   const p = game.player;
   p.setClass(CLASSES[saved.class] ? saved.class : DEFAULT_CLASS); // saves from before there were classes are warriors
-  p.setSubclass(saved.subclass ?? null); // chosen on the Isle of Paths
+  p.setSubclass(saved.subclass ?? null); // chosen at the Hall of Paths, on Amberfall
   if (saved.shieldTier >= 0) p.giveShield();
   if (saved.shieldTier >= 1) p.upgradeShield();
   if (saved.weapons) {
@@ -196,7 +198,10 @@ function applyPlayer(game, saved) {
   if (saved.armor) p.giveArmor();
   p.maxHealth += saved.heartCrystals ?? 0; // Pip's heart crystals
   for (const f of PLAYER_FIELDS) if (saved[f] !== undefined) p[f] = saved[f];
-  p.health = Math.min(p.health, p.maxHealth);
+  const health = p.health;
+  p.refreshLevelStats(); // the health, speed and so on that the levels give (adds to maxHealth)
+  p.health = Math.min(health, p.maxHealth);
+  p.shownLevel = p.level; // (no "you learned..." again for abilities from before the save)
   if (saved.look) game.customizer?.wear(saved.look);
   if (saved.spawn) p.spawn.set(saved.spawn.x, saved.spawn.y, saved.spawn.z);
 }

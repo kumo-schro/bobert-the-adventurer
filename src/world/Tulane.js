@@ -26,7 +26,7 @@ const IRON = ['#3a3d45', '#44474f', '#33363d'];
  * here (Bobert juggling swords for the king), and once Bobert is famous again, Tulane's herald
  * brings him back to face the king. You can't swim away (the currents are too strong).
  * In the west of the courtyard stands an iron cage: King Stuart locked Winston the wayfinder in it.
- * Once the king is beaten you can open it (openCage), and Winston sails you to the Isle of Paths.
+ * Once the king is beaten you can open it (openCage), and Winston sails you to Amberfall.
  * Exposes `arrive`, `captainSpot`, `courtyard`, `jugglerSpot`, `kingSpot`, `princeSpot`, `throneSpot`,
  * `guardSpots`, `cageSpot` (inside the cage) and `winstonSpot` (where Winston stands once he's out);
  * `travel(game)` takes you there.

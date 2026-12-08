@@ -171,7 +171,7 @@ export class Suggestions extends Entity {
     if (game.dream?.contains(x, y, z)) return 'the dream dimension';
     if (game.cellar?.isInside(x, z, -2)) return "Keegan's cellar";
     if (game.jungle?.isInside(x, z, -6)) return 'the jungle island';
-    if (game.pathIsle?.contains(x, z)) return 'the Isle of Paths';
+    if (game.pathIsle?.contains(x, z)) return game.pathIsle.villages.find((v) => v.contains(x, z))?.name ?? 'Amberfall';
     if (game.fireIsland?.contains(x, z)) return 'the fire island';
     if (game.tulane?.contains(x, z)) return 'Tulane Kingdom';
     if (game.deep?.contains(x, z)) return 'the Deep';

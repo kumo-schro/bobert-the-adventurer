@@ -286,13 +286,13 @@ export const BOLT = {
 //   weapons      SWORDS, STAFFS or TECHNIQUES (the forge sells the second one)
 //   shop         who sells this class its things at the forge, and what everything there is called
 //                (a warrior's blacksmith, a mage's bookseller, a monk's mentor; see FORGE_SHOP in shops.js)
-//   isle         which side of the Isle of Paths its shrines are on ('west', 'north' or 'east')
+//   isle         which side of Amberfall (the Hall of Paths) its shrines are on ('west', 'north' or 'east')
 //   regen        health comes back this many times as fast (1 if left out)
 //   weaponIcon   the action bar icon (ui/icons.js), `attackLabel` the word under it
 //   hat          a hat from models/gear.js (createHat), if the class wears one
 //   bow          can it use the bow?
 //   magicRegen   magic points a second that come back by themselves (once you have a conduit)
-//   subclasses   the paths this class can choose on the Isle of Paths (after King Stuart, see ISLE).
+//   subclasses   the paths this class can choose at the Hall of Paths on Amberfall (after King Stuart, see ISLE).
 //                Each one has a name, icon, tagline, perks and `hat` like a class, a `shrine` (what
 //                its shrine on the island is called) and `color` (its rune stone's glow), and any of:
 //     health         extra max health (or less: a rogue has -1)
@@ -300,6 +300,9 @@ export const BOLT = {
 //     swingSpeed     how much faster the attack is (1.25 = 25% faster)
 //     blockAllSides  the shield blocks hits from behind too
 //     healOnDefeat   health back every time a monster is beaten
+//     smite          { every: monsters you beat to charge it, damage }: a paladin's Divine Smite. After `every`
+//                    monsters, your next sword hit does `damage` more. It doesn't stack: while one is
+//                    waiting, nothing more is counted.
 //     reach          how much further punches, kicks and swings reach (a crane monk)
 //     counter        extra damage on a Perfect Dodge's counter-attack
 //     burn           [how far, damage]: every close-up hit also burns the monsters nearby (a dragon monk)
@@ -391,8 +394,9 @@ export const CLASSES = {
         name: 'Paladin',
         icon: '✨',
         tagline: 'A hero of light. Every win makes you stronger.',
-        perks: ['Beating a monster heals 1 health', 'A golden winged helmet'],
+        perks: ['Beating a monster heals 1 health', 'Every 5 monsters you beat, your next hit is a Divine Smite: 5 more damage', 'A golden winged helmet'],
         healOnDefeat: 1,
+        smite: { every: 5, damage: 5 },
         hat: 'paladin',
         shrine: "the Paladin's Chapel",
         color: '#ffe066',
@@ -570,15 +574,214 @@ export const CLASSES = {
 };
 export const DEFAULT_CLASS = 'warrior';
 
-// The Isle of Paths: the huge island Winston sails you to once King Stuart is beaten and you've
-// let Winston out of his cage in Tulane. At the Hall of Paths in the middle you choose a subclass
-// (CLASSES.<class>.subclasses), and you can come back and change it. Every subclass has a shrine
-// on a ring round the Hall (warriors' in the west, mages' in the east). Tough monsters guard it.
+// Levelling up. Every monster gives xp when it's beaten (monsterXp() in entities/Monster.js):
+// its health, plus its strongest attack's damage divided by (the time between attacks + the
+// warning before it lands), plus `bossBonus` for a boss. Enough xp is a new level, and each level
+// is either a choice of two boosts (LEVEL_PATHS, below) or, at `abilityLevels`, a special ability.
+// Masters in a duel give no xp (they aren't monsters). The logic is in src/leveling.js.
+export const LEVELING = {
+  maxLevel: 10,
+  bossBonus: 25, // extra xp for a boss (a monster with a big health bar)
+  // xp to get from level L to the next one: xpBase + xpStep * L (20 to reach level 2, then 30, 40...)
+  xpBase: 10,
+  xpStep: 10,
+  abilityLevels: [5, 10], // the levels where a subclass gets an ability instead of a choice
+};
+
+// What a boost or ability does, as numbers that add up (see resolveEffects in leveling.js):
+//   health        max health                      damage       damage on every sword hit, punch and bolt
+//   speed         attack speed (0.1 = 10% faster) reach        how far attacks reach
+//   regen         health comes back this much faster (0.25 = 25% faster)
+//   counter       damage on a Perfect Dodge's counter-attack
+//   defeatHeal    health back for every monster beaten
+//   move          walking and running speed (0.08 = 8% faster)
+//   arrow, draw   arrow damage, and how much faster the bow is drawn
+//   bolts, rest   bolts before a mage's magic rests, and how much faster it rests
+//   splash        how much wider bolt explosions are; splashDamage: more damage to the monsters round it
+//   freeze        seconds longer a frost mage's ice holds        chain: how much further lightning jumps
+//   spirits, spiritDamage, spiritSpeed   a summoner's spirits: more of them, harder zaps, more zaps
+//   burnRadius, burnDamage               a dragon monk's burn: wider, and hotter
+//   songHeal, songFaster                 a musician's chord: heals more, and heals more often (seconds less)
+//   smiteDamage, smiteFaster             a paladin's Divine Smite: more damage, and it charges after this many fewer monsters
+//   crit          chance (0.25 = one in four) of a hit doing double damage
+//   evade         chance a hit just misses you
+//   guard         the hits that hurt you do this much less damage (never less than 1)
+//   rage          extra damage while you're on half health or less
+//   secondWind    a hit that would knock you out leaves you on 1 health, once every this many seconds
+export const BOOSTS = {
+  health: { name: 'Tougher', icon: '💪', about: '+1 health', fx: { health: 1 } },
+  damage: { name: 'Stronger', icon: '💥', about: '+1 damage on every hit', fx: { damage: 1 } },
+  quick: { name: 'Quicker', icon: '⚡', about: 'You attack 10% faster', fx: { speed: 0.1 } },
+  reach: { name: 'Longer reach', icon: '📏', about: 'Your attacks reach a bit further', fx: { reach: 0.3 } },
+  regen: { name: 'Quick healing', icon: '🌿', about: 'Your health comes back 25% faster', fx: { regen: 0.25 } },
+  move: { name: 'Fleet feet', icon: '👟', about: 'You walk and run 8% faster', fx: { move: 0.08 } },
+  counter: { name: 'Counter strike', icon: '🌀', about: 'A Perfect Dodge counter-attack does 1 more damage', fx: { counter: 1 } },
+  arrow: { name: 'Sharp arrows', icon: '🏹', about: 'Every arrow does 1 more damage', fx: { arrow: 1 } },
+  draw: { name: 'Quick draw', icon: '🎯', about: 'You draw the bow 25% faster', fx: { draw: 0.25 } },
+  bolts: { name: 'Deeper magic', icon: '🔮', about: '1 more bolt before your magic needs a rest', fx: { bolts: 1 } },
+  rest: { name: 'Quick recovery', icon: '⏳', about: 'Your magic rests 20% faster', fx: { rest: 0.2 } },
+  splash: { name: 'Bigger boom', icon: '💣', about: 'Your explosions reach further', fx: { splash: 0.6 } },
+  freeze: { name: 'Longer freeze', icon: '🧊', about: 'Monsters stay frozen 0.4 seconds longer', fx: { freeze: 0.4 } },
+  chain: { name: 'Longer lightning', icon: '🌩️', about: 'Lightning jumps further to find a monster', fx: { chain: 1.5 } },
+  spiritDamage: { name: 'Brighter spirits', icon: '✨', about: 'Your spirits zap for 1 more damage', fx: { spiritDamage: 1 } },
+  spiritSpeed: { name: 'Faster spirits', icon: '💨', about: 'Your spirits zap 20% more often', fx: { spiritSpeed: 0.2 } },
+  songFaster: { name: 'Catchy tune', icon: '🎶', about: 'Your chords can heal you more often', fx: { songFaster: 1 } },
+  smite: { name: 'Mightier smite', icon: '🔆', about: 'Your Divine Smite does 2 more damage', fx: { smiteDamage: 2 } },
+  smiteFast: { name: 'Quicker smite', icon: '⏩', about: 'Your Divine Smite comes after 1 fewer monster', fx: { smiteFaster: 1 } },
+  flame: { name: 'Wider flames', icon: '🔥', about: 'Your burning hits reach further', fx: { burnRadius: 0.6 } },
+};
+
+// For each class (and each of its subclasses): `boosts` are the five boosts it offers (BOOSTS ids).
+// Level after level it offers two of them, going round the list, so every boost comes up. Before
+// you choose a subclass you get your class's. A subclass's `abilities` are the special things it
+// gets at LEVELING.abilityLevels instead of a choice. Choices are saved as "the first one" or "the
+// second one", so when someone changes subclass at the Hall of Paths their choices go with them.
+export const LEVEL_PATHS = {
+  warrior: {
+    boosts: ['health', 'damage', 'quick', 'reach', 'regen'],
+    subclasses: {
+      knight: {
+        boosts: ['health', 'regen', 'reach', 'damage', 'move'],
+        abilities: {
+          5: { name: 'Iron Skin', icon: '🧱', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
+          10: { name: 'Last Stand', icon: '🏰', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
+        },
+      },
+      berserker: {
+        boosts: ['damage', 'quick', 'health', 'move', 'reach'],
+        abilities: {
+          5: { name: 'Battle Rage', icon: '😡', about: 'When you are on half health or less, every hit does 2 more damage.', fx: { rage: 2 } },
+          10: { name: 'Bloodlust', icon: '🩸', about: 'Beating a monster heals 1 health, and you swing 15% faster.', fx: { defeatHeal: 1, speed: 0.15 } },
+        },
+      },
+      ranger: {
+        boosts: ['arrow', 'draw', 'move', 'health', 'quick'],
+        abilities: {
+          5: { name: 'Eagle Eye', icon: '🦅', about: 'Arrows do 1 more damage, and you draw the bow 25% faster.', fx: { arrow: 1, draw: 0.25 } },
+          10: { name: 'Deadeye', icon: '🎯', about: 'Every arrow does 2 more damage.', fx: { arrow: 2 } },
+        },
+      },
+      rogue: {
+        boosts: ['quick', 'move', 'damage', 'counter', 'reach'],
+        abilities: {
+          5: { name: 'Sneak Attack', icon: '🥷', about: 'One hit in four is a critical hit, and does double damage.', fx: { crit: 0.25 } },
+          10: { name: 'Shadow Step', icon: '👤', about: 'One hit in five just misses you.', fx: { evade: 0.2 } },
+        },
+      },
+      paladin: {
+        boosts: ['health', 'regen', 'damage', 'smite', 'smiteFast'],
+        abilities: {
+          5: { name: 'Holy Light', icon: '🌟', about: 'Beating a monster heals 1 more health.', fx: { defeatHeal: 1 } },
+          10: { name: 'Divine Shield', icon: '🕊️', about: 'Every 45 seconds, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 45 } },
+        },
+      },
+    },
+  },
+  mage: {
+    boosts: ['health', 'bolts', 'rest', 'damage', 'regen'],
+    subclasses: {
+      fire: {
+        boosts: ['splash', 'damage', 'bolts', 'rest', 'health'],
+        abilities: {
+          5: { name: 'Fireball', icon: '☄️', about: 'Your explosions are wider and burn for 1 more damage.', fx: { splash: 1.5, splashDamage: 1 } },
+          10: { name: 'Inferno', icon: '🌋', about: 'Every bolt does 1 more damage, and the explosions are even wider.', fx: { damage: 1, splash: 1.5 } },
+        },
+      },
+      frost: {
+        boosts: ['freeze', 'health', 'rest', 'regen', 'bolts'],
+        abilities: {
+          5: { name: 'Deep Freeze', icon: '🧊', about: 'Monsters stay frozen 1 second longer.', fx: { freeze: 1.2 } },
+          10: { name: 'Frost Armor', icon: '🥶', about: 'Hits that hurt you do 1 less damage, and ice holds a little longer.', fx: { guard: 1, freeze: 0.6 } },
+        },
+      },
+      summoner: {
+        boosts: ['spiritDamage', 'spiritSpeed', 'health', 'rest', 'move'],
+        abilities: {
+          5: { name: 'A Third Spirit', icon: '👻', about: 'One more spirit joins you.', fx: { spirits: 1 } },
+          10: { name: 'Spirit Army', icon: '👥', about: 'One more spirit, and they all zap for 1 more damage.', fx: { spirits: 1, spiritDamage: 1 } },
+        },
+      },
+      musician: {
+        boosts: ['splash', 'songFaster', 'rest', 'health', 'bolts'],
+        abilities: {
+          5: { name: 'Healing Song', icon: '🎵', about: 'A chord heals you 1 more health, and can heal you more often.', fx: { songHeal: 1, songFaster: 2 } },
+          10: { name: 'Encore', icon: '👏', about: 'You cast 25% faster, and your chords are wider.', fx: { speed: 0.25, splash: 1 } },
+        },
+      },
+      storm: {
+        boosts: ['chain', 'quick', 'bolts', 'rest', 'damage'],
+        abilities: {
+          5: { name: 'Forked Lightning', icon: '🌩️', about: 'Lightning jumps much further.', fx: { chain: 3 } },
+          10: { name: 'Thunderstrike', icon: '⛈️', about: 'One bolt in four is a critical hit and does double damage. Every bolt does 1 more damage.', fx: { crit: 0.25, damage: 1 } },
+        },
+      },
+    },
+  },
+  monk: {
+    boosts: ['health', 'damage', 'quick', 'reach', 'regen'],
+    subclasses: {
+      tiger: {
+        boosts: ['damage', 'quick', 'move', 'health', 'counter'],
+        abilities: {
+          5: { name: 'Pounce', icon: '🐾', about: 'One hit in five is a critical hit, and does double damage.', fx: { crit: 0.2 } },
+          10: { name: "Tiger's Fury", icon: '😼', about: 'You strike 25% faster, and every hit does 1 more damage.', fx: { speed: 0.25, damage: 1 } },
+        },
+      },
+      crane: {
+        boosts: ['reach', 'counter', 'move', 'regen', 'quick'],
+        abilities: {
+          5: { name: 'Wing Dance', icon: '🕊️', about: 'About one hit in seven just misses you.', fx: { evade: 0.15 } },
+          10: { name: 'Soaring Kick', icon: '🦢', about: 'Your attacks reach much further, and a Perfect Dodge counter does 2 more damage.', fx: { reach: 0.8, counter: 2 } },
+        },
+      },
+      turtle: {
+        boosts: ['health', 'regen', 'damage', 'reach', 'counter'],
+        abilities: {
+          5: { name: 'Hard Shell', icon: '🐚', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
+          10: { name: 'Solid as a Rock', icon: '🪨', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
+        },
+      },
+      dragon: {
+        boosts: ['flame', 'damage', 'quick', 'health', 'reach'],
+        abilities: {
+          5: { name: 'Dragon Breath', icon: '🐲', about: 'Your burning hits reach much further and burn for 1 more damage.', fx: { burnRadius: 1.5, burnDamage: 1 } },
+          10: { name: "Dragon's Rage", icon: '🌋', about: 'Every hit does 1 more damage, and the fire spreads even further.', fx: { damage: 1, burnRadius: 1 } },
+        },
+      },
+      sage: {
+        boosts: ['regen', 'health', 'damage', 'move', 'reach'],
+        abilities: {
+          5: { name: 'Inner Peace', icon: '☯️', about: 'Your health comes back 50% faster.', fx: { regen: 0.5 } },
+          10: { name: 'Enlightenment', icon: '✨', about: 'Beating a monster heals 1 more health, and your health comes back faster still.', fx: { defeatHeal: 1, regen: 0.5 } },
+        },
+      },
+    },
+  },
+};
+
+// Amberfall (it used to be called the Isle of Paths): the huge autumn island Winston sails you to
+// once King Stuart is beaten and you've let him out of his cage in Tulane. At the Hall of Paths in
+// the middle you choose a subclass (CLASSES.<class>.subclasses), and you can come back and change
+// it. Every subclass has a shrine on a ring round the Hall (warriors' in the west, mages' in the
+// east). Further out are three villages, each with an elder who has three quests (a job, a puzzle
+// and a boss: see AMBERFALL in story.js). Tough monsters guard it all, and bats come out at night.
 export const ISLE = {
-  trees: 150,
+  name: 'Amberfall',
+  trees: 650,
   shrineRing: 80, // how far the shrines are from the Hall
+  villageRing: 165, // how far the three villages are from the Hall
   chests: [60, 60, 80, 80, 100], // coins in the treasure chests around the island (the last one is at the far north; the others are behind shrines)
-  monsters: { gargoyles: 9, panthers: 7, gorillas: 5, golems: 5 },
+  wildChests: [70, 70, 90, 70, 70], // more, out in the wilds past the villages (west round to east)
+  monsters: { gargoyles: 14, panthers: 14, gorillas: 10, golems: 9, slimes: 16 },
+  // Amber slimes: the same stats as the Gelationus Slime (QUEST.slimeHealth, size 0.7, notices you at 11), but wild.
+  slime: { size: 0.7, chaseRange: 11, color: '#ffb347', glow: '#c2611a' },
+  // Night bats: the same stats as a gargoyle, but they fly about from the start (no statues). They
+  // only come out at night, near you, and fly away at dawn.
+  bats: { most: 7, every: [3, 7], near: [16, 32] },
+  // The bosses (one for each village).
+  slimeKing: { health: 40, damage: 2, size: 1.4, splitEvery: 10, reward: 150 }, // throws off two little slimes every 10 health it loses
+  batQueen: { health: 35, damage: 2, callEvery: 7, reward: 150 }, // calls two night bats every 7 s
+  colossus: { health: 45, damage: 3, scale: 1.8, poundRadius: 4.5, reward: 150 },
 };
 
 // What the blacksmith's forge sells. Pay to build a bigger forge to unlock the upgraded things.
@@ -675,7 +878,7 @@ export const PLACES = {
   dream: { x: -1000, z: 0, y: 140 }, // the dream dimension, floating high in the sky far away
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
   tulane: { x: -900, z: 900, radius: 46 }, // Tulane Kingdom, where Bobert comes from (the intro starts here)
-  pathIsle: { x: 900, z: -900, radius: 118 }, // the Isle of Paths: a huge island where you choose a subclass (Winston takes you, after King Stuart)
+  pathIsle: { x: 900, z: -900, radius: 250 }, // Amberfall (once the Isle of Paths): a huge island with the Hall of Paths, where you choose a subclass, and three villages (Winston takes you, after King Stuart)
   deep: { x: -900, z: -900, radius: 54 }, // the Deep: the bottom of a sea trench, where a Tulane treasure ship sank (built far away)
   deepDive: { x: -60, z: -300 }, // where you dive down to the Deep, out at sea south of the island
 };
@@ -684,6 +887,8 @@ export const PLACES = {
 // (Charibdis's whirlpool keeps its own exact timing).
 export const MONSTERS = {
   attackSpeed: 1.25,
+  respawnPerXp: 2, // a beaten wild monster comes back after (its xp × this) seconds (bosses and quest monsters don't)
+  respawnNotNear: 12, // ...but not while you're standing this close to where it lives
 };
 
 // Little power-ups that last a few minutes: Barrett the gecko sells them in the jungle, and

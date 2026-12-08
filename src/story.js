@@ -463,26 +463,27 @@ export const WARD = [
 ];
 
 // Winston the wayfinder. King Stuart locked him in a cage in the courtyard of Tulane; once the king
-// is beaten you can let him out, and he sails you to the Isle of Paths to choose a subclass.
+// is beaten you can let him out, and he sails you to Amberfall to choose a subclass.
 export const WINSTON = {
   // Before King Stuart is beaten.
   caged: [
     'Psst! You there! I am Winston the wayfinder. I have sailed to every island on the map... and a few that are not.',
-    'King Stuart wanted my map to the Isle of Paths. I said no. So he locked me in this cage!',
+    'King Stuart wanted my map to Amberfall. I said no. So he locked me in this cage!',
     'Only the king can open it. Beat King Stuart, and you could let me out. I would be ever so grateful.',
   ],
   // King Stuart is beaten, and you open the cage.
   freed: [
     'The door is open! Oh, my poor legs. Thank you, thank you!',
     'You beat King Stuart AND you set me free. You are a true hero. Let me pay you back.',
-    'Far across the sea is a huge island: the Isle of Paths. Every hero who goes there chooses a path, and comes back stronger.',
+    'Far across the sea is a huge island: Amberfall. In the middle is the Hall of Paths. Every hero who goes there chooses a path, and comes back stronger.',
     'My boat is ready. Talk to me whenever you want to sail!',
   ],
-  // On the beach of the Isle of Paths, before you've chosen a path.
+  // On the beach of Amberfall, before you've chosen a path.
   isle: [
-    'Here we are: the Isle of Paths! Bigger than you thought, eh?',
+    'Here we are: Amberfall! Bigger than you thought, eh? Much, much bigger.',
     'Follow the road north to the Hall of Paths, in the middle of the island, and touch the Stone of Paths.',
-    'Careful! The monsters out here are tough. Stay on the road if you want a quiet walk.',
+    'Past the Hall, three roads lead to three villages: Maplewood, Hollowmere and Emberbrook. I hear they could use a hero.',
+    'Careful! The monsters out here are tough, and bats come out at night. Stay on the roads if you want a quiet walk.',
   ],
   tripsGreeting: 'Where shall we sail, my friend?',
 };
@@ -548,4 +549,164 @@ export const BAKER = {
   name: 'Hana',
   greeting: 'Fresh from the oven! Food makes you feel better when you are hurt. Press F to eat. You can carry 5 things.',
   bought: 'Enjoy! Press F to eat it when you are hurt.',
+};
+
+// Amberfall's three villages (see PathIsle.js and quest/isleQuests.js). Each has an elder with three
+// quests, one after another: a job, a puzzle, then a boss. And a couple of neighbours to chat with.
+export const AMBERFALL = {
+  villages: [
+    {
+      name: 'Maplewood',
+      elder: 'Rowan',
+      look: 'farmer',
+      roofs: ['#d9493f', '#e08a2e', '#c9402c'],
+      neighbours: [
+        { name: 'Fern', look: 'gardener', lines: ['The leaves here are always orange. Always! Even in spring. Nobody knows why.', 'Watch out for the big orange slimes in the meadows. They hop like jelly and hit like a door.'] },
+        { name: 'Tobin', look: 'kid', lines: ['I saw a slime wearing a CROWN once. Nobody believes me.', 'It lives somewhere past the houses, where the grass gets squishy.'] },
+      ],
+      quests: {
+        amberSlimes: {
+          title: 'Jelly in the Meadows',
+          text: {
+            offer: [
+              'Welcome to Maplewood, traveller! I am Rowan. I would shake your hand, but mine are sticky.',
+              'Amber slimes keep rolling out of the meadows and gumming up our paths. Big ones, tough as old boots.',
+              'Could you send four of them back to where they came from? You will find them out in the open grass.',
+            ],
+            active: ['Four amber slimes. They like the open grass, away from the roads. You will hear them before you see them.'],
+            turnIn: ['Four! And not even sticky. Well, a little sticky. Take these coins, friend.'],
+            complete: ['The paths are clear. For now, anyway. Slimes always come back.'],
+          },
+        },
+        lanterns: {
+          title: 'The Lantern Ring',
+          text: {
+            offer: [
+              'There is an old ring of lanterns out past the houses. When all five burn at once, they say the ring gives a gift.',
+              'But they are stubborn things. Touch one, and its neighbours change their minds too.',
+              'Light all five, if you can. I never could.',
+            ],
+            active: ['Every lantern you touch flips the ones beside it, too. Think before you touch!'],
+            turnIn: ['I saw the glow from my window! All five at once. You are a clever one.'],
+            complete: ['The lanterns still glow at night. It makes the whole village feel warmer.'],
+          },
+        },
+        slimeKing: {
+          title: 'Gloopus the Slime King',
+          text: {
+            offer: [
+              'Now I know why the slimes keep coming. They have a king! Gloopus, they call him. He wears a crown, and he is as big as a house.',
+              'He sits in a clearing beyond the village, making more slimes. Every time you hit him, bits of him break off.',
+              'Will you face him? Be careful, friend.',
+            ],
+            active: ['Gloopus waits in the clearing past the houses. When little slimes splat off him, deal with them too!'],
+            turnIn: ['The Slime King is gone! Maplewood owes you everything. Here, it is all I have saved.'],
+            complete: ['No more slimes on our doorsteps. Well, fewer. Thank you, hero.'],
+          },
+        },
+      },
+    },
+    {
+      name: 'Hollowmere',
+      elder: 'Willa',
+      look: 'elder',
+      roofs: ['#7a4fd1', '#3f7fd9', '#5a4a9a'],
+      neighbours: [
+        { name: 'Nell', look: 'grandma', lines: ['We lock our doors when the sun goes down. The bats come out, you see.', 'Little ones, mostly. But there is one that is not little at all.'] },
+        { name: 'Otis', look: 'fisher', lines: ['Our old bells used to ring every evening. Now they just hang there.', 'Low to high, my grandpa used to say. Low to high.'] },
+      ],
+      quests: {
+        nightBats: {
+          title: 'Night Watch',
+          text: {
+            offer: [
+              'Good day. I am Willa, the oldest person in Hollowmere. Probably the oldest on the whole island.',
+              'When night falls, bats pour out of the dark and flap round the meadows. Nobody can sleep for the squeaking!',
+              'Wait for the dark, then chase five of them off. They are quick, but one good hit will do.',
+            ],
+            active: ['The bats only come out at night. Wait for the sun to set, then listen for the flapping.'],
+            turnIn: ['It was so quiet last night, I slept like a baby. Thank you, dear.'],
+            complete: ['A few bats still come, but they keep their distance now.'],
+          },
+        },
+        bells: {
+          title: 'The Old Bells',
+          text: {
+            offer: [
+              'Out in the meadow there is a frame with four old bells. Long ago they rang every evening, in just the right order.',
+              'The rhyme went: "From the deepest voice to the smallest squeak." Ring them wrong, and they go quiet again.',
+              'Will you make them sing?',
+            ],
+            active: ['"From the deepest voice to the smallest squeak." The big bells have the deep voices.'],
+            turnIn: ['I heard them! After all these years! You have made an old woman very happy.'],
+            complete: ['The bells ring every evening again, just like when I was a girl.'],
+          },
+        },
+        batQueen: {
+          title: 'Duskwing the Bat Queen',
+          text: {
+            offer: [
+              'The bats have a queen: Duskwing. Her wings are wider than a cart, and she has a silver crown.',
+              'She roosts in the meadow beyond the houses. When she is angry, she calls her bats to help her.',
+              'If she is gone, the bats will give up. Will you do it?',
+            ],
+            active: ['Duskwing roosts beyond the houses. Keep moving when her bats come!'],
+            turnIn: ['Duskwing is beaten! Hollowmere can sleep in peace. Take this, with all our thanks.'],
+            complete: ['The nights are peaceful now. Well, peaceful-ish.'],
+          },
+        },
+      },
+    },
+    {
+      name: 'Emberbrook',
+      elder: 'Bram',
+      look: 'villager',
+      roofs: ['#2fa36b', '#e08a2e', '#3f8a45'],
+      neighbours: [
+        { name: 'Poppy', look: 'painter', lines: ['Golden acorns! They fall from the old trees round here. They are lucky, you know.', 'Or maybe they just look lucky. Same thing.'] },
+        { name: 'Hugo', look: 'guard', lines: ['There is something big and made of stone sleeping past the houses. I do not go that way.', 'Sometimes the ground shakes. I do not like it when the ground shakes.'] },
+      ],
+      quests: {
+        goldenAcorns: {
+          title: 'Golden Acorns',
+          text: {
+            offer: [
+              'Ho there! Bram is the name, acorns are the game. Golden ones, to be exact.',
+              'The storm last night blew six of them out of the old trees. They are lying in the grass all round the village.',
+              'Bring them back and I will make it worth your while.',
+            ],
+            active: ['Six golden acorns, scattered round Emberbrook. They shine in the grass.'],
+            turnIn: ['All six! Look at them shine. Here are some coins, as promised.'],
+            complete: ['I have planted one. In a hundred years it will be a very lucky tree.'],
+          },
+        },
+        chimes: {
+          title: 'The Chime Stones',
+          text: {
+            offer: [
+              'There are four colored stones out in the meadow, round an old pillar. They sing, if you know how.',
+              'Touch the pillar, and the stones play a little tune. Then step on them and play it back.',
+              'I can never remember the tune past the second note. Maybe you can.',
+            ],
+            active: ['Touch the pillar, watch the stones light up, then step on them in the same order.'],
+            turnIn: ['I heard the whole tune from here! What a memory you have.'],
+            complete: ['I hum that tune all day now. Everyone is getting quite tired of it.'],
+          },
+        },
+        colossus: {
+          title: 'The Amber Colossus',
+          text: {
+            offer: [
+              'The ground shakes because of the Amber Colossus: an old stone giant, older than the village. It has woken up!',
+              'When it raises its fists, a big red circle glows on the ground. Get out of that circle, quick!',
+              'It sleeps in the meadow past the houses. Please, stop it before it walks into Emberbrook.',
+            ],
+            active: ['The Colossus is past the houses. When the ground glows red, run!'],
+            turnIn: ['The ground has stopped shaking! You beat a giant made of stone! Take this, and our thanks.'],
+            complete: ['Emberbrook is safe, thanks to you. We have named a street after you. Well, a path.'],
+          },
+        },
+      },
+    },
+  ],
 };

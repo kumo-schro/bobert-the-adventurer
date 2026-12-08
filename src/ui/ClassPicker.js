@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { CLASSES, DEFAULT_CLASS, PLAYER } from '../config.js';
+import { abilitiesOf } from '../leveling.js';
 
 const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
 
@@ -81,6 +82,11 @@ export class ClassPicker extends Entity {
     this.game.sound?.play('magic');
     this.close();
     this.onPick?.(this.chosen);
+    // Abilities from levels we'd already reached are ours the moment we choose the path.
+    const abilities = this.forSubclass ? abilitiesOf(this.game.player) : [];
+    if (abilities.length) {
+      this.game.questLog?.toast(`Your path's abilities are ready: ${abilities.map((a) => a.name).join(' and ')}!`, { icon: abilities[0].icon, seconds: 6 });
+    }
   }
 
   /** Changed their mind (subclasses only): back to how things were. */

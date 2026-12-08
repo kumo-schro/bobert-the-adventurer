@@ -8,7 +8,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - **Bobert** (you): banished from Tulane Kingdom after a juggling accident. Starts as a **warrior** (a sword, 6 health), a **mage** (a staff that fires magic bolts, a spell book, a wizard hat, 3 health) or a **monk** (no sword and no spells: punches and kicks, a red headband, 5 health, and a calm mind that heals twice as fast): you pick when a new adventure starts. No shield yet. He can roll out of the way of anything from the very start.
 - **King Stuart**: the king of Tulane Kingdom. His son, the prince, was hit by Bobert's juggling sword.
 - **The Tulane Herald**: comes to Crestview once the tale of Bobert and the Star of Tulane reaches Tulane.
-- **Winston**: an old wayfinder with a big white moustache, a wide hat and a spyglass. King Stuart locked him in a cage in Tulane's courtyard for keeping his map of the Isle of Paths to himself.
+- **Winston**: an old wayfinder with a big white moustache, a wide hat and a spyglass. King Stuart locked him in a cage in Tulane's courtyard for keeping his map of Amberfall to himself.
 - **The Merchant**: purple robe, white beard, travels with a big backpack. Runs the market stall.
 - **The Blacksmith**: sells a warrior's weapons and gear at the forge.
 - **The Bookseller**: in a mage's adventure, sells spell books at the forge instead (spectacles, a long blue coat, an armful of books).
@@ -36,7 +36,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 ## Things that are true everywhere
 - Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1). Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
 - Bosses (the Gelationus Slime, the Kraken, the Sea Serpent, Charibdis, Master Oak, the Viniac, Master Jackson, Velizar, Clawdia the Giant Crab and King Stuart) show a big health bar at the top of the screen.
-- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and the Isle of Paths (two: the beach and the Hall of Paths). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
+- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and Amberfall (five: the beach, the Hall of Paths, and one in each of its three villages). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
   - Between the big story quests, a **Next** line says who to see (Finn after the merchant, Finn again after Keegan, Master Oak after the jungle, the merchant after Velizar).
@@ -204,10 +204,10 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - When he's defeated, the ending plays: the people of Tulane remember who Bobert really was, and welcome him home. Bobert wears a gold circlet from then on. The adventure goes on.
 - **Winston** is in an iron cage in the west of the courtyard the whole time. Before the king is beaten he can only tell you why he's locked up.
 
-## After the story: Winston and the Isle of Paths
+## After the story: Winston and Amberfall
 *Checkpoints: `winston` (the king is beaten, the cage is still shut), `isle` (on the island)*
-- Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to the **Isle of Paths**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
-- The **Isle of Paths** is a huge island (much bigger than the jungle) of golden meadows and autumn trees, far across the sea. Winston waits on the south beach to sail you back to Tulane or home to the dock.
+- Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall** (it used to be called the Isle of Paths). Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
+- **Amberfall** is a huge island (about four times as big as it used to be, and far bigger than the jungle) of golden meadows and autumn trees, far across the sea. Winston waits on the south beach to sail you back to Tulane or home to the dock.
 - A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick, and you can come back and change it.
   - A **warrior** has five paths:
     - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
@@ -229,7 +229,24 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
     - **Sage**: beating a monster heals 1 health, and health comes back even faster. A purple headband.
   - The subclass's hat is worn instead of the gold circlet (or the class's hat or headband).
 - Fifteen more roads lead from the Hall, like the spokes of a wheel, to a shrine for each path. The warriors' shrines are down the **west** side of the island (north to south: the **Knight's Keep**, the **Berserker's Ring**, the **Ranger's Lookout**, the **Rogue's Hideout**, the **Paladin's Chapel**), the monks' little pagodas are across the **north** (west to east: the **Tiger's Den**, the **Crane's Perch**, the **Turtle's Rock**, the **Dragon's Gate**, the **Sage's Garden**), and the mages' are down the **east** side (the **Fire Spire**, the **Frost Spire**, the **Summoner's Circle**, the **Musician's Stage**, the **Storm Tower**). The rune stone in front of each one lets you choose that path too (or tells you about it, if it belongs to another class). There are five treasure chests: four hidden behind shrines, and one at the far north of the island.
-- Tough monsters roam the meadows: **panthers**, **gorillas** and **obsidian golems**, and **gargoyles** sleep on the tall old pillars along the roads. None of them start near the beach.
+- Tough monsters roam the meadows: **panthers**, **gorillas**, **obsidian golems** and big orange **amber slimes** (as tough as the Gelationus Slime), and **gargoyles** sleep on the tall old pillars along the roads. None of them start near the beach or a village. At **night**, **bats** come flapping out of the dark near you (as weak as gargoyles, but never statues); at dawn they fly away. There are five more treasure chests out in the wilds past the villages.
+- Past the shrines, three more roads lead from the Hall to three **villages**, each with a cobbled square, a well, six stone houses, a save point, an elder with three quests (one after another: a job, a puzzle, then a boss) and two neighbours to chat with:
+  - **Maplewood** (west, red and orange roofs). Elder **Rowan**:
+    1. *Jelly in the Meadows*: defeat 4 amber slimes.
+    2. *The Lantern Ring*: five lanterns in a ring out in the meadow. Touching one flips it and the two beside it. Light all five, then open the chest.
+    3. *Gloopus the Slime King*: a huge crowned slime (40 health, 2 damage) in a clearing past the village. Every 10 health it loses, two little slimes splat off it.
+    - Neighbours: **Fern** and **Tobin**.
+  - **Hollowmere** (north, purple and blue roofs). Elder **Willa**:
+    1. *Night Watch*: defeat 5 night bats (wait for night).
+    2. *The Old Bells*: four bells of different sizes on a wooden frame. Ring them "from the deepest voice to the smallest squeak" (biggest to smallest). A wrong bell starts it again. Then open the chest.
+    3. *Duskwing the Bat Queen*: a giant bat with a silver crown (35 health, 2 damage) past the village. While she's after you, she calls two night bats every 7 seconds.
+    - Neighbours: **Nell** and **Otis**.
+  - **Emberbrook** (east, green and orange roofs). Elder **Bram**:
+    1. *Golden Acorns*: find 6 golden acorns in the grass round the village.
+    2. *The Chime Stones*: four colored stones round a pillar. Touch the pillar and the stones play a five-note tune; step on them in the same order. A wrong stone? Touch the pillar to watch again. Then open the chest.
+    3. *The Amber Colossus*: a giant stone golem with amber crystals (45 health, 3 damage) past the village. Its pound covers a big red circle: get out of it!
+    - Neighbours: **Poppy** and **Hugo**.
+  - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150. Knocked out by a boss? It goes away until you talk to the elder again.
 
 ## What happens next?
 

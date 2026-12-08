@@ -6,6 +6,7 @@ import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { SandCrab, Anglerfish } from '../entities/DeepMonsters.js';
+import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA, DEEP } from '../config.js';
 
 const SAND = ['#8f8a6c', '#86836a', '#97916f'];
@@ -387,11 +388,11 @@ export class DeepWorld extends Entity {
     };
     for (let i = 0; i < DEEP.crabs; i++) {
       const s = pick();
-      if (s) game.add(new SandCrab(s));
+      if (s) addWild(game, () => new SandCrab(s));
     }
     for (let i = 0; i < DEEP.anglers; i++) {
       const s = pick();
-      if (s) game.add(new Anglerfish(s, this));
+      if (s) addWild(game, () => new Anglerfish(s, this));
     }
   }
 

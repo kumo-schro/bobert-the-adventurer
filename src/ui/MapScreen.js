@@ -11,7 +11,7 @@ const REGIONS = [
   { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 110 },
   { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 100 },
   { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 75 },
-  { id: 'isle', name: 'The Isle of Paths', ...PLACES.pathIsle, half: 150 },
+  { id: 'isle', name: 'Amberfall', ...PLACES.pathIsle, half: 275 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
   { id: 'deep', name: 'The Deep', x: PLACES.deep.x, z: PLACES.deep.z, half: 70 },
 ];
@@ -142,12 +142,13 @@ export class MapScreen extends Entity {
     ctx.fillText('N', SIZE - 34, 35);
   }
 
-  /** The Isle of Paths: the Hall in the middle, and the four shrines. */
+  /** Amberfall: the Hall in the middle, the shrines round it, and the three villages. */
   drawIsleLandmarks(r) {
     const isle = this.game.pathIsle;
     if (!isle) return;
     this.label(r, isle.hall.x, isle.hall.z, 'Hall of Paths');
     for (const s of isle.shrines) this.label(r, s.x, s.z, s.short);
+    for (const v of isle.villages) this.label(r, v.center.x, v.center.z, v.name);
   }
 
   drawHomeLandmarks(r) {
@@ -168,7 +169,7 @@ export class MapScreen extends Entity {
       p.visitedJungle && { ...PLACES.jungle, label: 'Jungle' },
       p.visitedFire && { ...PLACES.fireIsland, label: 'Fire island' },
       p.visitedTulane && { ...PLACES.tulane, label: 'Tulane' },
-      p.visitedIsle && { ...PLACES.pathIsle, label: 'Isle of Paths' },
+      p.visitedIsle && { ...PLACES.pathIsle, label: 'Amberfall' },
     ].filter(Boolean);
     for (const f of far) this.edgeArrow(r, f.x, f.z, f.label, '#ffffff');
     // How far out you can swim

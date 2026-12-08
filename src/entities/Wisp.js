@@ -1,24 +1,9 @@
 import * as THREE from 'three';
-import { Monster } from './Monster.js';
+import { Monster, afterSeconds } from './Monster.js';
 import { part } from '../models/character.js';
 
 const FLOAT_SPEED = 2.6;
 
-/** Run `fn` after `seconds` of game time (a tiny helper entity counts down). */
-function setTimeoutGame(game, seconds, fn) {
-  game.add({
-    object3d: new THREE.Group(),
-    left: seconds,
-    onAdd() {},
-    onRemove() {},
-    update(dt) {
-      if ((this.left -= dt) <= 0) {
-        game.remove(this);
-        fn();
-      }
-    },
-  });
-}
 const NOTICE = 10;
 
 /**
@@ -59,7 +44,7 @@ export class Wisp extends Monster {
     const make = this.respawn;
     if (make) {
       const { x, y, z } = this.home;
-      setTimeoutGame(game, this.respawnSeconds, () => make({ x, y, z }));
+      afterSeconds(game, this.respawnSeconds, () => make({ x, y, z }));
     }
     super.defeat(game);
   }

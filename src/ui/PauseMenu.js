@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { keyName } from '../controls.js';
+import { levelKind, pickedBoost } from '../leveling.js';
 
 /**
  * Esc: the pause menu (it also opens by itself when you switch to another window). The world
@@ -55,6 +56,18 @@ export class PauseMenu extends Entity {
     const game = this.game;
     const key = (action) => `<kbd>${keyName(game.input.bindings[action]?.[0] ?? '?')}</kbd>`;
     const p = game.player;
+    // Level, xp, and everything levelling up has given Bobert so far: boosts, and abilities (in gold).
+    const chips = [];
+    for (let l = 2; l <= p.level; l++) {
+      const kind = levelKind(p, l);
+      const thing = kind?.kind === 'ability' ? kind.ability : pickedBoost(p, l);
+      if (thing) chips.push(`<span class="${kind.kind === 'ability' ? 'ability' : ''}" title="${thing.about}">${thing.icon} ${thing.name}</span>`);
+    }
+    const levelBlock = `
+        <div class="pause-level">
+          <div class="xp"><span class="xp-level">Level ${p.level}${p.xpToNext ? ` · ${p.xp} / ${p.xpToNext} xp` : ' · top level!'}</span><div class="xp-bar"><div class="xp-fill" style="width:${p.xpToNext ? (p.xp / p.xpToNext) * 100 : 100}%"></div></div></div>
+          ${chips.length ? `<div class="pause-chips">${chips.join('')}</div>` : ''}
+        </div>`;
     const moveKeys = ['forward', 'left', 'back', 'right'].map((a) => keyName(game.input.bindings[a]?.[0] ?? '?')).join(' ');
     const help = [
       [`<kbd>${moveKeys}</kbd>`, 'Move'],
@@ -78,7 +91,7 @@ export class PauseMenu extends Entity {
     this.el.innerHTML = `
       <div class="pause-card">
         <div class="pause-title">Paused</div>
-        <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>
+        <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>${levelBlock}
         <div class="pause-buttons">
           <button class="primary" data-choice="resume">Resume</button>
           <button data-choice="map">Map</button>

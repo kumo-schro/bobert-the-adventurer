@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
 
 /**
- * The HUD. Top left: health, magic (once you have a magic conduit), coins and buffs.
+ * The HUD. Top left: health, level and xp, magic (once you have a magic conduit), coins and buffs.
  * Bottom right: the action bar, one slot per thing you can do, with its key (slots appear as
  * you get the gear, and dim while they can't be used). Plus the power bow's charge, a red edge
  * when you get hurt (and a heartbeat when you're nearly out), and the "knocked out" message.
@@ -19,12 +19,17 @@ export class StatusBar extends Entity {
     this.el.className = 'hud';
     this.el.innerHTML = `
       <div class="hearts"></div>
+      <div class="xp" title="Beat monsters to get xp and level up!"><span class="xp-level"></span><div class="xp-bar"><div class="xp-fill"></div></div></div>
+      <div class="pill small smite hidden"></div>
       <div class="magic hidden"><div class="magic-fill"></div><div class="magic-ticks"></div></div>
       <div class="hud-row">
         <div class="pill coins"><span class="coin"></span><span class="coin-count">0</span></div>
       </div>
       <div class="buffs"></div>`;
     this.heartsEl = this.el.querySelector('.hearts');
+    this.xpLevel = this.el.querySelector('.xp-level');
+    this.xpFill = this.el.querySelector('.xp-fill');
+    this.smiteEl = this.el.querySelector('.smite');
     this.magicEl = this.el.querySelector('.magic');
     this.magicFill = this.el.querySelector('.magic-fill');
     this.magicTicks = this.el.querySelector('.magic-ticks');
@@ -116,6 +121,21 @@ export class StatusBar extends Entity {
       }
     }
 
+    // Level: a number, and a bar that fills up as monsters give xp.
+    if (p.level !== this.shown.level || p.xp !== this.shown.xp) {
+      const top = !p.xpToNext;
+      this.xpLevel.textContent = top ? `Level ${p.level} · top level!` : `Level ${p.level}`;
+      this.xpFill.style.width = `${top ? 100 : (p.xp / p.xpToNext) * 100}%`;
+    }
+
+    // A paladin's Divine Smite: how many monsters until it's ready, then "ready!" until it's used.
+    const smite = p.smite ? (p.smiteReady ? 'ready' : `${p.smiteKills}/${p.smite.every}`) : null;
+    if (smite !== this.shown.smite) {
+      this.smiteEl.classList.toggle('hidden', smite === null);
+      this.smiteEl.classList.toggle('ready', smite === 'ready');
+      this.smiteEl.textContent = smite === 'ready' ? '✨ Divine Smite ready!' : `✨ Smite ${smite}`;
+    }
+
     if (p.coins !== this.shown.coins) {
       this.coinCount.textContent = p.coins;
       if (this.shown.coins !== undefined && p.coins > this.shown.coins) this.coinPop();
@@ -128,7 +148,7 @@ export class StatusBar extends Entity {
 
     this.updateActions(game);
     this.updateCharge(game);
-    this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, buffs };
+    this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, buffs, level: p.level, xp: p.xp, smite };
   }
 
   /** The action bar: what you can do, and with which key. */

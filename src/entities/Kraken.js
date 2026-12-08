@@ -55,6 +55,7 @@ export class Kraken extends Monster {
     this.boss = 'The Kraken';
     this.slam = null; // { x, z, timer } while a slam is coming
     this.slamCooldown = 2;
+    this.strongestAttack = { damage: this.damage, cooldown: SLAM_COOLDOWN, windup: WARNING_TIME }; // (for monsterXp) the tentacle slam
     this.buildModel();
   }
 

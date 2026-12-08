@@ -25,6 +25,7 @@ export class Shark extends Monster {
     this.patrolAngle = Math.random() * Math.PI * 2;
     this.patrolRadius = 6 + Math.random() * 3;
     this.retreatTimer = 0;
+    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.5), windup: 0 }; // (for monsterXp) a bite, then it swims off
     this.buildModel();
   }
 

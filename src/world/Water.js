@@ -4,7 +4,7 @@ import { FOG } from '../config.js';
 
 /**
  * A calm sea that gently bobs. It follows the camera (it's one flat color), so it reaches the
- * horizon wherever you are, even at Tulane or the Isle of Paths far across the sea.
+ * horizon wherever you are, even at Tulane or Amberfall far across the sea.
  */
 export class Water extends Entity {
   constructor() {

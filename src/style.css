@@ -1022,6 +1022,111 @@ body.picking #app canvas {
   gap: 6px;
 }
 
+/* Level and xp, under the health */
+.xp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: 0 0 0 1px var(--glass-edge);
+  color: #fff;
+  font: 600 14px/1 var(--heading);
+}
+
+.xp-bar {
+  width: 96px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.xp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7fe05a, #d6ff7a);
+  transition: width 0.35s ease-out;
+}
+
+/* The level-up menu */
+.modal.level-up {
+  width: min(520px, calc(100% - 24px));
+}
+
+.level-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.modal button.level-card,
+.level-card.ability {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 14px 14px;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.level-card.ability {
+  display: flex;
+  background: #fff6d6;
+  box-shadow: inset 0 -3px 0 var(--gold-deep), 0 0 0 3px var(--gold);
+}
+
+.level-card .class-tagline {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.level-card kbd {
+  margin-top: 4px;
+}
+
+/* What you've chosen so far (pause menu) */
+.pause-level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.pause-level .xp {
+  background: var(--cream-deep);
+  box-shadow: none;
+  color: var(--ink);
+}
+
+.pause-level .xp-bar {
+  width: 160px;
+  background: rgba(31, 39, 66, 0.15);
+}
+
+.pause-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 340px;
+}
+
+.pause-chips span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--cream-deep);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pause-chips span.ability {
+  background: var(--gold);
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -1032,6 +1137,12 @@ body.picking #app canvas {
   box-shadow: 0 0 0 1px var(--glass-edge);
   color: #fff;
   font: 600 18px/1 var(--heading);
+}
+
+.pill.smite.ready {
+  background: #ffe066;
+  color: var(--ink);
+  box-shadow: 0 0 12px rgba(255, 224, 102, 0.9);
 }
 
 .pill.small {
@@ -1634,6 +1745,17 @@ body.boss-fight .toasts {
   color: #7af0ff;
   font-size: 30px;
   letter-spacing: 0.03em;
+}
+
+.float-text.xp {
+  color: #b9f58a;
+  font-size: 18px;
+}
+
+.float-text.level {
+  color: var(--gold);
+  font-size: 40px;
+  letter-spacing: 0.04em;
 }
 
 /* ---------- Screen effects ---------- */

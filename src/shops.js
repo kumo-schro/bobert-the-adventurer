@@ -430,13 +430,13 @@ export const FINN_TRIPS = {
       });
     }
     if (this.here !== 'tulane' && heraldCame) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
-    if (game.player.visitedIsle) list.push(trip('To the Isle of Paths', '🧭', 'The huge island where heroes choose their path.', () => game.pathIsle.travel(game)));
+    if (game.player.visitedIsle) list.push(trip('To Amberfall', '🧭', 'The huge autumn island where heroes choose their path.', () => game.pathIsle.travel(game)));
     return list;
   },
 };
 
 /**
- * Winston's trips (once he's out of his cage): from Tulane to the Isle of Paths, and from the
+ * Winston's trips (once he's out of his cage): from Tulane to Amberfall, and from the
  * isle back to Tulane or home to the dock.
  */
 export const WINSTON_TRIPS = {
@@ -447,7 +447,7 @@ export const WINSTON_TRIPS = {
   items() {
     const game = this.game;
     const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
-    if (this.here !== 'isle') return [trip('To the Isle of Paths', '🧭', 'A huge island, far across the sea, where heroes choose their path.', () => game.pathIsle.travel(game))];
+    if (this.here !== 'isle') return [trip('To Amberfall', '🧭', 'A huge autumn island, far across the sea, where heroes choose their path.', () => game.pathIsle.travel(game))];
     return [
       trip('To Tulane Kingdom', '🏰', 'Back to the castle.', () => game.tulane.travel(game)),
       trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {

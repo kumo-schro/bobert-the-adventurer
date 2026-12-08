@@ -115,6 +115,7 @@ export class Thomage extends Monster {
   constructor({ x, y, z }) {
     super({ x, z, y, health: THOMAGE.health, damage: THOMAGE.damage, radius: 0.8, barHeight: 3.4, flying: true, touchDamage: false, colors: ['#7b4dff', '#ff8fe0', '#ffffff'] });
     this.boss = 'Thomage, the Nightmare Mage';
+    this.strongestAttack = { damage: THOMAGE.damage, cooldown: attackTime(2.1), windup: CAST_WINDUP }; // (for monsterXp) a spell
     this.ground = y; // the floor of the arena
     this.arena = { x, z };
     this.awake = false;

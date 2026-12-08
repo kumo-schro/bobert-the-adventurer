@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { Game } from './core/Game.js';
 import { Sky } from './world/Sky.js';
 import { Lighting } from './world/Lighting.js';
@@ -35,6 +36,7 @@ import { Grayson } from './entities/Grayson.js';
 import { SavePoint } from './entities/SavePoint.js';
 import { colliderAt } from './core/collision.js';
 import { Shark } from './entities/Shark.js';
+import { addWild } from './entities/Monster.js';
 import { Eel } from './entities/Eel.js';
 import { Kraken } from './entities/Kraken.js';
 import { Charibdis } from './entities/Charibdis.js';
@@ -59,6 +61,7 @@ import { Tips } from './ui/Tips.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { Customizer, storedLook } from './ui/Customizer.js';
 import { ClassPicker } from './ui/ClassPicker.js';
+import { LevelUp } from './ui/LevelUp.js';
 import { Sound } from './core/Sound.js';
 import { Music } from './core/Music.js';
 import { ArtifactQuest } from './quest/ArtifactQuest.js';
@@ -86,8 +89,10 @@ import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
 import { SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON } from './story.js';
+import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest } from './quest/isleQuests.js';
+import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS } from './shops.js';
-import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS } from './config.js';
+import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS, ISLE } from './config.js';
 
 const game = new Game(document.getElementById('app'));
 
@@ -121,7 +126,7 @@ const charibdisCave = game.add(new CharibdisCave());
 const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
-const pathIsle = game.add(new PathIsle()); // the Isle of Paths: Winston sails you there after King Stuart, to choose a subclass
+const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
 const deep = game.add(new DeepWorld()); // the Deep: a sunken Tulane ship at the bottom of the sea (the merchant's last quest)
 const diveSpot = game.add(new DiveSpot()); // ...and where you dive down to it, out at sea
 game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
@@ -138,7 +143,7 @@ const AREAS = {
   dream: { at: PLACES.dream, r: 160, from: 'jungle', way: jungle.portalSpot, out: dream.wakeSpot },
   fire: { at: PLACES.fireIsland, r: 160, from: 'home', way: dock.keeperSpot, out: fireIsland.finnSpot },
   tulane: { at: PLACES.tulane, r: 160, from: 'home', way: dock.keeperSpot, out: tulane.captainSpot },
-  isle: { at: PLACES.pathIsle, r: 260, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
+  isle: { at: PLACES.pathIsle, r: 420, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
 };
 const areaOf = (x, z) => Object.keys(AREAS).find((id) => {
@@ -159,7 +164,7 @@ game.route = (to) => {
 game.add(new Particles());
 game.add(new Butterflies());
 const player = game.add(new Player({ x: 0, z: 0 }));
-for (const spot of SEA.sharks) game.add(new Shark(spot));
+for (const spot of SEA.sharks) addWild(game, () => new Shark(spot));
 game.add(new Grayson(game)); // a friendly fish who gives free buffs (and turns up all over the sea)
 
 // Shops (their menus open when you talk to the shopkeeper).
@@ -510,7 +515,8 @@ for (const [spot, name] of [
   [freeSpotNear(fireIsland.arrive.x - 5, fireIsland.arrive.z + 3), 'the fire island save point'],
   [freeSpotNear(dream.arrive.x + 3, dream.arrive.z - 2, dream.y), 'the dream save point'],
   [freeSpotNear(tulane.captainSpot.x - 4, tulane.captainSpot.z - 2), 'the Tulane save point'],
-  [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), 'the Isle of Paths save point'],
+  [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), `the ${ISLE.name} beach save point`],
+  ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`]),
   [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point'], // on the Hall's floor, north of the Stone (between two roads)
   [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
 ]) {
@@ -563,7 +569,7 @@ game.onHeraldCame = () => {
 game.add(new Npc({ name: 'Max', look: LOOKS.max, lines: MAX, position: freeSpotNear(dock.keeperSpot.x, dock.z + 3.5), facing: Math.PI / 2 }));
 game.add(new Npc({ name: 'Ward', look: LOOKS.ward, lines: WARD, position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
 // Winston the wayfinder: locked in a cage in Tulane's courtyard until King Stuart is beaten. Open
-// his cage and he sails you to the Isle of Paths, where you choose a subclass; he waits on its
+// his cage and he sails you to Amberfall, where you choose a subclass; he waits on its
 // beach to sail you back.
 const winston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: tulane.cageSpot, facing: Math.PI / 2, lines: WINSTON.caged }));
 game.winston = winston;
@@ -616,6 +622,39 @@ isleWinston.onInteract = (g) => {
   else isleWinston.say(g, WINSTON.isle, () => (isleWinston.greeted = true)); // the first time: where to go
   return true;
 };
+// Amberfall's three villages: each elder has three quests, one after another (a job, a puzzle,
+// then a boss: see isleQuests.js), and a couple of neighbours stroll round the square.
+const [mapleVillage, hollowVillage, emberVillage] = pathIsle.villages;
+const meadowNear = (v) => ({ questPosition: new THREE.Vector3(v.bossSpot.x, 0, v.bossSpot.z) }); // out past the houses
+const isleQuests = {
+  Maplewood: (q, v) => {
+    const slimes = new IsleHuntQuest(game, { id: 'amberSlimes', story: q.amberSlimes, count: 4, what: 'amber slimes', match: (m) => m.isAmberSlime, near: meadowNear(v), reward: 60 });
+    const lanterns = new IslePuzzleQuest(game, { id: 'lanterns', story: q.lanterns, puzzle: pathIsle.puzzles.lanterns, objective: 'Light all five lanterns (each one flips its neighbours too)', after: slimes, reward: 40 });
+    const king = new IsleBossQuest(game, { id: 'slimeKing', story: q.slimeKing, make: () => new SlimeKing(v.bossSpot), objective: 'Defeat Gloopus the Slime King in the clearing past Maplewood', after: lanterns, reward: ISLE.slimeKing.reward });
+    return [slimes, lanterns, king];
+  },
+  Hollowmere: (q, v) => {
+    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats (they come out at night)', match: (m) => m.isNightBat, waiting: () => !game.dayNight.isNight, near: null, reward: 60 });
+    const bells = new IslePuzzleQuest(game, { id: 'bells', story: q.bells, puzzle: pathIsle.puzzles.bells, objective: 'Ring the old bells, from the deepest voice to the smallest', after: bats, reward: 40 });
+    const queen = new IsleBossQuest(game, { id: 'batQueen', story: q.batQueen, make: () => new BatQueen(v.bossSpot), objective: 'Defeat Duskwing the Bat Queen past Hollowmere', after: bells, reward: ISLE.batQueen.reward });
+    return [bats, bells, queen];
+  },
+  Emberbrook: (q, v) => {
+    const acorns = new IsleCollectQuest(game, { id: 'goldenAcorns', story: q.goldenAcorns, count: 6, island: pathIsle, village: v, itemName: 'golden acorn', reward: 60 });
+    const chimes = new IslePuzzleQuest(game, { id: 'chimes', story: q.chimes, puzzle: pathIsle.puzzles.chimes, objective: 'Touch the pillar, then step on the chime stones in the same order', after: acorns, reward: 40 });
+    const colossus = new IsleBossQuest(game, { id: 'colossus', story: q.colossus, make: () => new AmberColossus(v.bossSpot), objective: 'Defeat the Amber Colossus past Emberbrook. When the ground glows red, run!', after: chimes, reward: ISLE.colossus.reward });
+    return [acorns, chimes, colossus];
+  },
+};
+for (const v of [mapleVillage, hollowVillage, emberVillage]) {
+  const def = v.def;
+  const home = { x: v.center.x, z: v.center.z, radius: 6 };
+  game.add(new Npc({ name: def.elder, look: LOOKS[def.look], position: v.elderSpot, facing: v.elderFacing, quests: isleQuests[def.name](def.quests, v), home: v.houses[0].door }));
+  def.neighbours.forEach((n, i) => {
+    game.add(new Npc({ name: n.name, look: LOOKS[n.look], lines: n.lines, position: v.chatterSpots[i], wander: home, home: v.houses[i + 1].door }));
+  });
+}
+
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
 
@@ -643,6 +682,7 @@ game.add(new Suggestions()); // /: click on something and suggest a change
 const saveMenu = game.add(new SaveMenu()); // name and save your adventure, or load one
 const customizer = game.add(new Customizer()); // P: pick how Bobert looks
 const classPicker = game.add(new ClassPicker()); // warrior or mage, when a new adventure starts (and subclasses, at the Hall of Paths)
+game.add(new LevelUp()); // pick a boost (or learn an ability) when you reach a new level
 game.add(new MapScreen()); // M: where you are, and where your quest is
 game.add(new PauseMenu()); // Esc (after the menus it opens, so it knows when they close)
 const titleScreen = game.add(new TitleScreen());
@@ -667,6 +707,7 @@ game.quests.king = kingQuest;
 game.quests.deep = deepQuest;
 game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
+pathIsle.placeWildTreasure(game); // (last of all the world's chests: see placeWildTreasure)
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).

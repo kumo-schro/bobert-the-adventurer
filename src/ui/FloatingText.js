@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 
-const LIFE = { damage: 0.8, big: 1, perfect: 1.1, alert: 0.9 };
+const LIFE = { damage: 0.8, big: 1, perfect: 1.1, alert: 0.9, xp: 1.2, level: 1.8 };
 const _v = new THREE.Vector3();
 
 /**
  * Little numbers and words that pop out of things in the world and float up: the damage a hit
  * does, "Perfect!" after a Perfect Dodge, a "!" when a monster spots you.
- * game.floatText(position, text, kind) where kind is 'damage', 'big', 'perfect' or 'alert'.
+ * game.floatText(position, text, kind) where kind is 'damage', 'big', 'perfect', 'alert', 'xp' (xp from a monster) or 'level'.
  */
 export class FloatingText extends Entity {
   constructor() {
