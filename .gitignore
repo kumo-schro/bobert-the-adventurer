@@ -14,3 +14,7 @@ recommendations/
 art/logs/
 art/bobert/logs/
 __pycache__/
+
+# Test results (npm test)
+test-results/
+playwright-report/

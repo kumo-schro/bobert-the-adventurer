@@ -137,7 +137,8 @@ export class CameraRig extends Entity {
     // A hill or cliff between Bobert and the camera? Come in closer, in front of it.
     // (It comes in at once, but eases back out, so it doesn't bounce on a bumpy ridge.)
     const clear = this.clearOfHills(game, distance);
-    this.hillDistance = clear < (this.hillDistance ?? distance) ? clear : THREE.MathUtils.damp(this.hillDistance, clear, 4, dt);
+    const before = this.hillDistance ?? clear; // (nothing yet, or just snapped: straight there)
+    this.hillDistance = clear < before ? clear : THREE.MathUtils.damp(before, clear, 4, dt);
     camera.position.copy(this.focus).addScaledVector(_dir, this.hillDistance);
     // Never inside a hill: stay a little above the ground under the camera.
     if (game.isWalkable(camera.position.x, camera.position.z)) {

@@ -1,0 +1,107 @@
+// The world holds together: on every island, everything stands on the ground (not sunk into a
+// hill or floating over one), nothing flies off to nowhere, and you can walk off from where you
+// arrive. (Home, at the start of a new adventure: start.spec.js.)
+import { test, expect, openGame } from './helpers.js';
+
+test('a flying monster chasing you over a hill flies over it, not through it', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { NightBat } = await import('/src/entities/NightBat.js');
+    const t = game.test;
+    game.player.godMode = true;
+    // The highest hill near the village, and low ground on its far side.
+    let hill = null;
+    for (let x = -60; x <= 60; x += 4) {
+      for (let z = -60; z <= 60; z += 4) {
+        if (game.isWalkable(x, z, 3) && !game.isReserved(x, z) && (!hill || game.heightAt(x, z) > hill.y)) hill = { x, z, y: game.heightAt(x, z) };
+      }
+    }
+    let low = null;
+    for (let a = 0; a < 64; a++) {
+      const x = hill.x + Math.sin((a / 64) * Math.PI * 2) * 16;
+      const z = hill.z + Math.cos((a / 64) * Math.PI * 2) * 16;
+      if (game.isWalkable(x, z, 3) && (!low || game.heightAt(x, z) < low.y)) low = { x, z, y: game.heightAt(x, z) };
+    }
+    // Stand on the far side of the hill from a bat skimming the low ground, that's seen you.
+    const away = { x: hill.x + (hill.x - low.x) * 0.4, z: hill.z + (hill.z - low.z) * 0.4 };
+    t.teleport(away.x, away.z);
+    const g = game.add(new NightBat({ x: low.x, y: low.y + 1, z: low.z }));
+    g.aggro = true;
+    let deepest = Infinity;
+    let nearestTop = Infinity; // (how close it came to the top of the hill: it has to go over it)
+    t.watchers.add(() => {
+      const p = g.object3d.position;
+      if (game.isWalkable(p.x, p.z)) deepest = Math.min(deepest, p.y - game.heightAt(p.x, p.z));
+      nearestTop = Math.min(nearestTop, Math.hypot(p.x - hill.x, p.z - hill.z));
+    });
+    t.step(10);
+    return { climb: hill.y - low.y, deepest, nearestTop };
+  });
+  expect(r.climb).toBeGreaterThan(1.5);
+  expect(r.nearestTop, `the bat came over the hill: ${JSON.stringify(r)}`).toBeLessThan(4);
+  expect(r.deepest, JSON.stringify(r)).toBeGreaterThan(-0.05);
+});
+
+// Each place: how to get there (run in the page), how far to walk off from where you arrive, and
+// its name in the game (when that isn't the same).
+const PLACES = {
+  'the village': { go: () => game.test.teleport(0, 4) },
+  'the tower top': {
+    go: () => {
+      const s = game.quests.crystal.island.crystalSpot;
+      game.test.teleport(s.x + 2.5, s.z, { y: s.y - 0.5 });
+    },
+    walk: 2.5, // (it's a small roof)
+    area: 'the tower island',
+  },
+  'the jungle': { go: () => game.jungle.travel(game), area: 'the jungle island' },
+  'the fire island': { go: () => game.fireIsland.travel(game) },
+  'Tulane Kingdom': { go: () => game.tulane.travel(game) },
+  Amberfall: { go: () => game.pathIsle.travel(game) },
+  'the Deep': { go: () => game.deep.travel(game) },
+  'the dream': { go: () => game.dreamPortal.enter(game), area: 'the dream dimension' },
+};
+
+// Visited in groups (one game each), to keep the tests quick.
+const TOURS = {
+  'home: the village and the tower top': ['the village', 'the tower top'],
+  'across the sea: the jungle, the fire island and Tulane': ['the jungle', 'the fire island', 'Tulane Kingdom'],
+  'far away: Amberfall, the Deep and the dream': ['Amberfall', 'the Deep', 'the dream'],
+};
+
+for (const [tour, places] of Object.entries(TOURS)) {
+  test(`${tour}: everything on the ground, and you can walk off from where you arrive`, async ({ page }) => {
+    await openGame(page, { checkpoint: 'isle' }); // (late in the story, so every place is open)
+    for (const name of places) {
+      const { go, walk = 10, area = name } = PLACES[name];
+      const r = await page.evaluate(([go, walk]) => {
+        const t = game.test;
+        game.player.godMode = true;
+        new Function(`return (${go})`)()();
+        t.step(0.5);
+        t.closeMenus(); // (someone may come over to say hello, or a save crystal asks for a name)
+        const p = game.player.object3d.position;
+        const arrived = { x: p.x, z: p.z };
+        const area = game.suggestions.areaName(p.x, p.y, p.z);
+        const feet = t.watchGround();
+        t.step(8); // monsters nearby wake up and move about
+        t.closeMenus();
+        // Walk ahead, then back.
+        const f = game.player.model.root.rotation.y;
+        const ahead = t.walkTo(arrived.x + Math.sin(f) * walk, arrived.z + Math.cos(f) * walk, { seconds: 10 });
+        const back = t.walkTo(arrived.x, arrived.z, { seconds: 10 });
+        feet.stop();
+        t.step(0.5);
+        t.render();
+        return { area, off: t.offGround(), broken: t.brokenPositions(), ahead, back, feet: feet.report() };
+      }, [go.toString(), walk]);
+      expect(r.area, `got to ${name}`).toBe(area);
+      expect(r.off, name).toEqual([]);
+      expect(r.broken, name).toEqual([]);
+      expect(r.ahead.arrived, `${name}, walking off: ${JSON.stringify(r.ahead)}`).toBe(true);
+      expect(r.back.arrived, `${name}, walking back: ${JSON.stringify(r.back)}`).toBe(true);
+      expect(r.feet.below, `${name}: sank into the ground at ${JSON.stringify(r.feet.at)}`).toBeLessThan(0.15);
+      expect(r.feet.above, `${name}: floated while standing`).toBeLessThan(0.15);
+    }
+  });
+}

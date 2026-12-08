@@ -827,7 +827,11 @@ if (!loaded && !checkpoint) {
   });
 }
 
-game.start();
+// Locally, game.test drives the game for the tests in tests/ (see testing/TestDriver.js). With ?test in
+// the URL, time only moves when a test says so.
+const testing = CHEATS && params.has('test');
+if (CHEATS) import('./testing/TestDriver.js').then(({ TestDriver }) => (game.test = new TestDriver(game)));
+if (!testing) game.start();
 
 // The world is built: fade the loading screen away.
 const loading = document.getElementById('loading');

@@ -133,8 +133,14 @@ export class Game {
   tick() {
     const now = performance.now();
     // Clamp dt so a backgrounded tab doesn't cause a giant physics step.
-    let dt = Math.min((now - this._last) / 1000, 0.05);
+    const dt = Math.min((now - this._last) / 1000, 0.05);
     this._last = now;
+    this.advance(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
+  advance(dt) {
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= dt;
       dt *= 0.05; // nearly frozen
@@ -149,6 +155,5 @@ export class Game {
     this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
     for (const entity of this.entities) entity.update(dt, this);
     this.input.endFrame();
-    this.renderer.render(this.scene, this.camera);
   }
 }

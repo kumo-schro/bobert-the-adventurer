@@ -6,6 +6,8 @@ A colorful voxel adventure game for the web built with [Three.js](https://threej
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build into dist/
+npm test         # play-tests the game in a headless browser (about 2 minutes: see tests/README.md)
+npm run check    # build + tests + a check of the production build (run before deploying)
 ```
 
 **Controls** (every key can be changed in the pause menu): WASD / arrow keys move (and swim), **Space** jumps, **Shift** rolls (you can't be hurt mid-roll; keep holding it to run), **Return** or left click swings the sword (tap again for a three-hit combo; once Master Oak teaches you, hold it for a spin attack, or swing in mid-air for a Sky Strike), hold **J** to block with a shield, **K** shoots the bow (hold it to charge the power bow), **L** is the Star Burst (once you have a magic conduit), **F** eats food, **T** talks / opens / uses, **B** opens your weapons bag (pick which weapon to use). **Tab** shows all your quests, **M** opens the map, **Esc** is the pause menu (map, weapons, save and load, customize Bobert, controls, sound and music, suggest a change, and how to play). Shortcuts: **P** customize, **O** sound on/off, **/** suggest a change. Camera: drag with the left or right mouse button, **Q/E** turn, **R/G** tilt, **C** swings round behind you, scroll or **-/=** zoom. Where you go never moves the camera by itself: walls, houses and cave rock in the way turn see-through instead.
@@ -90,6 +92,7 @@ src/
 api/recommendations.js Vercel Function that saves suggestions (and lets the owner download them)
 server/                Code shared by that function and the local dev server (vite.config.js)
 scripts/               npm run recommendations: download everyone's suggestions (and build recommendations/index.html)
+tests/                 npm test: the game's tests (see tests/README.md); src/testing/ has game.test, the driver they use
   utils/               Seeded random, noise, color helpers
 ```
 

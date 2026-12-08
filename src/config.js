@@ -1006,7 +1006,7 @@ export const SKY_STRIKE = {
 // Master Jackson, Oak's old friend: he dodges every attack except a spin attack. Beat him in a
 // duel and he teaches you the Perfect Dodge (see DODGE).
 export const JACKSON = {
-  island: { x: 247, z: -104 }, // he trains on this little island
+  island: { x: SEA.islands[4].x, z: SEA.islands[4].z }, // he trains on this little island (the one east of the dock)
   health: 6, // spin attacks it takes to beat him (each spin does at least 2)
   damage: 2, // his quick jabs
   reward: 60,
