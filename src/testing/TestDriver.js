@@ -321,6 +321,164 @@ export class TestDriver {
     return { beaten: beaten(), ...(monster.health > 0 && { wentAway: true }), seconds: +t.toFixed(1) };
   }
 
+  // ---- Dungeons (see world/Dungeon.js) ----
+
+  /**
+   * Walk to (x, z) round whatever's in the way (puzzle blocks, braziers...): finds a way over a
+   * half-metre grid of the ground you can walk on, then walks it. Returns walkTo's result for the last bit.
+   */
+  walkAround(x, z, { within = 0.5, seconds = 20, run = false } = {}) {
+    const game = this.game;
+    const p = this.player.object3d.position;
+    const STEP = 0.5;
+    const [si, sj] = [Math.round(p.x / STEP), Math.round(p.z / STEP)];
+    const [gi, gj] = [Math.round(x / STEP), Math.round(z / STEP)];
+    const span = Math.max(Math.abs(gi - si), Math.abs(gj - sj)) + 30;
+    const reach = span * STEP + 3;
+    const solid = game.colliders.filter((c) => !c.isMonster && (c.isSolid || (Math.abs(c.x - p.x) < reach && Math.abs(c.z - p.z) < reach))); // (just the ones round here)
+    const free = (cx, cz) => game.isWalkable(cx, cz, 0.3) && [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].every(([ox, oz]) => !colliderAt(cx + ox, cz + oz, solid));
+    const from = new Map([[`${si},${sj}`, null]]);
+    const queue = [[si, sj]];
+    let end = null;
+    while (queue.length && !end) {
+      const [i, j] = queue.shift();
+      if (Math.abs(i - gi) <= 1 && Math.abs(j - gj) <= 1) end = [i, j];
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const [ni, nj] = [i + di, j + dj];
+        const k = `${ni},${nj}`;
+        if (from.has(k) || Math.abs(ni - si) > span || Math.abs(nj - sj) > span) continue;
+        if (!free(ni * STEP, nj * STEP) || (di && dj && (!free(ni * STEP, j * STEP) || !free(i * STEP, nj * STEP)))) continue;
+        from.set(k, [i, j]);
+        queue.push([ni, nj]);
+      }
+    }
+    const path = [];
+    for (let c = end; c; c = from.get(`${c[0]},${c[1]}`)) path.unshift(c);
+    // Only the corners of the way (where it turns).
+    const corners = path.filter((c, n) => {
+      const a = path[n - 1];
+      const b = path[n + 1];
+      return a && b && (c[0] - a[0] !== b[0] - c[0] || c[1] - a[1] !== b[1] - c[1]);
+    });
+    for (const [i, j] of corners) this.walkTo(i * STEP, j * STEP, { within: 0.35, seconds: 5, run });
+    return this.walkTo(x, z, { within, seconds, run });
+  }
+
+  /**
+   * Get through a dungeon room the way a player would: walk in from the south door, then fight
+   * its monsters, or solve its puzzle with T. Returns { done, steps }.
+   */
+  playRoom(room, { attack = 'swing' } = {}) {
+    const game = this.game;
+    const steps = [];
+    const { x, z } = room.center;
+    const walk = this.walkAround(x, z - room.half + 2.5);
+    steps.push(`walk into the ${room.kind} room: ${walk.arrived ? 'ok' : `stopped ${walk.distance} m away`}`);
+    this.closeMenus();
+    if (room.kind === 'fight' || room.kind === 'guardian') {
+      this.step(0.5);
+      for (let i = 0; i < 40 && room.fighting; i++) {
+        const m = room.monsters.find((m) => m.health > 0 && game.monsters.includes(m));
+        if (!m) {
+          this.step(0.5);
+          continue;
+        }
+        const fight = this.fight(m, { seconds: 90, attack });
+        steps.push(`fight ${m.constructor.name}: ${fight.beaten ? 'won' : 'lost'} (${fight.seconds} s)`);
+        this.closeMenus();
+      }
+      this.step(1);
+    } else if (room.kind === 'blocks') steps.push(...this.pushBlocks(room.puzzle));
+    else if (room.kind === 'braziers') steps.push(...this.lightBraziers(room.puzzle));
+    else if (room.kind === 'beams') steps.push(...this.turnMirrors(room.puzzle));
+    this.closeMenus();
+    return { done: room.isDone(), steps };
+  }
+
+  /** Push the blocks onto the plates (working out the pushes first, like a player thinking it through). */
+  pushBlocks(puzzle) {
+    const steps = [];
+    const T = 2;
+    const solved = (s) => puzzle.plates.every((p) => s.some(([x, z]) => x === p.x && z === p.z));
+    const taken = (s, x, z) => s.some(([bx, bz]) => bx === x && bz === z);
+    const start = puzzle.blocks.map((b) => [b.x, b.z]);
+    const seen = new Set([JSON.stringify(start)]);
+    const queue = [[start, []]];
+    let plan = null;
+    while (queue.length && !plan) {
+      const [s, moves] = queue.shift();
+      if (solved(s)) plan = moves;
+      s.forEach(([bx, bz], i) => {
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const [nx, nz] = [bx + dx * T, bz + dz * T]; // where it goes
+          const [px, pz] = [bx - dx * T, bz - dz * T]; // where you stand to push it
+          if (!puzzle.open(nx, nz) || taken(s, nx, nz) || !puzzle.inRoom(px, pz) || taken(s, px, pz)) continue;
+          const next = s.map((b, j) => (j === i ? [nx, nz] : b));
+          const key = JSON.stringify(next);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          queue.push([next, [...moves, { i, dx, dz }]]);
+        }
+      });
+    }
+    if (!plan) return ['NO WAY TO SOLVE IT'];
+    for (const { i, dx, dz } of plan) {
+      const b = puzzle.blocks[i];
+      const w = puzzle.at(b.x, b.z);
+      const walk = this.walkAround(w.x - dx * 1.5, w.z - dz * 1.5, { within: 0.3 });
+      this.face(w.x, w.z);
+      const was = `${b.x},${b.z}`;
+      this.press('interact');
+      this.step(0.5);
+      const moved = `${b.x},${b.z}` !== was;
+      steps.push(`push block ${i} (${dx}, ${dz}): ${moved ? 'it slid' : `IT DID NOT MOVE${walk.arrived ? '' : ` (stopped ${walk.distance} m away)`}`}`);
+      if (!moved) break;
+    }
+    return steps;
+  }
+
+  /** Run round lighting every brazier (nearest first). */
+  lightBraziers(puzzle) {
+    const steps = [];
+    const { x: cx, z: cz } = puzzle.center;
+    const left = [...puzzle.braziers];
+    while (left.length && !puzzle.solved) {
+      const p = this.player.object3d.position;
+      left.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      const b = left.shift();
+      const d = Math.hypot(cx - b.x, cz - b.z) || 1;
+      this.walkAround(b.x + ((cx - b.x) / d) * 1.3, b.z + ((cz - b.z) / d) * 1.3, { within: 0.4, run: true });
+      this.face(b.x, b.z);
+      this.press('interact');
+      steps.push(`light a brazier: ${b.left > 0 ? `lit (${puzzle.lit} burning)` : 'NOT LIT'}`);
+    }
+    this.step(0.5);
+    return steps;
+  }
+
+  /** Turn the mirrors that send the beam the wrong way (the player works out which, too). */
+  turnMirrors(puzzle) {
+    const steps = [];
+    const n = puzzle.mirrors.length;
+    let want = null;
+    for (let mask = 0; mask < 1 << n && !want; mask++) {
+      const turns = puzzle.mirrors.map((_, i) => (mask & (1 << i) ? '\\' : '/'));
+      if (puzzle.trace(turns).hit) want = turns;
+    }
+    if (!want) return ['NO WAY TO SOLVE IT'];
+    const { x: cx, z: cz } = puzzle.center;
+    puzzle.mirrors.forEach((m, i) => {
+      if (m.turn === want[i] || puzzle.solved) return;
+      const d = Math.hypot(cx - m.wx, cz - m.wz) || 1;
+      this.walkAround(m.wx + ((cx - m.wx) / d) * 1.2, m.wz + ((cz - m.wz) / d) * 1.2, { within: 0.4 });
+      this.face(m.wx, m.wz);
+      this.press('interact');
+      this.step(0.3);
+      steps.push(`turn mirror ${i}: ${m.turn === want[i] ? 'turned' : 'DID NOT TURN'}`);
+    });
+    return steps;
+  }
+
   // ---- Quests ----
 
   /**
