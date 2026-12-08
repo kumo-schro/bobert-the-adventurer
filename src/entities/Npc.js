@@ -100,7 +100,8 @@ export class Npc extends Entity {
 
   /** The quest this person is on right now (the first one not finished yet), or null. */
   get quest() {
-    return this.quests.find((q) => q.stage !== 'complete') ?? this.quests.at(-1) ?? null;
+    // (A quest waiting to be handed in comes first: an old save can have a later one ready before an earlier one is done.)
+    return this.quests.find((q) => q.stage === 'turnIn') ?? this.quests.find((q) => q.stage !== 'complete') ?? this.quests.at(-1) ?? null;
   }
 
   onAdd(game) {

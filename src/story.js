@@ -791,8 +791,8 @@ export const AMBERFALL = {
           title: 'Golden Acorns',
           text: {
             offer: [
-              'Ho there! Bram is the name, acorns are the game. Golden ones, to be exact.',
-              'The storm last night blew six of them out of the old trees. They are lying in the grass all round the village.',
+              'Now that the ground has stopped shaking, I can get back to my acorns. Golden ones, to be exact.',
+              'The Colossus shook six of them out of the old trees. They are lying in the grass all round the village.',
               'Bring them back and I will make it worth your while.',
             ],
             active: ['Six golden acorns, scattered round Emberbrook. They shine in the grass.'],
@@ -817,7 +817,7 @@ export const AMBERFALL = {
           title: 'The Amber Colossus',
           text: {
             offer: [
-              'The ground shakes because of the Amber Colossus: an old stone giant, older than the village. It has woken up!',
+              'Ho there! Bram is the name. Do you feel the ground shaking? That is the Amber Colossus: an old stone giant, older than the village. It has woken up!',
               'When it raises its fists, a big red circle glows on the ground. Get out of that circle, quick!',
               'It sleeps in the meadow past the houses. Please, stop it before it walks into Emberbrook.',
             ],

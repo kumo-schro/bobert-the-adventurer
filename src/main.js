@@ -703,10 +703,11 @@ const isleQuests = {
     return [bats, bells, queen];
   },
   Emberbrook: (q, v) => {
-    const acorns = new IsleCollectQuest(game, { id: 'goldenAcorns', story: q.goldenAcorns, count: 6, island: pathIsle, village: v, itemName: 'golden acorn', reward: 60 });
+    // Bram asks you to stop the Amber Colossus straight away (the ground is shaking!), then has a job and a puzzle.
+    const colossus = new IsleBossQuest(game, { id: 'colossus', story: q.colossus, make: () => new AmberColossus(v.bossSpot), objective: 'Defeat the Amber Colossus past Emberbrook. When the ground glows red, run!', reward: ISLE.colossus.reward });
+    const acorns = new IsleCollectQuest(game, { id: 'goldenAcorns', story: q.goldenAcorns, count: 6, island: pathIsle, village: v, itemName: 'golden acorn', after: colossus, reward: 60 });
     const chimes = new IslePuzzleQuest(game, { id: 'chimes', story: q.chimes, puzzle: pathIsle.puzzles.chimes, objective: 'Touch the pillar, then step on the chime stones in the same order', after: acorns, reward: 40 });
-    const colossus = new IsleBossQuest(game, { id: 'colossus', story: q.colossus, make: () => new AmberColossus(v.bossSpot), objective: 'Defeat the Amber Colossus past Emberbrook. When the ground glows red, run!', after: chimes, reward: ISLE.colossus.reward });
-    return [acorns, chimes, colossus];
+    return [colossus, acorns, chimes];
   },
 };
 for (const v of [mapleVillage, hollowVillage, emberVillage]) {

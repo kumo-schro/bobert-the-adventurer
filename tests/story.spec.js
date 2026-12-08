@@ -103,3 +103,27 @@ ACTS.forEach((act, n) => {
     }
   });
 });
+
+test('Amberfall: Bram asks you to stop the Amber Colossus straight away', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openGame(page, { checkpoint: 'isle', cls: 'warrior' });
+  const r = await page.evaluate(() => {
+    const t = game.test;
+    game.player.godMode = true; // (this checks the quest is there, not how hard the fight is)
+    t.closeMenus();
+    const bram = t.find('Bram');
+    const colossus = bram.quests.find((q) => q.id === 'colossus');
+    const out = { markerBefore: bram.quest?.marker, offered: bram.quest?.id };
+    const played = t.playQuest(colossus, { talkFirst: bram });
+    out.done = played.done;
+    out.steps = played.steps;
+    out.next = bram.quest?.id;
+    out.markerAfter = bram.quest?.marker;
+    return out;
+  });
+  expect(r.offered, 'his first quest').toBe('colossus');
+  expect(r.markerBefore).toBe('!');
+  expect(r.done, r.steps.join('\n')).toBe(true);
+  expect(r.next, 'then the acorns').toBe('goldenAcorns');
+  expect(r.markerAfter).toBe('!');
+});
