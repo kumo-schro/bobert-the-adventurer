@@ -14,3 +14,8 @@ recommendations/
 art/logs/
 art/bobert/logs/
 __pycache__/
+
+# Music build tools and outputs (see music/README.md)
+music/.venv/
+music/soundfonts/
+music/build/

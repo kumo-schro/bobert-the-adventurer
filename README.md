@@ -31,7 +31,7 @@ The masters teach every class the same moves (the spin, the Sky Strike, the Perf
 
 **🔊 Sound:** swinging the sword swishes, and hits sound different for monsters (squishy slimes, stony gargoyles), trees, chests and posts (a wooden knock) and rocks and walls (a clink). The sounds are made in code (`src/core/Sound.js`), no sound files. **O** (or the pause menu) turns them off.
 
-**🎵 Music:** made in code too (`src/core/Music.js`): a bass line, an arpeggio and a little melody whose mood follows where you are (sunny by day, slower at night, floaty in the dream, rolling at sea, quick and tense in a boss fight). Turn it on or off in the pause menu.
+**🎵 Music:** an orchestral soundtrack, written as LilyPond scores in `music/scores/` and rendered to seamless loops in `public/music/` (how to build and write it: [music/README.md](music/README.md)). `src/core/Music.js` picks the track for where you are and crossfades: the title, Tulane, Crestview by day, any island at night, the wilds, the sea, caves, underwater, the jungle, the fire island, the dream, Amberfall, boss fights and the King. Turn it on or off in the pause menu.
 
 **🏰 The story:** the game opens on a title screen (Continue, New adventure, Load). A new adventure starts with an intro in Tulane Kingdom: Bobert is banished after a sword juggling accident and marched to Crestview Village (Esc skips it). Once Bobert brings the Star of Tulane up from the Deep (the merchant's last quest), Tulane's herald comes for him, and the last boss, King Stuart, waits on his throne. See `story.md`.
 

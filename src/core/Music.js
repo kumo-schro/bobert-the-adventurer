@@ -1,29 +1,35 @@
 import { Entity } from './Entity.js';
-import { SOUND } from '../config.js';
+import { SOUND, PLACES } from '../config.js';
+import { MUSIC_TRACKS } from './musicTracks.js';
 
 const STORAGE_KEY = 'bobert-music';
-const LOOKAHEAD = 0.6; // seconds of notes scheduled ahead of time
+const DECODED_KEEP = 3; // decoded tracks kept in memory (about 35 MB each), most recent first
+const RESUME_WITHIN = 60; // come back to a track within this many seconds and it carries on where it was
 
-// Note numbers (MIDI) -> frequency.
-const freq = (n) => 440 * 2 ** ((n - 69) / 12);
+// How long the new place must stay the same before the music changes (so wading in and out of the
+// sea at the beach doesn't flip the music back and forth), and how long the crossfade takes.
+const SETTLE = { normal: 1.5, boss: 0.3, instant: 0 };
+const FADE = { normal: 2.5, boss: 0.8 };
 
-// Each mood: tempo, a chord progression (root notes, one chord per bar), the scale the melody
-// picks from, and how busy the arpeggio and melody are.
-const MOODS = {
-  day: { bpm: 96, chords: [[48, 'maj'], [43, 'maj'], [45, 'min'], [41, 'maj']], scale: [72, 74, 76, 79, 81, 84], arp: 0.8, melody: 0.35, wave: 'triangle' },
-  night: { bpm: 72, chords: [[45, 'min'], [41, 'maj'], [48, 'maj'], [43, 'maj']], scale: [69, 72, 74, 76, 79], arp: 0.45, melody: 0.2, wave: 'sine' },
-  dream: { bpm: 80, chords: [[48, 'maj7'], [50, 'maj7'], [48, 'maj7'], [46, 'maj7']], scale: [76, 78, 79, 83, 86, 88], arp: 0.7, melody: 0.3, wave: 'sine' },
-  sea: { bpm: 84, chords: [[50, 'min'], [46, 'maj'], [48, 'maj'], [45, 'min']], scale: [74, 77, 79, 81, 84], arp: 0.55, melody: 0.25, wave: 'sine' },
-  boss: { bpm: 132, chords: [[45, 'min'], [41, 'maj'], [43, 'maj'], [40, 'maj']], scale: [69, 72, 74, 76, 79, 81], arp: 1, melody: 0.45, wave: 'square', drums: true },
+// Bosses with their own music (by the name on the boss bar). Every other boss gets 'boss'.
+const BOSS_TRACKS = {
+  'King Stuart': 'king',
+  'Velizar the Dragon': 'boss_velizar',
+  'The Viniac': 'boss_viniac',
+  'Thomage, the Nightmare Mage': 'boss_thomage',
+  Charibdis: 'boss_charibdis',
 };
-const SHAPES = { maj: [0, 4, 7, 12], min: [0, 3, 7, 12], maj7: [0, 4, 7, 11] };
+const isBattle = (track) => track === 'king' || !!track?.startsWith('boss');
 
 /**
- * Background music, made on the fly like the sound effects (no music files): a bass line, a
- * twinkly arpeggio and a little melody over four chords. The mood follows where you are: sunny
- * by day, slower at night, floaty in the dream, rolling at sea, and quick and tense in a boss
- * fight. Moods cross-fade at the next bar. Music on/off is in the pause menu (remembered in the
- * browser), and O (all sound) mutes it too. Lives at game.music.
+ * Background music: orchestral loops written as LilyPond scores in music/scores/ and rendered to
+ * public/music/ (see music/README.md). Which track plays follows where Bobert is and what's
+ * happening: the title screen, Tulane, the village by day, any island at night, the wilds, the sea,
+ * caves, underwater, the jungle, the fire island, the dream, Amberfall, boss fights (Velizar, the
+ * Viniac, Thomage, Charibdis and King Stuart have their own).
+ * Tracks crossfade, each loops seamlessly (loopStart/loopEnd from src/core/musicTracks.js), and are
+ * only downloaded when first needed. Music on/off is in the pause menu (remembered in the browser),
+ * and O (all sound) mutes it too. Lives at game.music.
  */
 export class Music extends Entity {
   constructor() {
@@ -33,10 +39,13 @@ export class Music extends Entity {
     } catch {
       this.enabled = true;
     }
-    this.step = 0; // eighth notes since the music started
-    this.nextTime = 0;
-    this.mood = 'day';
-    this.seed = 1;
+    this.track = null; // the track playing (or fading in)
+    this.wanted = null; // where we are now, waiting to settle
+    this.wantedFor = 0;
+    this.voice = null; // { name, source, gain, startedAt, offset }
+    this.buffers = new Map(); // name -> AudioBuffer (most recently used last)
+    this.loading = new Map(); // name -> Promise<AudioBuffer>
+    this.positions = new Map(); // name -> { offset, at } where a track was when it stopped
   }
 
   onAdd(game) {
@@ -53,22 +62,38 @@ export class Music extends Entity {
     }
   }
 
-  /** Where are we, and what's happening? */
-  pickMood(game) {
-    if (game.bossBar?.boss) return 'boss';
-    const p = game.player.object3d.position;
-    if (p.y > 50) return 'dream';
-    if (game.player.swimming || game.player.boat) return 'sea';
-    return game.dayNight?.isNight ? 'night' : 'day';
+  /** Which track belongs to where we are and what's happening. */
+  pickTrack(game) {
+    if (game.titleScreen?.isOpen || document.body.classList.contains('title-open')) return 'title';
+    if (game.ending?.playing) return 'title';
+    if (game.intro?.playing || game.intro?.queued) return 'tulane';
+    const boss = game.bossBar?.boss;
+    if (boss) return BOSS_TRACKS[boss.boss] ?? 'boss';
+
+    const player = game.player;
+    if (!player) return 'village_day';
+    const { x, y, z } = player.object3d.position;
+    if (game.dream?.contains(x, y, z)) return 'dream';
+    if (game.cellar?.isInside(x, z, -2) || game.cave?.isUnderRoof(x, z) || game.charibdisCave?.isInsideCave(x, z)) return 'cave';
+    if (game.deep?.contains(x, z) || game.underwater?.under) return 'deep';
+    if (game.jungle?.isInside(x, z, -6)) return 'jungle';
+    if (game.fireIsland?.contains(x, z)) return 'fire';
+    if (game.tulane?.contains(x, z)) return 'tulane';
+    if (game.pathIsle?.contains(x, z)) return 'amberfall';
+    if (player.boat) return 'sea';
+    // Splashing about just off the beach still counts as being on the island.
+    const nearHome = game.terrain?.isInside(x, z, -14);
+    if (player.swimming && !nearHome) return 'sea';
+
+    const onHome = nearHome;
+    const onLittleIsland = !onHome && game.lands?.some((land) => land.isInside?.(x, z, -3));
+    if (!onHome && !onLittleIsland && !game.dock?.isInside(x, z, -1)) return 'sea';
+    if (game.dayNight?.isNight) return 'village_night';
+    const inVillage = Math.hypot(x, z) < 40 || Math.hypot(x - PLACES.hamlet.x, z - PLACES.hamlet.z) < 28 || game.dock?.isInside(x, z, -1);
+    return inVillage ? 'village_day' : 'island';
   }
 
-  random() {
-    // A tiny repeatable random, so the tune has a shape instead of being pure noise.
-    this.seed = (this.seed * 16807) % 2147483647;
-    return (this.seed - 1) / 2147483646;
-  }
-
-  update(_dt, game) {
+  update(dt, game) {
     const sound = game.sound;
     const ctx = sound?.ctx;
     if (!ctx || ctx.state !== 'running') return;
@@ -80,75 +105,109 @@ export class Music extends Entity {
     // Off when muted, and a little softer while you read or pause.
     const on = this.enabled && !sound.muted;
     const quiet = game.dialog?.isOpen || game.pauseMenu?.isOpen;
-    const level = on ? (quiet ? 0.6 : 1) * SOUND.music : 0;
-    this.bus.gain.setTargetAtTime(level, ctx.currentTime, 0.4);
+    this.bus.gain.setTargetAtTime(on ? (quiet ? 0.6 : 1) * SOUND.music : 0, ctx.currentTime, 0.4);
     if (!on) {
-      this.nextTime = 0;
+      // Stop decoding/playing while off; it picks up again when turned back on.
+      if (this.voice) this.stopVoice(ctx, 0.5);
+      this.track = null;
       return;
     }
 
-    if (this.nextTime < ctx.currentTime) this.nextTime = ctx.currentTime + 0.1;
-    while (this.nextTime < ctx.currentTime + LOOKAHEAD) {
-      // Change mood on a bar line (every 8 eighth notes), so it never cuts off mid-phrase.
-      if (this.step % 8 === 0) {
-        const mood = this.pickMood(game);
-        if (mood !== this.mood) {
-          this.mood = mood;
-          this.step = 0;
-          this.seed = 7 + mood.length;
+    const want = this.pickTrack(game);
+    if (want !== this.wanted) {
+      this.wanted = want;
+      this.wantedFor = 0;
+    } else {
+      this.wantedFor += dt;
+    }
+    const urgent = isBattle(want) || isBattle(this.track);
+    const instant = !this.track || want === 'title' || this.track === 'title';
+    const settle = instant ? SETTLE.instant : urgent ? SETTLE.boss : SETTLE.normal;
+    if (want !== this.track && this.wantedFor >= settle) this.play(want, ctx, urgent ? FADE.boss : FADE.normal);
+  }
+
+  /** Crossfade to a track (downloading and decoding it first if needed). */
+  play(name, ctx, fade) {
+    if (!MUSIC_TRACKS[name]) return;
+    this.track = name;
+    const ready = this.buffers.get(name);
+    if (ready) {
+      this.start(name, ready, ctx, fade);
+      return;
+    }
+    this.load(name, ctx).then((buffer) => {
+      // Still wanted once it's ready?
+      if (buffer && this.track === name && this.voice?.name !== name) this.start(name, buffer, ctx, fade);
+    });
+  }
+
+  load(name, ctx) {
+    if (this.loading.has(name)) return this.loading.get(name);
+    const info = MUSIC_TRACKS[name];
+    const url = `${import.meta.env.BASE_URL}${info.url}`;
+    const promise = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${r.status} ${url}`);
+        return r.arrayBuffer();
+      })
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        this.buffers.delete(name);
+        this.buffers.set(name, buffer);
+        // Keep memory in check: forget the least recently used tracks (not the one playing).
+        for (const key of this.buffers.keys()) {
+          if (this.buffers.size <= DECODED_KEEP) break;
+          if (key !== this.voice?.name && key !== name) this.buffers.delete(key);
         }
-      }
-      this.playStep(ctx, MOODS[this.mood], this.nextTime);
-      this.nextTime += 30 / MOODS[this.mood].bpm; // an eighth note
-      this.step++;
-    }
+        return buffer;
+      })
+      .catch((err) => {
+        console.warn('music: could not load', name, err);
+        return null;
+      })
+      .finally(() => this.loading.delete(name));
+    this.loading.set(name, promise);
+    return promise;
   }
 
-  playStep(ctx, mood, t) {
-    const bar = Math.floor(this.step / 8) % mood.chords.length;
-    const beat = this.step % 8;
-    const [root, shape] = mood.chords[bar];
-    const chord = SHAPES[shape].map((i) => root + i);
-    const eighth = 30 / mood.bpm;
-    // Bass: the root on the first beat, the fifth halfway through the bar.
-    if (beat === 0) this.note(ctx, t, root - 12, eighth * 3.5, 0.16, 'triangle');
-    if (beat === 4) this.note(ctx, t, root - 5, eighth * 3, 0.11, 'triangle');
-    // Arpeggio: up and down the chord, an octave up, with gaps.
-    if (this.random() < mood.arp) {
-      const order = [0, 1, 2, 3, 2, 1, 2, 1];
-      this.note(ctx, t, chord[order[beat]] + 12, eighth * 0.9, mood.wave === 'square' ? 0.025 : 0.05, mood.wave);
-    }
-    // Melody: now and then, a note from the scale that fits the chord.
-    if ((beat === 0 || beat === 3 || beat === 6) && this.random() < mood.melody) {
-      const note = mood.scale[Math.floor(this.random() * mood.scale.length)];
-      this.note(ctx, t, note, eighth * (beat === 6 ? 2 : 1.6), 0.045, 'sine');
-    }
-    // Boss fights get a heartbeat drum.
-    if (mood.drums && beat % 2 === 0) this.drum(ctx, t, beat % 4 === 0 ? 0.25 : 0.12);
-  }
+  start(name, buffer, ctx, fade) {
+    const info = MUSIC_TRACKS[name];
+    if (this.voice) this.stopVoice(ctx, fade);
+    // Carry on where it was, if we were only away for a little while.
+    const loopLength = info.loopEnd - info.loopStart;
+    let offset = 0;
+    const last = this.positions.get(name);
+    if (last && ctx.currentTime - last.at < RESUME_WITHIN) offset = last.offset;
+    if (offset >= info.loopEnd) offset = info.loopStart + ((offset - info.loopStart) % loopLength);
 
-  note(ctx, t, n, length, volume, type) {
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.value = freq(n);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = info.loopStart;
+    source.loopEnd = info.loopEnd;
     const gain = ctx.createGain();
+    const t = ctx.currentTime + 0.05;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(gain).connect(this.bus);
-    osc.start(t);
-    osc.stop(t + length + 0.05);
+    gain.gain.exponentialRampToValueAtTime(1, t + Math.max(0.3, fade * 0.8));
+    source.connect(gain).connect(this.bus);
+    source.start(t, offset);
+    this.buffers.delete(name);
+    this.buffers.set(name, buffer);
+    this.voice = { name, source, gain, startedAt: t, offset };
   }
 
-  drum(ctx, t, volume) {
-    const osc = ctx.createOscillator();
-    osc.frequency.setValueAtTime(120, t);
-    osc.frequency.exponentialRampToValueAtTime(40, t + 0.15);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    osc.connect(gain).connect(this.bus);
-    osc.start(t);
-    osc.stop(t + 0.2);
+  stopVoice(ctx, fade) {
+    const { name, source, gain, startedAt, offset } = this.voice;
+    const info = MUSIC_TRACKS[name];
+    // Remember where it got to (wrapped into the loop).
+    let pos = offset + Math.max(0, ctx.currentTime - startedAt);
+    if (pos >= info.loopEnd) pos = info.loopStart + ((pos - info.loopStart) % (info.loopEnd - info.loopStart));
+    this.positions.set(name, { offset: pos, at: ctx.currentTime });
+    const t = ctx.currentTime;
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+    source.stop(t + fade + 0.05);
+    this.voice = null;
   }
 }

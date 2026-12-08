@@ -16,6 +16,7 @@ Bobert the Adventurer is a voxel adventure game for kids, built with Vite, Three
 ## Rules
 
 - Never say "hearts" in game text (dialogue, toasts, menus). Say "health" or "hits" instead.
+- Background music is LilyPond scores in `music/scores/`, built into `public/music/` and `src/core/musicTracks.js` by `music/tools/build.py` (setup and style guide in `music/README.md`). Rebuild after changing a score, and commit the score with its built `.m4a`.
 - Most tweakable numbers are in `src/config.js`. Monster attack timers go through `attackTime()` in `src/entities/Monster.js`.
 - When you've built new lines from `theme.md` or `story.md` and checked them, commit, push and deploy them to the live site, so updates go to the website (the owner asked for this in `theme.md`). Otherwise, don't commit, push or deploy unless asked. Art explorations live in `art/` (in git), but Codex and Blender logs (`art/logs/`, `art/bobert/logs/`: they contain local file paths) and `.env*` files stay out of git.
 - The `art/psychedelic-garden` branch must never be deployed to Vercel.
