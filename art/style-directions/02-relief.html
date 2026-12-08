@@ -1,0 +1,306 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>02 · Baked relief blocks</title>
+<!--
+Pitch: The same chunky blocks as today, but every one looks hand-carved: knobbly cobbles,
+stacked cliff stones, grass that curls over the edge of each block, scalloped roof tiles and
+rounded block edges catching a low golden sun. Like a toy set you want to pick up and touch.
+
+Techniques:
+- 21 tileable surface "layers" (grass top, grass side with an overhanging lip and drips, dirt,
+  stacked cliff stone, sand ripples, cobbles, bark, planks with nails, scalloped shingles,
+  fieldstone, brick, overlapping leaves, pine needles, fabric weave, hair, metal...) baked in JS at
+  256x256: height + albedo + roughness, then Sobel normals scaled by each layer's real depth in
+  world units, and a two-radius cavity/AO term. Packed into two DataArrayTextures (mipmapped).
+- A custom voxel mesher (step 1 terrain, step 0.5 tree canopies, pines and rocks) that writes a
+  per-face tangent frame, world-unit UVs, face-local coordinates and a convex-edge bit mask.
+- MeshStandardMaterial + onBeforeCompile: parallax occlusion mapping (16-56 steps by view angle,
+  linear refinement), soft self-shadowing toward the sun through the height field, rounded block
+  edges built into the height (so POM draws the bevel) and the normal, layer AO into the
+  indirect light, real three.js PBR + 4k PCF shadow map + image-based light from a PMREM'd
+  procedural sky. Caustics + depth absorption on everything under the water line.
+- Water: ripple normals from the baked ripple layer (3 scrolling octaves), fresnel, analytic sky
+  reflection with a sun glitter path, depth from the scene's terrainHeight for colour/opacity
+  and shoreline foam.
+- Post: MSAA render target, bloom on the windows and lantern, ACES tone mapping, a warm grade and
+  vignette.
+
+For the game: Yes, this is the most "drop-in" direction: same meshes, same block size, a new
+material. Baking the 21 layers takes ~1-2 s in JS (could move to a worker or ship as PNGs). The
+POM shader costs ~60 texture taps per pixel: at 1080p on a mid laptop iGPU roughly 4-7 ms;
+scale steps by distance (or skip POM past ~25 units, keep the normal map) to halve it. Effort:
+1-2 weeks (mesher attributes, material, texture authoring, water). Risks: POM swims a bit at
+grazing angles, block silhouettes stay flat (bevels are an illusion at the outline), and the
+custom mesher must replace the game's per-face UVs.
+-->
+<script type="module">
+  import * as THREE from 'three';
+  import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+  import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+  import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+  import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+  import { renderer, camera, ready, rng, WIDTH, HEIGHT } from './common.js';
+  import { voxelize, PRIMS, M, FLOWERS, TUFTS, terrainHeight, primDistance, GLSL } from './scene.js';
+  import { bakeAll, L } from './02-relief/bake.js';
+  import { Builder, meshVoxels, meshBox, meshCylinder, meshEllipsoid, AXES, axesY, lookFor, frameFor } from './02-relief/mesh.js';
+  import { reliefMaterial } from './02-relief/material.js';
+
+  const WATER_Y = 0.15;
+  const SUN = new THREE.Vector3(0.9, 0.37, 0.16).normalize();
+
+  const r = renderer();
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.0;
+  const cam = camera();
+  const scene = new THREE.Scene();
+
+  // ---- sky (used for the image-based light and the water's reflections) ----
+  const SKY = /* glsl */ `
+  vec3 skyColor(vec3 d, vec3 L) {
+    float y = d.y;
+    vec3 zen = vec3(0.10, 0.30, 0.78), hor = vec3(0.70, 0.80, 0.92), warm = vec3(1.0, 0.72, 0.45);
+    float s = max(dot(normalize(d), L), 0.0);
+    vec3 c = mix(hor, zen, pow(clamp(y, 0.0, 1.0), 0.45));
+    c = mix(c, warm, pow(s, 6.0) * 0.55 * (1.0 - clamp(y, 0.0, 1.0)));
+    c += vec3(1.0, 0.8, 0.55) * pow(s, 64.0) * 1.5;
+    c += vec3(1.0, 0.9, 0.7) * smoothstep(0.9993, 0.9997, s) * 60.0;
+    if (y < 0.0) c = mix(hor * 0.9, vec3(0.08, 0.22, 0.32), clamp(-y * 3.0, 0.0, 1.0));
+    return c;
+  }`;
+  {
+    const skyScene = new THREE.Scene();
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: { uSun: { value: SUN } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform vec3 uSun; varying vec3 vD; ${SKY} void main(){ gl_FragColor = vec4(skyColor(normalize(vD), uSun), 1.0); }`,
+    });
+    skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 64, 32), skyMat));
+    const pm = new THREE.PMREMGenerator(r);
+    scene.environment = pm.fromScene(skyScene, 0, 0.1, 500).texture;
+    scene.environmentIntensity = 0.55;
+    scene.background = new THREE.Color('#9cc7e6');
+  }
+
+  // ---- textures + geometry ----
+  const t0 = performance.now();
+  const bake = bakeAll();
+  const t1 = performance.now();
+  const b = new Builder();
+  meshVoxels(b, voxelize(1, { water: false, objects: false }), { terrain: true, skipBottom: true, aoStrength: 0.55 });
+
+  // tree canopies, pines and rocks as half-size blocks
+  function voxelizePrims(prims, step) {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (const p of prims) {
+      const ext = p.type === 'ellipsoid' ? p.r : [p.r, p.height, p.r];
+      const yb = p.type === 'ellipsoid' ? p.c[1] - ext[1] : p.c[1];
+      const yt = p.type === 'ellipsoid' ? p.c[1] + ext[1] : p.c[1] + p.height;
+      lo[0] = Math.min(lo[0], p.c[0] - ext[0]); hi[0] = Math.max(hi[0], p.c[0] + ext[0]);
+      lo[1] = Math.min(lo[1], yb); hi[1] = Math.max(hi[1], yt);
+      lo[2] = Math.min(lo[2], p.c[2] - ext[2]); hi[2] = Math.max(hi[2], p.c[2] + ext[2]);
+    }
+    const origin = lo.map((v) => Math.floor(v / step) * step - step);
+    const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((hi[i] - origin[i]) / step) + 2);
+    const data = new Uint8Array(nx * ny * nz);
+    for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const p = [origin[0] + (i + 0.5) * step, origin[1] + (j + 0.5) * step, origin[2] + (k + 0.5) * step];
+      for (const prim of prims) if (primDistance(p, prim) < 0) { data[i + nx * (j + ny * k)] = prim.mat; break; }
+    }
+    return { data, nx, ny, nz, origin, step };
+  }
+  const blobby = PRIMS.filter((p) => ['tree', 'pine', 'rock'].includes(p.group) && (p.type === 'ellipsoid' || p.type === 'cone'));
+  meshVoxels(b, voxelizePrims(blobby, 0.5), { aoStrength: 0.45 });
+
+  for (const p of PRIMS) {
+    if (blobby.includes(p)) continue;
+    if (p.group === 'slime') continue;
+    if (p.type === 'cylinder') meshCylinder(b, p.c, p.r, p.height, p.mat);
+    else if (p.type === 'box') meshBox(b, p.c, p.h, p.rotY ? axesY(p.rotY) : AXES, p.mat, { edge: p.group === 'bobert' || p.group === 'sword' ? 0 : 15 });
+    else if (p.type === 'roof') {
+      const [cx, cy, cz] = p.c, [hx, hy, hz] = p.h;
+      const len = Math.hypot(hy, hz), th = 0.24, ext = 0.14;
+      for (const s of [1, -1]) {
+        const S = new THREE.Vector3(0, hy, -s * hz).normalize();
+        const Nn = new THREE.Vector3(0, hz, s * hy).normalize();
+        const E = new THREE.Vector3(cx, cy, cz + s * hz);
+        const c = E.clone().addScaledVector(S, (len + ext) / 2).addScaledVector(Nn, -th / 2);
+        meshBox(b, c.toArray(), [hx, th / 2, (len + ext) / 2], [new THREE.Vector3(1, 0, 0), Nn, S], M.ROOF);
+      }
+      // ridge cap
+      const q = Math.SQRT1_2;
+      meshBox(b, [cx, cy + hy + 0.02, cz], [hx + 0.05, 0.16, 0.16], [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, q, q), new THREE.Vector3(0, -q, q)], M.ROOF,
+        { look: { ...lookFor(M.ROOF), tint: new THREE.Color(0.6, 0.55, 0.75) } });
+      // gable ends (planks) under the roof, in the wall planes
+      for (const s of [1, -1]) {
+        const N = new THREE.Vector3(s, 0, 0);
+        const { T, B } = frameFor(N);
+        const look = lookFor(M.PLANK, N);
+        const x = cx + s * 3.0;
+        const pts = [[cz + 2.4, cy], [cz - 2.4, cy], [cz, cy + 1.75]].map(([z, y]) => new THREE.Vector3(x, y, z));
+        if (s < 0) pts.reverse();
+        const ids = pts.map((pt) => b.vertex(pt, N, T, B, [pt.dot(T), pt.y - (cy - 2.4)], look, 0.85));
+        b.index.push(...ids);
+      }
+    } else if (p.type === 'ellipsoid') meshEllipsoid(b, p.c, p.r, p.mat);
+  }
+
+  // the slime: glossy jelly with a fake inner glow
+  for (const p of PRIMS.filter((p) => p.group === 'slime')) {
+    const look = p.mat === M.SLIME ? { layer: L.gloss, tint: new THREE.Color('#4fd35a'), metal: 0, emissive: 0.14 } : null;
+    meshEllipsoid(b, p.c, p.r, p.mat, { look });
+  }
+
+  // flowers and tufts on top of the blocks
+  const rand = rng(11);
+  const blockTop = (x, z) => Math.floor(terrainHeight(x, z) + 0.5);
+  for (const f of FLOWERS) {
+    const y = blockTop(f.x, f.z) - 0.1;
+    meshBox(b, [f.x, y + 0.16, f.z], [0.022, 0.16, 0.022], AXES, M.GRASS, { edge: 0, look: { layer: L.smooth, tint: new THREE.Color('#2f7a2a'), metal: 0, emissive: 0 } });
+    const rot = rand() * Math.PI;
+    meshBox(b, [f.x, y + 0.33, f.z], [0.11, 0.025, 0.11], axesY(rot), f.mat, { edge: 15 });
+    meshBox(b, [f.x, y + 0.355, f.z], [0.045, 0.02, 0.045], axesY(rot), M.GOLD, { edge: 0, look: { layer: L.smooth, tint: new THREE.Color(f.mat === M.FLOWER_RED ? '#ffd23f' : '#ffffff'), metal: 0, emissive: 0 } });
+  }
+  const mat = reliefMaterial({ ...bake, sunDir: SUN, waterY: WATER_Y });
+  const world = new THREE.Mesh(b.geometry(), mat);
+  world.castShadow = world.receiveShadow = true;
+  scene.add(world);
+  const t2 = performance.now();
+
+  // ---- water ----
+  const thGLSL = GLSL.slice(GLSL.indexOf('float terrainHeight'), GLSL.indexOf('float pathDistance'));
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { tA: { value: bake.texA }, uRip: { value: L.ripples }, uSun: { value: SUN }, uTime: { value: 3.0 }, uWaterY: { value: WATER_Y } },
+    vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: /* glsl */ `
+      precision highp sampler2DArray;
+      uniform sampler2DArray tA; uniform float uRip; uniform vec3 uSun; uniform float uTime; uniform float uWaterY;
+      varying vec3 vWP;
+      float sdBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+      ${thGLSL}
+      ${SKY}
+      vec2 rip(vec2 p) { return texture(tA, vec3(p, uRip)).rg * 2.0 - 1.0; }
+      float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+      float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(hash12(i), hash12(i+vec2(1,0)), f.x), mix(hash12(i+vec2(0,1)), hash12(i+vec2(1,1)), f.x), f.y); }
+      void main() {
+        vec2 p = vWP.xz;
+        float dist = length(cameraPosition - vWP);
+        vec2 g = rip(p * 0.11 + vec2(0.021, 0.013) * uTime) * 0.55
+               + rip(mat2(0.8, -0.6, 0.6, 0.8) * p * 0.29 - vec2(0.017, 0.03) * uTime) * 0.35
+               + rip(mat2(0.6, 0.8, -0.8, 0.6) * p * 0.83 + vec2(0.05, -0.02) * uTime) * 0.2;
+        g *= mix(0.55, 0.15, smoothstep(30.0, 140.0, dist));
+        vec3 n = normalize(vec3(g.x, 1.0, g.y));
+        vec3 V = normalize(cameraPosition - vWP);
+        float th = terrainHeight(p);
+        // the voxel floor: each 1x1 column's top, sampled at the column centre like voxelize() does
+        vec2 cell = floor(p);
+        float blockTop = floor(terrainHeight(cell + 0.5) + 0.5);
+        float depth = max(uWaterY - blockTop, 0.0) + max(-th, 0.0) * 0.15;
+        // distance to the nearest column that sticks out of the water
+        float dBlock = 9.0;
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+          vec2 c = cell + vec2(float(i), float(j));
+          if (floor(terrainHeight(c + 0.5) + 0.5) >= 1.0) {
+            vec2 q = abs(p - (c + 0.5)) - 0.5;
+            dBlock = min(dBlock, length(max(q, 0.0)));
+          }
+        }
+        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+        vec3 R = reflect(-V, n); R.y = abs(R.y);
+        vec3 refl = skyColor(R, uSun);
+        float sd = max(dot(R, uSun), 0.0);
+        vec3 spec = vec3(1.0, 0.85, 0.6) * (pow(sd, 900.0) * 40.0 + pow(sd, 80.0) * 0.6);
+        vec3 deep = vec3(0.012, 0.09, 0.2), mid = vec3(0.03, 0.32, 0.45), shallow = vec3(0.25, 0.75, 0.72);
+        vec3 body = mix(shallow, mid, smoothstep(0.0, 1.2, depth));
+        body = mix(body, deep, smoothstep(1.0, 4.0, depth));
+        float sunL = max(uSun.y, 0.0) * 0.9 + 0.25;
+        body *= sunL;
+        float alpha = clamp(1.0 - exp(-depth * 1.6), 0.0, 1.0);
+        alpha = mix(alpha, 1.0, smoothstep(2.0, 4.0, depth));
+        vec3 col = body + (refl * fres + spec);
+        alpha = max(alpha, clamp(fres + length(spec) * 0.2, 0.0, 1.0));
+        // shoreline foam: lacy rings hugging the blocks that stick out of the water
+        float wob = vnoise(p * 2.3 + uTime * 0.2) * 0.6 + vnoise(p * 6.0 - uTime * 0.1) * 0.4;
+        float ring = smoothstep(0.35, 0.0, dBlock + (wob - 0.5) * 0.3) * 0.8;
+        float lace = smoothstep(0.45, 0.75, wob) * smoothstep(1.3, 0.2, dBlock) * (0.6 + 0.4 * sin(dBlock * 14.0 - uTime * 2.0));
+        float foam = clamp(ring * smoothstep(0.25, 0.55, wob + ring * 0.3) + lace * 0.6, 0.0, 1.0);
+        col = mix(col, vec3(1.0, 0.98, 0.94) * (0.8 + 0.3 * sunL), foam);
+        alpha = max(alpha, foam);
+        // aerial haze toward the horizon
+        col = mix(col, skyColor(normalize(vec3(-V.x, 0.02, -V.z)), uSun) * 0.95, smoothstep(40.0, 260.0, dist) * 0.8);
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  }));
+  water.position.y = WATER_Y;
+  water.renderOrder = 2;
+  scene.add(water);
+
+  // ---- lights ----
+  const sun = new THREE.DirectionalLight('#ffdcb0', 3.6);
+  sun.position.copy(SUN).multiplyScalar(50);
+  sun.target.position.set(0, 0, 0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 120 });
+  sun.shadow.bias = -0.0003;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 3;
+  scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight('#bcd8ff', '#5a6b3a', 0.35));
+  const lantern = PRIMS.find((p) => p.mat === M.GLOW);
+  const lamp = new THREE.PointLight('#ffb347', 6, 7, 1.6);
+  lamp.position.set(...lantern.c);
+  scene.add(lamp);
+  const win = PRIMS.find((p) => p.mat === M.WINDOW);
+  const wl = new THREE.PointLight('#ffcf70', 3, 4, 2);
+  wl.position.set(win.c[0], win.c[1], win.c[2] + 0.6);
+  scene.add(wl);
+
+  // ---- post ----
+  const rt = new THREE.WebGLRenderTarget(WIDTH, HEIGHT, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(r, rt);
+  composer.addPass(new RenderPass(scene, cam));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(WIDTH, HEIGHT), 0.35, 0.55, 0.95));
+  // a round "magnifier" inset: the same scene through a second camera, close to Bobert
+  const camIn = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
+  camIn.position.set(4.6, 5.4, 13.6);
+  camIn.lookAt(0.9, 2.9, 5.4);
+  const INSET = 520;
+  const rtIn = new THREE.WebGLRenderTarget(INSET, INSET, { type: THREE.HalfFloatType, samples: 4 });
+  r.setRenderTarget(rtIn);
+  r.render(scene, camIn);
+  r.setRenderTarget(null);
+  const insetPass = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tInset: { value: null }, uCenter: { value: new THREE.Vector2(200, 900 - 205) }, uR: { value: 175 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tInset; uniform vec2 uCenter; uniform float uR; varying vec2 vUv;
+      void main(){
+        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        vec2 px = vUv * vec2(${WIDTH}.0, ${HEIGHT}.0);
+        float d = length(px - uCenter);
+        c *= 1.0 - 0.45 * smoothstep(uR + 26.0, uR, d) * step(uR, d);           // drop shadow
+        if (d < uR + 7.0) {
+          vec2 iuv = (px - uCenter) / (2.0 * uR) + 0.5;
+          vec3 ic = texture2D(tInset, iuv).rgb;
+          vec2 q = iuv - 0.5; ic *= 1.0 - dot(q, q) * 0.5;
+          c = mix(vec3(1.0, 0.97, 0.9) * 1.1, ic, smoothstep(uR + 1.0, uR - 1.0, d));
+        }
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(l), c, 1.12);                       // a touch more colour
+        c *= mix(vec3(0.92, 0.96, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.0, 0.8, l)); // cool shadows, warm lights
+        vec2 q = vUv - 0.5; c *= 1.0 - dot(q, q) * 0.55;  // vignette
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  insetPass.uniforms.tInset.value = rtIn.texture;
+  composer.addPass(insetPass);
+  composer.addPass(new OutputPass());
+  composer.render();
+  console.warn(`bake ${(t1 - t0).toFixed(0)}ms, mesh ${(t2 - t1).toFixed(0)}ms, tris ${world.geometry.index.count / 3}`);
+  ready();
+</script>

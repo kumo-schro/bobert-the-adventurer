@@ -1,0 +1,567 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>11 · Knitted &amp; felt world</title>
+<!--
+Pitch: The whole island is a handmade craft toy: knitted patchwork hills sewn together with
+zig-zag stitches, fuzzy felt pom-pom trees, a quilted purple roof, a felt sea with stitched-on
+waves, and Bobert as a little knitted doll with button eyes. Cosy, soft and huggable.
+
+Techniques:
+- Procedural fabric height maps baked in JS (stocking-stitch V's, matted felt, helix yarn wrap,
+  quilted pillows with running stitches, stitched borders, blanket-stitched discs, 4-hole buttons)
+  -> Sobel normal maps + a shade/thread map (R = groove shading, G = contrasting thread).
+- MeshPhysicalMaterial with Charlie sheen (velvet rim light), wrap diffuse patched into three's
+  physical lighting, and per-surface GLSL: the ground's knitted patchwork (hashed patch colours,
+  zig-zag seams, sand felt with a running stitch along a wobbly contour) and the felt sea's
+  appliqué wave strips + scalloped foam ring, with normals from the appliqué's height.
+- Shell-texturing fuzz: InstancedBufferGeometry draws each mesh 8-28 more times pushed out along
+  its normal (with a little droop); a 3D noise mask discards fewer fibres near the root, so felt,
+  pom-poms and the sea get a soft fuzzy halo that catches the light.
+- Smooth shapes: the ground is a heightfield mesh from terrainHeight(); Bobert and the cottage are
+  rounded boxes; pines are felt cones with zig-zag hems; yarn strands (hair, smile, stems) are tubes.
+- Soft warm studio light: VSM soft shadows, warm key + cool rim (shows the sheen) + room
+  environment light; macro depth of field (BokehPass) for the tabletop-miniature feel.
+
+For the game: Partly. The fabric materials (normal maps, sheen, wrap) are cheap and would work
+on the current block meshes tomorrow. Shell fuzz is the expensive part: 8-28 extra draws of the
+fuzzy meshes, fill-rate heavy (~3-6 ms at 1080p on a mid laptop for this scene; limit it to near
+objects and fewer shells). Smooth ground conflicts with block building/digging, so for the game
+use knitted/felt textures on blocks (each block = a knitted square, seams at block edges) and keep
+shells for characters and trees. Effort: 1-2 weeks for materials + a doll-style Bobert. Risk:
+fuzz aliasing/shimmer in motion; DOF would be a photo-mode treat only.
+-->
+<script type="module">
+  import * as THREE from 'three';
+  import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+  import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+  import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+  import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
+  import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+  import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+  import { renderer, camera, ready, rng, WIDTH, HEIGHT } from './common.js';
+  import { PRIMS, M, FLOWERS, terrainHeight, groundMaterial, GLSL, CAMERA, BOBERT } from './scene.js';
+  import { makeTextures } from './11-yarnfelt/textures.js';
+  import { fabric, addFuzz } from './11-yarnfelt/fabric.js';
+
+  const r = renderer();
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.VSMShadowMap;
+  r.toneMapping = THREE.NeutralToneMapping;
+  r.toneMappingExposure = 1.0;
+  const cam = camera();
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#2f6fae');
+  {
+    const pm = new THREE.PMREMGenerator(r);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.35;
+  }
+  const T = makeTextures();
+  const rand = rng(5);
+  const V3 = (a) => new THREE.Vector3(...a);
+  const add = (mesh, cast = true) => { mesh.castShadow = cast; mesh.receiveShadow = true; scene.add(mesh); return mesh; };
+  const terrainGLSL = GLSL.slice(GLSL.indexOf('float terrainHeight'), GLSL.indexOf('float pathDistance'));
+
+  // ---------------------------------------------------------------- ground: knitted patchwork
+  const groundColors = {
+    uG1: { value: new THREE.Color('#6cbf4a') }, uG2: { value: new THREE.Color('#57ab3d') }, uG3: { value: new THREE.Color('#86cc57') },
+    uSandC: { value: new THREE.Color('#f0d9a2') }, uStoneC: { value: new THREE.Color('#a9a9a2') },
+  };
+  const GROUND_ALBEDO = /* glsl */ `
+  uniform vec3 uG1, uG2, uG3, uSandC, uStoneC;
+  vec3 terrainAlbedo(vec3 wp, float slope, out float thr, out float knitW) {
+    thr = 0.0; knitW = 1.0;
+    vec2 q = wp.xz / 3.4 + vec2(0.3, 0.7);
+    vec2 cell = floor(q);
+    float hs = hash12(cell);
+    vec3 col = hs < 0.33 ? uG1 : hs < 0.66 ? uG2 : uG3;
+    vec2 f = q - cell;
+    vec2 sd = (f - step(0.5, f)) * 3.4;
+    float seamD, along;
+    if (abs(sd.x) < abs(sd.y)) { seamD = sd.x; along = wp.z; } else { seamD = sd.y; along = wp.x; }
+    float groove = smoothstep(0.08, 0.0, abs(seamD));
+    col *= 1.0 - 0.4 * groove;
+    float zig = 0.12 * (abs(fract(along * 2.4) - 0.5) * 4.0 - 1.0);
+    if (abs(seamD - zig) < 0.024) thr = 1.0;
+    float sandEdge = 0.72 + 0.14 * sin(wp.x * 1.3 + 2.0 * sin(wp.z * 0.7));
+    float dS = (wp.y - sandEdge) / max(slope, 0.25);
+    if (dS < 0.0) { col = uSandC * (0.94 + 0.12 * n3(wp * 3.0)); knitW = 0.0; thr = 0.0; }
+    if (dS > 0.09 && dS < 0.135 && fract(atan(wp.z, wp.x) * 30.0) < 0.55) thr = 1.0;
+    if (dS >= 0.0 && dS < 0.05) col *= 0.8;
+    if (slope > 1.2 && dS > 0.0) { col = uStoneC; }
+    return col;
+  }`;
+  {
+    const geo = new THREE.PlaneGeometry(56, 52, 280, 260).rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    const slope = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i), h = terrainHeight(x, z);
+      pos.setY(i, h);
+      uv.setXY(i, x / 2.1, -z / 2.1);
+      slope[i] = Math.hypot(terrainHeight(x + 0.25, z) - terrainHeight(x - 0.25, z), terrainHeight(x, z + 0.25) - terrainHeight(x, z - 0.25)) / 0.5;
+    }
+    geo.setAttribute('aSlope', new THREE.BufferAttribute(slope, 1));
+    geo.computeVertexNormals();
+    const mat = fabric({
+      color: '#ffffff', tex: T.knit, normalScale: 1.1, sheen: 0.9, sheenColor: '#d8ffc0',
+      extra: {
+        key: 'ground',
+        uniforms: { ...groundColors, tFeltN: { value: T.felt.normal }, tFeltS: { value: T.felt.shade } },
+        vertexPars: 'attribute float aSlope; varying float vSlope; varying vec3 vWPos;',
+        vertex: 'vSlope = aSlope; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        pars: `varying float vSlope; varying vec3 vWPos; uniform sampler2D tFeltN; uniform sampler2D tFeltS;\n${GROUND_ALBEDO}`,
+        map: `
+  float gThr, gKnitW;
+  vec3 galb = terrainAlbedo(vWPos, vSlope, gThr, gKnitW);
+  vec4 smK = texture2D(map, vMapUv);
+  vec4 smF = texture2D(tFeltS, vMapUv * 0.7);
+  diffuseColor.rgb = galb * mix(smF.r, smK.r, gKnitW);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uThread, gThr);`,
+        normal: `
+  vec3 nK = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0;
+  vec3 nF = texture2D(tFeltN, vNormalMapUv * 0.7).xyz * 2.0 - 1.0;
+  vec3 mapN = normalize(mix(nF, nK, gKnitW));
+  mapN.xy *= normalScale;
+  normal = normalize(tbn * mapN);`,
+      },
+    });
+    mat.userData.shellUniforms = groundColors;
+    const ground = add(new THREE.Mesh(geo, mat));
+    addFuzz(ground, {
+      len: 0.045, shells: 10, density: 140, keep0: 0.55, keep1: 0.92, key: 'ground', droop: 0.2,
+      albedo: `varying float vSlopeF; ${GROUND_ALBEDO}\nvec3 shellAlbedo(vec3 wp) { float t, k; return terrainAlbedo(wp, 0.3, t, k); }`,
+    });
+  }
+
+  // ---------------------------------------------------------------- the felt sea
+  const seaColors = {
+    uSea: { value: new THREE.Color('#3b8bd4') }, uWaveA: { value: new THREE.Color('#6cbdf0') }, uWaveB: { value: new THREE.Color('#93d4f6') },
+    uFoamC: { value: new THREE.Color('#fbf6ea') },
+  };
+  const SEA_ALBEDO = /* glsl */ `
+  uniform vec3 uSea, uWaveA, uWaveB, uFoamC;
+  ${terrainGLSL}
+  vec3 seaAlbedo(vec3 wp, out float thr, out float H) {
+    float x = wp.x, z = wp.z;
+    float a = atan(z, x);
+    float R = 19.0 + 1.6 * sin(3.0 * a + 0.5) + sin(5.0 * a + 2.0);
+    float d = (length(vec2(x, z * 1.15)) / R - 0.9) * R;
+    float s = a * R;
+    vec3 col = uSea * (0.92 + 0.12 * n3(wp * 0.6));
+    thr = 0.0; H = 0.0;
+    for (int k = 0; k < 6; k++) {
+      float fk = float(k);
+      float c = 3.4 + fk * 3.3 + fk * fk * 0.35;
+      float segLen = 6.0 + fk * 2.5;
+      float u = s / segLen + fk * 0.37;
+      float seg = floor(u);
+      if (hash12(vec2(seg, fk)) < 0.3) continue;
+      float t = fract(u);
+      float taper = smoothstep(0.0, 0.18, t) * smoothstep(1.0, 0.82, t);
+      float w = (0.3 + 0.14 * fk) * taper;
+      float top = c + w + (0.3 + 0.1 * fk) * abs(sin(s * 1.25 / (1.0 + 0.3 * fk) + fk)) * taper;
+      float bot = c - w;
+      float inside = smoothstep(bot, bot + 0.06, d) * smoothstep(top, top - 0.06, d);
+      if (inside > 0.0) {
+        col = mix(col, hash12(vec2(seg, fk + 9.0)) < 0.5 ? uWaveA : uWaveB, inside);
+        H = max(H, inside);
+        if (abs(d - c) < 0.035 && fract(s * 2.4) < 0.5) thr = 1.0;
+      }
+    }
+    // a scalloped felt foam ring hugging the coast
+    float th = terrainHeight(wp.xz);
+    float scal = 0.22 * abs(sin(a * 70.0));
+    float foam = smoothstep(-0.62 - scal, -0.56 - scal, th);
+    col = mix(col, uFoamC, foam);
+    H = max(H, foam);
+    if (abs(th + 0.36) < 0.03 && fract(a * 120.0) < 0.5) thr = 1.0;
+    return col;
+  }`;
+  {
+    const geo = new THREE.PlaneGeometry(500, 500, 1, 1).rotateX(-Math.PI / 2);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 1.6, -pos.getZ(i) / 1.6);
+    const mat = fabric({
+      color: '#ffffff', tex: T.felt, normalScale: 1.4, sheen: 1, sheenColor: '#bfe6ff',
+      extra: {
+        key: 'sea', uniforms: seaColors,
+        vertexPars: 'varying vec3 vWPos;', vertex: 'vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        pars: `varying vec3 vWPos;\n${SEA_ALBEDO}`,
+        map: `
+  float sThr, sH;
+  vec3 salb = seaAlbedo(vWPos, sThr, sH);
+  vec4 sm = texture2D(map, vMapUv);
+  diffuseColor.rgb = salb * sm.r;
+  diffuseColor.rgb = mix(diffuseColor.rgb, uThread, sThr);`,
+        normal: `
+  vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0;
+  mapN.xy *= normalScale;
+  normal = normalize(tbn * mapN);
+  float t1, h1, t2, h2; float e = 0.03;
+  seaAlbedo(vWPos + vec3(e, 0.0, 0.0), t1, h1);
+  seaAlbedo(vWPos + vec3(0.0, 0.0, e), t2, h2);
+  vec3 gW = vec3(-(h1 - sH) / e * 0.05, 0.0, -(h2 - sH) / e * 0.05);
+  normal = normalize(normal + (viewMatrix * vec4(gW, 0.0)).xyz);`,
+      },
+    });
+    mat.userData.shellUniforms = seaColors;
+    const sea = new THREE.Mesh(geo, mat);
+    sea.receiveShadow = true;
+    scene.add(sea);
+    addFuzz(sea, {
+      len: 0.05, shells: 8, density: 120, keep0: 0.6, keep1: 0.92, key: 'sea', droop: 0,
+      albedo: `${SEA_ALBEDO}\nvec3 shellAlbedo(vec3 wp) { float t, h; return seaAlbedo(wp, t, h); }`,
+    });
+  }
+
+  // ---------------------------------------------------------------- materials
+  const felt = (color, o = {}) => fabric({ color, tex: T.felt, ...o });
+  const knit = (color, repeat, o = {}) => fabric({ color, tex: T.knit, repeat, ...o });
+  const yarn = (color, repeat = [1, 1], o = {}) => fabric({ color, tex: T.yarn, repeat, normalScale: 1.2, ...o });
+  const MAT = {
+    plank: fabric({ color: '#e3a86c', tex: T.plank, repeat: [3, 1] }),
+    wallstone: fabric({ color: '#bdb8ad', tex: T.border, repeat: [1, 1] }),
+    roof: fabric({ color: '#7d5ad8', tex: T.quilt, repeat: [8, 4], normalScale: 1.4, sheenColor: '#d9c8ff' }),
+    brick: knit('#c4513f', [1, 3]),
+    door: fabric({ color: '#7a4a2a', tex: T.border }),
+    window: fabric({ color: '#ffd774', tex: T.border, emissive: '#ffc45a', emissiveIntensity: 2.2, thread: '#a0522d' }),
+    gold: new THREE.MeshPhysicalMaterial({ color: '#f2c233', roughness: 0.35, metalness: 0.6, clearcoat: 1 }),
+    bark: yarn('#8a5a34', [1, 1]),
+    skin: felt('#ffcfa3', { sheenColor: '#fff0e0' }),
+    shirt: knit('#ff4f6d', [2, 2], { sheenColor: '#ffc0cc' }),
+    arm: knit('#ff4f6d', [1, 2], { sheenColor: '#ffc0cc' }),
+    pants: knit('#3d5afe', [1.4, 1.6], { sheenColor: '#b8c4ff' }),
+    hair: felt('#7a4522'),
+    shoe: felt('#3a3a3a'),
+    cheek: felt('#f4a0a0'),
+    steel: fabric({ color: '#d8dee4', tex: T.border, thread: '#7a8590' }),
+    iron: felt('#4a4a52'),
+    glow: fabric({ color: '#ffb347', tex: T.felt, emissive: '#ff9a2a', emissiveIntensity: 2.2 }),
+    rock: felt('#a3a4a6', { sheenColor: '#e8e8f0' }),
+    slime: felt('#62e06a', { sheenColor: '#d0ffc8', emissive: '#1f6b25', emissiveIntensity: 0.25 }),
+    pine: felt('#2f8a55', { sheenColor: '#a8e8c0', side: THREE.DoubleSide }),
+    disc: fabric({ color: '#d9c9a8', tex: T.disc }),
+    stepstone: fabric({ color: '#b5b0a5', tex: T.border }),
+    buttonBlack: new THREE.MeshPhysicalMaterial({ color: '#0c0c0c', roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 0.3 }),
+    buttonWhite: new THREE.MeshPhysicalMaterial({ color: '#fbfbf5', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1 }),
+    thread: yarn('#fff6e0', [8, 1]),
+    smile: yarn('#7a1f2a', [6, 1]),
+  };
+  const buttonCap = (base) => {
+    const m = base.clone();
+    m.map = T.button.shade; m.normalMap = T.button.normal; m.normalScale = new THREE.Vector2(1.5, 1.5);
+    return m;
+  };
+  MAT.buttonBlackCap = buttonCap(MAT.buttonBlack);
+  // face-on, the cap mirrored the bright studio env and read grey: keep it matte so the pupil stays black
+  Object.assign(MAT.buttonBlackCap, { clearcoat: 0, roughness: 0.6, envMapIntensity: 0.08, specularIntensity: 0.4 });
+  MAT.buttonWhiteCap = buttonCap(MAT.buttonWhite);
+
+  const roundBox = (prim, mat, radius = 0.08) => {
+    const [hx, hy, hz] = prim.h;
+    const rad = Math.min(radius, hx * 0.9, hy * 0.9, hz * 0.9);
+    const m = new THREE.Mesh(new RoundedBoxGeometry(hx * 2, hy * 2, hz * 2, 4, rad), mat);
+    m.position.set(...prim.c);
+    if (prim.rotY) m.rotation.y = -prim.rotY;
+    return add(m);
+  };
+  const button = (pos, dir, radius, black = true, cross = false) => {
+    const g = new THREE.CylinderGeometry(radius, radius * 0.95, radius * 0.35, 32);
+    const mats = black ? [MAT.buttonBlack, MAT.buttonBlackCap, MAT.buttonBlack] : [MAT.buttonWhite, MAT.buttonWhiteCap, MAT.buttonWhite];
+    const m = new THREE.Mesh(g, mats);
+    m.position.copy(pos);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    add(m);
+    if (cross) {
+      for (const s of [-1, 1]) {
+        const t = new THREE.Mesh(new THREE.CapsuleGeometry(radius * 0.07, radius * 0.55, 4, 8), MAT.thread);
+        t.position.set(0, radius * 0.2, 0);
+        t.rotation.set(Math.PI / 2, 0, s * Math.PI / 4);
+        m.add(t);
+      }
+    }
+    return m;
+  };
+  const tube = (points, radius, mat, repeat = null) => {
+    const curve = new THREE.CatmullRomCurve3(points.map(V3));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, radius, 10, false), repeat ? yarn(mat.color.getStyle(), repeat) : mat);
+    return add(m);
+  };
+  const yarnCyl = (c, rad, height, color, turnsPerUnit = 1) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, height, 24, 1, true), yarn(color, [1, height * turnsPerUnit]));
+    m.position.set(c[0], c[1] + height / 2, c[2]);
+    return add(m);
+  };
+  const ellipsoid = (prim, mat, segs = 48) => {
+    const g = new THREE.SphereGeometry(1, segs, segs / 2);
+    g.scale(...prim.r);
+    const m = new THREE.Mesh(g, mat);
+    m.position.set(...prim.c);
+    return add(m);
+  };
+
+  // ---------------------------------------------------------------- cottage
+  for (const p of PRIMS.filter((p) => p.group === 'house')) {
+    switch (p.mat) {
+      case M.WALLSTONE: roundBox(p, MAT.wallstone, 0.12); break;
+      case M.PLANK: roundBox(p, MAT.plank, 0.1); break;
+      case M.BRICK: roundBox(p, MAT.brick, 0.1); break;
+      case M.DOOR: roundBox({ ...p, h: [p.h[0], p.h[1], 0.07] }, MAT.door, 0.05); break;
+      case M.WINDOW: roundBox({ ...p, h: p.h.map((v) => Math.max(v, 0.07)) }, MAT.window, 0.05); break;
+      case M.GOLD: { const k = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 12), MAT.gold); k.position.set(...p.c); k.position.z += 0.05; add(k); break; }
+      case M.BARK:
+        if (p.h[1] > 1) yarnCyl([p.c[0], p.c[1] - p.h[1], p.c[2]], 0.22, p.h[1] * 2, '#8a5a34', 4);
+        else roundBox(p, MAT.bark, 0.03);
+        break;
+      case M.ROOF: {
+        const [cx, cy, cz] = p.c, [hx, hy, hz] = p.h;
+        const len = Math.hypot(hy, hz), th = 0.32, ext = 0.18;
+        for (const s of [1, -1]) {
+          const S = new THREE.Vector3(0, hy, -s * hz).normalize();
+          const Nn = new THREE.Vector3(0, hz, s * hy).normalize();
+          const c = new THREE.Vector3(cx, cy, cz + s * hz).addScaledVector(S, (len + ext) / 2 - 0.12).addScaledVector(Nn, -th / 2 + 0.05);
+          const m = new THREE.Mesh(new RoundedBoxGeometry(hx * 2 + 0.3, th, len + ext + 0.24, 5, 0.14), MAT.roof);
+          m.position.copy(c);
+          m.rotation.x = s * Math.atan2(hy, hz);
+          add(m);
+        }
+        for (const s of [1, -1]) {
+          const shape = new THREE.Shape([new THREE.Vector2(-2.4, 0), new THREE.Vector2(2.4, 0), new THREE.Vector2(0, 1.8)]);
+          const g = new THREE.ShapeGeometry(shape);
+          const uv = g.attributes.uv, pos = g.attributes.position;
+          for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 2.0, (pos.getY(i) + 2.4) / 0.8 / 3);
+          const m = new THREE.Mesh(g, fabric({ color: '#e3a86c', tex: T.plank, repeat: [1, 1], side: THREE.DoubleSide }));
+          m.position.set(cx + s * 3.0, cy - 0.02, cz);
+          m.rotation.y = s * Math.PI / 2;
+          add(m);
+        }
+        break;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- trees
+  for (const p of PRIMS.filter((p) => p.group === 'tree' || p.group === 'pine')) {
+    if (p.type === 'cylinder') yarnCyl(p.c, p.r, p.height, '#8a5a34', 3);
+    else if (p.type === 'box') {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, p.h[0] * 2.2, 16, 1, true), yarn('#8a5a34', [1, 3]));
+      m.position.set(...p.c);
+      m.rotation.set(0, -p.rotY, Math.PI / 2 - 0.35);
+      add(m);
+    } else if (p.type === 'ellipsoid') {
+      const greens = ['#4caf50', '#5fbf4f', '#43a447', '#72c65a'];
+      const col = greens[(rand() * 4) | 0];
+      const m = ellipsoid(p, felt(col, { sheenColor: '#d8ffc0' }));
+      addFuzz(m, { color: col, len: 0.2, shells: 26, density: 60, keep0: 0.38, keep1: 0.88, root: 0.45, droop: 0.5, key: 'pom', sheenColor: '#e8ffd8' });
+    } else if (p.type === 'cone') {
+      // a felt cone sheet with a zig-zag hem
+      const segs = 96, rings = 8, teeth = Math.round(p.r * 9);
+      const pos = [], uv = [], idx = [];
+      for (let j = 0; j <= rings; j++) for (let i = 0; i <= segs; i++) {
+        const t = j / rings, a = (i / segs) * Math.PI * 2;
+        const tri = Math.abs(((i / segs) * teeth) % 1 - 0.5) * 2;
+        const hem = t === 1 ? -0.22 * p.r * (1 - tri) : 0;
+        const rr = p.r * t, y = p.height * (1 - t) + hem;
+        pos.push(p.c[0] + Math.cos(a) * rr, p.c[1] + y, p.c[2] + Math.sin(a) * rr);
+        uv.push((i / segs) * p.r * 4, t * 2);
+      }
+      for (let j = 0; j < rings; j++) for (let i = 0; i < segs; i++) {
+        const a = j * (segs + 1) + i, b = a + 1, c = a + segs + 1, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const m = add(new THREE.Mesh(g, MAT.pine));
+      addFuzz(m, { color: '#2f8a55', len: 0.06, shells: 12, density: 110, keep0: 0.5, keep1: 0.92, key: 'pine' });
+    }
+  }
+
+  // ---------------------------------------------------------------- rocks, lantern, path
+  for (const p of PRIMS.filter((p) => p.group === 'rock')) {
+    const m = ellipsoid(p, MAT.rock);
+    addFuzz(m, { color: '#a3a4a6', len: 0.04, shells: 8, density: 140, keep0: 0.55, keep1: 0.92, key: 'rock' });
+  }
+  for (const p of PRIMS.filter((p) => p.group === 'lantern')) {
+    if (p.mat === M.GLOW) roundBox(p, MAT.glow, 0.06);
+    else if (p.h[1] > 1) yarnCyl([p.c[0], p.c[1] - p.h[1], p.c[2]], 0.1, p.h[1] * 2, '#55555e', 8);
+    else roundBox(p, MAT.iron, 0.04);
+  }
+  {
+    const PATH = [[7, -0.6, 5, 2.5], [5, 2.5, 1.5, 4], [1.5, 4, -1.5, 7.5]];
+    for (const [x1, z1, x2, z2] of PATH) {
+      const len = Math.hypot(x2 - x1, z2 - z1), n = Math.round(len / 0.95);
+      for (let i = 0; i <= n; i++) {
+        if (x1 === 7 && i === 0) continue;
+        const t = i / n;
+        const x = x1 + (x2 - x1) * t + (rand() - 0.5) * 0.3, z = z1 + (z2 - z1) * t + (rand() - 0.5) * 0.3;
+        if (Math.hypot(x - BOBERT.x, z - BOBERT.z) < 0.55) continue;
+        const rad = 0.36 + rand() * 0.1;
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.07, 40), [MAT.disc, MAT.disc, MAT.disc]);
+        const h = terrainHeight(x, z);
+        const nrm = new THREE.Vector3(terrainHeight(x - 0.2, z) - terrainHeight(x + 0.2, z), 0.4, terrainHeight(x, z - 0.2) - terrainHeight(x, z + 0.2)).normalize();
+        m.position.set(x, h + 0.035, z);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
+        m.rotateY(rand() * 6);
+        add(m);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- Bobert, the knitted doll
+  {
+    const { x, y, z } = BOBERT;
+    for (const p of PRIMS.filter((p) => p.group === 'bobert' || p.group === 'sword')) {
+      const lx = p.c[0] - x, ly = p.c[1] - y;
+      switch (p.mat) {
+        case M.SHIRT: roundBox(p, Math.abs(lx) > 0.3 ? MAT.arm : MAT.shirt, 0.09); break;
+        case M.PANTS: roundBox(p, MAT.pants, 0.06); break;
+        case M.SKIN: roundBox(p, MAT.skin, ly > 1.5 ? 0.12 : 0.06); break;
+        case M.SHOE: roundBox(p, MAT.shoe, 0.06); break;
+        case M.HAIR: roundBox(p, MAT.hair, 0.05); break;
+        case M.CHEEK: {
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 24), MAT.cheek);
+          m.position.set(p.c[0], p.c[1], p.c[2] + 0.005);
+          m.rotation.x = Math.PI / 2;
+          add(m, false);
+          break;
+        }
+        case M.EYEBLACK:
+          if (p.h[0] < 0.06) button(V3(p.c).add(V3([0, 0.02, 0.015])), V3([0, 0, 1]), 0.07, true);
+          else tube([[x - 0.1, y + 1.63, z + 0.29], [x - 0.05, y + 1.585, z + 0.295], [x + 0.05, y + 1.585, z + 0.295], [x + 0.1, y + 1.63, z + 0.29]], 0.016, MAT.smile);
+          break;
+        case M.STEEL: roundBox(p, MAT.steel, 0.025); break;
+        case M.GOLD: roundBox(p, MAT.gold, 0.02); break;
+        case M.BARK: roundBox(p, MAT.bark, 0.02); break;
+      }
+    }
+    // yarn hair: loops over the top of the head
+    const hairCol = '#8a4f25';
+    for (let i = 0; i < 9; i++) {
+      const hx = x - 0.26 + i * 0.065;
+      tube([[hx, y + 1.98, z + 0.27], [hx + 0.02, y + 2.16, z + 0.12], [hx - 0.01, y + 2.17, z - 0.12], [hx, y + 1.95, z - 0.3], [hx + 0.01, y + 1.72, z - 0.32]], 0.04, { color: new THREE.Color(hairCol) }, [10, 1]);
+    }
+    for (let i = 0; i < 6; i++) {
+      const hx = x - 0.24 + i * 0.096;
+      tube([[hx - 0.04, y + 2.06, z + 0.22], [hx, y + 1.96, z + 0.32], [hx + 0.04, y + 2.05, z + 0.3]], 0.036, { color: new THREE.Color(hairCol) }, [3, 1]);
+    }
+  }
+
+  // ---------------------------------------------------------------- the slime
+  for (const p of PRIMS.filter((p) => p.group === 'slime')) {
+    if (p.mat === M.SLIME) {
+      const m = ellipsoid(p, MAT.slime);
+      addFuzz(m, { color: '#62e06a', len: 0.07, shells: 14, density: 100, keep0: 0.5, keep1: 0.92, key: 'slime', sheenColor: '#e0ffd8' });
+    } else if (p.mat === M.EYEWHITE) {
+      const c = V3(p.c), body = PRIMS.find((q) => q.mat === M.SLIME);
+      const dir = c.clone().sub(V3(body.c)).normalize();
+      button(c.clone().addScaledVector(dir, 0.12), dir, 0.2, false);
+      button(c.clone().addScaledVector(dir, 0.18).add(V3([-0.02, -0.02, 0])), dir, 0.1, true, true);
+    }
+  }
+
+  // ---------------------------------------------------------------- felt flowers
+  {
+    const petal = new THREE.Shape();
+    for (let i = 0; i <= 100; i++) {
+      const a = (i / 100) * Math.PI * 2, rr = 0.1 + 0.07 * Math.abs(Math.cos(a * 2.5));
+      if (i === 0) petal.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else petal.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    const pg = new THREE.ShapeGeometry(petal);
+    const red = felt('#ef4f63', { side: THREE.DoubleSide }), yellow = felt('#ffd23f', { side: THREE.DoubleSide });
+    const centre = felt('#fff3c4'), centre2 = felt('#ff9f1c');
+    const stem = yarn('#3b8f35', [4, 1]);
+    for (const f of FLOWERS) {
+      const hgt = 0.22 + rand() * 0.12;
+      const top = new THREE.Vector3(f.x + (rand() - 0.5) * 0.08, f.y + hgt, f.z + (rand() - 0.5) * 0.08);
+      tube([[f.x, f.y - 0.02, f.z], [(f.x + top.x) / 2, f.y + hgt * 0.5, (f.z + top.z) / 2], top.toArray()], 0.018, stem);
+      const m = new THREE.Mesh(pg, f.mat === M.FLOWER_RED ? red : yellow);
+      m.position.copy(top);
+      m.rotation.set(-Math.PI / 2 + 0.5, 0, rand() * 6);
+      m.rotation.order = 'YXZ';
+      m.rotation.y = 0.6;
+      add(m, true);
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 8), f.mat === M.FLOWER_RED ? centre : centre2);
+      c.position.copy(top).add(new THREE.Vector3(0.0, 0.02, 0.02));
+      add(c, false);
+    }
+  }
+
+  // ---------------------------------------------------------------- studio lights
+  const key = new THREE.DirectionalLight('#fff0d8', 3.3);
+  key.position.set(-14, 26, 20);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 });
+  key.shadow.radius = 6;
+  key.shadow.blurSamples = 20;
+  key.shadow.bias = -0.0008;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight('#cfe2ff', 1.4);
+  rim.position.set(10, 12, -26);
+  scene.add(rim);
+  scene.add(new THREE.HemisphereLight('#fff6ea', '#5a6f8f', 0.45));
+  {
+    const g = PRIMS.find((p) => p.mat === M.GLOW);
+    const l = new THREE.PointLight('#ffae4a', 4, 6, 1.8);
+    l.position.set(...g.c);
+    scene.add(l);
+  }
+
+  // ---------------------------------------------------------------- post: macro depth of field
+  const rt = new THREE.WebGLRenderTarget(WIDTH, HEIGHT, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(r, rt);
+  composer.addPass(new RenderPass(scene, cam));
+  const focus = new THREE.Vector3(...CAMERA.position).distanceTo(new THREE.Vector3(BOBERT.x, BOBERT.y + 1, BOBERT.z));
+  composer.addPass(new BokehPass(scene, cam, { focus, aperture: 0.00045, maxblur: 0.006 }));
+  // an embroidery-hoop close-up of Bobert and the slime (same scene, second camera)
+  const camIn = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
+  camIn.position.set(7.5, 5.5, 14.0);
+  camIn.lookAt(2.4, 2.6, 6.3);
+  const rtIn = new THREE.WebGLRenderTarget(560, 560, { type: THREE.HalfFloatType, samples: 4 });
+  r.setRenderTarget(rtIn);
+  r.render(scene, camIn);
+  r.setRenderTarget(null);
+  const hoop = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, tInset: { value: null }, uCenter: { value: new THREE.Vector2(215, 900 - 220) }, uR: { value: 180 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tInset; uniform vec2 uCenter; uniform float uR; varying vec2 vUv;
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        c *= vec3(1.04, 1.0, 0.95);
+        vec2 q0 = vUv - 0.5; c *= 1.0 - dot(q0, q0) * 0.7;
+        vec2 px = vUv * vec2(${WIDTH}.0, ${HEIGHT}.0);
+        vec2 dp = px - uCenter;
+        float d = length(dp), a = atan(dp.y, dp.x);
+        float ringW = 20.0;
+        c *= 1.0 - 0.4 * smoothstep(uR + ringW + 30.0, uR + ringW, length(dp + vec2(-8.0, 10.0))) * step(uR + ringW, d);
+        if (d < uR) {
+          vec2 iuv = dp / (2.0 * uR) + 0.5;
+          vec3 ic = texture2D(tInset, iuv).rgb * vec3(1.04, 1.0, 0.95);
+          ic *= 1.0 - 0.35 * smoothstep(uR - 30.0, uR, d);     // fabric pulled into the hoop
+          c = ic;
+        } else if (d < uR + ringW) {
+          float t = (d - uR) / ringW;
+          float grain = 0.5 + 0.5 * sin(a * 3.0 + sin(a * 40.0 + t * 6.0) * 0.6 + t * 25.0);
+          vec3 wood = mix(vec3(0.72, 0.5, 0.3), vec3(0.88, 0.68, 0.45), grain);
+          wood *= 0.75 + 0.45 * sin(t * 3.14159);              // rounded rim
+          wood *= 0.9 + 0.2 * smoothstep(0.0, 1.0, -sin(a - 2.3));
+          c = wood;
+        }
+        // the brass screw clasp at the top
+        vec2 cl = px - (uCenter + vec2(0.0, uR + ringW * 0.5));
+        if (abs(cl.x) < 20.0 && abs(cl.y) < 18.0) c = mix(vec3(0.85, 0.66, 0.3), vec3(1.0, 0.86, 0.5), smoothstep(-18.0, 18.0, cl.y)) * (0.8 + 0.2 * sin(cl.y * 0.9));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+  hoop.uniforms.tInset.value = rtIn.texture;
+  composer.addPass(hoop);
+  composer.addPass(new OutputPass());
+  composer.render();
+  ready();
+</script>

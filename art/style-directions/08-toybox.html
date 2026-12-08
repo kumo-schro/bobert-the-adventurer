@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>08 · Toy-box diorama</title>
+<!--
+  Pitch: Bobert's island is a real wooden toy set on a bedroom table: painted wooden blocks,
+  a shiny plastic Bobert, a squishy jelly slime and a crumpled cellophane sea, photographed
+  up close in warm afternoon light so everything looks tiny and precious.
+
+  Techniques:
+  - three.js. Ground = scene.voxelize(1) as one InstancedMesh of real rounded-box geometry
+    (RoundedBoxGeometry, 0.97 size so the seams show), only exposed blocks.
+  - Procedural wood grain (rings + fibres from 3D value noise, per-instance seed and grain
+    axis) injected into MeshPhysicalMaterial via onBeforeCompile; it modulates paint colour
+    and roughness under a light clearcoat. The table uses the same shader at a larger scale.
+  - Toys: rounded-box Bobert in glossy clearcoat plastic; the slime is a transmissive jelly
+    (MeshPhysicalMaterial transmission + attenuation); bead-headed peg flowers; the house roof
+    as two painted slabs on a plank gable; every group snapped onto the block tops.
+  - Sea: a non-indexed, ridged-noise crumpled plane (faceted normals) in transmissive,
+    iridescent clearcoat "cellophane" over blue paper.
+  - Bedroom: wallpaper canvas texture, a glowing window with curtains, shelf toys, books,
+    a desk lamp (point light) and HDR fairy lights; a crayon close to the lens.
+  - Progressive many-sample accumulation (240 frames, ~15 s) into a float buffer: per frame the camera
+    moves across a thin-lens aperture with an off-axis projection (true depth of field, the
+    focus plane stays fixed), the window sun is jittered over an area (soft shadows) and a
+    shadowed "sky" light picks a random hemisphere direction (real ambient occlusion on average).
+  - Then UnrealBloomPass, a warm grade, vignette, slight chromatic fringe, ACES, sRGB.
+
+  For the game: the materials would work in real time (instanced rounded blocks, wood-grain
+  shader, plastic characters: a few ms). The photographic part is the accumulation: a game
+  would use one soft shadow map (PCSS), SSAO/GTAO and a BokehPass/tilt-shift blur instead,
+  ~4-8 ms extra per frame on a mid laptop. Effort: medium. Risks: strong DOF can hide gameplay
+  details and blur UI-relevant things; rounded blocks double the triangle count of the world.
+-->
+<script type="module">
+  import { run } from './08-toybox.js';
+  run({ frames: 240, budget: 36 });
+</script>

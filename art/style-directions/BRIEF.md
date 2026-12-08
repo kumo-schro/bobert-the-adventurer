@@ -1,0 +1,57 @@
+# Art direction explorations
+
+Twelve deliberately different looks for Bobert the Adventurer, each rendered as one screenshot
+of the **same little island diorama**, so they can be compared side by side. They're
+explorations: nothing here is used by the game.
+
+## The shared scene
+
+- `scene.js`: the diorama (no three.js inside). A hilly island in a sea at y = 0, a cottage with a
+  purple roof and glowing windows, a big round tree, two pines, rocks, a lantern post, a stone path,
+  Bobert (2 units tall, red shirt, blue trousers, sword) and a green slime. It gives you:
+  - `terrainHeight(x, z)`, `groundMaterial(x, z, depth)`, material ids `M` and `MATERIALS` (colors)
+  - `PRIMS`: every object as simple shapes (box, ellipsoid, cylinder, cone, roof), with a material
+  - `materialAt(x, y, z)` and `voxelize(step, { bounds, water, objects })`: the scene as voxels at
+    any size (step 1 = today's blocks; 0.125 = eight times finer)
+  - `GLSL`: the same scene for ray marchers: `mapScene(p)` → `vec2(distance, material)`,
+    `hitMaterial(p, m)`, `terrainHeight(xz)`, `matColor(m)`
+  - `FLOWERS` and `TUFTS`: positions for small details; `CAMERA`; `SUN_DIRECTION`
+- `common.js`: three.js helpers: `renderer()`, `camera()`, `ready()`, `voxelGeometry(vox)`
+  (visible faces only, vertex colors, per-corner AO), `primMeshes(PRIMS)`, `rng(seed)`.
+- `00-current.html`: today's look, as the baseline. `_raymarch-example.html`: the smallest raw
+  WebGL2 page using `GLSL`.
+
+Every page renders at 1600×900 with the shared camera and sets `window.__ready = true` when
+the frame is done.
+
+## Taking the screenshots
+
+```sh
+npm i --no-save playwright           # once
+npx vite --port 5199 &               # from the repo root
+CHROME="<path to a Chromium>" node art/style-directions/shoot.mjs [filter]
+```
+
+Screenshots land in `shots/` (JPEG).
+
+## The twelve directions
+
+Each page's top comment has its pitch, techniques and what it would take in the game.
+
+| # | Page | Look | Real-time in the game? |
+| --- | --- | --- | --- |
+| 01 | `01-microvoxel.html` | Blocks 1/8 the size: real grass blades, cobbles, shingles, bark | Yes, with chunked meshing and LOD (~20–35 ms now, unoptimised) |
+| 02 | `02-relief.html` | Today's blocks with baked height/normal maps, parallax and bevels | Yes: easiest drop-in (~4–7 ms) |
+| 03 | `03-clay.html` | Ray-marched plasticine (raw WebGL2 SDF) | No; fake it with smooth meshes and thumbprint normals |
+| 04 | `04-pathtraced.html` | Path-traced voxels at golden hour (raw WebGL2) | No; bake the lighting into voxels instead |
+| 05 | `05-ink.html` | Comic-book ink, cel bands, halftone | Yes (~4–7 ms) |
+| 06 | `06-painterly.html` | Oil painting (anisotropic Kuwahara, impasto) | Heavy; half resolution (~6–10 ms) |
+| 07 | `07-watercolor.html` | Watercolor picture book | Yes (~5–8 ms) |
+| 08 | `08-toybox.html` | Wooden toy diorama, macro photo | Materials yes; photo look needs SSAO and tilt-shift |
+| 09 | `09-pixeldither.html` | 400×225 pixel art with palette ramps and Bayer dither | Yes: cheapest of all |
+| 10 | `10-neon.html` | Bioluminescent night, glowing block edges, fireflies | Yes (~4–7 ms) |
+| 11 | `11-yarnfelt.html` | Knitted and felt craft world, shell fuzz | Partly: fabric yes, fuzz only on characters/trees |
+| 12 | `12-lush.html` | Same blocks buried in 180k instanced grass blades, god rays | Yes, within a radius (~2–4 ms grass) |
+
+Note: the shared camera's top edge sits just below the horizon, so pages that wanted a sky
+(05–07) bend the sea down past the island to bring one into view.

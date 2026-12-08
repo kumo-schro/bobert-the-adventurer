@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Ray-march example</title>
+<!-- The smallest raw-WebGL2 page using scene.GLSL: flat colors, no lighting. A starting point. -->
+<script type="module">
+import { GLSL, CAMERA } from './scene.js';
+import { canvas, ready } from './common.js';
+const c = canvas(); const gl = c.getContext('webgl2');
+const vs = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0,1); }`;
+const fs = `#version 300 es
+precision highp float; out vec4 o; uniform vec2 res;
+${GLSL}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res)/res.y;
+  vec3 ro = vec3(${CAMERA.position.join(',')}), ta = vec3(${CAMERA.target.join(',')});
+  vec3 f = normalize(ta-ro), r = normalize(cross(f, vec3(0,1,0))), u = cross(r,f);
+  vec3 rd = normalize(f + uv.x*r*2.0*tan(radians(${(CAMERA.fov/2).toFixed(2)})) + uv.y*u*2.0*tan(radians(${(CAMERA.fov/2).toFixed(2)})));
+  float t = 0.0; vec2 h; vec3 col = vec3(0.55,0.8,1.0);
+  for (int i=0;i<300;i++){ vec3 p = ro+rd*t; h = mapScene(p); if (h.x<0.002*t) break; t += h.x; if (t>120.0) break; }
+  vec3 p = ro+rd*t;
+  float tw = -ro.y/rd.y;
+  if (rd.y<0.0 && tw<t) col = vec3(0.2,0.6,0.85);
+  else if (t<120.0) col = matColor(hitMaterial(p, h.y));
+  o = vec4(pow(col, vec3(1.0)),1);
+}`;
+function sh(t,s){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.uniform2f(gl.getUniformLocation(pr,'res'),1600,900);
+gl.drawArrays(gl.TRIANGLES,0,3); gl.finish(); ready();
+</script>

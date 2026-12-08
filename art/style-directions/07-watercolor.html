@@ -1,0 +1,286 @@
+<!doctype html>
+<!--
+  07 · Watercolor storybook
+
+  Pitch: Bobert's island as a page from a bedtime picture book: soft watercolour washes that run a
+  little past loose pencil lines, sunlight left as bare paper, and the whole scene fading out into the
+  page. Calm, airy and gentle, like the game is being read aloud.
+
+  Techniques:
+  - Smooth terrain mesh + round primitives into a float G-buffer (kit 05-07), soft PCF shadow, SSAO.
+  - Pigment pass: each material gets a watercolour pigment and a density; light lowers the density
+    (bright faces go nearly to bare paper), shadow and AO raise it. Shadows are a second, separate
+    ultramarine-violet glaze layer (wet-on-dry glazing). Colour = paper × pigment^density (a Beer–
+    Lambert-ish subtractive mix), so heavy washes get deeper and more saturated, never grey.
+  - Bleed pass: both layers are sampled through low-frequency fbm-displaced UVs (different for each
+    layer, smaller near Bobert/slime/lantern via a detail mask) with a small wet blur, so colour runs
+    past the forms and the shadows don't sit exactly on them.
+  - Edge darkening: density minus a wide Gaussian blur of itself → pigment pooled at wash edges.
+  - Pigment granulation in the paper's valleys, low-frequency "bloom" mottling, dry-brush streaks on
+    the sea.
+  - Cold-press paper: worley + value-noise height field lit from the side (raking light).
+  - Pencil lines: depth/normal/material edges re-detected at wobbled positions, drawn twice with
+    different wobble (sketchy double lines), broken up along their length and skipping paper valleys.
+  - Vignette: an irregular wash boundary (fbm) so the scene fades into blank paper at the frame
+    edges; a blank title area with faint pencil lettering guides at the top.
+
+  For the game: yes, at a cost. Everything is a handful of full-screen passes (~5–8 ms at 1080p on a
+  mid laptop; the wide blur can run at half res). Effort: medium. Risks: the bleed displacement and
+  paper texture must be anchored so they don't swim when the camera moves (screen-locked paper is
+  fine and even charming; the bleed noise could follow world space), fast action can read as mushy,
+  so gameplay-critical things (enemies, pickups) want the detail mask and stronger pencil lines.
+-->
+<meta charset="utf-8" />
+<title>07 · Watercolor storybook</title>
+<script type="module">
+  import { renderGBuffer, ambientOcclusion, pass, target, THREE, W, H } from './05-07-kit.js';
+  import { PRIMS } from './scene.js';
+  import { ready } from './common.js';
+
+  const SUN = [0.45, 0.78, 0.6];
+  const { renderer, camera, gbuf, sunDir } = renderGBuffer({ sunDir: SUN, shadowSoft: 4.0, bend: 0.006, bendStart: 25, tuftScale: 1.1, flowerScale: 1.5, tuftEvery: 2 });
+  const [g0, g1, g2, g3] = gbuf.textures;
+  const ao = ambientOcclusion(renderer, camera, gbuf, { radius: 1.4, strength: 1.2 });
+  const groupNames = [...new Set(PRIMS.map((p) => p.group))];
+  const detailGroups = new THREE.Vector4(...['bobert', 'sword', 'slime', 'lantern'].map((n) => groupNames.indexOf(n) + 1));
+
+  const SHARED = /* glsl */ `
+float maskR(vec2 px) {
+  // the painted area: an irregular blob around the island, fading into blank paper
+  vec2 q = (px - vec2(800.0, 430.0)) / vec2(810.0, 520.0);
+  float n = fbm(px / 210.0 + 4.0) - 0.5;
+  float n2 = vnoise(px / 45.0) - 0.5;
+  float r = length(q * vec2(1.0, 1.05)) + n * 0.32 + n2 * 0.05;
+  // keep the top of the page clear for a title
+  r += smoothstep(700.0, 900.0, px.y) * 0.3 * smoothstep(0.55, 0.0, abs(px.x - 800.0) / 800.0);
+  return r;
+}
+float mask(vec2 px) { return 1.0 - smoothstep(0.9, 0.93, maskR(px)); }
+bool isDetail(float gid, vec4 d) { return abs(gid - d.x) < 0.5 || abs(gid - d.y) < 0.5 || abs(gid - d.z) < 0.5 || abs(gid - d.w) < 0.5; }
+`;
+
+  // 1. Pigment layer: rgb = pigment colour, a = density.   2. Aux: r = shadow glaze density, g = detail mask
+  const pig = target(), aux = target();
+  const pigmentFS = /* glsl */ `
+uniform sampler2D g0, g1, g2, g3, ao; uniform vec3 sunDir, camPos; uniform vec4 detail; uniform int layer;
+${SHARED}
+vec3 pigment(float m, vec3 alb, out float dens) {
+  dens = 0.8;
+  vec3 c = mix(alb, vec3(1.0), 0.12);
+  if (m < 1.5) { c = vec3(0.52, 0.74, 0.3); dens = 0.68; }
+  else if (m < 3.5) { c = vec3(0.95, 0.8, 0.52); dens = 0.6; }
+  else if (m < 4.5) { c = vec3(0.64, 0.6, 0.66); dens = 0.6; }
+  else if (m < 5.5) { c = vec3(0.86, 0.72, 0.56); dens = 0.55; }
+  else if (m < 7.5) { c = vec3(0.55, 0.34, 0.2); dens = 1.0; }
+  else if (m < 8.5) { c = vec3(0.4, 0.68, 0.3); dens = 0.95; }
+  else if (m < 9.5) { c = vec3(0.22, 0.5, 0.42); dens = 1.0; }
+  else if (m < 10.5) { c = vec3(0.86, 0.58, 0.34); dens = 0.8; }
+  else if (m < 11.5) { c = vec3(0.55, 0.42, 0.85); dens = 1.0; }
+  else if (m < 12.5) { c = vec3(0.72, 0.7, 0.68); dens = 0.6; }
+  else if (m < 13.5) { c = vec3(1.0, 0.82, 0.4); dens = 0.6; }
+  else if (m > 15.5 && m < 16.5) { c = vec3(0.95, 0.3, 0.4); dens = 1.1; }
+  else if (m > 16.5 && m < 17.5) { c = vec3(0.28, 0.4, 0.92); dens = 1.1; }
+  else if (m > 21.5 && m < 22.5) { c = vec3(0.4, 0.88, 0.42); dens = 1.0; }
+  else if (m > 22.5 && m < 23.5) { dens = 0.0; }
+  else if (m > 23.5 && m < 24.5) { c = vec3(0.12, 0.1, 0.14); dens = 1.6; }
+  else if (m > 24.5 && m < 25.5) { c = vec3(1.0, 0.72, 0.3); dens = 0.9; }
+  else if (m > 25.5 && m < 26.5) { c = vec3(0.92, 0.2, 0.3); dens = 1.2; }
+  else if (m > 26.5 && m < 27.5) { c = vec3(1.0, 0.78, 0.12); dens = 1.2; }
+  return c;
+}
+void main() {
+  vec2 px = gl_FragCoord.xy; ivec2 ip = ivec2(px);
+  vec4 A = texelFetch(g0, ip, 0), N4 = texelFetch(g1, ip, 0), P = texelFetch(g2, ip, 0), I = texelFetch(g3, ip, 0);
+  float msk = mask(px);
+  vec3 c = vec3(1.0); float d = 0.0, glaze = 0.0;
+  float det = 0.0;
+  for (int k = 0; k < 16; k++) {
+    float fk = float(k);
+    vec2 o = vec2(cos(fk * 2.39996), sin(fk * 2.39996)) * sqrt((fk + 0.5) / 16.0) * 16.0;
+    if (isDetail(texelFetch(g3, ivec2(px + o), 0).y, detail)) det += 0.25;
+  }
+  det = clamp(det, 0.0, 1.0);
+  if (P.w <= 0.0) {
+    // sky: a loose cerulean wash, strongest at the top, with clouds left as bare paper
+    float y = px.y / res.y;
+    c = vec3(0.45, 0.7, 0.95);
+    float clouds = smoothstep(0.5, 0.62, fbm(px / vec2(260.0, 110.0) + 1.0));
+    d = smoothstep(0.62, 1.0, y) * 0.55 * (1.0 - clouds) + 0.06;
+    d *= 0.8 + 0.4 * fbm(px / 90.0);
+  } else if (I.w == 1.0) {
+    float wd = I.z;
+    c = mix(vec3(0.5, 0.85, 0.82), vec3(0.3, 0.6, 0.88), smoothstep(0.4, 2.5, wd));
+    d = mix(0.45, 0.8, smoothstep(0.3, 2.5, wd));
+    d *= smoothstep(0.12, 0.35 + 0.15 * vnoise(P.xz * 2.0), wd); // a ring of bare paper as foam
+    d *= 1.0 - smoothstep(35.0, 90.0, P.w) * 0.6; // distant sea pales out
+    // horizontal brush strokes
+    d *= 0.65 + 0.55 * vnoise(px / vec2(140.0, 7.0));
+    glaze = (1.0 - N4.w) * 0.5;
+  } else {
+    vec3 n = normalize(N4.xyz);
+    float m = A.a;
+    c = pigment(m, A.rgb, d);
+    if (I.w == 2.0) { c = vec3(0.32, 0.58, 0.3); d = 1.0; }
+    float occ = texelFetch(ao, ip, 0).r;
+    float ndl = dot(n, sunDir);
+    float L = max(ndl, 0.0) * N4.w;
+    vec3 V = normalize(camPos - P.xyz);
+    float spec = pow(max(dot(n, normalize(sunDir + V)), 0.0), 30.0) * N4.w;
+    // light lifts pigment off the paper; leave the brightest bits white
+    float lt = clamp(L * 1.05, 0.0, 1.0);
+    d *= mix(1.2, 0.36, lt);
+    bool round = (m > 21.5 && m < 22.5) || (m > 17.5 && m < 18.5) || (m > 19.5 && m < 21.5);
+    if (round) d *= 1.0 - smoothstep(0.35, 0.6, spec);
+    if (m > 12.5 && m < 13.5 || m > 24.5 && m < 25.5) d *= 0.8; // glowing things stay light
+    // shadow glaze (ultramarine-violet), deeper in cavities
+    glaze = clamp((1.0 - smoothstep(0.05, 0.45, L)) * 0.8 + (1.0 - occ) * 0.4, 0.0, 1.2);
+    // blooms / uneven wash
+    d *= 0.8 + 0.45 * fbm(px / 70.0 + m);
+    // painter's gaps: leave a sliver of bare paper where one colour meets another
+    float gap = 0.0;
+    float gr = mix(3.0, 0.0, det) * (0.7 + 0.6 * vnoise(px / 30.0));
+    if (gr > 0.5 && I.w != 2.0) for (int k = 0; k < 8; k++) {
+      float a = float(k) * 0.785398;
+      ivec2 q = ivec2(px + vec2(cos(a), sin(a)) * gr);
+      float mq = texelFetch(g0, q, 0).a;
+      vec4 Iq = texelFetch(g3, q, 0);
+      if (abs(mq - m) > 0.5 && Iq.w < 1.5 && texelFetch(g2, q, 0).w > 0.0 && mq > m) gap = 1.0;
+    }
+    d *= 1.0 - gap * 0.85;
+    // distance pales everything a little (aerial)
+    d *= 1.0 - smoothstep(30.0, 70.0, P.w) * 0.4;
+  }
+  // wet-in-wet variegation: neighbouring hues drift into each other
+  vec3 vg = vec3(fbm(px / 160.0), fbm(px / 160.0 + 5.0), fbm(px / 160.0 + 9.0)) - 0.5;
+  c = clamp(c * (1.0 + vg * vec3(0.45, 0.3, 0.5)), 0.0, 1.0);
+  d *= msk; glaze *= msk;
+  if (layer == 0) fragColor = vec4(c, d);
+  else fragColor = vec4(glaze, det, msk, 0.0);
+}`;
+  const pu = { g0, g1, g2, g3, ao, sunDir, camPos: camera.position, detail: detailGroups };
+  pass(pigmentFS, { ...pu, layer: 0 }).render(renderer, pig);
+  pass(pigmentFS, { ...pu, layer: 1 }).render(renderer, aux);
+
+  // 3. Bleed: both layers sampled through displaced UVs with a little wet blur
+  const bleedFS = /* glsl */ `
+uniform sampler2D pig, aux; uniform int layer;
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  float det = texture(aux, vUv).g;
+  float amp = mix(13.0, 1.5, det);
+  vec2 seed = layer == 0 ? vec2(0.0) : vec2(13.7, 4.1);
+  vec2 disp = (vec2(fbm(px / 95.0 + seed), fbm(px / 95.0 + seed + 21.0)) - 0.5) * 2.0 * amp;
+  disp += (vec2(vnoise(px / 18.0 + seed), vnoise(px / 18.0 + seed + 7.0)) - 0.5) * 2.0 * amp * 0.25;
+  vec4 s = vec4(0.0); float ws = 0.0;
+  float rad = mix(3.5, 0.8, det);
+  for (int k = 0; k < 10; k++) {
+    float fk = float(k);
+    vec2 o = vec2(cos(fk * 2.39996), sin(fk * 2.39996)) * sqrt((fk + 0.5) / 10.0) * rad;
+    vec2 uv = (px + disp + o) / res;
+    s += layer == 0 ? texture(pig, uv) : vec4(texture(aux, uv).r, 0.0, texture(aux, uv).b, 0.0);
+    ws += 1.0;
+  }
+  s /= ws;
+  if (layer == 1) s.g = det;
+  fragColor = s;
+}`;
+  const bleed0 = target(), bleed1 = target();
+  pass(bleedFS, { pig: pig.texture, aux: aux.texture, layer: 0 }).render(renderer, bleed0);
+  pass(bleedFS, { pig: pig.texture, aux: aux.texture, layer: 1 }).render(renderer, bleed1);
+
+  // 4. Wide blur of the two densities (for edge darkening)
+  const blurFS = /* glsl */ `
+uniform sampler2D a, b; uniform vec2 dir; uniform int first;
+void main() {
+  vec2 s = vec2(0.0); float ws = 0.0;
+  for (int i = -14; i <= 14; i++) {
+    float w = exp(-float(i * i) / (2.0 * 6.0 * 6.0));
+    vec2 uv = vUv + dir * float(i) / res;
+    vec2 v = first == 1 ? vec2(texture(a, uv).a, texture(b, uv).r) : texture(a, uv).rg;
+    s += v * w; ws += w;
+  }
+  fragColor = vec4(s / ws, 0.0, 1.0);
+}`;
+  const bt = target(), blurD = target();
+  pass(blurFS, { a: bleed0.texture, b: bleed1.texture, dir: new THREE.Vector2(1, 0), first: 1 }).render(renderer, bt);
+  pass(blurFS, { a: bt.texture, b: bt.texture, dir: new THREE.Vector2(0, 1), first: 0 }).render(renderer, blurD);
+
+  // 5. Compose on paper: edge darkening, granulation, glaze, pencil lines, title guides
+  pass(/* glsl */ `
+uniform sampler2D w0, w1, blurD, g0, g1, g2, g3;
+${SHARED}
+const vec3 PAPER = vec3(0.985, 0.968, 0.93);
+const vec3 GLAZE = vec3(0.56, 0.52, 0.9);
+float paperH(vec2 px) {
+  return 0.55 * (1.0 - worley(px / 7.0)) + 0.3 * vnoise(px / 2.5) + 0.15 * vnoise(px / 16.0);
+}
+// where pigment settles: clumpy, larger than the paper tooth
+float settle(vec2 px) { return 0.6 * (1.0 - worley(px / 9.0)) + 0.4 * vnoise(px / 5.0); }
+float edgeAt(vec2 px) {
+  ivec2 p = ivec2(px);
+  vec4 P = texelFetch(g2, p, 0);
+  vec3 N = texelFetch(g1, p, 0).xyz;
+  float m = texelFetch(g0, p, 0).a;
+  vec4 I = texelFetch(g3, p, 0);
+  float e = 0.0;
+  ivec2 O[4] = ivec2[](ivec2(1, 0), ivec2(0, 1), ivec2(-1, 0), ivec2(0, -1));
+  for (int i = 0; i < 4; i++) {
+    ivec2 q = p + O[i];
+    vec4 Q = texelFetch(g2, q, 0);
+    if ((P.w <= 0.0) != (Q.w <= 0.0)) { e = max(e, 1.0); continue; }
+    if (P.w <= 0.0) continue;
+    vec4 Iq = texelFetch(g3, q, 0);
+    if (I.w == 1.0 && Iq.w == 1.0) continue; // no lines inside the sea
+    float pd = abs(dot(Q.xyz - P.xyz, normalize(N)));
+    if (pd > 0.1 + 0.006 * P.w) e = max(e, 1.0);
+    if (dot(normalize(N), normalize(texelFetch(g1, q, 0).xyz)) < 0.7) e = max(e, 0.6);
+    if (abs(texelFetch(g0, q, 0).a - m) > 0.5) e = max(e, 0.8);
+  }
+  if (I.w == 2.0) e *= 0.6;
+  if (P.w > 45.0) e *= 0.4; // far things barely sketched
+  return e;
+}
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  vec4 A = texture(w0, vUv);
+  vec4 B = texture(w1, vUv);
+  vec2 bl = texture(blurD, vUv).rg;
+  float ph = paperH(px);
+  float st = settle(px);
+  float det = B.g;
+  // pigment layer: edge darkening + granulation
+  float d = A.a;
+  d += max(0.0, d - bl.x) * 2.6;
+  d *= 0.75 + 0.5 * (1.0 - st);
+  float gl = B.r;
+  gl += max(0.0, gl - bl.y) * 2.2;
+  gl *= 0.4 + 1.2 * (1.0 - st); // ultramarine granulates a lot
+  vec3 col = PAPER * pow(max(A.rgb, vec3(0.02)), vec3(d * 1.25)) * pow(GLAZE, vec3(gl * 1.1));
+  // paper texture lit from the left
+  float hx = paperH(px + vec2(1.0, 0.0)) - paperH(px - vec2(1.0, 0.0));
+  float hy = paperH(px + vec2(0.0, 1.0)) - paperH(px - vec2(0.0, 1.0));
+  col *= 1.0 + (-hx * 0.8 + hy * 0.4) * 0.09;
+  // pencil: two wobbly passes, broken along their length, skipping the paper's valleys
+  float line = 0.0;
+  for (int k = 0; k < 2; k++) {
+    vec2 seed = vec2(float(k) * 17.3, float(k) * 5.1);
+    vec2 wob = (vec2(vnoise(px / 28.0 + seed), vnoise(px / 28.0 + seed + 9.0)) - 0.5) * mix(5.0, 1.2, det);
+    float e = edgeAt(px + wob);
+    float breaks = smoothstep(0.28, 0.42, vnoise(px / 22.0 + seed + 40.0));
+    float pressure = 0.6 + 0.6 * vnoise(px / 60.0 + seed);
+    line = max(line, e * breaks * pressure * (k == 0 ? 0.85 : 0.5));
+  }
+  line *= 0.55 + 0.6 * ph;
+  line *= 1.0 - smoothstep(0.88, 1.02, maskR(px)); // the underdrawing stops just past the paint
+  col = mix(col, vec3(0.22, 0.2, 0.25), clamp(line, 0.0, 1.0) * 0.85);
+  // faint pencil guides for a hand-lettered title (left blank)
+  float gx = smoothstep(560.0, 600.0, px.x) * (1.0 - smoothstep(1000.0, 1040.0, px.x));
+  float g1l = 1.0 - smoothstep(0.3, 1.0, abs(px.y - 842.0 + (px.x - 800.0) * 0.004));
+  float g2l = 1.0 - smoothstep(0.3, 1.0, abs(px.y - 790.0 + (px.x - 800.0) * 0.004));
+  col = mix(col, vec3(0.5, 0.48, 0.52), max(g1l, g2l) * gx * 0.3 * (0.5 + 0.5 * ph));
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`, { w0: bleed0.texture, w1: bleed1.texture, blurD: blurD.texture, g0, g1, g2, g3 }).render(renderer, null);
+
+  renderer.getContext().finish();
+  ready();
+</script>

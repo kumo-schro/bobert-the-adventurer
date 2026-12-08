@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>00 · Today's look</title>
+<script type="module">
+  // Baseline: the scene drawn roughly the way the game draws today (1-unit blocks, Lambert,
+  // one sun shadow, flat sky). Every other direction is compared against this.
+  import * as THREE from 'three';
+  import { renderer, camera, voxelGeometry, primMeshes, sunDirection, ready } from './common.js';
+  import { voxelize, PRIMS } from './scene.js';
+
+  const r = renderer();
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#8fd3ff');
+  scene.fog = new THREE.Fog('#8fd3ff', 60, 140);
+
+  const geo = voxelGeometry(voxelize(1, { water: false, objects: false }), { ao: 0 });
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+  scene.add(primMeshes(PRIMS, { segments: 4 })); // today's models are a few plain boxes
+
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: '#3aa6d8', transparent: true, opacity: 0.85 }));
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = -0.05;
+  scene.add(water);
+
+  scene.add(new THREE.HemisphereLight('#ffffff', '#6b8f5a', 1.6));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.2);
+  sun.position.copy(sunDirection).multiplyScalar(40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 100 });
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  r.render(scene, camera());
+  ready();
+</script>
