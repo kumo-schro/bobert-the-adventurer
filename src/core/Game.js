@@ -136,6 +136,11 @@ export class Game {
     const dt = Math.min((now - this._last) / 1000, 0.05);
     this._last = now;
     this.advance(dt);
+    this.render();
+  }
+
+  /** Draw one frame. Everything that draws the world goes through here (post effects too). */
+  render() {
     this.renderer.render(this.scene, this.camera);
   }
 

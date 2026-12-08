@@ -496,7 +496,7 @@ export class TestDriver {
 
   /** Draw a frame (the tests don't, to be quick): some things only go wrong while drawing. */
   render() {
-    this.game.renderer.render(this.game.scene, this.game.camera);
+    this.game.render();
   }
 
   /** What a save would hold right now (see saves.js), for comparing before and after loading. */
