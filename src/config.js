@@ -57,7 +57,7 @@ export const VILLAGE = {
 // Sound effects (made in code, see core/Sound.js). Press M in the game to turn them off.
 export const SOUND = {
   volume: 0.6,
-  music: 0.55, // background music, on top of the volume (core/Music.js)
+  music: 0.35, // background music, on top of the volume (core/Music.js; the tracks are in public/music, see music/README.md)
 };
 
 // The character customization screen (press P): the choices for each part of Bobert, and how he

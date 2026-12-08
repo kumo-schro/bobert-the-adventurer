@@ -17,6 +17,7 @@ Bobert the Adventurer is a voxel adventure game for kids, built with Vite, Three
 ## Rules
 
 - Never say "hearts" in game text (dialogue, toasts, menus). Say "health" or "hits" instead.
+- Background music is LilyPond scores in `music/scores/`, built into `public/music/` and `src/core/musicTracks.js` by `music/tools/build.py` (setup and style guide in `music/README.md`). Rebuild after changing a score, and commit the score with its built `.m4a`.
 - Most tweakable numbers are in `src/config.js`. Monster attack timers go through `attackTime()` in `src/entities/Monster.js`.
 - Every island's hills come from a `Heightfield` (`src/world/terrain.js`). Anything that stands on the ground should use `game.heightAt(x, z)` (or the island's field), not y = 0. Places that need flat ground (buildings, roads, arenas, puzzles) keep it flat with `keepFlat`/`game.reservedAreas`.
 - Things placed on or near an island (people, chests, arenas) take their spot from that island (its center, `arrive` and so on), not from copied numbers, so they move with it when it changes.
