@@ -249,7 +249,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - The subclass's hat is worn instead of the gold circlet (or the class's hat or headband).
 - Fifteen more roads lead from the Hall, like the spokes of a wheel, to a shrine for each path. The warriors' shrines are down the **west** side of the island (north to south: the **Knight's Keep**, the **Berserker's Ring**, the **Ranger's Lookout**, the **Rogue's Hideout**, the **Paladin's Chapel**), the monks' little pagodas are across the **north** (west to east: the **Tiger's Den**, the **Crane's Perch**, the **Turtle's Rock**, the **Dragon's Gate**, the **Sage's Garden**), and the mages' are down the **east** side (the **Fire Spire**, the **Frost Spire**, the **Summoner's Circle**, the **Musician's Stage**, the **Storm Tower**). The rune stone in front of each one lets you choose that path too (or tells you about it, if it belongs to another class). There are five treasure chests: four hidden behind shrines, and one at the far north of the island.
 - Tough monsters roam the meadows: **panthers**, **gorillas**, **obsidian golems** and big orange **amber slimes** (as tough as the Gelationus Slime), and **gargoyles** sleep on the tall old pillars along the roads. None of them start near the beach or a village. At **night**, **bats** come flapping out of the dark near you (as weak as gargoyles, but never statues); at dawn they fly away. There are five more treasure chests out in the wilds past the villages.
-- Past the shrines, three more roads lead from the Hall to three **villages**, each with a cobbled square, a well, six stone houses, a save point, an elder with three quests (one after another: a job, a puzzle, then a boss) and two neighbours to chat with:
+- Past the shrines, three more roads lead from the Hall to three **villages**, each with a cobbled square, a well, six stone houses, a save point, an elder with three quests, one after another (in Maplewood and Hollowmere a job, a puzzle, then a boss; Bram in Emberbrook starts with his boss) and two neighbours to chat with:
   - **Maplewood** (west, red and orange roofs). Elder **Rowan**:
     1. *Jelly in the Meadows*: defeat 4 amber slimes.
     2. *The Lantern Ring*: five lanterns in a ring out in the meadow. Touching one flips it and the two beside it. Light all five, then open the chest.
@@ -261,9 +261,9 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
     3. *Duskwing the Bat Queen*: a giant bat with a silver crown (105 health, 4 damage) past the village. While she's after you, she calls two night bats every 5 seconds.
     - Neighbours: **Nell** and **Otis**.
   - **Emberbrook** (east, green and orange roofs). Elder **Bram**:
-    1. *Golden Acorns*: find 6 golden acorns in the grass round the village.
-    2. *The Chime Stones*: four colored stones round a pillar. Touch the pillar and the stones play a five-note tune; step on them in the same order. A wrong stone? Touch the pillar to watch again. Then open the chest.
-    3. *The Amber Colossus*: a giant stone golem with amber crystals (140 health, 6 damage) past the village. Its pound covers a big red circle: get out of it!
+    1. *The Amber Colossus*: Bram asks for this one straight away (the ground is shaking!). A giant stone golem with amber crystals (140 health, 6 damage) past the village. Its pound covers a big red circle: get out of it!
+    2. *Golden Acorns*: find 6 golden acorns in the grass round the village.
+    3. *The Chime Stones*: four colored stones round a pillar. Touch the pillar and the stones play a five-note tune; step on them in the same order. A wrong stone? Touch the pillar to watch again. Then open the chest.
     - Neighbours: **Poppy** and **Hugo**.
   - **Amberfall's monsters are far tougher than anywhere else**: every gargoyle, panther, gorilla, obsidian golem, amber slime and night bat (and the little slimes and bats the bosses bring) has 3 times its usual health and does twice the damage.
   - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150.
