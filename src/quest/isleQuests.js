@@ -10,12 +10,11 @@ import * as THREE from 'three';
 
 /** Beat `count` monsters that `match(monster)`, anywhere. The arrow points at the nearest one, if there's one close. */
 export class IsleHuntQuest extends Quest {
-  constructor(game, { story, count, match, what, waiting = null, near, ...rest }) {
+  constructor(game, { story, count, match, what, near = null, ...rest }) {
     super(game, { title: story.title, text: story.text, ...rest });
     this.count = count;
     this.match = match;
     this.what = what; // "amber slimes"
-    this.waiting = waiting; // () => text when there are none about (the bats: "wait for night")
     this.near = near; // where to point when none are about
     this.done = 0;
   }
@@ -55,7 +54,7 @@ export class IsleHuntQuest extends Quest {
   }
 
   updateObjective() {
-    this.setObjective(`Defeat ${this.what} (${this.done}/${this.count})`, () => this.nearest() ?? (this.waiting?.() ? null : this.near));
+    this.setObjective(`Defeat ${this.what} (${this.done}/${this.count})`, () => this.nearest() ?? this.near);
   }
 }
 
@@ -163,6 +162,15 @@ export class IslePuzzleQuest extends Quest {
       this.setObjective('Open the treasure chest', chest);
       chest.onOpen = () => this.readyToTurnIn();
     };
+  }
+
+  // Saved after solving it, but before opening the chest? The chest is waiting when the game loads.
+  saveProgress() {
+    return this.puzzle.solved ? 'solved' : undefined;
+  }
+
+  loadProgress(saved) {
+    if (saved === 'solved') this.puzzle.finish(this.game, { quiet: true });
   }
 }
 

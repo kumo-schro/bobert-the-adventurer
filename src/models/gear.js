@@ -475,27 +475,6 @@ export function createKey() {
   return key;
 }
 
-/** A woodcutter's axe (held in the hand like the sword). */
-export function createAxe() {
-  const axe = new THREE.Group();
-  part(axe, [0.08, 0.8, 0.08], '#8a5a35', [0, 0.25, 0]); // handle
-  part(axe, [0.06, 0.3, 0.32], '#b9c2cc', [0, 0.55, 0.14]); // blade
-  part(axe, [0.07, 0.34, 0.06], '#dfe9f2', [0, 0.55, 0.31]); // sharp edge
-  axe.rotation.x = Math.PI / 2 - 0.5;
-  return axe;
-}
-
-/** A miner's pickaxe. */
-export function createPickaxe() {
-  const pick = new THREE.Group();
-  part(pick, [0.08, 0.8, 0.08], '#8a5a35', [0, 0.25, 0]); // handle
-  part(pick, [0.08, 0.1, 0.8], '#8d8f96', [0, 0.62, 0]); // head
-  part(pick, [0.06, 0.08, 0.14], '#b9c2cc', [0, 0.58, 0.44]); // points
-  part(pick, [0.06, 0.08, 0.14], '#b9c2cc', [0, 0.58, -0.44]);
-  pick.rotation.x = Math.PI / 2 - 0.5;
-  return pick;
-}
-
 /** A spiral seashell for the beach-combing quest. */
 export function createShell(color = '#ffb3c7') {
   const shell = new THREE.Group();

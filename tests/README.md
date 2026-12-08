@@ -1,0 +1,52 @@
+# Tests
+
+`npm test` plays the game in a headless browser and checks that its core works: about 30 tests,
+around 2 minutes. They're meant to give confidence that a change didn't break the game, not to
+pin down numbers: they never check a monster's health or a price, so tuning the game doesn't break
+them.
+
+| File | What it checks |
+|---|---|
+| `start.spec.js` | A brand new adventure: title screen, class, look, the intro, then home with the first quest (and everything at home stands on the ground). |
+| `controls.spec.js` | Walking, running, jumping and rolling over hills; every class's attack; blocking; the bow; swimming; the boat; being knocked out; levelling up; the touch controls on a phone. |
+| `abilities.spec.js` | The paths' special abilities (Shield Bash, Sneak Attack, Divine Smite, Sky Strike), and choosing and changing path and class at the Hall of Paths. |
+| `world.spec.js` | On every island (checking you really got there), everything stands on the ground (people on land, nothing sunk into a hill or floating), nothing's position is broken, and you can walk off from where you arrive. Flyers go over hills. |
+| `story.spec.js` | The whole story, in four acts: every checkpoint starts cleanly with somewhere to go, every big chapter is played through to the end (the first boss without god mode), the arrow's way to other places (a cave, a dock, a portal) takes you on, and after each chapter there's something to do next. |
+| `saves.spec.js` | Saving at a crystal and Continue on the title screen (with a new weapon in hand); saving and loading gives back the same game (in the boat, swimming, mid-quest, mid-duel); saves from older versions still load the same (`tests/saves/`). |
+| `live.spec.js` | The production build (or the real website), with real clicks and keys: it loads, a new adventure starts, and you can walk to the merchant (following the quest arrow) and start his quest. |
+
+## Commands
+
+- `npm test`: everything above but the website check, against the game running locally.
+- `npm run check`: build, `npm test`, then `live.spec.js` on the fresh production build. Run it before calling a change done.
+- `npm run ship`: the way to deploy (`scripts/ship.sh`). Only from main, only with everything that goes into the game committed; then `npm run check`, push, deploy, and `npm run check:live` on the real website (rolling back if it fails).
+- `npm run check:live`: `live.spec.js` on the real website.
+- `npx playwright test story -g "act 2"`: just one test.
+
+## How they drive the game
+
+Locally (`npm run dev`), the game has a test driver at `game.test` (`src/testing/TestDriver.js`),
+handy from the browser console too. With `?test` in the URL, time stands still: it only moves
+when a test calls `game.test.step(seconds)`, in fixed frames, and `Math.random` is seeded, so every
+run plays out the same. Tests use it like a player would:
+
+- `press('swing')`, `hold('forward')`, `walkTo(x, z)`, `talkTo('Merchant')`, `fight(monster)`,
+  `playQuest(quest)` (does whatever the quest's line asks until it's done, following the arrow's
+  way to other places), `pick('knight')` (in the class picker), `closeMenus()`.
+- Keys go through real keyboard events, and menus are clicked (`page.locator(...).click()` for
+  menus that listen for the mouse), so a test also checks the game is listening.
+- Checks: `offGround()`, `brokenPositions()`, `watchGround()`, `whatNext()`, `snapshot()`, `render()`.
+
+Every test fails on an error in the game (an exception, a console error, or one of its files not
+loading). Each copy of the game (a worktree) tests on its own port, so test runs never mix.
+
+Story checkpoints (`src/checkpoints.js`) are the quick way to any point in the story:
+`openGame(page, { checkpoint: 'velizar', cls: 'monk' })`.
+
+## Old saves
+
+`tests/saves/*.json` are saves made by earlier versions of the game, with what they looked like
+when loaded then. Never change them: if a change to the game makes one load differently, teach
+`migrate()` in `src/saves.js` instead (or, if the difference is on purpose, say so in the commit).
+To add a new one (after a big change to what's saved): add it to `MAKE` in `saves.spec.js`, then
+`MAKE_SAVES=1 npx playwright test saves -g make`.

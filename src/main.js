@@ -108,7 +108,7 @@ game.add(new DayNight());
 
 // The island. Ground comes first, then places that reserve their space (dock, village, road,
 // cave mountain, stone circle), then scenery that fills in around them.
-game.add(new Ground());
+const ground = game.add(new Ground());
 const dock = game.add(new Dock());
 const village = game.add(new Village());
 const road = game.add(new Road(village, dock));
@@ -134,6 +134,7 @@ const trapdoor = game.add(new Trapdoor(road.trapdoorSpot, cellar));
 cellar.trapdoor = trapdoor;
 const cave = game.add(new Cave());
 const stoneCircle = game.add(new StoneCircle());
+ground.shape(game); // hills, now the flat places (village, roads, dock, cave...) are known
 game.add(new Flowers());
 game.add(new Gathering()); // boulders (before the forest, so trees grow around them)
 game.add(new Forest());
@@ -696,7 +697,7 @@ const isleQuests = {
     return [slimes, lanterns, king];
   },
   Hollowmere: (q, v) => {
-    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats (they come out at night)', match: (m) => m.isNightBat, waiting: () => !game.dayNight.isNight, near: null, reward: 60 });
+    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats (they come out at night)', match: (m) => m.isNightBat, reward: 60 });
     const bells = new IslePuzzleQuest(game, { id: 'bells', story: q.bells, puzzle: pathIsle.puzzles.bells, objective: 'Ring the old bells, from the deepest voice to the smallest', after: bats, reward: 40 });
     const queen = new IsleBossQuest(game, { id: 'batQueen', story: q.batQueen, make: () => new BatQueen(v.bossSpot), objective: 'Defeat Duskwing the Bat Queen past Hollowmere', after: bells, reward: ISLE.batQueen.reward });
     return [bats, bells, queen];
@@ -826,7 +827,11 @@ if (!loaded && !checkpoint) {
   });
 }
 
-game.start();
+// Locally, game.test drives the game for the tests in tests/ (see testing/TestDriver.js). With ?test in
+// the URL, time only moves when a test says so.
+const testing = CHEATS && params.has('test');
+if (CHEATS) import('./testing/TestDriver.js').then(({ TestDriver }) => (game.test = new TestDriver(game)));
+if (!testing) game.start();
 
 // The world is built: fade the loading screen away.
 const loading = document.getElementById('loading');

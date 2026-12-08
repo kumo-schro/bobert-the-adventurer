@@ -7,7 +7,8 @@ import { vary } from '../utils/color.js';
 import { Eel } from '../entities/Eel.js';
 import { Gargoyle } from '../entities/Gargoyle.js';
 import { addWild } from '../entities/Monster.js';
-import { islandGround, bushOrRock } from './SmallIsland.js';
+import { islandGround, bushOrRock, smallIslandEdge } from './SmallIsland.js';
+import { Heightfield, slopeBuilders, slopeMeshes } from './terrain.js';
 import { SEED, PLACES, SEA } from '../config.js';
 
 const CELL = 0.5; // the tower and stairs are built from half-size voxels
@@ -40,6 +41,15 @@ export class TowerIsland extends Entity {
     this.crystalSpot = new THREE.Vector3(x, TOP + 0.5, z);
     this.eelSpots = [];
     this.gargoyleSpots = [];
+    // Two headlands sticking out east (away from the dock and the eels' rocks), with hills and a
+    // little rocky plateau; flat all round the tower.
+    this.edge = smallIslandEdge(radius, SEED + 42, {
+      wobble: 0.15,
+      lobes: [{ angle: -0.5, width: 0.7, length: 9 }, { angle: 0.75, width: 0.55, length: 6 }],
+    });
+    this.field = new Heightfield({ center: { x, z }, reach: radius + 18, edge: this.edge, seed: SEED + 43, hills: 2.5, hillScale: 11, cliffs: 1.5, cliffScale: 14, cliffAmount: 0.35, shore: 5, rise: 5, flatBlend: 4 });
+    this.field.keepFlat(x, z, TOWER_RADIUS + STAIR_WIDTH + 3);
+    this.field.compute();
     this.build();
   }
 
@@ -73,11 +83,25 @@ export class TowerIsland extends Entity {
 
   /** On the island (keeping off the wet beach edge like the main island does)? */
   isInside(x, z, margin = 0) {
-    return Math.hypot(x - this.center.x, z - this.center.z) < this.radius - 2 - margin;
+    const dx = x - this.center.x;
+    const dz = z - this.center.z;
+    return Math.hypot(dx, dz) < this.edge(dx, dz) - 2 - margin;
+  }
+
+  /** Height of the ground: the tower and its stairs, else the hills. null off the island. */
+  heightAt(x, z) {
+    const h = this.towerHeightAt(x, z);
+    if (h !== null) return h;
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
+  }
+
+  /** The hills alone (see Game.hillHeightAt): the tower turns see-through for the camera instead. */
+  hillHeightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 
   /** Height of the tower roof, the parapet and each stair. null on plain ground. */
-  heightAt(x, z) {
+  towerHeightAt(x, z) {
     const cx = snap(x) - this.center.x;
     const cz = snap(z) - this.center.z;
     const d = Math.hypot(cx, cz);
@@ -134,8 +158,8 @@ export class TowerIsland extends Entity {
     // Never drop off onto a much lower step (from the edge of the roof, or across the spiral): a
     // roll used to carry you off the roof and down ten steps.
     // (A gap in the stairs, where heightAt() is null, drops all the way to the ground.)
-    const h = this.heightAt(x, z) ?? 0;
-    if (h < from.y - 1.2 && from.y - (this.heightAt(from.x, from.z) ?? 0) < 0.6) return true;
+    const h = this.towerHeightAt(x, z) ?? 0;
+    if (h < from.y - 1.2 && from.y - (this.towerHeightAt(from.x, from.z) ?? 0) < 0.6) return true;
     if (d0 < TOWER_RADIUS - 0.3) return false; // on the roof
     const d1 = Math.hypot(x - X, z - Z);
     if (d1 > TOWER_RADIUS + STAIR_WIDTH - 0.3) return true; // over the side
@@ -154,16 +178,18 @@ export class TowerIsland extends Entity {
   build() {
     const { rng } = this;
     const ground = new VoxelBuilder(); // bushes and rocks
-    const land = { grass: new VoxelBuilder(), sand: new VoxelBuilder() };
+    const land = { grass: new VoxelBuilder(), sand: new VoxelBuilder(), ...slopeBuilders() };
     const tower = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
     const r = this.radius;
 
-    islandGround(land, rng, X, Z, r);
-    for (let i = 0; i < 9; i++) {
+    islandGround(land, rng, X, Z, r, { edge: this.edge, field: this.field });
+    for (let i = 0; i < 12; i++) {
       const a = rng.range(0, Math.PI * 2);
-      const d = rng.range(TOWER_RADIUS + STAIR_WIDTH + 1.5, r - 4);
-      bushOrRock(ground, rng, X + Math.cos(a) * d, Z + Math.sin(a) * d);
+      const d = rng.range(TOWER_RADIUS + STAIR_WIDTH + 1.5, this.edge(Math.cos(a), Math.sin(a)) - 4);
+      const x = X + Math.cos(a) * d;
+      const z = Z + Math.sin(a) * d;
+      bushOrRock(ground, rng, x, z, this.field.heightAt(x, z));
     }
 
     // Rocky spots in the water around the island: that's where the eels live.
@@ -192,7 +218,7 @@ export class TowerIsland extends Entity {
         const lz = z - Z;
         const d = Math.hypot(lx, lz);
         if (d >= reach) continue;
-        const h = this.heightAt(x, z);
+        const h = this.towerHeightAt(x, z);
         if (h === null) continue;
 
         if (d < TOWER_RADIUS) {
@@ -250,6 +276,7 @@ export class TowerIsland extends Entity {
       ground.build({ merge: true }),
       land.grass.build({ merge: true, cullBottom: true, castShadow: false, material: grassMaterial }),
       land.sand.build({ merge: true, cullBottom: true, castShadow: false, material: sandMaterial }),
+      ...slopeMeshes(land),
     );
     this.towerMesh = tower.build({ merge: true, material: stoneMaterial });
     this.object3d.add(this.towerMesh);

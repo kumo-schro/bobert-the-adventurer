@@ -15,6 +15,7 @@ export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealt
 /** How long to wait between attacks, sped up by MONSTERS.attackSpeed (use it for every attack timer). */
 export const attackTime = (seconds) => seconds / MONSTERS.attackSpeed;
 
+const MONSTER_STEP_UP = 0.6; // the tallest step a walking monster can climb (a half block, like Bobert)
 const CONTACT_COOLDOWN = attackTime(1);
 
 /**
@@ -155,6 +156,15 @@ export class Monster extends Entity {
 
   onAdd(game) {
     this.game = game;
+    // On a hill: walkers start on the ground, and flyers that hover at a height (overGround) go
+    // that far above it.
+    const home = this.home;
+    if (!this.aquatic && game.isWalkable(home.x, home.z)) {
+      const ground = game.heightAt(home.x, home.z);
+      if (!this.flying) home.y = Math.max(home.y, ground);
+      else if (this.overGround) home.y += ground;
+      this.object3d.position.y = home.y;
+    }
     if (!this.flying) game.colliders.push(this.collider); // flyers go over everything
     game.monsters.push(this);
   }
@@ -187,6 +197,7 @@ export class Monster extends Entity {
    */
   chasing(toPlayer, noticeRange, canReach = true) {
     const was = this.aggro;
+    noticeRange *= this.game?.player?.noticeScale?.() ?? 1; // (a sneaky rogue gets much closer before being spotted)
     if (toPlayer.playerDown || !canReach) this.aggro = false;
     else if (toPlayer.dist < noticeRange) this.aggro = true;
     else if (toPlayer.dist > GIVE_UP_DISTANCE) this.aggro = false;
@@ -241,7 +252,8 @@ export class Monster extends Entity {
       if (this.dodges?.(game)) this.dodge(game, toPlayer); // some masters just aren't there when the sword arrives
       else {
         player.swordHit?.(game, this);
-        this.hit(game, toPlayer, strike.damage + (player.useSmite?.(game, this) ?? 0), { knockback: strike.knockback }); // (a paladin's charged Divine Smite adds damage)
+        const extra = (player.useSmite?.(game, this) ?? 0) + (player.sneakBonus?.(game, this, strike.damage) ?? 0); // a paladin's Divine Smite, a rogue's Sneak Attack
+        this.hit(game, toPlayer, strike.damage + extra, { knockback: strike.knockback });
         player.weaponStruck?.(game, this); // what the weapon does besides damage: fire, ice, lightning
         if (this.health <= 0) return;
       }
@@ -253,7 +265,7 @@ export class Monster extends Entity {
     let reachable;
     if (this.flying) reachable = Math.abs(pos.y - (p.y + 1)) < this.radius + 1;
     else if (this.aquatic) reachable = player.swimming;
-    else reachable = !player.swimming && pos.y < 1 && p.y < 1.5;
+    else reachable = !player.swimming && pos.y - game.heightAt(pos.x, pos.z) < 1 && p.y - pos.y < 1.5 && pos.y - p.y < 1.5;
     // (Not while it's reeling from a hit: hitting a monster stops it hurting you for a moment.)
     if (this.touchDamage && !player.dead && reachable && dist < this.radius + 0.6 && this.contactCooldown <= 0 && this.stunTimer <= 0) {
       const result = player.takeDamage(game, this.power, pos.x, pos.z);
@@ -274,13 +286,15 @@ export class Monster extends Entity {
     this.velocity.y -= GRAVITY * dt;
     const nx = pos.x + this.velocity.x * dt * this.speedScale;
     const nz = pos.z + this.velocity.z * dt * this.speedScale;
-    if (game.isWalkable(nx, nz, this.radius)) {
+    // Hills: a half-block step up is fine, a cliff isn't (just like for Bobert).
+    if (game.isWalkable(nx, nz, this.radius) && game.heightAt(nx, nz) <= pos.y + MONSTER_STEP_UP) {
       pos.x = nx;
       pos.z = nz;
     }
     pos.y += this.velocity.y * dt;
-    if (pos.y <= 0) {
-      pos.y = 0;
+    const ground = game.heightAt(pos.x, pos.z);
+    if (pos.y <= ground) {
+      pos.y = ground;
       if (!this.onGround) this.landed?.();
       this.onGround = true;
       this.velocity.y = 0;
@@ -288,9 +302,12 @@ export class Monster extends Entity {
     }
   }
 
-  fly(dt) {
+  fly(dt, game = this.game) {
     if (this.stunTimer > 0) this.velocity.multiplyScalar(Math.exp(-3 * dt));
-    this.object3d.position.addScaledVector(this.velocity, dt * this.speedScale);
+    const pos = this.object3d.position;
+    pos.addScaledVector(this.velocity, dt * this.speedScale);
+    // Never into a hill or a cliff: fly up over it instead.
+    if (game?.isWalkable(pos.x, pos.z)) pos.y = Math.max(pos.y, game.heightAt(pos.x, pos.z));
   }
 
   swim(dt, game) {

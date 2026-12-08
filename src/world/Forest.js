@@ -4,6 +4,7 @@ import { barkTexture, leafTexture, texturedVoxelMaterial } from '../core/texture
 import { createRng } from '../utils/random.js';
 import { TREE_KINDS } from '../models/trees.js';
 import { SEED, WORLD } from '../config.js';
+import { lifted } from './terrain.js';
 
 const barkMaterial = texturedVoxelMaterial(barkTexture);
 const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
@@ -33,7 +34,8 @@ export class Forest extends Entity {
       if (game.isReserved(x, z, 3.5)) continue; // don't grow through houses, paths or the mountain
       if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < spacing)) continue;
 
-      const { radius } = rng.pick(TREE_KINDS)(parts, x, z, rng);
+      const y = game.heightAt(x, z); // (on a hill, maybe)
+      const { radius } = rng.pick(TREE_KINDS)({ trunk: lifted(parts.trunk, y), leaves: lifted(parts.leaves, y) }, x, z, rng);
       const tree = { x, z, radius, sound: 'wood' };
       this.trees.push(tree);
       game.colliders.push(tree);

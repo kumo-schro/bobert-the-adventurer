@@ -1,0 +1,301 @@
+{
+ "save": {
+  "id": "mxe4qrsm-gu64u",
+  "name": "Old adventure",
+  "version": 2,
+  "savedAt": "2026-12-08T03:18:41.206Z",
+  "summary": "Paladin · Amberfall · 1330 coins · 17 quests done",
+  "data": {
+   "player": {
+    "coins": 1330,
+    "health": 10,
+    "food": [
+     "pie",
+     "pie",
+     "pie",
+     "bread",
+     "bread"
+    ],
+    "buffs": {},
+    "heartCrystals": 0,
+    "hasConduit": true,
+    "magic": 100,
+    "swiftCrystal": false,
+    "seaCrystal": false,
+    "luckyCrystal": false,
+    "visitedFire": true,
+    "knowsSpin": true,
+    "knowsSkyStrike": true,
+    "knowsPerfectDodge": false,
+    "hasDoubleJump": true,
+    "hasDreamDash": true,
+    "hasDreamHeal": true,
+    "hasCrystal": true,
+    "hasKey": true,
+    "visitedJungle": true,
+    "winstonFreed": true,
+    "visitedIsle": true,
+    "subclassBow": false,
+    "xp": 0,
+    "level": 10,
+    "levelPicks": {
+     "2": 0,
+     "3": 1,
+     "4": 0,
+     "6": 0,
+     "7": 1,
+     "8": 0,
+     "9": 1
+    },
+    "treasures": [],
+    "smiteKills": 3,
+    "smiteReady": false,
+    "class": "warrior",
+    "subclass": "paladin",
+    "weapons": [
+     "knight",
+     "fang",
+     "tide",
+     "tidepalm",
+     "thorn",
+     "vine",
+     "thornfist",
+     "dragon",
+     "dragonfire",
+     "dragonfist",
+     "king",
+     "scepter",
+     "royalfist"
+    ],
+    "equipped": {
+     "warrior": "knight"
+    },
+    "shieldTier": 1,
+    "bowTier": 1,
+    "armor": true,
+    "position": {
+     "x": 900,
+     "y": 0,
+     "z": -892
+    },
+    "facing": 0,
+    "spawn": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "swimming": false,
+    "inBoat": false,
+    "look": {
+     "skin": "#ffcc99",
+     "hair": "#6b3e1f",
+     "hairStyle": "classic",
+     "shirt": "#ff4f6d",
+     "pants": "#3d5afe",
+     "shoes": "#2b2b2b"
+    }
+   },
+   "quests": {
+    "main": {
+     "stage": "complete"
+    },
+    "deep": {
+     "stage": "complete"
+    },
+    "crystal": {
+     "stage": "complete"
+    },
+    "jungle": {
+     "stage": "active",
+     "progress": []
+    },
+    "charibdis": {
+     "stage": "complete"
+    },
+    "velizar": {
+     "stage": "complete"
+    },
+    "oak": {
+     "stage": "complete"
+    },
+    "skyStrike": {
+     "stage": "complete"
+    },
+    "vine": {
+     "stage": "complete"
+    },
+    "findJackson": {
+     "stage": "complete"
+    },
+    "jackson": {
+     "stage": "offer"
+    },
+    "stars": {
+     "stage": "complete"
+    },
+    "wisps": {
+     "stage": "complete"
+    },
+    "hop": {
+     "stage": "complete"
+    },
+    "thomage": {
+     "stage": "active"
+    },
+    "gems": {
+     "stage": "complete"
+    },
+    "shells": {
+     "stage": "offer"
+    },
+    "hunt": {
+     "stage": "complete"
+    },
+    "planks": {
+     "stage": "offer"
+    },
+    "puzzle": {
+     "stage": "complete"
+    },
+    "reverse": {
+     "stage": "offer"
+    },
+    "wellStones": {
+     "stage": "complete"
+    },
+    "tulaneScrolls": {
+     "stage": "offer"
+    },
+    "royalSlimes": {
+     "stage": "offer"
+    },
+    "goldFlowers": {
+     "stage": "offer"
+    },
+    "tulanePanthers": {
+     "stage": "offer"
+    },
+    "king": {
+     "stage": "complete"
+    },
+    "amberSlimes": {
+     "stage": "offer"
+    },
+    "lanterns": {
+     "stage": "offer"
+    },
+    "slimeKing": {
+     "stage": "offer"
+    },
+    "nightBats": {
+     "stage": "offer"
+    },
+    "bells": {
+     "stage": "offer"
+    },
+    "batQueen": {
+     "stage": "offer"
+    },
+    "goldenAcorns": {
+     "stage": "offer"
+    },
+    "chimes": {
+     "stage": "offer"
+    },
+    "colossus": {
+     "stage": "offer"
+    }
+   },
+   "world": {
+    "time": 0.19383333333333863,
+    "forgeBuilt": false,
+    "pipCrystalShown": true,
+    "boatBuilt": false,
+    "trapdoorOpen": true,
+    "caveUnlocked": true,
+    "chests": []
+   }
+  }
+ },
+ "expected": {
+  "class": "warrior",
+  "subclass": "paladin",
+  "level": 10,
+  "xp": 0,
+  "boosts": {
+   "2": "health",
+   "3": "smite",
+   "4": "damage",
+   "6": "smite",
+   "7": "regen",
+   "8": "health",
+   "9": "smite"
+  },
+  "abilities": [
+   "Divine Smite",
+   "Divine Shield"
+  ],
+  "coins": 1330,
+  "health": 10,
+  "maxHealth": 10,
+  "weapon": "knight",
+  "weapons": [
+   "dragon",
+   "dragonfire",
+   "dragonfist",
+   "fang",
+   "king",
+   "knight",
+   "royalfist",
+   "scepter",
+   "thorn",
+   "thornfist",
+   "tide",
+   "tidepalm",
+   "vine"
+  ],
+  "gear": {
+   "shield": 1,
+   "bow": 1,
+   "armor": true
+  },
+  "where": "Amberfall",
+  "swimming": false,
+  "inBoat": false,
+  "boatBuilt": false,
+  "smite": {
+   "kills": 3,
+   "ready": false
+  },
+  "knows": [
+   "knowsSpin",
+   "knowsSkyStrike",
+   "hasDoubleJump",
+   "hasDreamDash",
+   "hasDreamHeal"
+  ],
+  "questsDone": [
+   "charibdis",
+   "crystal",
+   "deep",
+   "findJackson",
+   "gems",
+   "hop",
+   "hunt",
+   "king",
+   "main",
+   "oak",
+   "puzzle",
+   "skyStrike",
+   "stars",
+   "velizar",
+   "vine",
+   "wellStones",
+   "wisps"
+  ],
+  "questsActive": [
+   "jungle: active"
+  ],
+  "chestsOpened": 0
+ }
+}

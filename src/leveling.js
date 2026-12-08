@@ -4,7 +4,7 @@
 //
 // Level 1 is where everyone starts. From level 2 each level is one of two things:
 //   - a choice between two boosts (kind 'choice'), the same two for everyone on a path
-//   - at LEVELING.abilityLevels, an ability for the subclass (kind 'ability'; there's nothing to pick).
+//   - at LEVELING.abilityLevels (or wherever a subclass lists one), an ability for the subclass (kind 'ability'; there's nothing to pick).
 //     Before you've chosen a subclass those levels are a choice like any other.
 // A choice is remembered as 0 (the first boost) or 1 (the second), not as the boost itself, so when
 // you change subclass at the Hall of Paths your choices come along instead of being lost.
@@ -15,9 +15,9 @@ import { LEVELING, BOOSTS, LEVEL_PATHS, ROYAL } from './config.js';
 const FX_KEYS = [
   'health', 'damage', 'speed', 'reach', 'regen', 'counter', 'defeatHeal', 'move', 'arrow', 'draw', 'bolts', 'rest',
   'splash', 'splashDamage', 'freeze', 'chain', 'spirits', 'spiritDamage', 'spiritSpeed', 'burnRadius', 'burnDamage',
-  'songHeal', 'songFaster', 'smiteDamage', 'smiteFaster', 'crit', 'evade', 'guard', 'rage', 'secondWind',
+  'songHeal', 'songFaster', 'smiteDamage', 'smiteFaster', 'smiteHits', 'smiteBonus', 'sneak', 'shieldBash', 'crit', 'evade', 'guard', 'rage', 'secondWind',
 ];
-const CAPS = { crit: 0.75, evade: 0.5 }; // (so nobody can't be hit, or always crits)
+const CAPS = { crit: 0.75, evade: 0.5, sneak: 0.8 }; // (so nobody can't be hit, or always crits)
 
 export const emptyEffects = () => Object.fromEntries(FX_KEYS.map((k) => [k, 0]));
 
@@ -40,8 +40,11 @@ export function levelKind(player, level) {
   const { boosts, abilities } = pathOf(player);
   if (abilities[level]) return { kind: 'ability', ability: { ...abilities[level], level } };
   // Going round the five boosts two at a time: the 1st and 3rd, then the 2nd and 4th, then the 3rd and 5th...
+  // An ability at one of LEVELING.abilityLevels takes that level's turn; one anywhere else (like the knight's
+  // Shield Bash at 3) skips its pair instead, so the choices at every other level stay what they were (and
+  // saved games keep the boosts they picked).
   let step = 0;
-  for (let l = 2; l < level; l++) if (!abilities[l]) step++;
+  for (let l = 2; l < level; l++) if (!(abilities[l] && LEVELING.abilityLevels.includes(l))) step++;
   const option = (i) => ({ id: boosts[i % boosts.length], ...BOOSTS[boosts[i % boosts.length]] });
   return { kind: 'choice', options: [option(step), option(step + 2)] };
 }

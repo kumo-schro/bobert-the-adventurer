@@ -19,3 +19,7 @@ __pycache__/
 music/.venv/
 music/soundfonts/
 music/build/
+
+# Test results (npm test)
+test-results/
+playwright-report/

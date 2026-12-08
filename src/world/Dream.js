@@ -118,6 +118,11 @@ export class DreamWorld extends Entity {
     return this.heightAt(x, z, margin) !== null;
   }
 
+  /** No hills here (see Game.hillHeightAt): the islands and stones float, so the camera can go under them. */
+  hillHeightAt() {
+    return null;
+  }
+
   heightAt(x, z, margin = 0) {
     let h = null;
     for (const c of this.circles) {

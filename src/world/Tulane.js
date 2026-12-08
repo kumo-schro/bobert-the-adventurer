@@ -8,6 +8,7 @@ import { Lane } from './Road.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, PLACES, SEA, TULANE } from '../config.js';
+import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 import { addWild } from '../entities/Monster.js';
 import { royalSlime } from '../entities/IsleBosses.js';
 import { Panther } from '../entities/JungleMonsters.js';
@@ -56,6 +57,13 @@ export class Tulane extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 151);
     this.rng = createRng(SEED + 151);
+    // Green headlands round the kingdom (none to the south, where the pier is).
+    this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
+      { angle: 0.9, width: 0.35, length: 20 },
+      { angle: 2.4, width: 0.4, length: 24 },
+      { angle: -0.35, width: 0.3, length: 16 },
+      { angle: -2.75, width: 0.3, length: 14 },
+    ]);
     const south = this.edgeRadius(0, -1) - 4;
     this.arrive = { x, z: z - south + 3, facing: 0 }; // on the pier, looking up at the castle
     this.captainSpot = { x: x + 3, z: z - south + 4 };
@@ -78,9 +86,19 @@ export class Tulane extends Entity {
       { x: x - GATE - 1.2, z: this.courtyard.z - HALF - 1.6, facing: Math.PI },
       { x: x + GATE + 1.2, z: this.courtyard.z - HALF - 1.6, facing: Math.PI },
     ];
+    // Rolling hills round the castle and the towns, with a few rocky ledges further out. The
+    // castle, the road, the towns and the pier stay flat.
+    this.field = new Heightfield({ center: { x, z }, reach: radius + 36, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 153, hills: 4, hillScale: 26, cliffs: 2.5, cliffScale: 34, cliffAmount: 0.3, shore: 7, rise: 12, flatBlend: 7 });
+    this.field.keepFlatWhere((px, pz) => this.isKeptClear(px, pz, 1));
+    this.field.keepFlat(this.captainSpot.x, this.captainSpot.z, 4);
+    this.field.compute();
   }
 
   edgeRadius(dx, dz) {
+    return this.edgeWithLobes(dx, dz);
+  }
+
+  baseEdge(dx, dz) {
     const a = Math.atan2(dz, dx);
     return this.radius + (this.noise(Math.cos(a) * 1.5 + 60, Math.sin(a) * 1.5 + 60) - 0.5) * 18;
   }
@@ -91,8 +109,8 @@ export class Tulane extends Entity {
     return Math.hypot(dx, dz) < this.edgeRadius(dx, dz) - 2 - margin;
   }
 
-  heightAt() {
-    return null;
+  heightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 
   /** Somewhere on the island? */
@@ -121,8 +139,8 @@ export class Tulane extends Entity {
     const spots = [];
     const pick = () => {
       for (let attempt = 0; attempt < 400; attempt++) {
-        const x = X + rng.range(-this.radius, this.radius);
-        const z = Z + rng.range(-this.radius, this.radius);
+        const x = X + rng.range(-this.radius - 24, this.radius + 24);
+        const z = Z + rng.range(-this.radius - 24, this.radius + 24);
         if (!this.isInside(x, z, 5) || this.isKeptClear(x, z, 10)) continue;
         if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 35 || this.towns.some((t) => Math.hypot(x - t.center.x, z - t.center.z) < t.radius + 14)) continue;
         if (game.colliders.some((c) => c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 2)) continue;
@@ -164,11 +182,12 @@ export class Tulane extends Entity {
     const trees = [];
     const { x: X, z: Z } = this.center;
     for (let attempt = 0; attempt < 6000 && trees.length < TREES; attempt++) {
-      const x = Math.floor(X + rng.range(-this.radius, this.radius)) + 0.5;
-      const z = Math.floor(Z + rng.range(-this.radius, this.radius)) + 0.5;
+      const x = Math.floor(X + rng.range(-this.radius - 24, this.radius + 24)) + 0.5;
+      const z = Math.floor(Z + rng.range(-this.radius - 24, this.radius + 24)) + 0.5;
       if (!this.isInside(x, z, 5) || this.isKeptClear(x, z)) continue;
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6)) continue;
-      const { radius } = rng.pick(TREE_KINDS)(parts, x, z, rng);
+      const y = this.field.heightAt(x, z);
+      const { radius } = rng.pick(TREE_KINDS)({ trunk: lifted(parts.trunk, y), leaves: lifted(parts.leaves, y) }, x, z, rng);
       const tree = { x, z, radius, sound: 'wood' };
       trees.push(tree);
       game.colliders.push(tree);
@@ -241,8 +260,9 @@ export class Tulane extends Entity {
     const grass = new VoxelBuilder();
     const sand = new VoxelBuilder();
     const cobble = new VoxelBuilder();
+    const slopes = { top: grass, ...slopeBuilders() };
     const { x: X, z: Z } = this.center;
-    const reach = this.radius + 8;
+    const reach = this.radius + 36;
     const { x: CX, z: CZ } = this.courtyard;
     for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
       for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
@@ -255,13 +275,17 @@ export class Tulane extends Entity {
         else if (d > edge - 4) sand.add(x, -0.5, z, vary('#ecd38f', rng));
         else if (Math.abs(x - CX) < HALF && Math.abs(z - CZ) < HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
         else if (Math.abs(x - X) < ROAD && z < CZ - HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04)); // the road to the gate
-        else grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
+        else {
+          grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
+          this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng);
+        }
       }
     }
     this.object3d.add(
       grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
       sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
       cobble.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: stoneMaterial }),
+      ...slopeMeshes(slopes),
     );
   }
 

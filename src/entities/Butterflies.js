@@ -69,7 +69,7 @@ export class Butterflies extends Entity {
 
       pos.x += Math.sin(b.heading) * b.speed * dt;
       pos.z += Math.cos(b.heading) * b.speed * dt;
-      pos.y = 1.2 + Math.sin(t * 2 + b.phase) * 0.5;
+      pos.y = game.heightAt(pos.x, pos.z) + 1.2 + Math.sin(t * 2 + b.phase) * 0.5;
       b.group.rotation.y = b.heading;
 
       const flap = Math.sin(t * 18 + b.phase) * 0.9;

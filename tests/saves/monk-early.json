@@ -1,0 +1,228 @@
+{
+ "save": {
+  "id": "mxe4qnpl-esofu",
+  "name": "Old adventure",
+  "version": 2,
+  "savedAt": "2026-12-08T03:18:35.913Z",
+  "summary": "Monk · The main island · 250 coins · 5 quests done",
+  "data": {
+   "player": {
+    "coins": 250,
+    "health": 6,
+    "food": [
+     "bread",
+     "bread",
+     "pie"
+    ],
+    "buffs": {},
+    "heartCrystals": 0,
+    "hasConduit": false,
+    "magic": 0,
+    "swiftCrystal": false,
+    "seaCrystal": false,
+    "luckyCrystal": false,
+    "knowsSkyStrike": false,
+    "knowsPerfectDodge": false,
+    "hasDoubleJump": false,
+    "hasDreamDash": false,
+    "hasDreamHeal": false,
+    "winstonFreed": false,
+    "visitedIsle": false,
+    "subclassBow": false,
+    "xp": 0,
+    "level": 2,
+    "levelPicks": {
+     "2": 0
+    },
+    "treasures": [],
+    "smiteKills": 0,
+    "smiteReady": false,
+    "class": "monk",
+    "subclass": null,
+    "weapons": [],
+    "equipped": {},
+    "shieldTier": 0,
+    "bowTier": -1,
+    "armor": false,
+    "position": {
+     "x": -20,
+     "y": 3.5,
+     "z": 30
+    },
+    "facing": 0,
+    "spawn": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "swimming": false,
+    "inBoat": false,
+    "look": {
+     "skin": "#ffcc99",
+     "hair": "#6b3e1f",
+     "hairStyle": "classic",
+     "shirt": "#ff4f6d",
+     "pants": "#3d5afe",
+     "shoes": "#2b2b2b"
+    }
+   },
+   "quests": {
+    "main": {
+     "stage": "complete"
+    },
+    "deep": {
+     "stage": "offer"
+    },
+    "crystal": {
+     "stage": "offer"
+    },
+    "jungle": {
+     "stage": "offer"
+    },
+    "charibdis": {
+     "stage": "offer"
+    },
+    "velizar": {
+     "stage": "offer"
+    },
+    "oak": {
+     "stage": "offer"
+    },
+    "skyStrike": {
+     "stage": "offer"
+    },
+    "vine": {
+     "stage": "offer"
+    },
+    "findJackson": {
+     "stage": "offer"
+    },
+    "jackson": {
+     "stage": "offer"
+    },
+    "stars": {
+     "stage": "offer"
+    },
+    "wisps": {
+     "stage": "offer"
+    },
+    "hop": {
+     "stage": "offer"
+    },
+    "thomage": {
+     "stage": "offer"
+    },
+    "gems": {
+     "stage": "complete"
+    },
+    "shells": {
+     "stage": "offer"
+    },
+    "hunt": {
+     "stage": "complete"
+    },
+    "planks": {
+     "stage": "offer"
+    },
+    "puzzle": {
+     "stage": "complete"
+    },
+    "reverse": {
+     "stage": "offer"
+    },
+    "wellStones": {
+     "stage": "complete"
+    },
+    "tulaneScrolls": {
+     "stage": "offer"
+    },
+    "royalSlimes": {
+     "stage": "offer"
+    },
+    "goldFlowers": {
+     "stage": "offer"
+    },
+    "tulanePanthers": {
+     "stage": "offer"
+    },
+    "king": {
+     "stage": "offer"
+    },
+    "amberSlimes": {
+     "stage": "offer"
+    },
+    "lanterns": {
+     "stage": "offer"
+    },
+    "slimeKing": {
+     "stage": "offer"
+    },
+    "nightBats": {
+     "stage": "offer"
+    },
+    "bells": {
+     "stage": "offer"
+    },
+    "batQueen": {
+     "stage": "offer"
+    },
+    "goldenAcorns": {
+     "stage": "offer"
+    },
+    "chimes": {
+     "stage": "offer"
+    },
+    "colossus": {
+     "stage": "offer"
+    }
+   },
+   "world": {
+    "time": 0.11222222222222292,
+    "forgeBuilt": false,
+    "pipCrystalShown": false,
+    "boatBuilt": false,
+    "trapdoorOpen": false,
+    "caveUnlocked": false,
+    "chests": []
+   }
+  }
+ },
+ "expected": {
+  "class": "monk",
+  "subclass": null,
+  "level": 2,
+  "xp": 0,
+  "boosts": {
+   "2": "health"
+  },
+  "abilities": [],
+  "coins": 250,
+  "health": 6,
+  "maxHealth": 6,
+  "weapon": "fists",
+  "weapons": [],
+  "gear": {
+   "shield": 0,
+   "bow": -1,
+   "armor": false
+  },
+  "where": "the main island",
+  "swimming": false,
+  "inBoat": false,
+  "boatBuilt": false,
+  "smite": {
+   "kills": 0,
+   "ready": false
+  },
+  "knows": [],
+  "questsDone": [
+   "gems",
+   "hunt",
+   "main",
+   "puzzle",
+   "wellStones"
+  ],
+  "questsActive": [],
+  "chestsOpened": 0
+ }
+}

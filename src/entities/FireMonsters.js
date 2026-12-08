@@ -14,6 +14,7 @@ const shine = (mesh, intensity) => {
 export class EmberBat extends Monster {
   constructor({ x, z }) {
     super({ x, z, y: 3, health: 2, damage: 1, radius: 0.45, barHeight: 1, colors: ['#ff7a1f', '#2b1d1d', '#ffd23f'], flying: true, hitSound: 'squish' });
+    this.overGround = true; // (3 above the hills too)
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
     this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.6), windup: 0 }; // (for monsterXp) a nip, then it flies off
@@ -175,7 +176,7 @@ export class ObsidianGolem extends Monster {
     game.particles?.burst(new THREE.Vector3(pos.x, 0.2, pos.z), { count: 30, colors: ['#4a4258', '#ff7a1f', '#1d1a24'], speed: 6, size: 0.2, up: 0.5 });
     game.cameraRig?.shake(0.3);
     game.sound?.play('thump', { volume: 1.5 });
-    if (!player.dead && !player.swimming && Math.hypot(p.x - pos.x, p.z - pos.z) < this.poundRadius && p.y < 1) player.takeDamage(game, this.power, pos.x, pos.z);
+    if (!player.dead && !player.swimming && Math.hypot(p.x - pos.x, p.z - pos.z) < this.poundRadius && p.y - game.heightAt(p.x, p.z) < 1) player.takeDamage(game, this.power, pos.x, pos.z);
   }
 
   defeat(game) {

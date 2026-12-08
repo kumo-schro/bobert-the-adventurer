@@ -24,8 +24,10 @@ export class Chest extends Entity {
   }
 
   onAdd(game) {
+    const pos = this.object3d.position;
+    pos.y = game.heightAt(pos.x, pos.z); // (on a hill, maybe)
     game.colliders.push(this.collider);
-    game.particles?.burst(this.object3d.position.clone().setY(0.6), { count: 20, colors: ['#ffe08a', '#ffffff'], speed: 4, size: 0.12 });
+    game.particles?.burst(pos.clone().setY(pos.y + 0.6), { count: 20, colors: ['#ffe08a', '#ffffff'], speed: 4, size: 0.12 });
   }
 
   onRemove(game) {

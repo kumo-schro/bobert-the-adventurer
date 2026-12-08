@@ -647,11 +647,6 @@ export const TULANE_QUESTS = {
   },
 };
 
-export const BLACKSMITH = {
-  name: 'Blacksmith',
-  greeting: 'Welcome to my forge! Take a look at my wares.',
-};
-
 export const BAKER = {
   name: 'Hana',
   greeting: 'Fresh from the oven! Food makes you feel better when you are hurt. Press F to eat. You can carry 5 things.',

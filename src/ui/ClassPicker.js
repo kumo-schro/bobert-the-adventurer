@@ -57,6 +57,7 @@ export class ClassPicker extends Entity {
     this.before = subclass ? p.subclass : p.class; // to put back if they change their mind
     this.beforeSubclass = p.subclass; // (trying on a class takes the subclass off)
     this.missing = p.maxHealth - p.health; // trying things on mustn't heal (or hurt) Bobert
+    this.smiteBefore = { kills: p.smiteKills, ready: p.smiteReady }; // (nor lose a paladin's Divine Smite)
     this.isOpen = true;
     this.pendingDone = this.pendingCancel = this.pendingSwitch = false;
     this.chosen = (subclass ? p.subclass : p.class) ?? null;
@@ -130,6 +131,8 @@ export class ClassPicker extends Entity {
       p.setSubclass(this.beforeSubclass);
       p.health = Math.max(1, p.maxHealth - this.missing);
     } else this.wear(this.before);
+    p.smiteKills = this.smiteBefore.kills;
+    p.smiteReady = this.smiteBefore.ready;
   }
 
   /** "Change class": put the path back and go to the classes instead. */

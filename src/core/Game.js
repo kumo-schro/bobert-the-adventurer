@@ -79,6 +79,19 @@ export class Game {
     return h;
   }
 
+  /**
+   * Just the hills (not buildings you can stand on, like the tower, which turn see-through for
+   * the camera instead): a land can say so with hillHeightAt(x, z).
+   */
+  hillHeightAt(x, z) {
+    let h = this.terrain ? this.terrain.heightAt(x, z) : 0;
+    for (const land of this.lands) {
+      const lh = land.hillHeightAt ? land.hillHeightAt(x, z) : land.heightAt(x, z);
+      if (lh !== null && lh > h) h = lh;
+    }
+    return h;
+  }
+
   /** True if (x, z) is somewhere you can walk (not the sea). Positive margin keeps away from the edge. */
   isWalkable(x, z, margin = 0) {
     if (this.terrain?.isInside(x, z, margin)) return true;
@@ -97,9 +110,9 @@ export class Game {
   }
 
   /** Move the player somewhere else instantly (down a trapdoor...), with a quick fade. */
-  teleport(x, z, { y = 0, facing } = {}) {
+  teleport(x, z, { y = null, facing } = {}) {
     const player = this.player;
-    player.object3d.position.set(x, y, z);
+    player.object3d.position.set(x, y ?? (this.isWalkable(x, z) ? this.heightAt(x, z) : 0), z);
     player.velocity.set(0, 0, 0);
     player.swimming = false;
     if (facing !== undefined) player.model.root.rotation.y = facing;
@@ -120,8 +133,14 @@ export class Game {
   tick() {
     const now = performance.now();
     // Clamp dt so a backgrounded tab doesn't cause a giant physics step.
-    let dt = Math.min((now - this._last) / 1000, 0.05);
+    const dt = Math.min((now - this._last) / 1000, 0.05);
     this._last = now;
+    this.advance(dt);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
+  advance(dt) {
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= dt;
       dt *= 0.05; // nearly frozen
@@ -136,6 +155,5 @@ export class Game {
     this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
     for (const entity of this.entities) entity.update(dt, this);
     this.input.endFrame();
-    this.renderer.render(this.scene, this.camera);
   }
 }

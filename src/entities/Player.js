@@ -11,7 +11,7 @@ import { freezeMonster, burnNearby, chainLightning } from './effects.js';
 import { keyName } from '../controls.js';
 import { SwordTrail } from './SwordTrail.js';
 import { MOVES, STRIKES, CASTS, poseAt } from './swordMoves.js';
-import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, LEVELING } from '../config.js';
+import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, LEVELING, SHIELD_BASH } from '../config.js';
 import { emptyEffects, resolveEffects, xpForNext, pendingChoice } from '../leveling.js';
 
 const WALK_SPEED = PLAYER.walkSpeed;
@@ -344,8 +344,10 @@ export class Player extends Entity {
       this.bow.visible = false;
     }
     this.subclassBow = false;
-    this.smiteKills = 0;
-    this.smiteReady = false;
+    if (id !== this.subclass) {
+      this.smiteKills = 0; // (a Divine Smite belongs to the path it was charged on)
+      this.smiteReady = false;
+    }
     this.subclass = id;
     this.maxHealth += this.subclassDef?.health ?? 0;
     this.health = Math.max(1, this.maxHealth - missing);
@@ -417,17 +419,22 @@ export class Player extends Entity {
     return this.critNow;
   }
 
-  /** A paladin's Divine Smite: { every, damage } (the subclass's, plus our level's), or null for anyone else. */
+  /**
+   * A paladin's Divine Smite: { every, damage, byHits } (the subclass's, plus our level's), or null for anyone else.
+   * It charges up as you beat monsters, until the level 5 ability: from then on every `every`-th attack that lands
+   * is a smite (byHits).
+   */
   get smite() {
     const s = this.subclassDef?.smite;
     if (!s) return null;
+    if (this.fx.smiteHits > 0) return { every: Math.max(2, this.fx.smiteHits - this.fx.smiteFaster), damage: this.fx.smiteBonus + this.fx.smiteDamage, byHits: true };
     return { every: Math.max(2, s.every - this.fx.smiteFaster), damage: s.damage + this.fx.smiteDamage };
   }
 
   /** A monster was beaten: a paladin gets a step closer to the next smite. A charged smite doesn't stack, so nothing counts while one is waiting. */
   countSmiteKill(game) {
     const smite = this.smite;
-    if (!smite || this.smiteReady) return;
+    if (!smite || smite.byHits || this.smiteReady) return;
     if (++this.smiteKills < smite.every) return;
     this.smiteKills = 0;
     this.smiteReady = true;
@@ -438,12 +445,22 @@ export class Player extends Entity {
   }
 
   /**
-   * Our sword hit `monster`: if a smite is charged, it goes off: returns the extra damage (and uses it up). One smite
-   * a swing, even if the swing hits lots of monsters.
+   * One of our attacks (a sword swing, an arrow, a Sky Strike: `attack` tells them apart) hit `monster`: if a smite
+   * is charged, it goes off: returns the extra damage (and uses it up). One smite an attack, even if it hits lots
+   * of monsters.
    */
-  useSmite(game, monster) {
+  useSmite(game, monster, attack = this.swingId) {
     const smite = this.smite;
-    if (!smite || !this.smiteReady) return 0;
+    if (!smite) return 0;
+    // (From level 5: each attack that lands counts once, however many monsters it hits; the 10th smites.)
+    if (smite.byHits && this.smiteCountedSwing !== attack) {
+      this.smiteCountedSwing = attack;
+      if (++this.smiteKills >= smite.every) {
+        this.smiteKills = 0;
+        this.smiteReady = true;
+      }
+    }
+    if (!this.smiteReady) return 0;
     this.smiteReady = false;
     const mp = monster.object3d.position;
     game.floatText?.(new THREE.Vector3(mp.x, mp.y + monster.radius * 2 + 1.6, mp.z), 'Divine Smite!', 'level');
@@ -452,6 +469,24 @@ export class Player extends Entity {
     game.sound?.play('magic');
     game.cameraRig?.shake(0.25);
     return smite.damage;
+  }
+
+  /**
+   * A rogue's Sneak Attack: hitting a monster that hasn't noticed us (it isn't chasing us, and it
+   * hasn't been hit lately) does double damage. Returns the extra damage for a hit of `damage`.
+   */
+  sneakBonus(game, monster, damage) {
+    if (!(this.fx.sneak > 0) || monster.boss || monster.aggro || monster.awake) return 0; // (a boss is never caught off guard)
+    if (game.elapsed - (monster.lastHitAt ?? -99) < 10) return 0;
+    const mp = monster.object3d.position;
+    game.floatText?.(new THREE.Vector3(mp.x, mp.y + monster.radius * 2 + 1.6, mp.z), 'Sneak attack!', 'perfect');
+    game.particles?.burst(mp.clone().setY(mp.y + monster.radius), { count: 14, colors: ['#b98cff', '#2b1d3d', '#ffffff'], speed: 4, size: 0.14, life: 0.5 });
+    return damage;
+  }
+
+  /** How near a monster has to be to notice us: a rogue with Sneak Attack is much harder to spot (unless running). */
+  noticeScale() {
+    return this.fx.sneak > 0 && !this.running ? 1 - this.fx.sneak : 1;
   }
 
   /** A summoner's spirits: how many, how hard they zap and how often (the subclass's, plus our level's), or null for anyone else. */
@@ -756,6 +791,7 @@ export class Player extends Entity {
       return 'dodged';
     }
     if (this.invulnerable > 0) return 'ignored';
+    if (this.bashTimer > 0 && !hazard) return 'blocked'; // charging behind the shield (Shield Bash): nothing gets through
     const pos = this.object3d.position;
     // Shadow Step and Wing Dance: some hits just miss.
     if (!hazard && this.fx.evade > 0 && Math.random() < this.fx.evade) {
@@ -921,6 +957,8 @@ export class Player extends Entity {
 
     const controls = !paused && this.stunTimer === 0;
     this.shielding = controls && this.hasShield && !this.swimming && !this.usingBow && !this.rolling && input.held('shield');
+    this.updateShieldBash(dt, game, controls && input.hit('shield'));
+    if (this.bashTimer > 0) this.shielding = true; // (the shield stays up all through a bash)
 
     // Camera-relative movement on the ground plane.
     camera.getWorldDirection(_forward);
@@ -1482,13 +1520,15 @@ export class Player extends Entity {
     this.skyStriking = false;
     const pos = this.object3d.position;
     const r = SKY_STRIKE.radius;
+    const attack = {}; // (this Sky Strike, for a paladin's Divine Smite)
     for (const m of [...game.monsters]) {
       const mp = m.object3d.position;
       const dx = pos.x - mp.x;
       const dz = pos.z - mp.z;
       const d = Math.hypot(dx, dz);
       if (d > r + m.radius || Math.abs(mp.y - pos.y) > 2.5 || m.health <= 0) continue;
-      m.hit(game, { x: dx / (d || 1), z: dz / (d || 1) }, SKY_STRIKE.damage, { skyStrike: true });
+      const extra = this.useSmite(game, m, attack) + this.sneakBonus(game, m, SKY_STRIKE.damage);
+      m.hit(game, { x: dx / (d || 1), z: dz / (d || 1) }, SKY_STRIKE.damage + extra, { skyStrike: true });
     }
     for (const e of [...game.entities]) e.onSkyStrike?.(game, pos, r);
     for (let i = 0; i < 16; i++) {
@@ -1574,6 +1614,50 @@ export class Player extends Entity {
     this.bow.position.set(0, -0.05, 0.1);
     this.bow.rotation.set(Math.PI / 2, 0, 0);
     this.shield.visible = false;
+  }
+
+  /**
+   * A knight's Shield Bash (level 3): tap block twice quickly to charge forward behind the shield.
+   * Nothing can hurt us while we charge (see takeDamage), and every monster we run into takes a
+   * hit and is knocked back (once each per bash).
+   */
+  updateShieldBash(dt, game, tapped) {
+    this.bashTimer = Math.max(0, (this.bashTimer ?? 0) - dt);
+    this.bashCooldown = Math.max(0, (this.bashCooldown ?? 0) - dt);
+    if (this.boat || this.swimming) this.bashTimer = 0; // (no charging in a boat or in the water)
+    if (tapped && this.fx.shieldBash > 0 && this.hasShield && !this.boat && !this.swimming && !this.rolling && !this.usingBow && this.bashTimer === 0) {
+      const double = game.elapsed - (this.lastShieldTap ?? -99) < SHIELD_BASH.doubleTap;
+      this.lastShieldTap = double ? -99 : game.elapsed; // (a third tap starts a new double tap)
+      if (double && this.bashCooldown === 0) {
+        this.bashTimer = SHIELD_BASH.time;
+        this.bashCooldown = SHIELD_BASH.time + SHIELD_BASH.cooldown;
+        this.bashed = new Set();
+        game.sound?.play('swish');
+        game.cameraRig?.shake(0.1);
+      }
+    }
+    if (this.bashTimer === 0) return;
+    const pos = this.object3d.position;
+    const facing = this.model.root.rotation.y;
+    const fx = Math.sin(facing);
+    const fz = Math.cos(facing);
+    this.velocity.x = fx * SHIELD_BASH.speed;
+    this.velocity.z = fz * SHIELD_BASH.speed;
+    this.lungeTimer = Math.max(this.lungeTimer ?? 0, dt * 1.5); // (holds the charge straight: no steering)
+    for (const m of [...game.monsters]) { // (a copy: a monster beaten here leaves the list)
+      if (this.bashed.has(m) || m.health <= 0) continue;
+      const mp = m.object3d.position;
+      const dx = mp.x - pos.x;
+      const dz = mp.z - pos.z;
+      const d = Math.hypot(dx, dz) || 0.001;
+      if (d - m.radius > SHIELD_BASH.reach || Math.abs(mp.y - pos.y) > 2 || (dx * fx + dz * fz) / d < 0.2) continue; // in front of us, and close
+      this.bashed.add(m);
+      if (m.dodges?.(game)) continue;
+      m.hit(game, { x: -dx / d, z: -dz / d }, SHIELD_BASH.damage, { knockback: SHIELD_BASH.knockback });
+      game.particles?.burst(mp.clone().setY(mp.y + m.radius), { count: 10, colors: ['#ffffff', '#bfe6ff', '#ffe08a'], speed: 4, size: 0.12, life: 0.4 });
+      game.sound?.play('block');
+      game.cameraRig?.shake(0.15);
+    }
   }
 
   /** Timers for the roll, the counter-attack, the Star Burst and its star shield, and buffs. */

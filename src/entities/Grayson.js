@@ -18,6 +18,7 @@ export class Grayson extends Npc {
       position: { ...spots[0], y: DEPTH },
       interactText: 'Press T to say hi to Grayson the fish',
     });
+    this.swims = true; // (he lives in the sea: everyone else stands on land)
     this.spots = spots;
     this.spot = 0;
     this.away = 0;

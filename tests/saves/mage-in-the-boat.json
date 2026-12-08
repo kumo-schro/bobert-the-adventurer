@@ -1,0 +1,251 @@
+{
+ "save": {
+  "id": "mxe4qoru-f72tx",
+  "name": "Old adventure",
+  "version": 2,
+  "savedAt": "2026-12-08T03:18:37.290Z",
+  "summary": "Mage · Out at sea · 820 coins · 7 quests done",
+  "data": {
+   "player": {
+    "coins": 820,
+    "health": 5,
+    "food": [
+     "pie",
+     "pie",
+     "pie",
+     "bread",
+     "bread"
+    ],
+    "buffs": {},
+    "heartCrystals": 0,
+    "hasConduit": false,
+    "magic": 0,
+    "swiftCrystal": false,
+    "seaCrystal": false,
+    "luckyCrystal": false,
+    "knowsSkyStrike": false,
+    "knowsPerfectDodge": false,
+    "hasDoubleJump": false,
+    "hasDreamDash": false,
+    "hasDreamHeal": false,
+    "hasCrystal": true,
+    "hasKey": true,
+    "visitedJungle": true,
+    "winstonFreed": false,
+    "visitedIsle": false,
+    "subclassBow": false,
+    "xp": 0,
+    "level": 1,
+    "levelPicks": {},
+    "treasures": [],
+    "smiteKills": 0,
+    "smiteReady": false,
+    "class": "mage",
+    "subclass": null,
+    "weapons": [
+     "wizard",
+     "fang",
+     "tide",
+     "tidepalm"
+    ],
+    "equipped": {
+     "mage": "wizard"
+    },
+    "shieldTier": 1,
+    "bowTier": -1,
+    "armor": true,
+    "position": {
+     "x": 212.59642411244553,
+     "y": 0,
+     "z": 20.00249052468338
+    },
+    "facing": 1.3244693219534518,
+    "spawn": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "swimming": false,
+    "inBoat": true,
+    "look": {
+     "skin": "#ffcc99",
+     "hair": "#6b3e1f",
+     "hairStyle": "classic",
+     "shirt": "#ff4f6d",
+     "pants": "#3d5afe",
+     "shoes": "#2b2b2b"
+    }
+   },
+   "quests": {
+    "main": {
+     "stage": "complete"
+    },
+    "deep": {
+     "stage": "offer"
+    },
+    "crystal": {
+     "stage": "complete"
+    },
+    "jungle": {
+     "stage": "active",
+     "progress": []
+    },
+    "charibdis": {
+     "stage": "complete"
+    },
+    "velizar": {
+     "stage": "offer"
+    },
+    "oak": {
+     "stage": "offer"
+    },
+    "skyStrike": {
+     "stage": "offer"
+    },
+    "vine": {
+     "stage": "offer"
+    },
+    "findJackson": {
+     "stage": "offer"
+    },
+    "jackson": {
+     "stage": "offer"
+    },
+    "stars": {
+     "stage": "offer"
+    },
+    "wisps": {
+     "stage": "offer"
+    },
+    "hop": {
+     "stage": "offer"
+    },
+    "thomage": {
+     "stage": "offer"
+    },
+    "gems": {
+     "stage": "complete"
+    },
+    "shells": {
+     "stage": "offer"
+    },
+    "hunt": {
+     "stage": "complete"
+    },
+    "planks": {
+     "stage": "offer"
+    },
+    "puzzle": {
+     "stage": "complete"
+    },
+    "reverse": {
+     "stage": "offer"
+    },
+    "wellStones": {
+     "stage": "complete"
+    },
+    "tulaneScrolls": {
+     "stage": "offer"
+    },
+    "royalSlimes": {
+     "stage": "offer"
+    },
+    "goldFlowers": {
+     "stage": "offer"
+    },
+    "tulanePanthers": {
+     "stage": "offer"
+    },
+    "king": {
+     "stage": "offer"
+    },
+    "amberSlimes": {
+     "stage": "offer"
+    },
+    "lanterns": {
+     "stage": "offer"
+    },
+    "slimeKing": {
+     "stage": "offer"
+    },
+    "nightBats": {
+     "stage": "offer"
+    },
+    "bells": {
+     "stage": "offer"
+    },
+    "batQueen": {
+     "stage": "offer"
+    },
+    "goldenAcorns": {
+     "stage": "offer"
+    },
+    "chimes": {
+     "stage": "offer"
+    },
+    "colossus": {
+     "stage": "offer"
+    }
+   },
+   "world": {
+    "time": 0.11988888888889002,
+    "forgeBuilt": false,
+    "pipCrystalShown": true,
+    "boatBuilt": true,
+    "boat": {
+     "x": 212.9843499514344,
+     "z": 20.100027919793014,
+     "heading": 1.3244693219534518
+    },
+    "trapdoorOpen": true,
+    "caveUnlocked": true,
+    "chests": []
+   }
+  }
+ },
+ "expected": {
+  "class": "mage",
+  "subclass": null,
+  "level": 1,
+  "xp": 0,
+  "boosts": {},
+  "abilities": [],
+  "coins": 820,
+  "health": 5,
+  "maxHealth": 5,
+  "weapon": "wizard",
+  "weapons": [
+   "fang",
+   "tide",
+   "tidepalm",
+   "wizard"
+  ],
+  "gear": {
+   "shield": 1,
+   "bow": -1,
+   "armor": true
+  },
+  "where": "out at sea",
+  "swimming": false,
+  "inBoat": true,
+  "boatBuilt": true,
+  "smite": {
+   "kills": 0,
+   "ready": false
+  },
+  "knows": [],
+  "questsDone": [
+   "charibdis",
+   "crystal",
+   "gems",
+   "hunt",
+   "main",
+   "puzzle",
+   "wellStones"
+  ],
+  "questsActive": [
+   "jungle: active"
+  ],
+  "chestsOpened": 0
+ }
+}

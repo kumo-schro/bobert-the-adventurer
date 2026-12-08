@@ -1,33 +1,58 @@
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
-import { createRng } from '../utils/random.js';
+import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { SEED, SEA } from '../config.js';
+import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 
 const SAND = '#f5dfa0';
 const WET_SAND = '#e3c47f';
 const GRASS = ['#5cc93b', '#6fd64a', '#4fb83a'];
 const ROCK = ['#c9c2b5', '#b8b1a4', '#aaa497'];
 
-/** Adds a round sandy island with a grassy middle (like a tiny main island) to two VoxelBuilders. */
-export function islandGround({ grass, sand }, rng, X, Z, r) {
-  for (let ix = Math.floor(X - r); ix < X + r; ix++) {
-    for (let iz = Math.floor(Z - r); iz < Z + r; iz++) {
+/**
+ * A little island's outline: a wobbly circle of radius `r` with one or two bumps sticking out
+ * (each island different, from its seed). Returns edge(dx, dz).
+ */
+export function smallIslandEdge(r, seed, { lobes = null, wobble = 0.35 } = {}) {
+  const noise = createNoise2D(seed);
+  const rng = createRng(seed);
+  lobes ??= Array.from({ length: rng.int(1, 2) }, () => ({ angle: rng.range(0, Math.PI * 2), width: rng.range(0.6, 1.1), length: r * rng.range(0.25, 0.5) }));
+  return withLobes((dx, dz) => {
+    const a = Math.atan2(dz, dx);
+    return r + (noise(Math.cos(a) * 1.4 + 9, Math.sin(a) * 1.4 + 9) - 0.5) * r * wobble;
+  }, lobes);
+}
+
+/**
+ * Adds a sandy island with a grassy middle (like a tiny main island) to the builders: { grass, sand }
+ * and, with a heightfield, { side, cliff } for its slopes. `edge(dx, dz)` is its outline.
+ */
+export function islandGround(builders, rng, X, Z, r, { edge = () => r, field = null } = {}) {
+  const { grass, sand } = builders;
+  const reach = r * 1.6 + 2;
+  for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
+    for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
       const x = ix + 0.5;
       const z = iz + 0.5;
       const d = Math.hypot(x - X, z - Z);
-      if (d > r) continue;
-      if (d > r - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary(WET_SAND, rng)); // down to the seabed
-      else if (d > r - 4) sand.add(x, -0.5, z, vary(SAND, rng));
-      else grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.06));
+      const e = edge(x - X, z - Z);
+      if (d > e) continue;
+      if (d > e - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary(WET_SAND, rng)); // down to the seabed
+      else if (d > e - 4) sand.add(x, -0.5, z, vary(SAND, rng));
+      else {
+        grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.06));
+        field?.build(x, z, { top: grass, side: builders.side, cliff: builders.cliff }, { top: GRASS, ...SLOPE_COLORS }, rng);
+      }
     }
   }
 }
 
-/** A berry bush or a boulder at (x, z). */
-export function bushOrRock(builder, rng, x, z) {
+/** A berry bush or a boulder at (x, z) (on the ground at height `y`). */
+export function bushOrRock(builder, rng, x, z, y = 0) {
+  builder = lifted(builder, y);
   if (rng.chance(0.5)) {
     builder.box(x, 0.4, z, 1.2, 0.8, 1.2, vary('#3fae3a', rng, 0.06));
     builder.box(x + 0.2, 0.85, z, 0.2, 0.2, 0.2, '#ff4d6d');
@@ -48,17 +73,25 @@ export class SmallIsland extends Entity {
     this.chestCoins = chest;
     this.swimFromShore = true;
     const rng = createRng(SEED + 60 + index);
-    const ground = { grass: new VoxelBuilder(), sand: new VoxelBuilder() };
+    this.edge = smallIslandEdge(radius, SEED + 70 + index);
+    // A little hill in the middle (the chest's spot stays flat).
+    this.field = new Heightfield({ center: { x, z }, reach: radius * 1.6 + 2, edge: this.edge, seed: SEED + 80 + index, hills: 2, hillScale: 7, shore: 4, rise: 3, flatBlend: 3 });
+    if (chest) this.field.keepFlat(x + 0.5, z - 0.5, 1.8);
+    this.field.compute();
+    const ground = { grass: new VoxelBuilder(), sand: new VoxelBuilder(), ...slopeBuilders() };
     const props = new VoxelBuilder();
-    islandGround(ground, rng, x, z, radius);
+    islandGround(ground, rng, x, z, radius, { edge: this.edge, field: this.field });
     for (let i = 0; i < Math.round(radius / 2); i++) {
       const a = rng.range(0, Math.PI * 2);
       const d = rng.range(1.5, radius - 4);
-      bushOrRock(props, rng, x + Math.cos(a) * d, z + Math.sin(a) * d);
+      const px = x + Math.cos(a) * d;
+      const pz = z + Math.sin(a) * d;
+      bushOrRock(props, rng, px, pz, this.field.heightAt(px, pz));
     }
     this.object3d.add(
       ground.grass.build({ merge: true, cullBottom: true, castShadow: false, material: grassMaterial }),
       ground.sand.build({ merge: true, cullBottom: true, castShadow: false, material: sandMaterial }),
+      ...slopeMeshes(ground),
       props.build({ merge: true, material: blockMaterial }),
     );
   }
@@ -69,10 +102,12 @@ export class SmallIsland extends Entity {
   }
 
   isInside(x, z, margin = 0) {
-    return Math.hypot(x - this.center.x, z - this.center.z) < this.radius - 2 - margin;
+    const dx = x - this.center.x;
+    const dz = z - this.center.z;
+    return Math.hypot(dx, dz) < this.edge(dx, dz) - 2 - margin;
   }
 
-  heightAt() {
-    return null;
+  heightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 }
