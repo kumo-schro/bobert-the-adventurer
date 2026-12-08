@@ -99,6 +99,7 @@ const PLAYER_FIELDS = [
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'subclassBow',
   'xp', 'level', 'levelPicks', // levelling up (see leveling.js)
+  'treasures', // royal treasures from the forge, after King Stuart
   'smiteKills', 'smiteReady', // a paladin's Divine Smite
 ];
 

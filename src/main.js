@@ -9,7 +9,8 @@ import { Dock } from './world/Dock.js';
 import { TowerIsland } from './world/TowerIsland.js';
 import { SmallIsland } from './world/SmallIsland.js';
 import { CharibdisCave } from './world/CharibdisCave.js';
-import { Road } from './world/Road.js';
+import { Road, Lane } from './world/Road.js';
+import { IsleVillage } from './world/IsleVillage.js';
 import { Cellar } from './world/Cellar.js';
 import { DayNight } from './world/DayNight.js';
 import { Gathering } from './world/Gathering.js';
@@ -38,6 +39,7 @@ import { colliderAt } from './core/collision.js';
 import { Shark } from './entities/Shark.js';
 import { addWild } from './entities/Monster.js';
 import { Eel } from './entities/Eel.js';
+import { Panther } from './entities/JungleMonsters.js';
 import { Kraken } from './entities/Kraken.js';
 import { Charibdis } from './entities/Charibdis.js';
 import { Trapdoor } from './entities/Trapdoor.js';
@@ -88,11 +90,11 @@ import {
 import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
-import { SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON } from './story.js';
-import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest } from './quest/isleQuests.js';
+import { SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON, ISLE_SHOPS, WILLOWBY, TULANE_TOWN, TULANE_STROLLERS, TULANE_SHOPS, TULANE_QUESTS } from './story.js';
+import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, createScroll, createGoldFlower } from './quest/isleQuests.js';
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
-import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS } from './shops.js';
-import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS, ISLE } from './config.js';
+import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
+import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE } from './config.js';
 
 const game = new Game(document.getElementById('app'));
 
@@ -110,6 +112,23 @@ game.add(new Ground());
 const dock = game.add(new Dock());
 const village = game.add(new Village());
 const road = game.add(new Road(village, dock));
+// Willowby: a little village north of the road to the dock, with a lane up to it from the road.
+const laneStart = road.path.reduce((best, p) => (Math.abs(p.x - PLACES.hamlet.x) < Math.abs(best.x - PLACES.hamlet.x) ? p : best));
+const toLane = (() => {
+  const dx = laneStart.x - PLACES.hamlet.x;
+  const dz = laneStart.z - PLACES.hamlet.z;
+  const d = Math.hypot(dx, dz);
+  return { x: dx / d, z: dz / d };
+})();
+const hamlet = game.add(new IsleVillage({ name: WILLOWBY.name, center: PLACES.hamlet, toHall: toLane, roofs: ['#2fa36b', '#d9493f', '#e08a2e'], seed: SEED + 77 }));
+game.reservedAreas.push({ ...PLACES.hamlet, radius: hamlet.radius });
+game.add(
+  new Lane(
+    { x: laneStart.x - toLane.x * 2.4, z: laneStart.z - toLane.z * 2.4 }, // (just off the road, so the two don't overlap)
+    { x: PLACES.hamlet.x + toLane.x * 6, z: PLACES.hamlet.z + toLane.z * 6 },
+    { skipNear: { ...PLACES.hamlet, radius: 6.5 } },
+  ),
+);
 const cellar = game.add(new Cellar());
 const trapdoor = game.add(new Trapdoor(road.trapdoorSpot, cellar));
 cellar.trapdoor = trapdoor;
@@ -142,7 +161,7 @@ const AREAS = {
   jungle: { at: PLACES.jungle, r: 160, from: 'home', way: dock.keeperSpot, out: jungle.finnSpot },
   dream: { at: PLACES.dream, r: 160, from: 'jungle', way: jungle.portalSpot, out: dream.wakeSpot },
   fire: { at: PLACES.fireIsland, r: 160, from: 'home', way: dock.keeperSpot, out: fireIsland.finnSpot },
-  tulane: { at: PLACES.tulane, r: 160, from: 'home', way: dock.keeperSpot, out: tulane.captainSpot },
+  tulane: { at: PLACES.tulane, r: 220, from: 'home', way: dock.keeperSpot, out: tulane.captainSpot },
   isle: { at: PLACES.pathIsle, r: 420, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
 };
@@ -169,6 +188,8 @@ game.add(new Grayson(game)); // a friendly fish who gives free buffs (and turns 
 
 // Shops (their menus open when you talk to the shopkeeper).
 const forgeShop = new Shop(FORGE_SHOP);
+const isleShops = []; // shops far from home (Amberfall, Tulane): added with the other menus, below
+FORGE_SHOP.game = game; // (the royal treasures go on sale once King Stuart is beaten)
 FORGE_SHOP.onBuilt = () => village.upgradeForge(game); // the forge grows a big new wing
 const weaponRack = new Shop(WEAPON_RACK); // opened from the forge's menu
 FORGE_SHOP.weaponRack = weaponRack;
@@ -490,6 +511,45 @@ houses
     game.add(new Npc({ ...v, lines: VILLAGER_CHATTER[v.name], position: at, wander: strolling, home: house.door }));
   });
 
+/**
+ * Townsfolk for a little village (an IsleVillage: Willowby, or Tulane's two squares), one for each
+ * house: the first stands by the well, the rest stroll round the square. Each { name, look, lines }.
+ */
+const addTownsfolk = (town, folk, quests = {}) => {
+  folk.forEach((v, i) => {
+    const door = town.houses[i].door;
+    const spot = i === 0 ? town.elderSpot : i < 3 ? town.chatterSpots[i - 1] : { x: door.x + (town.center.x - door.x) * 0.3, z: door.z + (town.center.z - door.z) * 0.3 };
+    const wander = i === 0 ? null : { x: town.center.x, z: town.center.z, radius: 9 };
+    game.add(new Npc({ name: v.name, look: LOOKS[v.look], lines: v.lines, quests: quests[v.name], position: spot, facing: town.elderFacing, wander, home: door }));
+  });
+};
+addTownsfolk(hamlet, WILLOWBY.folk);
+// Tulane: townsfolk in both squares, two of them with quests (once you've sailed there with the
+// herald), merchants, and a few more people strolling up and down the road.
+const [westgate, eastgate] = tulane.towns;
+const inTulane = () => player.visitedTulane;
+const tq = TULANE_QUESTS;
+const withLocked = (story) => ({ ...story, text: { ...story.text, locked: tq.locked } });
+const scrolls = new IsleCollectQuest(game, { id: 'tulaneScrolls', story: withLocked(tq.scrolls), count: 6, island: tulane, village: westgate, itemName: 'scroll', model: createScroll, color: '#f3e6c4', requires: inTulane, reward: TULANE.rewards.scrolls });
+const royalSlimes = new IsleHuntQuest(game, { id: 'royalSlimes', story: tq.slimes, count: 5, what: 'royal slimes', match: (m) => m.isRoyalSlime, near: null, after: scrolls, reward: TULANE.rewards.slimes });
+const goldFlowers = new IsleCollectQuest(game, { id: 'goldFlowers', story: withLocked(tq.flowers), count: 6, island: tulane, village: eastgate, itemName: 'golden flower', model: createGoldFlower, requires: inTulane, reward: TULANE.rewards.flowers });
+const panthers = new IsleHuntQuest(game, { id: 'tulanePanthers', story: tq.panthers, count: 4, what: 'panthers', match: (m) => m instanceof Panther && tulane.contains(m.object3d.position.x, m.object3d.position.z), near: null, after: goldFlowers, reward: TULANE.rewards.panthers });
+addTownsfolk(westgate, TULANE_TOWN.Westgate, { Agnes: [scrolls, royalSlimes] });
+addTownsfolk(eastgate, TULANE_TOWN.Eastgate, { Hazel: [goldFlowers, panthers] });
+const tulaneRoad = { x: tulane.center.x, z: westgate.center.z, radius: 22 };
+TULANE_STROLLERS.forEach((v, i) => {
+  const town = i % 2 ? eastgate : westgate;
+  game.add(new Npc({ name: v.name, look: LOOKS[v.look], lines: v.lines, position: { x: tulane.center.x + (i % 2 ? 4 : -4), z: westgate.center.z + (i - 1.5) * 8 }, wander: tulaneRoad, home: town.houses[5 - (i >> 1)].door }));
+});
+for (const def of Object.values(TULANE_SHOPS)) {
+  const town = tulane.towns.find((t) => t.name === def.town);
+  const shop = def === TULANE_SHOPS.market ? isleMarket(def.name, def) : def === TULANE_SHOPS.smith ? smithShop(def) : buffShop(def);
+  const menu = new Shop(shop);
+  isleShops.push(menu);
+  const what = def === TULANE_SHOPS.market ? 'buy food from' : 'see';
+  game.add(new Npc({ name: def.name, look: LOOKS[def.look], position: town[def.spot], facing: town.shopFacing, interactText: `Press T to ${what} ${def.name}`, onInteract: () => menu.open(), home: town.houses[3].door }));
+}
+
 // Save points: one on every island. Walk up to one and it saves your adventure straight away
 // (and if you're knocked out, you get back up at the last one you touched).
 const freeSpotNear = (x, z, y = null) => {
@@ -615,6 +675,8 @@ const updateWinston = () => {
 game.onKingDefeated = () => {
   updateHerald(); // he goes home
   updateWinston();
+  // Tulane's royal treasury sends its finest things to the forge (see ROYAL in config.js).
+  game.questLog.toast(`Tulane's royal treasures have come to the ${player.classDef.shop.keeper.toLowerCase()} at the forge in Crestview!`, { icon: '👑', seconds: 7 });
 };
 const isleWinston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: pathIsle.winstonSpot, facing: Math.PI, interactText: 'Press T to talk to Winston' }));
 isleWinston.onInteract = (g) => {
@@ -653,6 +715,19 @@ for (const v of [mapleVillage, hollowVillage, emberVillage]) {
   def.neighbours.forEach((n, i) => {
     game.add(new Npc({ name: n.name, look: LOOKS[n.look], lines: n.lines, position: v.chatterSpots[i], wander: home, home: v.houses[i + 1].door }));
   });
+  // A market stall in every village, and a blacksmith in one (they charge more: COINS.islePrices).
+  const seller = ISLE_SHOPS.merchants[def.name];
+  if (seller) {
+    const market = new Shop(isleMarket(seller.name));
+    isleShops.push(market);
+    game.add(new Npc({ name: seller.name, look: LOOKS[seller.look], position: v.marketSpot, facing: v.shopFacing, interactText: `Press T to buy food from ${seller.name}`, onInteract: () => market.open(), home: v.houses[3].door }));
+  }
+  if (ISLE_SHOPS.smith.village === def.name) {
+    const forge = new Shop(ISLE_SMITH);
+    isleShops.push(forge);
+    const smith = ISLE_SHOPS.smith.name;
+    game.add(new Npc({ name: smith, look: LOOKS.blacksmith, position: v.smithSpot, facing: v.shopFacing, interactText: `Press T to see ${smith} the blacksmith`, onInteract: () => forge.open(), home: v.houses[4].door }));
+  }
 }
 
 // Ollie (new in town) stands by the village save point and tells you how it works.
@@ -671,6 +746,7 @@ game.add(barrettShop);
 game.add(pipShop);
 game.add(finnTrips);
 game.add(winstonTrips);
+for (const shop of isleShops) game.add(shop);
 game.add(new QuestLog());
 game.add(new StatusBar());
 game.add(new BossBar()); // a big health bar while you fight a boss

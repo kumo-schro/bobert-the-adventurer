@@ -3,13 +3,33 @@ import { NightBat } from './NightBat.js';
 import { ObsidianGolem } from './FireMonsters.js';
 import { attackTime } from './Monster.js';
 import { part } from '../models/character.js';
-import { ISLE } from '../config.js';
+import { ISLE, TULANE } from '../config.js';
 
-/** An amber slime from Amberfall's meadows: the Gelationus Slime's stats (10 health, 1 damage), but wild. */
+/**
+ * Makes one of Amberfall's monsters tougher than anywhere else: ISLE.tough times the health and
+ * damage (its strongest attack too, so its xp and coins go up with it). Returns the monster.
+ */
+export function toughen(monster) {
+  const { health, damage } = ISLE.tough;
+  monster.maxHealth = monster.health = Math.round(monster.maxHealth * health);
+  monster.damage = Math.round(monster.damage * damage);
+  if (monster.strongestAttack) monster.strongestAttack = { ...monster.strongestAttack, damage: monster.damage };
+  return monster;
+}
+
+/** An amber slime from Amberfall's meadows: the Gelationus Slime's stats (10 health, 1 damage), made Amberfall-tough. */
 export function amberSlime(spot, health) {
   const { size, chaseRange, color, glow } = ISLE.slime;
   const slime = new Slime(spot, { size, health, chaseRange, color, glow });
   slime.isAmberSlime = true;
+  return toughen(slime);
+}
+
+/** A royal slime from Tulane's gardens: blue and gold, wild, out past the town (TULANE.slime). */
+export function royalSlime(spot) {
+  const { size, health, chaseRange, color, glow } = TULANE.slime;
+  const slime = new Slime(spot, { size, health, chaseRange, color, glow });
+  slime.isRoyalSlime = true;
   return slime;
 }
 
@@ -38,7 +58,7 @@ export class SlimeKing extends Slime {
       this.nextSplit -= ISLE.slimeKing.splitEvery;
       const pos = this.object3d.position;
       for (const side of [-1, 1]) {
-        const little = new Slime({ x: pos.x + side * 2.5, z: pos.z + 1.5 }, { size: 0.38, health: 2, color: '#ffc46b', glow: '#c2611a', chaseRange: 14 });
+        const little = toughen(new Slime({ x: pos.x + side * 2.5, z: pos.z + 1.5 }, { size: 0.38, health: 2, color: '#ffc46b', glow: '#c2611a', chaseRange: 14 }));
         little.velocity.set(side * 4, 7, 2);
         little.onGround = false;
         this.minions.push(game.add(little));
@@ -77,7 +97,7 @@ export class BatQueen extends NightBat {
     this.callTimer = ISLE.batQueen.callEvery;
     const pos = this.object3d.position;
     for (const side of [-1, 1]) {
-      const bat = new NightBat({ x: pos.x + side * 3, y: pos.y + 1, z: pos.z });
+      const bat = toughen(new NightBat({ x: pos.x + side * 3, y: pos.y + 1, z: pos.z }));
       bat.aggro = true; // straight after you
       this.minions.push(game.add(bat));
     }

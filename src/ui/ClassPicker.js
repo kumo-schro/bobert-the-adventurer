@@ -1,6 +1,8 @@
 import { Entity } from '../core/Entity.js';
-import { CLASSES, DEFAULT_CLASS, PLAYER } from '../config.js';
+import { CLASSES, DEFAULT_CLASS, PLAYER, ISLE } from '../config.js';
 import { abilitiesOf } from '../leveling.js';
+
+const coins = (n) => n.toLocaleString('en-US');
 
 const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
 
@@ -10,9 +12,14 @@ const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8
  * tries it on, so Bobert shows it straight away on the left; the gold button (or Enter) keeps it.
  * More than three choices are shown as a list of short rows; the chosen one opens up.
  *
- *   open({ onPick })                  pick a class: you must choose, and it's for the whole adventure
+ *   open({ onPick })                  pick a class, when a new adventure starts: you must choose
  *   open({ subclass: true, onPick })  pick one of your class's subclasses: Esc (or "Not now")
  *                                     puts things back, and you can come back and change it
+ *
+ * Options for changing things later, at the Hall of Paths:
+ *   price          coins it costs to keep a choice that isn't the one you had (ISLE.changePrice).
+ *                  Trying things on is free. With a price, Esc (or "Not now") works for classes too.
+ *   onChangeClass  (subclasses) shows a "Change class" button, which puts things back and calls it
  *
  * Lives at game.classPicker.
  */
@@ -27,6 +34,7 @@ export class ClassPicker extends Entity {
       if (button?.dataset.class) this.select(button.dataset.class);
       else if (button?.dataset.done) this.pendingDone = true;
       else if (button?.dataset.cancel) this.pendingCancel = true;
+      else if (button?.dataset.switch) this.pendingSwitch = true;
     });
     document.body.append(this.el);
   }
@@ -38,15 +46,19 @@ export class ClassPicker extends Entity {
   }
 
   /** Show the picker. `onPick(id)` runs once a choice is made. */
-  open({ onPick, subclass = false } = {}) {
+  open({ onPick, subclass = false, price = 0, onChangeClass = null } = {}) {
     const p = this.game.player;
     this.onPick = onPick;
     this.forSubclass = subclass;
+    this.price = price;
+    this.onChangeClass = subclass ? onChangeClass : null;
+    this.canCancel = subclass || price > 0;
     this.choices = subclass ? (p.classDef.subclasses ?? {}) : CLASSES;
     this.before = subclass ? p.subclass : p.class; // to put back if they change their mind
+    this.beforeSubclass = p.subclass; // (trying on a class takes the subclass off)
     this.missing = p.maxHealth - p.health; // trying things on mustn't heal (or hurt) Bobert
     this.isOpen = true;
-    this.pendingDone = this.pendingCancel = false;
+    this.pendingDone = this.pendingCancel = this.pendingSwitch = false;
     this.chosen = (subclass ? p.subclass : p.class) ?? null;
     if (!this.choices[this.chosen]) this.chosen = subclass ? null : DEFAULT_CLASS;
     this.render();
@@ -76,29 +88,63 @@ export class ClassPicker extends Entity {
     this.render();
   }
 
+  /** What keeping the chosen one costs: nothing if it's what we had (or we had no subclass yet). */
+  get cost() {
+    return this.price > 0 && this.before && this.chosen !== this.before ? this.price : 0;
+  }
+
   done() {
     if (!this.chosen) return; // nothing picked yet
-    this.wear(this.chosen);
-    this.game.sound?.play('magic');
+    const p = this.game.player;
+    const cost = this.cost;
+    if (cost > p.coins) {
+      this.game.sound?.play('deny');
+      return;
+    }
+    p.coins -= cost;
+    // (Keeping what we had puts it all back, so a class we tried on and off doesn't lose its path.)
+    if (this.chosen === this.before) this.putBack();
+    else this.wear(this.chosen);
+    this.game.sound?.play(cost ? 'buy' : 'magic');
     this.close();
+    // (onPick can open the picker again, for a new class's path, so remember what this was first.)
+    const forSubclass = this.forSubclass;
     this.onPick?.(this.chosen);
     // Abilities from levels we'd already reached are ours the moment we choose the path.
-    const abilities = this.forSubclass ? abilitiesOf(this.game.player) : [];
+    const abilities = forSubclass ? abilitiesOf(p) : [];
     if (abilities.length) {
       this.game.questLog?.toast(`Your path's abilities are ready: ${abilities.map((a) => a.name).join(' and ')}!`, { icon: abilities[0].icon, seconds: 6 });
     }
   }
 
-  /** Changed their mind (subclasses only): back to how things were. */
+  /** Changed their mind: back to how things were. */
   cancel() {
-    this.wear(this.before);
+    this.putBack();
     this.close();
+  }
+
+  putBack() {
+    const p = this.game.player;
+    if (!this.forSubclass) {
+      p.setClass(this.before);
+      p.setSubclass(this.beforeSubclass);
+      p.health = Math.max(1, p.maxHealth - this.missing);
+    } else this.wear(this.before);
+  }
+
+  /** "Change class": put the path back and go to the classes instead. */
+  switchToClasses() {
+    const next = this.onChangeClass;
+    this.cancel();
+    next?.();
   }
 
   /** Health with this choice: a class's starting health, or (for a subclass) what Bobert would have with it. */
   healthWith(choice) {
     const p = this.game.player;
     if (this.forSubclass) return p.maxHealth - (p.subclassDef?.health ?? 0) + (choice.health ?? 0);
+    // Changing class later: what Bobert has now, with the new class's health (and no path yet).
+    if (this.price > 0) return p.maxHealth - p.classDef.health - (p.subclassDef?.health ?? 0) + (choice.health ?? 0);
     return PLAYER.maxHealth + (choice.health ?? 0);
   }
 
@@ -130,18 +176,30 @@ export class ClassPicker extends Entity {
         </button>`;
     };
     const p = this.game.player;
-    const title = this.forSubclass ? 'Choose your path' : 'Who is Bobert?';
-    const message = this.forSubclass
-      ? `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! You can come back to the Hall of Paths and change it.`
-      : 'Pick how you want to fight. You keep it for this whole adventure!';
-    const start = this.chosen ? `${this.forSubclass ? 'Become' : 'Start as'} a ${this.choices[this.chosen].name} <kbd>Enter</kbd>` : 'Pick a path';
+    const changePrice = coins(ISLE.changePrice);
+    const changing = this.price > 0 && this.before; // (at the Hall of Paths, with something to change)
+    const title = this.forSubclass ? 'Choose your path' : changing ? 'Change your class' : 'Who is Bobert?';
+    let message;
+    if (!this.forSubclass && changing) message = `Pick a new way to fight. It costs ${changePrice} coins, and then you choose a path for your new class (for free). You have ${coins(p.coins)} coins.`;
+    else if (!this.forSubclass) message = `Pick how you want to fight! Changing it later costs ${changePrice} coins, so choose well.`;
+    else if (changing) message = `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! Changing your path costs ${changePrice} coins. You have ${coins(p.coins)} coins.`;
+    else message = `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! Your first path is free, but changing it later costs ${changePrice} coins.`;
+    const cost = this.cost;
+    const name = this.chosen && this.choices[this.chosen].name;
+    let start = 'Pick a path';
+    if (cost > p.coins) start = `You need ${coins(cost - p.coins)} more coins`;
+    else if (cost) start = `Become a ${name} for ${coins(cost)} coins <kbd>Enter</kbd>`;
+    else if (changing && this.chosen === this.before) start = `Stay a ${name} <kbd>Enter</kbd>`;
+    else if (this.chosen) start = `${this.forSubclass || changing ? 'Become' : 'Start as'} a ${name} <kbd>Enter</kbd>`;
+    const canKeep = this.chosen && cost <= p.coins;
     this.el.innerHTML = `
       <div class="modal-header"><div class="modal-title">${title}</div></div>
       <p class="modal-message">${message}</p>
       <div class="class-cards${compact ? ' compact' : ''}">${Object.entries(this.choices).map(card).join('')}</div>
       <div class="modal-footer">
-        ${this.forSubclass ? '<button class="ghost" data-cancel="1"><kbd>Esc</kbd> Not now</button>' : ''}
-        <button class="primary" data-done="1"${this.chosen ? '' : ' disabled'}>${start}</button>
+        ${this.canCancel ? '<button class="ghost" data-cancel="1"><kbd>Esc</kbd> Not now</button>' : ''}
+        ${this.onChangeClass ? `<button class="ghost" data-switch="1">Change class (${changePrice} coins)</button>` : ''}
+        <button class="primary" data-done="1"${canKeep ? '' : ' disabled'}>${start}</button>
       </div>`;
   }
 
@@ -151,8 +209,9 @@ export class ClassPicker extends Entity {
     const ids = Object.keys(this.choices);
     const step = (input.wasPressed('ArrowRight', 'KeyD', 'ArrowDown', 'KeyS') ? 1 : 0) - (input.wasPressed('ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW') ? 1 : 0);
     if (step && ids.length) this.select(ids[(Math.max(ids.indexOf(this.chosen), step > 0 ? -1 : 0) + step + ids.length) % ids.length]);
-    if (this.forSubclass && (this.pendingCancel || input.wasPressed('Escape'))) this.cancel();
+    if (this.pendingSwitch) this.switchToClasses();
+    else if (this.canCancel && (this.pendingCancel || input.wasPressed('Escape'))) this.cancel();
     else if (this.pendingDone || input.wasPressed('Enter', 'NumpadEnter')) this.done();
-    this.pendingDone = this.pendingCancel = false;
+    this.pendingDone = this.pendingCancel = this.pendingSwitch = false;
   }
 }

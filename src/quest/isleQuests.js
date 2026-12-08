@@ -68,10 +68,30 @@ function createAcorn() {
   return g;
 }
 
-/** Find `count` golden acorns in the grass round a village. */
+/** A rolled-up scroll from the royal library, tied with a blue ribbon. */
+export function createScroll() {
+  const g = new THREE.Group();
+  part(g, [0.7, 0.3, 0.3], '#f3e6c4', [0, 0.3, 0]);
+  part(g, [0.12, 0.36, 0.36], '#2f5fb8', [0, 0.3, 0]);
+  for (const s of [-1, 1]) part(g, [0.08, 0.36, 0.36], '#c9a15a', [s * 0.38, 0.3, 0]);
+  return g;
+}
+
+/** A golden flower from the castle gardens. */
+export function createGoldFlower() {
+  const g = new THREE.Group();
+  part(g, [0.08, 0.5, 0.08], '#3fae3a', [0, 0.25, 0]);
+  part(g, [0.4, 0.12, 0.4], '#ffcf3f', [0, 0.55, 0], { emissive: '#ffb300' });
+  part(g, [0.16, 0.14, 0.16], '#2f5fb8', [0, 0.6, 0]);
+  return g;
+}
+
+/** Find `count` things (golden acorns, unless `model` says otherwise) in the grass round a village. */
 export class IsleCollectQuest extends Quest {
-  constructor(game, { story, count, island, village, itemName, ...rest }) {
+  constructor(game, { story, count, island, village, itemName, model = createAcorn, color = '#ffcf3f', ...rest }) {
     super(game, { title: story.title, text: story.text, ...rest });
+    this.model = model;
+    this.color = color;
     this.count = count;
     this.island = island;
     this.village = village;
@@ -92,7 +112,7 @@ export class IsleCollectQuest extends Quest {
       if (!island.isInside(x, z, 6) || island.isKeptClear(x, z, 1)) continue;
       if (game.colliders.some((col) => col.radius && Math.hypot(col.x - x, col.z - z) < col.radius + 1.5)) continue;
       if (this.items.some((g) => Math.hypot(g.object3d.position.x - x, g.object3d.position.z - z) < 14)) continue;
-      const item = game.add(new Collectible({ x, z }, { color: '#ffcf3f', model: createAcorn() }));
+      const item = game.add(new Collectible({ x, z }, { color: this.color, model: this.model() }));
       item.onCollect = () => this.collected(item);
       this.items.push(item);
     }

@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
-import { SEA, BUFFS, MONSTERS, CRYSTALS, DROPS, LEVELING } from '../config.js';
+import { SEA, BUFFS, MONSTERS, CRYSTALS, DROPS, LEVELING, COINS } from '../config.js';
 import { Pickup } from './Pickup.js';
 
 const GRAVITY = 25;
-/** Coins a monster drops: its health plus its damage, at least 1. (Masters in a duel drop none: noCoins.) */
-export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, monster.maxHealth + monster.damage));
+/** Coins a monster drops: its health plus its damage (at least 1), times COINS.earn. (Masters in a duel drop none: noCoins.) */
+export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, monster.maxHealth + monster.damage) * COINS.earn);
 
 /** Magic points a monster gives when it's defeated: (its health + its damage) / 4, at least 1. */
 export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / 4));
@@ -47,8 +47,8 @@ export function afterSeconds(game, seconds, fn) {
   });
 }
 
-/** How long a beaten wild monster takes to come back: its xp × MONSTERS.respawnPerXp seconds. */
-export const respawnSeconds = (monster) => monsterXp(monster) * MONSTERS.respawnPerXp;
+/** How long a beaten wild monster takes to come back: its xp × MONSTERS.respawnPerXp seconds, at least MONSTERS.respawnMin. */
+export const respawnSeconds = (monster) => Math.max(MONSTERS.respawnMin, monsterXp(monster) * MONSTERS.respawnPerXp);
 
 /**
  * Adds a wild monster (one that just lives somewhere, not a boss or a quest's) made by `make()`.

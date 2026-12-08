@@ -9,7 +9,7 @@
 // A choice is remembered as 0 (the first boost) or 1 (the second), not as the boost itself, so when
 // you change subclass at the Hall of Paths your choices come along instead of being lost.
 
-import { LEVELING, BOOSTS, LEVEL_PATHS } from './config.js';
+import { LEVELING, BOOSTS, LEVEL_PATHS, ROYAL } from './config.js';
 
 /** Every number a boost or ability can change (see BOOSTS in config.js), all 0 until something adds to them. */
 const FX_KEYS = [
@@ -71,7 +71,13 @@ export function pendingChoice(player) {
   return null;
 }
 
-/** Everything a player's level adds up to: all their chosen boosts and abilities, as one object of numbers. */
+/** The royal treasures this player owns that work for their class (see ROYAL in config.js). */
+export const treasuresOf = (player) => ROYAL.treasures.filter((t) => player.treasures?.includes(t.id) && (!t.class || t.class === player.class));
+
+/**
+ * Everything a player's level adds up to: all their chosen boosts and abilities (and the royal
+ * treasures they've bought, which add up the same way), as one object of numbers.
+ */
 export function resolveEffects(player) {
   const total = emptyEffects();
   const add = (fx) => {
@@ -89,6 +95,7 @@ export function resolveEffects(player) {
       if (boost) add(boost.fx);
     }
   }
+  for (const t of treasuresOf(player)) add(t.fx);
   for (const [key, cap] of Object.entries(CAPS)) total[key] = Math.min(total[key], cap);
   return total;
 }

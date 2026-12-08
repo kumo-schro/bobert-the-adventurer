@@ -1,10 +1,16 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
+import { stoneTexture, barkTexture, leafTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
+import { TREE_KINDS } from '../models/trees.js';
+import { IsleVillage } from './IsleVillage.js';
+import { Lane } from './Road.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
-import { SEED, PLACES, SEA } from '../config.js';
+import { SEED, PLACES, SEA, TULANE } from '../config.js';
+import { addWild } from '../entities/Monster.js';
+import { royalSlime } from '../entities/IsleBosses.js';
+import { Panther } from '../entities/JungleMonsters.js';
 
 const GRASS = ['#3fae4a', '#48b852', '#379c40', '#52bf5b'];
 const COBBLE = ['#a8a39a', '#b5b0a6', '#9a958c', '#c0bbb1'];
@@ -12,6 +18,8 @@ const WALL = ['#c9c2b4', '#bdb5a6', '#d4cdbf', '#b3ab9b'];
 const BLUE = '#2f5fb8';
 const GOLD = '#ffcf3f';
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
+const barkMaterial = texturedVoxelMaterial(barkTexture);
+const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true });
 const glowMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffb347', emissiveIntensity: 0.9 });
 
 const HALF = 15; // the castle walls make a square this far from the middle of the courtyard
@@ -19,16 +27,26 @@ const WALL_HEIGHT = 5;
 const GATE = 2.6; // half the width of the gate
 const CAGE = 1.5; // Winston's cage is a square this far from its middle
 const IRON = ['#3a3d45', '#44474f', '#33363d'];
+const ROAD = 1.6; // half the width of the cobbled road from the pier up to the gate
+const TREES = 120;
+// The town: a square of houses on each side of the road, halfway between the pier and the castle.
+const TOWNS = [
+  { name: 'Westgate', dx: -40, dz: -48, roofs: ['#2f5fb8', '#d9493f', '#e8e2d4'] },
+  { name: 'Eastgate', dx: 40, dz: -48, roofs: ['#2f5fb8', '#ffcf3f', '#7a4fd1'] },
+];
 
 /**
  * Tulane Kingdom, Bobert's home, far across the sea. A white stone castle with corner towers,
  * blue and gold banners, a cobbled courtyard and King Stuart's golden throne. The intro starts
  * here (Bobert juggling swords for the king), and once Bobert is famous again, Tulane's herald
  * brings him back to face the king. You can't swim away (the currents are too strong).
+ * Outside the walls is the town: a cobbled road runs from the pier up to the gate, with a square
+ * of houses on each side of it (Westgate and Eastgate, see TOWNS), and trees all round.
  * In the west of the courtyard stands an iron cage: King Stuart locked Winston the wayfinder in it.
  * Once the king is beaten you can open it (openCage), and Winston sails you to Amberfall.
  * Exposes `arrive`, `captainSpot`, `courtyard`, `jugglerSpot`, `kingSpot`, `princeSpot`, `throneSpot`,
- * `guardSpots`, `cageSpot` (inside the cage) and `winstonSpot` (where Winston stands once he's out);
+ * `guardSpots`, `cageSpot` (inside the cage), `winstonSpot` (where Winston stands once he's out) and
+ * `towns` (IsleVillages, for main.js to put the townsfolk in);
  * `travel(game)` takes you there.
  */
 export class Tulane extends Entity {
@@ -49,6 +67,11 @@ export class Tulane extends Entity {
     this.cageSpot = { x: x - 10.5, z: this.courtyard.z - 4 };
     this.winstonSpot = { x: this.cageSpot.x + CAGE + 2.2, z: this.cageSpot.z, facing: Math.PI / 2 }; // just outside its door
     this.cageOpen = false;
+    this.towns = TOWNS.map((t, i) => {
+      const town = new IsleVillage({ name: t.name, center: { x: x + t.dx, z: z + t.dz }, toHall: { x: -Math.sign(t.dx), z: 0 }, roofs: t.roofs, seed: SEED + 161 + i * 13 });
+      town.lane = [{ x: x + Math.sign(t.dx) * (ROAD + 0.4), z: z + t.dz }, { x: x + t.dx - Math.sign(t.dx) * 6, z: z + t.dz }]; // from the road to the square
+      return town;
+    });
     this.guardSpots = [
       { x: x - 4.5, z: this.courtyard.z + 8, facing: Math.PI / 2 },
       { x: x + 4.5, z: this.courtyard.z + 8, facing: -Math.PI / 2 },
@@ -59,7 +82,7 @@ export class Tulane extends Entity {
 
   edgeRadius(dx, dz) {
     const a = Math.atan2(dz, dx);
-    return this.radius + (this.noise(Math.cos(a) * 1.5 + 60, Math.sin(a) * 1.5 + 60) - 0.5) * 10;
+    return this.radius + (this.noise(Math.cos(a) * 1.5 + 60, Math.sin(a) * 1.5 + 60) - 0.5) * 18;
   }
 
   isInside(x, z, margin = 0) {
@@ -83,6 +106,74 @@ export class Tulane extends Entity {
     this.buildGround();
     this.buildCastle(game);
     this.buildCage(game);
+    for (const town of this.towns) {
+      game.add(town);
+      game.add(new Lane(town.lane[0], town.lane[1], { seed: 7, skipNear: { ...town.center, radius: 6.5 } }));
+    }
+    this.buildTrees(game);
+    this.spawnMonsters(game);
+  }
+
+  /** Royal slimes and panthers, out past the town (never near the road, the castle or a square). */
+  spawnMonsters(game) {
+    const rng = createRng(SEED + 163);
+    const { x: X, z: Z } = this.center;
+    const spots = [];
+    const pick = () => {
+      for (let attempt = 0; attempt < 400; attempt++) {
+        const x = X + rng.range(-this.radius, this.radius);
+        const z = Z + rng.range(-this.radius, this.radius);
+        if (!this.isInside(x, z, 5) || this.isKeptClear(x, z, 10)) continue;
+        if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 35 || this.towns.some((t) => Math.hypot(x - t.center.x, z - t.center.z) < t.radius + 14)) continue;
+        if (game.colliders.some((c) => c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 2)) continue;
+        if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 10)) continue;
+        const spot = { x, z };
+        spots.push(spot);
+        return spot;
+      }
+      return null;
+    };
+    for (let i = 0; i < TULANE.monsters.slimes; i++) {
+      const s = pick();
+      if (s) addWild(game, () => royalSlime(s));
+    }
+    for (let i = 0; i < TULANE.monsters.panthers; i++) {
+      const s = pick();
+      if (s) addWild(game, () => new Panther(s));
+    }
+  }
+
+  /** Is (x, z) somewhere trees should keep out of (the castle, the road, the towns, the pier)? */
+  isKeptClear(x, z, margin = 0) {
+    const { x: X } = this.center;
+    const { x: CX, z: CZ } = this.courtyard;
+    if (Math.abs(x - CX) < HALF + 5 + margin && Math.abs(z - CZ) < HALF + 5 + margin) return true;
+    if (Math.abs(x - X) < ROAD + 4 + margin && z < CZ) return true;
+    if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 12 + margin) return true;
+    for (const t of this.towns) {
+      if (t.contains(x, z, margin + 2)) return true;
+      const [a, b] = t.lane;
+      if (Math.abs(z - a.z) < 4 + margin && x > Math.min(a.x, b.x) - 1 && x < Math.max(a.x, b.x) + 1) return true;
+    }
+    return false;
+  }
+
+  buildTrees(game) {
+    const rng = createRng(SEED + 157);
+    const parts = { trunk: new VoxelBuilder(), leaves: new VoxelBuilder() };
+    const trees = [];
+    const { x: X, z: Z } = this.center;
+    for (let attempt = 0; attempt < 6000 && trees.length < TREES; attempt++) {
+      const x = Math.floor(X + rng.range(-this.radius, this.radius)) + 0.5;
+      const z = Math.floor(Z + rng.range(-this.radius, this.radius)) + 0.5;
+      if (!this.isInside(x, z, 5) || this.isKeptClear(x, z)) continue;
+      if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6)) continue;
+      const { radius } = rng.pick(TREE_KINDS)(parts, x, z, rng);
+      const tree = { x, z, radius, sound: 'wood' };
+      trees.push(tree);
+      game.colliders.push(tree);
+    }
+    this.object3d.add(parts.trunk.build({ merge: true, chunk: 48, material: barkMaterial }), parts.leaves.build({ merge: true, chunk: 48, material: leafMaterial }));
   }
 
   /** Winston's cage: iron bars on three sides, and a barred door (with a big gold lock) facing the courtyard. */
@@ -163,7 +254,7 @@ export class Tulane extends Entity {
         if (d > edge - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary('#dcc58a', rng));
         else if (d > edge - 4) sand.add(x, -0.5, z, vary('#ecd38f', rng));
         else if (Math.abs(x - CX) < HALF && Math.abs(z - CZ) < HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
-        else if (Math.abs(x - X) < 1.6 && z < CZ - HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04)); // the road to the gate
+        else if (Math.abs(x - X) < ROAD && z < CZ - HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04)); // the road to the gate
         else grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
       }
     }

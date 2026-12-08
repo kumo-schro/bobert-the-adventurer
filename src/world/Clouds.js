@@ -5,7 +5,7 @@ import { createRng } from '../utils/random.js';
 import { SEED } from '../config.js';
 
 export const cloudMaterial = new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.35 });
-const WRAP = 320;
+const WRAP = 380;
 
 /** Puffy blocky clouds drifting slowly across the sky. */
 export class Clouds extends Entity {
@@ -31,7 +31,7 @@ export class Clouds extends Entity {
         }
       }
       const mesh = builder.build({ merge: true, castShadow: false, receiveShadow: false, material: cloudMaterial });
-      mesh.position.set(rng.range(-WRAP, WRAP), rng.range(55, 95), rng.range(-260, 260));
+      mesh.position.set(rng.range(-WRAP, WRAP), rng.range(55, 95), rng.range(-310, 310));
       this.object3d.add(mesh);
       this.clouds.push({ mesh, speed: rng.range(1.5, 4) });
     }

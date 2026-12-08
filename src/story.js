@@ -540,6 +540,113 @@ export const VILLAGER_CHATTER = {
   ],
 };
 
+// Willowby: a little village north of the road to the dock (six houses round a well). The first
+// one stands by the well; the others stroll round the square.
+export const WILLOWBY = {
+  name: 'Willowby',
+  folk: [
+    { name: 'Mabel', look: 'grandma', lines: ['Welcome to Willowby! Only six houses, but the friendliest village on the island.', 'Crestview is down the lane and along the road. Say hello to Hana for me!'] },
+    { name: 'Tobias', look: 'farmer', lines: ['This island is bigger than people think. I walked all the way round it once. It took me all day!', 'Monsters like the far side of the island. Keep your sword handy out there.'] },
+    { name: 'Wren', look: 'kid', lines: ['I am going to be an adventurer like you one day!', 'I found a shell on the beach that sounds like the sea. Want to hear? ...Shhh!'] },
+    { name: 'Felix', look: 'sailor', lines: ['I used to sail with Captain Finn. Now I watch the boats from up here.', 'See that tower out at sea? I have never dared to climb it.'] },
+    { name: 'Daisy', look: 'painter', lines: ['I planted a willow by every house. That is how Willowby got its name!', 'Well, they are very small willows. Give them a few years.'] },
+    { name: 'Rosie', look: 'villager', lines: ['Hana makes the best bread on the island. Do not tell her I said so!', 'At night we all go inside. You should too, when the monsters get stronger.'] },
+  ],
+};
+
+// The people of Tulane's town: a square of houses on each side of the road up to the castle.
+export const TULANE_TOWN = {
+  Westgate: [
+    { name: 'Agnes', look: 'grandma', lines: ['Welcome to Tulane, the finest kingdom across the sea!', 'The castle is up the road. You cannot miss it: it is the big white thing.'] },
+    { name: 'Bertram', look: 'farmer', lines: ['I grow the turnips for the king\'s soup.', 'He says they are too lumpy. I say he should chew more.'] },
+    { name: 'Lottie', look: 'kid', lines: ['When I grow up I want to juggle swords!', 'Mum says no. Mum always says no.'] },
+    { name: 'Percy', look: 'fisher', lines: ['The currents round Tulane are far too strong to swim.', 'Only ships come and go. Ships from all over the sea!'] },
+    { name: 'Ivy', look: 'painter', lines: ['I painted the king once. He said I made his nose too big.', 'So I painted it bigger. I am a very honest painter.'] },
+    { name: 'Cedric', look: 'villager', lines: ['Have you seen the old man in the cage, up at the castle? Winston, they call him.', 'They say he knows the way to a faraway island. The king wants his map.'] },
+  ],
+  Eastgate: [
+    { name: 'Hazel', look: 'gardener', lines: ['I keep the castle\'s flowers blue and gold, just how the king likes them.', 'He notices if even one is the wrong color!'] },
+    { name: 'Gideon', look: 'guard', lines: ['I am off duty today. That means I am allowed to smile.', 'Smiling is hard work. My face is not used to it.'] },
+    { name: 'Millie', look: 'baker', lines: ['Fresh bread for the castle every morning!', 'The king likes his toast very, very crispy. Almost black.'] },
+    { name: 'Rupert', look: 'elder', lines: ['When I was a boy, Tulane was a little fishing village.', 'Look at it now: a castle, two squares and a pier! Whatever next?'] },
+    { name: 'Tilly', look: 'kid', lines: ['Race you to the castle gate!', '...Hey! Wait for me!'] },
+    { name: 'Oswin', look: 'sailor', lines: ['Ships come into Tulane\'s pier from all over the sea.', 'Even Captain Finn, now and then. He always brings fish.'] },
+  ],
+};
+
+// More of Tulane's people: they stroll up and down the road between the squares.
+export const TULANE_STROLLERS = [
+  { name: 'Barnaby', look: 'herald', lines: ['Hear ye, hear ye! Nothing has happened today!', 'I shout it anyway. It is my job.'] },
+  { name: 'Clementine', look: 'grandma', lines: ['The king was not always so grumpy, you know.', 'When he was little he cried at sad songs. Do not tell him I said so!'] },
+  { name: 'Pippa', look: 'kid', lines: ['Did you see the man in the cage? He has the biggest moustache in the world!'] },
+  { name: 'Ambrose', look: 'oldMan', lines: ['Tulane\'s shops are the finest across the sea.', 'And the dearest! Bring plenty of coins.'] },
+];
+
+// Tulane's merchants (they charge more: COINS.islePrices in config.js). Where each stands: a
+// square's market stall spot or blacksmith spot (see IsleVillage).
+export const TULANE_SHOPS = {
+  market: { name: 'Martha', look: 'baker', town: 'Westgate', spot: 'marketSpot', greeting: 'Bread, apples and pie, fit for a king! And priced for one, too. You can carry 5 things.', bought: 'A fine choice! Press F to eat it when you are hurt.' },
+  potions: { name: 'Silas', look: 'oldMan', town: 'Westgate', spot: 'smithSpot', greeting: 'Potions! Lotions! Notions! Quick feet, tough scales and a lucky tail, all brewed in Tulane. Each one lasts five minutes.', bought: 'Drink it down! No, it is not supposed to taste nice.' },
+  smith: { name: 'Godfrey', look: 'blacksmith', town: 'Eastgate', spot: 'smithSpot', greeting: 'The royal smith, at your service! Anything the forge in Crestview has, I have too. Royal prices, mind.', bought: 'Forged in Tulane! There is none finer.' },
+};
+
+// Tulane's quests: two from Agnes in Westgate, two from Hazel in Eastgate (once you've sailed there).
+export const TULANE_QUESTS = {
+  locked: ['Hello, dear! Welcome to Tulane.'],
+  scrolls: {
+    title: 'The Scattered Scrolls',
+    text: {
+      offer: [
+        'Oh, thank goodness, a hero! I look after the royal library, and I left the window open.',
+        'A great gust of wind blew six old scrolls right out of it! They are all over the fields round Westgate.',
+        'Could you find them for me? If the king finds out, I will be cleaning the moat for a year.',
+      ],
+      active: ['Six scrolls, tied with blue ribbons. The wind took them out past the houses.'],
+      turnIn: ['All six! Not even a little bit muddy. You are a treasure. Here, take these coins.'],
+      complete: ['I keep the window shut now. Mostly.'],
+    },
+  },
+  slimes: {
+    title: 'Slimes in the Royal Gardens',
+    text: {
+      offer: [
+        'Now there is another problem. Slimes have got into the king\'s gardens. Blue ones, with gold insides!',
+        'They eat the flowers and then they wobble about looking pleased with themselves.',
+        'Send five of them packing, would you? They live out past the town.',
+      ],
+      active: ['Five royal slimes. Blue and gold, and very pleased with themselves. Out past the town.'],
+      turnIn: ['Five! The gardeners will be dancing in the streets. Well, in the gardens. Here you are.'],
+      complete: ['The gardens are safe. Until the slimes come back, anyway. They always do.'],
+    },
+  },
+  flowers: {
+    title: 'Gold for the Throne Room',
+    text: {
+      offer: [
+        'The king wants golden flowers in the throne room. Golden ones! As if blue ones were not enough.',
+        'They only grow out in the wild grass round Eastgate, and my knees are not what they were.',
+        'Could you find six for me? They glow a little, so you will spot them.',
+      ],
+      active: ['Six golden flowers, out in the grass round Eastgate. They glow!'],
+      turnIn: ['Six golden flowers! The king will be so pleased he might even smile. Here are some coins.'],
+      complete: ['He did not smile. But his moustache twitched. That is nearly the same.'],
+    },
+  },
+  panthers: {
+    title: 'Eyes in the Woods',
+    text: {
+      offer: [
+        'At night I see yellow eyes in the woods past the town. Panthers! Big black ones.',
+        'Nobody dares go out to pick the berries any more.',
+        'You are brave. Could you chase off four of them?',
+      ],
+      active: ['Four panthers, in the woods past the town. Look for the glowing yellow eyes.'],
+      turnIn: ['Four panthers! You are as brave as they say. Take these coins, and some berries if you like.'],
+      complete: ['We are picking berries again. Would you like some? They are a bit squashed.'],
+    },
+  },
+};
+
 export const BLACKSMITH = {
   name: 'Blacksmith',
   greeting: 'Welcome to my forge! Take a look at my wares.',
@@ -549,6 +656,24 @@ export const BAKER = {
   name: 'Hana',
   greeting: 'Fresh from the oven! Food makes you feel better when you are hurt. Press F to eat. You can carry 5 things.',
   bought: 'Enjoy! Press F to eat it when you are hurt.',
+};
+
+// Amberfall's shops: a market stall in every village, and a blacksmith in Emberbrook. Everything came
+// a long way across the sea, so it costs more than in Crestview (COINS.islePrices in config.js).
+export const ISLE_SHOPS = {
+  merchants: {
+    Maplewood: { name: 'Tamsin', look: 'farmer' },
+    Hollowmere: { name: 'Corwin', look: 'fisher' },
+    Emberbrook: { name: 'Juniper', look: 'gardener' },
+  },
+  merchantGreeting: 'Apples, bread and berry pie! It all came a long way across the sea, so it costs more than back home. You can carry 5 things.',
+  merchantBought: 'Enjoy! Press F to eat it when you are hurt.',
+  smith: {
+    name: 'Greta',
+    village: 'Emberbrook',
+    greeting: 'Everything the forge in Crestview has, I have too! But I carried every bit of it across the sea, so it costs double.',
+    bought: 'Hauled all the way across the sea, just for you. Use it well!',
+  },
 };
 
 // Amberfall's three villages (see PathIsle.js and quest/isleQuests.js). Each has an elder with three

@@ -17,7 +17,8 @@ const RING = 15; // how far the houses are from the middle
  * (each with a dirt path to its door) and lantern posts, with a gap in the ring where the road
  * comes in from the Hall of Paths. Built round `center`; `toHall` points along the road.
  *
- * Exposes (for PathIsle and main.js): `name`, `center`, `elderSpot` (+ `elderFacing`), `houses`
+ * Exposes (for PathIsle and main.js): `name`, `center`, `elderSpot` (+ `elderFacing`), `marketSpot` and
+ * `smithSpot` (+ `shopFacing`), `houses`
  * ({ door } each, for going to bed), `chatterSpots`, `saveSpot`, `puzzleSpot` and `bossSpot`
  * (out in the meadow, away from the Hall), and `radius` (how much room the village takes).
  */
@@ -73,6 +74,10 @@ export class IsleVillage extends Entity {
     this.elderSpot = { x: elder.x, z: elder.z };
     this.elderFacing = Math.atan2(toHall.x, toHall.z); // looking down the road, toward you as you arrive
     this.chatterSpots = [at(-3, -4), at(-3.5, 4)];
+    // The shopkeepers, across the square from the road (so you see them as you come in).
+    this.marketSpot = at(-5.2, 1.8);
+    this.smithSpot = at(-5.2, -1.8);
+    this.shopFacing = this.elderFacing;
     this.saveSpot = at(4.5, -3.8);
     // Out in the meadow beyond the houses: a puzzle on one side, a boss's clearing on the other.
     const beyond = (turn, d) => {

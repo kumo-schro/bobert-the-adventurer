@@ -8,7 +8,7 @@ import { part } from '../models/character.js';
 import { Chest } from '../entities/Chest.js';
 import { Gargoyle } from '../entities/Gargoyle.js';
 import { NightBat } from '../entities/NightBat.js';
-import { amberSlime } from '../entities/IsleBosses.js';
+import { amberSlime, toughen } from '../entities/IsleBosses.js';
 import { addWild } from '../entities/Monster.js';
 import { Gorilla, Panther } from '../entities/JungleMonsters.js';
 import { ObsidianGolem } from '../entities/FireMonsters.js';
@@ -289,8 +289,28 @@ export class PathIsle extends Entity {
     const stone = id ? this.shrines.find((s) => s.id === id).stone : this.hall;
     const pos = p.object3d.position;
     if (Math.hypot(pos.x - stone.x, pos.z - stone.z) < 6) p.model.root.rotation.y = Math.atan2(pos.x - stone.x, pos.z - stone.z);
-    game.classPicker.open({ subclass: true, onPick: (picked) => this.chosen(game, picked) });
+    game.classPicker.open({
+      subclass: true,
+      price: ISLE.changePrice, // (the first path is free)
+      onPick: (picked) => this.chosen(game, picked),
+      onChangeClass: id ? null : () => this.changeClass(game), // only at the Stone of Paths
+    });
     if (id) game.classPicker.select(id);
+  }
+
+  /** Change class (for ISLE.changePrice coins), then choose a path for the new one (free). */
+  changeClass(game) {
+    const before = game.player.class;
+    game.classPicker.open({
+      price: ISLE.changePrice,
+      onPick: (picked) => {
+        if (picked === before) return;
+        const c = game.player.classDef;
+        game.questLog?.toast(`You are a ${c.name.toLowerCase()} now!`, { seconds: 5, icon: c.icon });
+        this.updateQuest(game);
+        this.choose(game);
+      },
+    });
   }
 
   chosen(game, id) {
@@ -460,7 +480,7 @@ export class PathIsle extends Entity {
     const tall = this.pillars.filter((p) => p.top && Math.hypot(p.x - this.arrive.x, p.z - this.arrive.z) > 30 && !nearVillage(p.x, p.z, 18));
     for (let i = 0; i < ISLE.monsters.gargoyles && tall.length; i++) {
       const p = tall.splice(rng.int(0, tall.length - 1), 1)[0];
-      addWild(game, () => new Gargoyle({ x: p.x, y: p.top, z: p.z }));
+      addWild(game, () => toughen(new Gargoyle({ x: p.x, y: p.top, z: p.z })));
     }
     const spots = [];
     const pick = (fromBeach) => {
@@ -480,7 +500,7 @@ export class PathIsle extends Entity {
     for (const [Kind, count, from] of [[Panther, ISLE.monsters.panthers, 34], [Gorilla, ISLE.monsters.gorillas, 40], [ObsidianGolem, ISLE.monsters.golems, 46]]) {
       for (let i = 0; i < count; i++) {
         const s = pick(from);
-        if (s) addWild(game, () => new Kind(s));
+        if (s) addWild(game, () => toughen(new Kind(s)));
       }
     }
     // Amber slimes: the Gelationus Slime's stats, out in the meadows.
@@ -544,7 +564,7 @@ export class PathIsle extends Entity {
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       if (!this.isInside(x, z, 4) || this.villages.some((v) => v.contains(x, z, 8))) continue;
-      game.add(new NightBat({ x, y: 2.5 + Math.random() * 1.5, z }));
+      game.add(toughen(new NightBat({ x, y: 2.5 + Math.random() * 1.5, z })));
       this.batsOut = true;
       return;
     }

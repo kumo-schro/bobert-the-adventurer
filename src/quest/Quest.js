@@ -1,5 +1,5 @@
 import { QUEST_LOCKED, COME_BACK_LATER } from '../story.js';
-import { DREAM_ABILITIES } from '../config.js';
+import { DREAM_ABILITIES, COINS } from '../config.js';
 
 /**
  * Base class for quests. A quest belongs to an Npc (its `giver`) and moves through stages:
@@ -33,7 +33,7 @@ export class Quest {
     this.id = id;
     this.title = title;
     this.text = text;
-    this.reward = reward;
+    this.reward = Math.round(reward * COINS.earn); // (every coin you get is worth COINS.earn)
     this.seekRange = seekDistance;
     this.stage = 'offer';
     this.giver = null; // set by the Npc

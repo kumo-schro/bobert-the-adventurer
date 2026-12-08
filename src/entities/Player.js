@@ -103,6 +103,7 @@ export class Player extends Entity {
     this.bow.visible = false;
     this.wearBowOnBack();
     this.armor = false;
+    this.treasures = []; // royal treasures bought at the forge after King Stuart (ids from ROYAL in config.js; they add to this.fx)
     this.food = []; // ids from FOOD.menu, at most FOOD.carry
 
     this.maxHealth = PLAYER.maxHealth + this.classDef.health;
@@ -312,6 +313,7 @@ export class Player extends Entity {
     this.maxHealth += CLASSES[id].health - this.classDef.health;
     this.health = Math.max(1, this.maxHealth - missing);
     this.class = id;
+    this.refreshLevelStats(); // (a royal treasure only works for the class it was made for)
     this.attackTimer = 0;
     this.spinning = false;
     this.comboStep = 0;
@@ -692,6 +694,14 @@ export class Player extends Entity {
     this.maxHealth += FORGE.armorHearts;
     this.health = this.maxHealth;
     if (this.classDef.attack === 'sword') addArmor({ ...this.model, root: this.pose }); // (a mage's stoneskin and a monk's inner strength don't show)
+  }
+
+  /** A royal treasure from the forge (after King Stuart): it adds its numbers to ours for good. */
+  giveTreasure(id) {
+    if (this.treasures.includes(id)) return;
+    this.treasures.push(id);
+    this.refreshLevelStats();
+    this.health = this.maxHealth;
   }
 
   /** Returns false if your bag is already full. */
