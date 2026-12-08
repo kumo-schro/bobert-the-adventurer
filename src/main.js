@@ -697,7 +697,7 @@ const isleQuests = {
     return [slimes, lanterns, king];
   },
   Hollowmere: (q, v) => {
-    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats (they come out at night)', match: (m) => m.isNightBat, waiting: () => !game.dayNight.isNight, near: null, reward: 60 });
+    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats (they come out at night)', match: (m) => m.isNightBat, reward: 60 });
     const bells = new IslePuzzleQuest(game, { id: 'bells', story: q.bells, puzzle: pathIsle.puzzles.bells, objective: 'Ring the old bells, from the deepest voice to the smallest', after: bats, reward: 40 });
     const queen = new IsleBossQuest(game, { id: 'batQueen', story: q.batQueen, make: () => new BatQueen(v.bossSpot), objective: 'Defeat Duskwing the Bat Queen past Hollowmere', after: bells, reward: ISLE.batQueen.reward });
     return [bats, bells, queen];

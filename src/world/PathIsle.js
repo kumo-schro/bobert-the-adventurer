@@ -174,8 +174,19 @@ export class PathIsle extends Entity {
     // Golden hills, and rocky plateaus out in the wilds. The roads, the Hall, the shrines, the
     // villages (with their puzzles and boss clearings) and the landing stay flat.
     this.field = new Heightfield({ center: { x, z }, reach: radius + 46, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 175, hills: 4, hillScale: 34, cliffs: 3, cliffScale: 48, cliffAmount: 0.3, shore: 8, rise: 14, flatBlend: 8 });
-    this.field.keepFlatWhere((px, pz) => this.isKeptClear(px, pz, 2));
-    this.field.keepFlat(this.winstonSpot.x, this.winstonSpot.z, 5);
+    // (The same places as isKeptClear(x, z, 2), stamped one by one: testing every spot on this big
+    // island against every road was slow.)
+    const f = this.field;
+    for (const [a, b] of this.roads) f.keepFlatAlong({ x: a[0], z: a[1] }, { x: b[0], z: b[1] }, PATH + 3.5);
+    for (const v of this.villages) {
+      f.keepFlat(v.center.x, v.center.z, v.radius + 2);
+      f.keepFlat(v.puzzleSpot.x, v.puzzleSpot.z, 11);
+      f.keepFlat(v.bossSpot.x, v.bossSpot.z, 14);
+    }
+    f.keepFlat(this.hall.x, this.hall.z, PLAZA + 5);
+    f.keepFlat(this.arrive.x, this.arrive.z, 12);
+    for (const s of this.shrines) f.keepFlat(s.x, s.z, 11);
+    f.keepFlat(this.winstonSpot.x, this.winstonSpot.z, 5);
     this.field.compute();
   }
 

@@ -344,8 +344,10 @@ export class Player extends Entity {
       this.bow.visible = false;
     }
     this.subclassBow = false;
-    this.smiteKills = 0;
-    this.smiteReady = false;
+    if (id !== this.subclass) {
+      this.smiteKills = 0; // (a Divine Smite belongs to the path it was charged on)
+      this.smiteReady = false;
+    }
     this.subclass = id;
     this.maxHealth += this.subclassDef?.health ?? 0;
     this.health = Math.max(1, this.maxHealth - missing);
@@ -443,15 +445,16 @@ export class Player extends Entity {
   }
 
   /**
-   * Our sword hit `monster`: if a smite is charged, it goes off: returns the extra damage (and uses it up). One smite
-   * a swing, even if the swing hits lots of monsters.
+   * One of our attacks (a sword swing, an arrow, a Sky Strike: `attack` tells them apart) hit `monster`: if a smite
+   * is charged, it goes off: returns the extra damage (and uses it up). One smite an attack, even if it hits lots
+   * of monsters.
    */
-  useSmite(game, monster) {
+  useSmite(game, monster, attack = this.swingId) {
     const smite = this.smite;
     if (!smite) return 0;
-    // (From level 5: each swing that lands counts once, however many monsters it hits; the 10th smites.)
-    if (smite.byHits && this.smiteCountedSwing !== this.swingId) {
-      this.smiteCountedSwing = this.swingId;
+    // (From level 5: each attack that lands counts once, however many monsters it hits; the 10th smites.)
+    if (smite.byHits && this.smiteCountedSwing !== attack) {
+      this.smiteCountedSwing = attack;
       if (++this.smiteKills >= smite.every) {
         this.smiteKills = 0;
         this.smiteReady = true;
@@ -473,7 +476,8 @@ export class Player extends Entity {
    * hasn't been hit lately) does double damage. Returns the extra damage for a hit of `damage`.
    */
   sneakBonus(game, monster, damage) {
-    if (!(this.fx.sneak > 0) || monster.aggro || game.elapsed - (monster.lastHitAt ?? -99) < 10) return 0;
+    if (!(this.fx.sneak > 0) || monster.boss || monster.aggro || monster.awake) return 0; // (a boss is never caught off guard)
+    if (game.elapsed - (monster.lastHitAt ?? -99) < 10) return 0;
     const mp = monster.object3d.position;
     game.floatText?.(new THREE.Vector3(mp.x, mp.y + monster.radius * 2 + 1.6, mp.z), 'Sneak attack!', 'perfect');
     game.particles?.burst(mp.clone().setY(mp.y + monster.radius), { count: 14, colors: ['#b98cff', '#2b1d3d', '#ffffff'], speed: 4, size: 0.14, life: 0.5 });
@@ -1516,13 +1520,15 @@ export class Player extends Entity {
     this.skyStriking = false;
     const pos = this.object3d.position;
     const r = SKY_STRIKE.radius;
+    const attack = {}; // (this Sky Strike, for a paladin's Divine Smite)
     for (const m of [...game.monsters]) {
       const mp = m.object3d.position;
       const dx = pos.x - mp.x;
       const dz = pos.z - mp.z;
       const d = Math.hypot(dx, dz);
       if (d > r + m.radius || Math.abs(mp.y - pos.y) > 2.5 || m.health <= 0) continue;
-      m.hit(game, { x: dx / (d || 1), z: dz / (d || 1) }, SKY_STRIKE.damage, { skyStrike: true });
+      const extra = this.useSmite(game, m, attack) + this.sneakBonus(game, m, SKY_STRIKE.damage);
+      m.hit(game, { x: dx / (d || 1), z: dz / (d || 1) }, SKY_STRIKE.damage + extra, { skyStrike: true });
     }
     for (const e of [...game.entities]) e.onSkyStrike?.(game, pos, r);
     for (let i = 0; i < 16; i++) {
@@ -1618,7 +1624,8 @@ export class Player extends Entity {
   updateShieldBash(dt, game, tapped) {
     this.bashTimer = Math.max(0, (this.bashTimer ?? 0) - dt);
     this.bashCooldown = Math.max(0, (this.bashCooldown ?? 0) - dt);
-    if (tapped && this.fx.shieldBash > 0 && this.hasShield && !this.swimming && !this.rolling && !this.usingBow && this.bashTimer === 0) {
+    if (this.boat || this.swimming) this.bashTimer = 0; // (no charging in a boat or in the water)
+    if (tapped && this.fx.shieldBash > 0 && this.hasShield && !this.boat && !this.swimming && !this.rolling && !this.usingBow && this.bashTimer === 0) {
       const double = game.elapsed - (this.lastShieldTap ?? -99) < SHIELD_BASH.doubleTap;
       this.lastShieldTap = double ? -99 : game.elapsed; // (a third tap starts a new double tap)
       if (double && this.bashCooldown === 0) {
@@ -1637,7 +1644,7 @@ export class Player extends Entity {
     this.velocity.x = fx * SHIELD_BASH.speed;
     this.velocity.z = fz * SHIELD_BASH.speed;
     this.lungeTimer = Math.max(this.lungeTimer ?? 0, dt * 1.5); // (holds the charge straight: no steering)
-    for (const m of game.monsters) {
+    for (const m of [...game.monsters]) { // (a copy: a monster beaten here leaves the list)
       if (this.bashed.has(m) || m.health <= 0) continue;
       const mp = m.object3d.position;
       const dx = mp.x - pos.x;

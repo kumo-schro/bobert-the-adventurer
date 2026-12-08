@@ -6,12 +6,14 @@ import { createRng } from '../utils/random.js';
 
 // Amberfall's three puzzles, one by each village. Each one sleeps until `activate()` (when its
 // quest starts), then calls `onSolved(chest)` when it's solved: a treasure chest pops up beside it.
-// They all expose `questPosition` (where the quest arrow points).
+// They all expose `questPosition` (where the quest arrow points), and `finish(game, { quiet })`, which
+// solves it (a saved game puts a solved puzzle's unopened chest back that way, quietly).
 
-/** The chest a solved puzzle leaves, with a sparkle. */
-function treasure(game, at, colors) {
+/** The chest a solved puzzle leaves, with a sparkle (unless `quiet`). */
+function treasure(game, at, colors, quiet = false) {
   const chest = game.add(new Chest({ x: at.x, z: at.z }, { coins: 60, facing: 0 }));
-  game.particles?.burst(new THREE.Vector3(at.x, 1, at.z), { count: 60, colors, speed: 7, size: 0.2, life: 1.5 });
+  if (quiet) return chest;
+  game.particles?.burst(new THREE.Vector3(at.x, (game.heightAt?.(at.x, at.z) ?? 0) + 1, at.z), { count: 60, colors, speed: 7, size: 0.2, life: 1.5 });
   game.sound?.play('quest');
   return chest;
 }
@@ -83,11 +85,14 @@ export class LanternRing extends Entity {
     for (const k of [l.i - 1, l.i, l.i + 1]) this.set(k, !this.lanterns[(k + 5) % 5].lit);
     game.sound?.play('click');
     game.particles?.burst(new THREE.Vector3(l.x, 2.5, l.z), { count: 10, colors: ['#ffe08a', '#ffb300'], speed: 3, size: 0.12 });
-    if (this.lanterns.every((x) => x.lit)) {
-      this.solved = true;
-      game.questLog?.toast('All five lanterns are lit! A treasure chest appeared!');
-      this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z + 1.6 }, ['#ffe08a', '#ffb300', '#ffffff']));
-    }
+    if (this.lanterns.every((x) => x.lit)) this.finish(game);
+  }
+
+  finish(game, { quiet = false } = {}) {
+    this.solved = true;
+    for (let i = 0; i < 5; i++) this.set(i, true);
+    if (!quiet) game.questLog?.toast('All five lanterns are lit! A treasure chest appeared!');
+    this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z + 1.6 }, ['#ffe08a', '#ffb300', '#ffffff'], quiet));
   }
 
   update(dt, game) {
@@ -158,11 +163,13 @@ export class BellFrame extends Entity {
     }
     this.next++;
     game.particles?.burst(new THREE.Vector3(bell.x, 3.4, this.center.z), { count: 12, colors: ['#ffe08a', '#ffffff'], speed: 3, size: 0.12 });
-    if (this.next === this.bells.length) {
-      this.solved = true;
-      game.questLog?.toast('The bells ring out together! A treasure chest appeared!');
-      this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z + 3.5 }, ['#ffe08a', '#e0b44a', '#ffffff']));
-    }
+    if (this.next === this.bells.length) this.finish(game);
+  }
+
+  finish(game, { quiet = false } = {}) {
+    this.solved = true;
+    if (!quiet) game.questLog?.toast('The bells ring out together! A treasure chest appeared!');
+    this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z + 3.5 }, ['#ffe08a', '#e0b44a', '#ffffff'], quiet));
   }
 
   update(dt, game) {
@@ -279,10 +286,12 @@ export class ChimeStones extends Entity {
       return;
     }
     this.next++;
-    if (this.next === this.tune.length) {
-      this.solved = true;
-      game.questLog?.toast('You played the whole tune! A treasure chest appeared!');
-      this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z - 5 }, CHIMES.map((c) => c.color)));
-    }
+    if (this.next === this.tune.length) this.finish(game);
+  }
+
+  finish(game, { quiet = false } = {}) {
+    this.solved = true;
+    if (!quiet) game.questLog?.toast('You played the whole tune! A treasure chest appeared!');
+    this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z - 5 }, CHIMES.map((c) => c.color), quiet));
   }
 }

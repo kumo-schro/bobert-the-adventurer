@@ -26,18 +26,19 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 - **Master Oak**: an old jungle master with a leafy beard and a glowing staff.
 - **The Dream Keeper**: guards the dream dimension and its stars.
 - **Aleli**: a little star sprite who runs the dream shrine.
-- **Barrett**: a gecko who loves coins if you give them coins the will give you slight buffs for 5 minutes they are found in the jungle
-- **Grayson**: a friendly fish found in various water areas that will give you buffs
-- **Master Jackson**: the 2nd master that Oak will tell you about and send you on a quest to find. Nobody has ever landed a hit on him.
+- **Barrett**: a gecko in the jungle who loves coins. Give him some and he gives Bobert a little buff for 5 minutes.
+- **Grayson**: a friendly fish who turns up all over the sea and gives free buffs.
+- **Master Jackson**: the second master. Oak tells Bobert about him and sends him to find him. Nobody has ever landed a hit on him.
 - **Master Zach**: the old grandmaster who taught both Master Oak and Master Jackson. He lives alone on the little island toward the sunset (north-west of the village).
 - **Ani**: studies the volcano on the fire island (from a safe distance).
 - **Ollie**: a kid who looks after the save stones, by the one in the village.
 
 ## Things that are true everywhere
 - **Coins are worth 3 times the numbers written in this story** (monsters, quest rewards and treasure chests; but the merchant's 100 coins for the artifact are exactly 100). Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1), times 3. Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
+- **Levelling up:** every monster beaten gives xp (bosses give extra). Each new level (up to 10) offers a choice of two boosts, and once Bobert has a path (see Amberfall), some levels give a special ability instead, like the knight's **Shield Bash** (level 3: tap block twice to charge behind the shield), the rogue's **Sneak Attack** (level 5: double damage on monsters that haven't noticed you) or the paladin's **Divine Smite** (level 5: every 10th attack that lands does 7 more damage).
 - Bosses (the Gelationus Slime, the Kraken, the Sea Serpent, Charibdis, Master Oak, the Viniac, Master Jackson, Velizar, Clawdia the Giant Crab and King Stuart) show a big health bar at the top of the screen.
 - There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and Amberfall (five: the beach, the Hall of Paths, and one in each of its three villages). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
-- No island is a flat circle any more: each has its own shape, with long headlands sticking out into the sea, and its land rolls up into hills (in half-block steps, so Bobert can walk up them without jumping) with rocky plateaus whose cliffs are steep on some sides and ramp up gently on others. Beaches, villages, roads, castles and other important places stay flat. The map shows the hills paler the higher they go.
+- Every island has its own shape, with long headlands sticking out into the sea, and its land rolls up into hills (in half-block steps, so Bobert can walk up them without jumping) with rocky plateaus whose cliffs are steep on some sides and ramp up gently on others. Beaches, villages, roads, castles and other important places stay flat. The map shows the hills paler the higher they go.
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
   - Between the big story quests, a **Next** line says who to see (Finn after the merchant, Finn again after Keegan, Master Oak after the jungle, the merchant after Velizar).
@@ -224,15 +225,15 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 
 ## After the story: Winston and Amberfall
 *Checkpoints: `winston` (the king is beaten, the cage is still shut), `isle` (on the island)*
-- Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall** (it used to be called the Isle of Paths). Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
-- **Amberfall** is a huge island (about four times as big as it used to be, and far bigger than the jungle) of golden meadows and autumn trees, far across the sea. Winston waits on the south beach to sail you back to Tulane or home to the dock.
+- Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
+- **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. Winston waits on the south beach to sail you back to Tulane or home to the dock.
 - A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick. The first path is free; changing it later costs **10,000 coins**. The stone can also **change your class** (warrior, mage or monk) for **10,000 coins**, and then you choose a path for the new class for free.
   - A **warrior** has five paths:
     - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
     - **Berserker**: every sword hit does 1 more damage, swings 25% faster, a horned helmet.
     - **Ranger**: specializes in the bow. Comes with a bow (no need to buy one), every arrow does 1 more damage, and the bow draws twice as fast. A green cap with a red feather.
     - **Rogue**: 1 less health, but swings 50% faster and every sword hit does 1 more damage. A dark hood and mask.
-    - **Paladin**: beating a monster heals 1 health. A golden winged helmet.
+    - **Paladin**: beating a monster heals 1 health, and every 5 monsters beaten charge a **Divine Smite** (the next hit does 5 more damage). A golden winged helmet.
   - A **mage** has five paths:
     - **Fire Mage**: bolts explode and burn every monster nearby for 1, every bolt does 1 more damage, a flame-red hat.
     - **Frost Mage**: bolts freeze a monster for a moment so it can't move or bite, 1 more health, an ice-blue hat. Bosses can't be frozen.
@@ -262,7 +263,7 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
   - **Emberbrook** (east, green and orange roofs). Elder **Bram**:
     1. *Golden Acorns*: find 6 golden acorns in the grass round the village.
     2. *The Chime Stones*: four colored stones round a pillar. Touch the pillar and the stones play a five-note tune; step on them in the same order. A wrong stone? Touch the pillar to watch again. Then open the chest.
-    3. *The Amber Colossus*: a giant stone golem with amber crystals (140 health, 6 damage) past the village. Its pound covers a big red circle (even bigger now): get out of it!
+    3. *The Amber Colossus*: a giant stone golem with amber crystals (140 health, 6 damage) past the village. Its pound covers a big red circle: get out of it!
     - Neighbours: **Poppy** and **Hugo**.
   - **Amberfall's monsters are far tougher than anywhere else**: every gargoyle, panther, gorilla, obsidian golem, amber slime and night bat (and the little slimes and bats the bosses bring) has 3 times its usual health and does twice the damage.
   - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150.

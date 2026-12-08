@@ -58,7 +58,8 @@ export class Jungle extends Entity {
     this.field = new Heightfield({ center: { x, z }, reach: radius + 40, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 113, hills: 4, hillScale: 24, cliffs: 3, cliffScale: 30, cliffAmount: 0.3, shore: 7, rise: 10, flatBlend: 7 });
     this.field.keepFlat(this.arrive.x, this.arrive.z, 12);
     this.field.keepFlat(this.finnSpot.x, this.finnSpot.z, 4);
-    this.field.keepFlatWhere((px, pz) => Math.abs(px - this.templeSpot.x) < 10 && pz > this.templeSpot.z - 10 && pz < this.templeSpot.z + 13);
+    const t = this.templeSpot;
+    this.field.keepFlatWhere(() => true, { x0: t.x - 10, z0: t.z - 10, x1: t.x + 10, z1: t.z + 13 }); // the temple and the chests in front of it
     for (const c of this.clearings) this.field.keepFlat(c.x, c.z, c.r + 3);
     this.field.compute();
   }

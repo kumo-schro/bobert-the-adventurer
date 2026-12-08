@@ -95,6 +95,11 @@ export class TowerIsland extends Entity {
     return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 
+  /** The hills alone (see Game.hillHeightAt): the tower turns see-through for the camera instead. */
+  hillHeightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
+  }
+
   /** Height of the tower roof, the parapet and each stair. null on plain ground. */
   towerHeightAt(x, z) {
     const cx = snap(x) - this.center.x;

@@ -632,7 +632,7 @@ export const LEVELING = {
   // 3240 in all to reach level 10)
   xpBase: 60,
   xpStep: 60,
-  abilityLevels: [5, 10], // the levels where a subclass gets an ability instead of a choice (a subclass can have one at another level too: a knight's Shield Bash is at 3)
+  abilityLevels: [5, 10], // the levels where a subclass gets an ability instead of a choice (a subclass can have one at another level too, like the knight's Shield Bash at 3: see levelKind in leveling.js)
 };
 
 // What a boost or ability does, as numbers that add up (see resolveEffects in leveling.js):
@@ -722,7 +722,7 @@ export const LEVEL_PATHS = {
       paladin: {
         boosts: ['health', 'regen', 'damage', 'smite', 'smiteFast'],
         abilities: {
-          5: { name: 'Divine Smite', icon: '🌟', about: 'Your Divine Smite now comes from fighting: every 10th attack that lands is a smite, and does 7 more damage.', fx: { smiteHits: 10, smiteBonus: 7 } },
+          5: { name: 'Divine Smite', icon: '🌟', about: 'Your Divine Smite now comes from fighting: every 10th attack that lands (a sword swing, an arrow or a Sky Strike) is a smite, and does 7 more damage.', fx: { smiteHits: 10, smiteBonus: 7 } },
           10: { name: 'Divine Shield', icon: '🕊️', about: 'Every 45 seconds, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 45 } },
         },
       },

@@ -87,7 +87,6 @@ export class Heightfield {
     const n = this.size * this.size;
     this.flat = new Uint8Array(n); // 1: keep at height 0
     this.heights = new Float32Array(n);
-    this.computed = false;
   }
 
   index(x, z) {
@@ -109,15 +108,34 @@ export class Heightfield {
     }
   }
 
-  /** Keep flat everywhere `test(x, z)` says so. */
-  keepFlatWhere(test) {
-    for (let iz = 0; iz < this.size; iz++) {
-      for (let ix = 0; ix < this.size; ix++) {
+  /**
+   * Keep flat everywhere `test(x, z)` says so. `bounds` ({ x0, z0, x1, z1 }) only looks there
+   * (much quicker on a big island when the test is slow).
+   */
+  keepFlatWhere(test, bounds = null) {
+    const clampX = (v) => Math.min(this.size, Math.max(0, Math.floor(v) - this.x0));
+    const clampZ = (v) => Math.min(this.size, Math.max(0, Math.floor(v) - this.z0));
+    const [ix0, ix1] = bounds ? [clampX(bounds.x0), clampX(bounds.x1) + 1] : [0, this.size];
+    const [iz0, iz1] = bounds ? [clampZ(bounds.z0), clampZ(bounds.z1) + 1] : [0, this.size];
+    for (let iz = iz0; iz < Math.min(iz1, this.size); iz++) {
+      for (let ix = ix0; ix < Math.min(ix1, this.size); ix++) {
         const x = this.x0 + ix + 0.5;
         const z = this.z0 + iz + 0.5;
         if (test(x, z)) this.flat[iz * this.size + ix] = 1;
       }
     }
+  }
+
+  /** Keep flat along a straight line from a to b ({ x, z } each), `radius` either side of it. */
+  keepFlatAlong(a, b, radius) {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len2 = dx * dx + dz * dz || 1;
+    const near = (x, z) => {
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / len2));
+      return Math.hypot(x - (a.x + dx * t), z - (a.z + dz * t)) < radius;
+    };
+    this.keepFlatWhere(near, { x0: Math.min(a.x, b.x) - radius, z0: Math.min(a.z, b.z) - radius, x1: Math.max(a.x, b.x) + radius, z1: Math.max(a.z, b.z) + radius });
   }
 
   /** Works out every height. Call once, after everything that keeps flat. */
@@ -203,7 +221,6 @@ export class Heightfield {
         }
       }
     }
-    this.computed = true;
   }
 
   /** Height of the ground at (x, z): 0 off the field, or before compute(). */

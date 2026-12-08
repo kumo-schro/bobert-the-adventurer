@@ -9,7 +9,7 @@ Then ask Claude to "update the monsters from monsters.md". Claude changes the ga
 
 Some things to know about the numbers:
 
-- **Damage** is how much health one hit takes from you (you start with 5). At night every monster does 1 more.
+- **Damage** is how much health one hit takes from you (a warrior starts with 6, a monk 5 and a mage 3). At night every monster does 1 more.
 - **Speed** is in blocks per second. You walk at 6, run at 11 and swim at 4.5. At night monsters move 20% faster.
 - **Notices you at** is how close you can get before it comes after you. Once it's after you, it keeps following until you're 30 blocks away.
 - **Times between attacks** are the real times in the game. They already include "enemies attack 25% faster" (`MONSTERS.attackSpeed` in `src/config.js`).

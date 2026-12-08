@@ -12,7 +12,7 @@ npm run build    # production build into dist/
 
 **Feel:** swings turn you toward the nearest monster in front of you and step you in; hits pause the action for a split second, shake the camera and pop up damage numbers; monsters show a "!" when they spot you; coins (and sometimes health) pop out of defeated monsters and fly to you; bosses get a big health bar at the top of the screen. Most of the numbers are in `PLAYER`, `DODGE`, `DROPS` and `DREAM` in `src/config.js`.
 
-**The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests can also go in `theme.md`, one line each.
+**The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests go in `theme.md`, one line each. Everything asked for so far is in [`history.md`](history.md) (a record, not rules: the game can change any of it).
 
 **Debug menu:** only when the game runs locally (`npm run dev`): **`** (the key above Tab) opens it. The website (a production build) has no debug menu, no `?checkpoint=` jumps and no `game` in the console, so players can't cheat (see `CHEATS` in `src/config.js`). Use it to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class or subclass, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
 
@@ -23,7 +23,7 @@ npm run build    # production build into dist/
 
 **Weapons:** there are 39: 13 for a warrior (swords, a dagger, a club, a spear, an axe, a katana, a hammer), 13 spell books for a mage and 13 techniques for a monk. They differ in damage, reach, speed and knockback, and some do more: burn the monsters nearby, freeze, send lightning to a second monster, or heal you when a monster is beaten. A staff can also change how many bolts you get before the magic rests. You keep every weapon you get and pick which one to use: at the forge's **weapon rack** (the first line of the forge's menu) or in the **weapons bag** (**B**, or the pause menu). The simple ones are always for sale, the best need the bigger forge, and five for each class are **boss trophies** that can't be bought: you win them by beating the Viniac, Charibdis, Velizar, Thomage and King Stuart (saved games that already beat them get theirs when they load). Every weapon is a line in `SWORDS`, `STAFFS` or `TECHNIQUES` in `src/config.js` (the comment above them lists the fields); add a line to add a weapon. The models are drawn from each weapon's `look` by `createSword`, `createStaff` and `createFists` in `src/models/gear.js`. The debug menu has "Get every weapon".
 
-**Subclasses:** once King Stuart is beaten, open the cage in Tulane's courtyard to free **Winston**. He sails you to the **Isle of Paths**, a huge island where you choose a subclass at the Stone of Paths (and can come back to change it): a warrior becomes a **Knight** (2 more health, the shield blocks from every side), a **Berserker** (1 more damage, 25% faster swings), a **Ranger** (a free bow, 1 more arrow damage, draws twice as fast), a **Rogue** (1 less health, 1 more damage, 50% faster swings) or a **Paladin** (beating a monster heals 1 health); a mage becomes a **Fire Mage** (exploding bolts, 1 more damage), a **Frost Mage** (freezing bolts, 1 more health), a **Summoner** (two spirits that zap monsters), a **Musician** (music-note bolts, and a chord every third note that hits nearby monsters and heals) or a **Storm Mage** (lightning that jumps to a second monster, 20% faster casts); a monk becomes a **Tiger** (1 more damage, 25% faster), a **Crane** (longer reach, bigger counters), a **Turtle** (2 more health, guards from every side), a **Dragon** (burning hits, 1 more damage) or a **Sage** (heals on every win, faster healing). Each path has its own shrine on the island (warriors in the west, monks in the north, mages in the east). Subclasses are the `subclasses` of each class in `CLASSES` (the comment above it lists what one can change); the island's trees, treasure and monsters are in `ISLE`. To try it, open `?checkpoint=winston` or `?checkpoint=isle` (add `&class=mage` for the mage paths).
+**Subclasses:** once King Stuart is beaten, open the cage in Tulane's courtyard to free **Winston**. He sails you to **Amberfall**, a huge island where you choose a subclass at the Stone of Paths (and can come back to change it): a warrior becomes a **Knight** (2 more health, the shield blocks from every side), a **Berserker** (1 more damage, 25% faster swings), a **Ranger** (a free bow, 1 more arrow damage, draws twice as fast), a **Rogue** (1 less health, 1 more damage, 50% faster swings) or a **Paladin** (beating a monster heals 1 health); a mage becomes a **Fire Mage** (exploding bolts, 1 more damage), a **Frost Mage** (freezing bolts, 1 more health), a **Summoner** (two spirits that zap monsters), a **Musician** (music-note bolts, and a chord every third note that hits nearby monsters and heals) or a **Storm Mage** (lightning that jumps to a second monster, 20% faster casts); a monk becomes a **Tiger** (1 more damage, 25% faster), a **Crane** (longer reach, bigger counters), a **Turtle** (2 more health, guards from every side), a **Dragon** (burning hits, 1 more damage) or a **Sage** (heals on every win, faster healing). Each path has its own shrine on the island (warriors in the west, monks in the north, mages in the east). Subclasses are the `subclasses` of each class in `CLASSES` (the comment above it lists what one can change); the island's trees, treasure and monsters are in `ISLE`. To try it, open `?checkpoint=winston` or `?checkpoint=isle` (add `&class=mage` for the mage paths).
 
 The masters teach every class the same moves (the spin, the Sky Strike, the Perfect Dodge). Classes are a table, `CLASSES` in `src/config.js`: add an entry to add a class (the picker, the forge and the HUD all read from it). To try one quickly, open a checkpoint with `&class=mage`, like `http://localhost:5173/?checkpoint=start&class=mage`, or switch class in the debug menu.
 
@@ -51,7 +51,8 @@ src/
   checkpoints.js       Story checkpoints for the debug menu (match the chapters in story.md)
   config.js            Tweakable settings (sizes, counts, health, prices, places, camera)
   story.js             Everything characters say
-  shops.js             What each shop sells (forge, bakery)
+  shops.js             What each shop sells (forge, bakery, and the shops in Tulane and Amberfall)
+  leveling.js          Levelling up: xp, boosts and abilities
   controls.js          Every control and its default keys (players can change them)
   core/
     Game.js            Renderer, scene, camera, main loop, entity list
@@ -68,7 +69,8 @@ src/
                        spiral stairs), SmallIsland, CharibdisCave (locked sea cave), Cellar
                        (Keegan's room under the trapdoor), DayNight (lighting cycle),
                        Gathering (boulders), Jungle (the jungle island), FireIsland (volcano, lava, Velizar's lair), Tulane (the castle: intro and last boss, and Winston's cage),
-                       PathIsle (the Isle of Paths: the Hall of Paths, the shrines, and choosing a subclass),
+                       PathIsle (Amberfall: the Hall of Paths, the shrines, the villages, and choosing a subclass),
+                       terrain (hills and cliffs for every island: Heightfield, withLobes),
                        Underwater (seabed + underwater/dream look), Dream (dream dimension + portal)
   entities/            Player, Npc (townsfolk), Monster (base) -> Slime, Spider, Shark, Eel (and
                        the sea serpent), Kraken, Gargoyle, Charibdis, JungleMonsters (FlyTrap,
@@ -109,12 +111,13 @@ export class Bunny extends Entity {
     b.box(-0.1, 1.1, 0.35, 0.1, 0.4, 0.1, '#ffc0cb'); // ears
     b.box(0.1, 1.1, 0.35, 0.1, 0.4, 0.1, '#ffc0cb');
     this.object3d.add(b.build());
-    this.object3d.position.set(x, 0, z);
+    this.x = x;
+    this.z = z;
   }
 
   update(dt, game) {
-    // Hop!
-    this.object3d.position.y = Math.abs(Math.sin(game.elapsed * 4)) * 0.5;
+    // Hop! (on top of the hill it's on)
+    this.object3d.position.set(this.x, game.heightAt(this.x, this.z) + Math.abs(Math.sin(game.elapsed * 4)) * 0.5, this.z);
   }
 }
 
@@ -129,14 +132,14 @@ Useful things on `game` inside `onAdd(game)` / `update(dt, game)`:
 | `game.input` | `held('shield')`, `hit('swing')`, `axisOf('left', 'right')` for controls (see `controls.js`); `isDown('KeyF')` / `wasPressed('Escape')` for raw keys; `drag`, `wheel`, `clicked` |
 | `game.elapsed` | Seconds since the game started (great for animation) |
 | `game.player` | `health`, `coins`, `addCoins(n)`, `takeDamage(game, n, fromX, fromZ)`, `strike`, `swimming`, `food` |
-| `game.terrain` | The island: `isGrass(x, z)`, `isInside(x, z)`, `radius` |
+| `game.terrain` | The home island: `isGrass(x, z)`, `isInside(x, z)`, `heightAt(x, z)`, `radius` |
 | `game.lands` | Other walkable places (dock, tower island): push `{ isInside(x, z, margin), heightAt(x, z) }` |
 | `game.heightAt(x, z)` / `game.isWalkable(x, z)` | Ground height (stairs, dock...) and whether you can stand there |
 | `game.monsters` | Every monster in the world |
 | `game.dayNight` | `daylight` (1 noon, 0 night), `isNight`, `time` (0..1 through the day) |
 | `game.teleport(x, z)` | Move the player somewhere instantly (with a fade) |
 | `game.colliders` | Push `{ x, z, radius }`, `{ x, z, halfX, halfZ }` or `{ isSolid(ix, iz) }` to make something solid |
-| `game.reservedAreas` | Push `{ x, z, radius }` to keep trees and flowers from spawning there |
+| `game.reservedAreas` | Push `{ x, z, radius }` to keep trees and flowers from spawning there (on the home island, these places stay flat when the hills are raised) |
 | `game.dialog` | `show(name, pages, { focus, onClose })`, `offerInteraction(text, distance, action)` |
 | `game.questLog` | `set(id, { title, objective, target })`, `complete(id)`, `toast(text)` |
 | `game.cameraBlockers` | Push meshes that should turn see-through when they're between the camera and the player |

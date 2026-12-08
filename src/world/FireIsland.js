@@ -61,7 +61,10 @@ export class FireIsland extends Entity {
     this.emberTimer = 0;
     // Basalt hills and ledges. The lava, the volcano, the lair and the landing beach stay flat.
     this.field = new Heightfield({ center: { x, z }, reach: radius + 34, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 133, hills: 3, hillScale: 20, cliffs: 3, cliffScale: 26, cliffAmount: 0.35, shore: 6, rise: 9, flatBlend: 6 });
-    this.field.keepFlatWhere((px, pz) => this.isLava(px, pz) || this.nearLava(px, pz, 3));
+    for (const flow of this.flows) {
+      for (let i = 0; i < flow.length - 1; i++) this.field.keepFlatAlong({ x: flow[i][0], z: flow[i][1] }, { x: flow[i + 1][0], z: flow[i + 1][1] }, this.lavaWidth / 2 + 3.5);
+    }
+    for (const p of this.pools) this.field.keepFlat(p.x, p.z, p.r + 3.5);
     this.field.keepFlat(this.volcano.x, this.volcano.z, this.volcano.r + 4);
     this.field.keepFlat(this.lairSpot.x, this.lairSpot.z, 16);
     this.field.keepFlat(this.arrive.x, this.arrive.z, 10);

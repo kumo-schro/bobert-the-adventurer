@@ -46,6 +46,7 @@ export class CameraRig extends Entity {
   snap() {
     this.yaw = this.target.model.root.rotation.y + Math.PI;
     this.focus.copy(this.target.object3d.position);
+    this.hillDistance = null;
     this.update(0, this.game);
   }
 
@@ -133,10 +134,14 @@ export class CameraRig extends Entity {
       camera.updateProjectionMatrix();
     }
 
-    camera.position.copy(this.focus).addScaledVector(_dir, distance);
+    // A hill or cliff between Bobert and the camera? Come in closer, in front of it.
+    // (It comes in at once, but eases back out, so it doesn't bounce on a bumpy ridge.)
+    const clear = this.clearOfHills(game, distance);
+    this.hillDistance = clear < (this.hillDistance ?? distance) ? clear : THREE.MathUtils.damp(this.hillDistance, clear, 4, dt);
+    camera.position.copy(this.focus).addScaledVector(_dir, this.hillDistance);
     // Never inside a hill: stay a little above the ground under the camera.
     if (game.isWalkable(camera.position.x, camera.position.z)) {
-      const ground = game.heightAt(camera.position.x, camera.position.z) + 0.8;
+      const ground = game.hillHeightAt(camera.position.x, camera.position.z) + 0.8;
       if (camera.position.y < ground) camera.position.y = ground;
     }
     camera.lookAt(this.focus);
@@ -147,6 +152,19 @@ export class CameraRig extends Entity {
       camera.position.y += (Math.random() - 0.5) * s;
       this.shakeAmount *= Math.exp(-14 * dt);
     }
+  }
+
+  /** How far back the camera can go along _dir before the ground (a hill or a cliff) gets in the way. */
+  clearOfHills(game, distance) {
+    const steps = Math.ceil(distance / 0.75);
+    for (let i = 2; i <= steps; i++) {
+      const d = (i / steps) * distance;
+      const x = this.focus.x + _dir.x * d;
+      const z = this.focus.z + _dir.z * d;
+      if (!game.isWalkable(x, z)) continue;
+      if (game.hillHeightAt(x, z) + 0.4 > this.focus.y + _dir.y * d) return Math.max(2.5, d - 0.8);
+    }
+    return distance;
   }
 
   /** Fade out any wall between the camera and the player, and fade walls back in once they're clear. */

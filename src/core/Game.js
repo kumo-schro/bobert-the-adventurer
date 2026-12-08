@@ -79,6 +79,19 @@ export class Game {
     return h;
   }
 
+  /**
+   * Just the hills (not buildings you can stand on, like the tower, which turn see-through for
+   * the camera instead): a land can say so with hillHeightAt(x, z).
+   */
+  hillHeightAt(x, z) {
+    let h = this.terrain ? this.terrain.heightAt(x, z) : 0;
+    for (const land of this.lands) {
+      const lh = land.hillHeightAt ? land.hillHeightAt(x, z) : land.heightAt(x, z);
+      if (lh !== null && lh > h) h = lh;
+    }
+    return h;
+  }
+
   /** True if (x, z) is somewhere you can walk (not the sea). Positive margin keeps away from the edge. */
   isWalkable(x, z, margin = 0) {
     if (this.terrain?.isInside(x, z, margin)) return true;

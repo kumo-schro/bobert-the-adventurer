@@ -40,8 +40,11 @@ export function levelKind(player, level) {
   const { boosts, abilities } = pathOf(player);
   if (abilities[level]) return { kind: 'ability', ability: { ...abilities[level], level } };
   // Going round the five boosts two at a time: the 1st and 3rd, then the 2nd and 4th, then the 3rd and 5th...
+  // An ability at one of LEVELING.abilityLevels takes that level's turn; one anywhere else (like the knight's
+  // Shield Bash at 3) skips its pair instead, so the choices at every other level stay what they were (and
+  // saved games keep the boosts they picked).
   let step = 0;
-  for (let l = 2; l < level; l++) if (!abilities[l]) step++;
+  for (let l = 2; l < level; l++) if (!(abilities[l] && LEVELING.abilityLevels.includes(l))) step++;
   const option = (i) => ({ id: boosts[i % boosts.length], ...BOOSTS[boosts[i % boosts.length]] });
   return { kind: 'choice', options: [option(step), option(step + 2)] };
 }
