@@ -44,7 +44,7 @@ export class Arrow extends Entity {
       const m = monster.object3d.position;
       if (Math.hypot(m.x - pos.x, m.z - pos.z) < monster.radius + 0.35 && pos.y < m.y + monster.radius * 2 + 1) {
         const speed = Math.hypot(this.velocity.x, this.velocity.z);
-        monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage);
+        monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage + (game.player.sneakBonus?.(game, monster, this.damage) ?? 0)); // (a rogue's Sneak Attack)
         game.remove(this);
         return;
       }

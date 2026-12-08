@@ -4,7 +4,7 @@
 //
 // Level 1 is where everyone starts. From level 2 each level is one of two things:
 //   - a choice between two boosts (kind 'choice'), the same two for everyone on a path
-//   - at LEVELING.abilityLevels, an ability for the subclass (kind 'ability'; there's nothing to pick).
+//   - at LEVELING.abilityLevels (or wherever a subclass lists one), an ability for the subclass (kind 'ability'; there's nothing to pick).
 //     Before you've chosen a subclass those levels are a choice like any other.
 // A choice is remembered as 0 (the first boost) or 1 (the second), not as the boost itself, so when
 // you change subclass at the Hall of Paths your choices come along instead of being lost.
@@ -15,9 +15,9 @@ import { LEVELING, BOOSTS, LEVEL_PATHS, ROYAL } from './config.js';
 const FX_KEYS = [
   'health', 'damage', 'speed', 'reach', 'regen', 'counter', 'defeatHeal', 'move', 'arrow', 'draw', 'bolts', 'rest',
   'splash', 'splashDamage', 'freeze', 'chain', 'spirits', 'spiritDamage', 'spiritSpeed', 'burnRadius', 'burnDamage',
-  'songHeal', 'songFaster', 'smiteDamage', 'smiteFaster', 'crit', 'evade', 'guard', 'rage', 'secondWind',
+  'songHeal', 'songFaster', 'smiteDamage', 'smiteFaster', 'smiteHits', 'smiteBonus', 'sneak', 'shieldBash', 'crit', 'evade', 'guard', 'rage', 'secondWind',
 ];
-const CAPS = { crit: 0.75, evade: 0.5 }; // (so nobody can't be hit, or always crits)
+const CAPS = { crit: 0.75, evade: 0.5, sneak: 0.8 }; // (so nobody can't be hit, or always crits)
 
 export const emptyEffects = () => Object.fromEntries(FX_KEYS.map((k) => [k, 0]));
 

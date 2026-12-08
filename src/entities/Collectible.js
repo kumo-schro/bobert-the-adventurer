@@ -10,9 +10,10 @@ const PICKUP_DISTANCE = 1.3;
  * Pass `y` to float it above the ground (on a tower...) and `model` to show something other than a gem.
  */
 export class Collectible extends Entity {
-  constructor({ x, z, y = 0 }, { color = '#3fd0ff', model = null } = {}) {
+  constructor({ x, z, y }, { color = '#3fd0ff', model = null } = {}) {
     super();
-    this.object3d.position.set(x, y, z);
+    this.object3d.position.set(x, y ?? 0, z);
+    this.onGround = y === undefined; // (sits on the ground, on a hill or not: see onAdd)
     this.color = color;
     this.gem = model ?? createGem(color);
     this.object3d.add(this.gem);
@@ -25,6 +26,11 @@ export class Collectible extends Entity {
     this.object3d.add(beam);
     this.onCollect = null;
     this.age = Math.random() * 10;
+  }
+
+  onAdd(game) {
+    const pos = this.object3d.position;
+    if (this.onGround) pos.y = game.heightAt(pos.x, pos.z);
   }
 
   update(dt, game) {

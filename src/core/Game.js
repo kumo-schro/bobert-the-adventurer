@@ -97,9 +97,9 @@ export class Game {
   }
 
   /** Move the player somewhere else instantly (down a trapdoor...), with a quick fade. */
-  teleport(x, z, { y = 0, facing } = {}) {
+  teleport(x, z, { y = null, facing } = {}) {
     const player = this.player;
-    player.object3d.position.set(x, y, z);
+    player.object3d.position.set(x, y ?? (this.isWalkable(x, z) ? this.heightAt(x, z) : 0), z);
     player.velocity.set(0, 0, 0);
     player.swimming = false;
     if (facing !== undefined) player.model.root.rotation.y = facing;

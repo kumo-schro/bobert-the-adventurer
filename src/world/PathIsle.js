@@ -16,6 +16,7 @@ import { IsleVillage } from './IsleVillage.js';
 import { LanternRing, BellFrame, ChimeStones } from './IslePuzzles.js';
 import { SEED, PLACES, SEA, ISLE, CLASSES, QUEST } from '../config.js';
 import { AMBERFALL } from '../story.js';
+import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 
 const GRASS = ['#9bbf45', '#a8c84f', '#8fb23e', '#b3cf5a']; // a sunny, golden meadow
 const TRAMPLED = ['#8a8f3a', '#7d8434', '#958f45']; // the flattened grass of a boss's clearing
@@ -116,6 +117,14 @@ export class PathIsle extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 171);
     this.rng = createRng(SEED + 171);
+    // Long headlands (none to the south, where you land).
+    this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
+      { angle: 0.35, width: 0.3, length: 26 },
+      { angle: 1.4, width: 0.25, length: 20 },
+      { angle: 2.5, width: 0.35, length: 28 },
+      { angle: -2.6, width: 0.22, length: 18 },
+      { angle: -0.6, width: 0.25, length: 22 },
+    ]);
     const south = this.edgeRadius(0, -1) - 4;
     this.arrive = { x, z: z - south + 3, facing: 0 }; // on the south beach, looking up the road
     this.winstonSpot = { x: x + 3.5, z: z - south + 5 };
@@ -162,6 +171,12 @@ export class PathIsle extends Entity {
     ];
     this.trees = [];
     this.pillars = [];
+    // Golden hills, and rocky plateaus out in the wilds. The roads, the Hall, the shrines, the
+    // villages (with their puzzles and boss clearings) and the landing stay flat.
+    this.field = new Heightfield({ center: { x, z }, reach: radius + 46, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 175, hills: 4, hillScale: 34, cliffs: 3, cliffScale: 48, cliffAmount: 0.3, shore: 8, rise: 14, flatBlend: 8 });
+    this.field.keepFlatWhere((px, pz) => this.isKeptClear(px, pz, 2));
+    this.field.keepFlat(this.winstonSpot.x, this.winstonSpot.z, 5);
+    this.field.compute();
   }
 
   /**
@@ -189,6 +204,10 @@ export class PathIsle extends Entity {
   }
 
   edgeRadius(dx, dz) {
+    return this.edgeWithLobes(dx, dz);
+  }
+
+  baseEdge(dx, dz) {
     const a = Math.atan2(dz, dx);
     return this.radius + (this.noise(Math.cos(a) * 1.7 + 80, Math.sin(a) * 1.7 + 80) - 0.5) * 18;
   }
@@ -199,8 +218,8 @@ export class PathIsle extends Entity {
     return Math.hypot(dx, dz) < this.edgeRadius(dx, dz) - 2 - margin;
   }
 
-  heightAt() {
-    return null;
+  heightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 
   /** Somewhere on the island? */
@@ -328,8 +347,9 @@ export class PathIsle extends Entity {
     const grass = new VoxelBuilder();
     const sand = new VoxelBuilder();
     const stone = new VoxelBuilder();
+    const slopes = { top: grass, ...slopeBuilders() };
     const { x: X, z: Z } = this.center;
-    const reach = this.radius + 12;
+    const reach = this.radius + 46;
     for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
       for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
         const x = ix + 0.5;
@@ -344,13 +364,17 @@ export class PathIsle extends Entity {
         else if (this.roadDistance(x, z) < PATH || this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
         else if (this.villages.some((v) => Math.hypot(x - v.puzzleSpot.x, z - v.puzzleSpot.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
         else if (this.villages.some((v) => Math.hypot(x - v.bossSpot.x, z - v.bossSpot.z) < 9 - rng.range(0, 1.5))) grass.add(x, -0.5, z, vary(rng.pick(TRAMPLED), rng, 0.05)); // a boss's clearing
-        else grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
+        else {
+          grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
+          this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng);
+        }
       }
     }
     this.object3d.add(
       grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
       sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
       stone.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: stoneMaterial }),
+      ...slopeMeshes(slopes),
     );
   }
 
@@ -434,15 +458,18 @@ export class PathIsle extends Entity {
 
   buildTrees(game) {
     const { rng } = this;
-    const trunks = new VoxelBuilder();
-    const leaves = new VoxelBuilder();
+    const trunkBuilder = new VoxelBuilder();
+    const leafBuilder = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
     for (let attempt = 0; attempt < 40000 && this.trees.length < ISLE.trees; attempt++) {
-      const x = Math.floor(X + rng.range(-this.radius, this.radius)) + 0.5;
-      const z = Math.floor(Z + rng.range(-this.radius, this.radius)) + 0.5;
+      const x = Math.floor(X + rng.range(-this.radius - 28, this.radius + 28)) + 0.5;
+      const z = Math.floor(Z + rng.range(-this.radius - 28, this.radius + 28)) + 0.5;
       if (!this.isInside(x, z, 6) || this.isKeptClear(x, z, 2)) continue;
       if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 7)) continue;
-      // A round autumn tree.
+      // A round autumn tree (on a hill, maybe).
+      const ground = this.field.heightAt(x, z);
+      const trunks = lifted(trunkBuilder, ground);
+      const leaves = lifted(leafBuilder, ground);
       const h = rng.int(4, 6);
       const r = rng.range(2.1, 2.9);
       const palette = rng.pick(LEAVES);
@@ -460,7 +487,7 @@ export class PathIsle extends Entity {
       this.trees.push(tree);
       game.colliders.push(tree);
     }
-    this.object3d.add(trunks.build({ merge: true, chunk: 48, material: barkMaterial }), leaves.build({ merge: true, chunk: 48, material: leafMaterial }));
+    this.object3d.add(trunkBuilder.build({ merge: true, chunk: 48, material: barkMaterial }), leafBuilder.build({ merge: true, chunk: 48, material: leafMaterial }));
   }
 
   /** A chest behind some of the shrines (spread round the ring), and the last one at the far north end of the island. */
@@ -485,8 +512,8 @@ export class PathIsle extends Entity {
     const spots = [];
     const pick = (fromBeach) => {
       for (let attempt = 0; attempt < 300; attempt++) {
-        const x = X + rng.range(-this.radius, this.radius);
-        const z = Z + rng.range(-this.radius, this.radius);
+        const x = X + rng.range(-this.radius - 28, this.radius + 28);
+        const z = Z + rng.range(-this.radius - 28, this.radius + 28);
         if (!this.isInside(x, z, 5) || this.isKeptClear(x, z, 4)) continue;
         if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < fromBeach || nearVillage(x, z, 20)) continue;
         if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.5)) continue;
@@ -564,7 +591,7 @@ export class PathIsle extends Entity {
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       if (!this.isInside(x, z, 4) || this.villages.some((v) => v.contains(x, z, 8))) continue;
-      game.add(toughen(new NightBat({ x, y: 2.5 + Math.random() * 1.5, z })));
+      game.add(toughen(new NightBat({ x, y: game.heightAt(x, z) + 2.5 + Math.random() * 1.5, z })));
       this.batsOut = true;
       return;
     }

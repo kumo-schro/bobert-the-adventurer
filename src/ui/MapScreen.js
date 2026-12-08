@@ -8,10 +8,10 @@ const GRID = 140; // how many land samples across
 // The places that have a map, and how much of the world each one shows (half its width).
 const REGIONS = [
   { id: 'home', name: 'The home sea', x: 0, z: 0, half: 400 },
-  { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 110 },
-  { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 100 },
-  { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 140 },
-  { id: 'isle', name: 'Amberfall', ...PLACES.pathIsle, half: 275 },
+  { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 125 },
+  { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 112 },
+  { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 150 },
+  { id: 'isle', name: 'Amberfall', ...PLACES.pathIsle, half: 300 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
   { id: 'deep', name: 'The Deep', x: PLACES.deep.x, z: PLACES.deep.z, half: 70 },
 ];
@@ -90,6 +90,12 @@ export class MapScreen extends Entity {
         const beach = r.id === 'home' && game.terrain && !game.terrain.isGrass(x, z) && game.terrain.isInside(x, z, -2);
         ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'deep' ? '#a39c78' : r.id === 'isle' ? '#b5cc5c' : '#86cf63';
         ctx.fillRect(ix, iy, 1, 1);
+        // Hills are paler the higher they go.
+        const h = r.id === 'dream' || r.id === 'deep' ? 0 : Math.min(7, game.heightAt(x, z));
+        if (h > 0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(h * 0.035).toFixed(3)})`;
+          ctx.fillRect(ix, iy, 1, 1);
+        }
       }
     }
     this.land.set(r.id, c);

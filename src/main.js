@@ -108,7 +108,7 @@ game.add(new DayNight());
 
 // The island. Ground comes first, then places that reserve their space (dock, village, road,
 // cave mountain, stone circle), then scenery that fills in around them.
-game.add(new Ground());
+const ground = game.add(new Ground());
 const dock = game.add(new Dock());
 const village = game.add(new Village());
 const road = game.add(new Road(village, dock));
@@ -134,6 +134,7 @@ const trapdoor = game.add(new Trapdoor(road.trapdoorSpot, cellar));
 cellar.trapdoor = trapdoor;
 const cave = game.add(new Cave());
 const stoneCircle = game.add(new StoneCircle());
+ground.shape(game); // hills, now the flat places (village, roads, dock, cave...) are known
 game.add(new Flowers());
 game.add(new Gathering()); // boulders (before the forest, so trees grow around them)
 game.add(new Forest());

@@ -7,6 +7,7 @@ import { Chest } from '../entities/Chest.js';
 import { FlyTrap, Snake, Gorilla, Frog, Panther } from '../entities/JungleMonsters.js';
 import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA } from '../config.js';
+import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 
 const GRASS = ['#2f9e3a', '#38a83f', '#278a33', '#44b04a'];
 const SAND = '#ecd38f';
@@ -30,6 +31,12 @@ export class Jungle extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 111);
     this.rng = createRng(SEED + 111);
+    // Long jungly headlands (none to the south, where you land).
+    this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
+      { angle: -0.4, width: 0.4, length: 22 },
+      { angle: -2.1, width: 0.45, length: 26 },
+      { angle: 2.75, width: 0.3, length: 16 },
+    ]);
     this.swimFromShore = true; // walk off the beach into the sea (to swim out to your boat)
     // You arrive on the south beach.
     const south = this.edgeRadius(0, 1) - 4;
@@ -47,9 +54,20 @@ export class Jungle extends Entity {
       { ...this.barrettSpot, r: 3 },
     ];
     this.trees = [];
+    // Hills and rocky ledges under the trees (the beach, the temple and the clearings stay flat).
+    this.field = new Heightfield({ center: { x, z }, reach: radius + 40, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 113, hills: 4, hillScale: 24, cliffs: 3, cliffScale: 30, cliffAmount: 0.3, shore: 7, rise: 10, flatBlend: 7 });
+    this.field.keepFlat(this.arrive.x, this.arrive.z, 12);
+    this.field.keepFlat(this.finnSpot.x, this.finnSpot.z, 4);
+    this.field.keepFlatWhere((px, pz) => Math.abs(px - this.templeSpot.x) < 10 && pz > this.templeSpot.z - 10 && pz < this.templeSpot.z + 13);
+    for (const c of this.clearings) this.field.keepFlat(c.x, c.z, c.r + 3);
+    this.field.compute();
   }
 
   edgeRadius(dx, dz) {
+    return this.edgeWithLobes(dx, dz);
+  }
+
+  baseEdge(dx, dz) {
     const a = Math.atan2(dz, dx);
     return this.radius + (this.noise(Math.cos(a) * 1.8 + 20, Math.sin(a) * 1.8 + 20) - 0.5) * 18;
   }
@@ -60,8 +78,8 @@ export class Jungle extends Entity {
     return Math.hypot(dx, dz) < this.edgeRadius(dx, dz) - 2 - margin;
   }
 
-  heightAt() {
-    return null;
+  heightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 
   onAdd(game) {
@@ -85,9 +103,10 @@ export class Jungle extends Entity {
     const { rng } = this;
     const grass = new VoxelBuilder();
     const sand = new VoxelBuilder();
-    const plants = new VoxelBuilder();
+    const slopes = { top: grass, ...slopeBuilders() };
+    const flat = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
-    const reach = this.radius + 10;
+    const reach = this.radius + 40;
     for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
       for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
         const x = ix + 0.5;
@@ -101,6 +120,8 @@ export class Jungle extends Entity {
         else if (d > edge - 4) sand.add(x, -0.5, z, vary(SAND, rng));
         else {
           grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.06));
+          const y = this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng);
+          const plants = lifted(flat, y);
           // Ferns and big jungle flowers
           if (rng.chance(0.05)) {
             const c = vary('#2a8a35', rng, 0.08);
@@ -118,7 +139,8 @@ export class Jungle extends Entity {
     this.object3d.add(
       grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
       sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
-      plants.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }),
+      flat.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }),
+      ...slopeMeshes(slopes),
     );
   }
 
@@ -153,12 +175,12 @@ export class Jungle extends Entity {
 
   buildTrees(game) {
     const { rng } = this;
-    const trunks = new VoxelBuilder();
-    const leaves = new VoxelBuilder();
+    const trunkBuilder = new VoxelBuilder();
+    const leafBuilder = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
-    for (let attempt = 0; attempt < 2000 && this.trees.length < 70; attempt++) {
-      const x = Math.floor(X + rng.range(-this.radius, this.radius)) + 0.5;
-      const z = Math.floor(Z + rng.range(-this.radius, this.radius)) + 0.5;
+    for (let attempt = 0; attempt < 3000 && this.trees.length < 85; attempt++) {
+      const x = Math.floor(X + rng.range(-this.radius - 26, this.radius + 26)) + 0.5;
+      const z = Math.floor(Z + rng.range(-this.radius - 26, this.radius + 26)) + 0.5;
       if (!this.isInside(x, z, 3)) continue;
       if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 8) continue; // keep the landing beach clear
       if (Math.abs(x - this.templeSpot.x) < 11 && Math.abs(z - this.templeSpot.z) < 13) continue;
@@ -166,6 +188,9 @@ export class Jungle extends Entity {
       if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
 
       // A tall jungle tree: long trunk, flat layered canopy, and vines hanging down.
+      const ground = this.field.heightAt(x, z);
+      const trunks = lifted(trunkBuilder, ground);
+      const leaves = lifted(leafBuilder, ground);
       const h = rng.int(9, 13);
       for (let y = 0; y < h; y++) trunks.add(x, y + 0.5, z, vary('#6b4a2b', rng, 0.05));
       const palette = ['#1f8a3a', '#2a9e45', '#17752f'];
@@ -186,7 +211,7 @@ export class Jungle extends Entity {
       game.colliders.push(tree);
       game.gathering?.addNode({ kind: 'wood', x, z, radius: 0.8 });
     }
-    this.object3d.add(trunks.build({ merge: true, chunk: 48, material: barkMaterial }), leaves.build({ merge: true, chunk: 48, material: leafMaterial }));
+    this.object3d.add(trunkBuilder.build({ merge: true, chunk: 48, material: barkMaterial }), leafBuilder.build({ merge: true, chunk: 48, material: leafMaterial }));
   }
 
   spawnMonsters(game) {
@@ -194,8 +219,8 @@ export class Jungle extends Entity {
     const spots = [];
     const pick = (minFromBeach) => {
       for (let i = 0; i < 300; i++) {
-        const x = this.center.x + rng.range(-this.radius, this.radius);
-        const z = this.center.z + rng.range(-this.radius, this.radius);
+        const x = this.center.x + rng.range(-this.radius - 26, this.radius + 26);
+        const z = this.center.z + rng.range(-this.radius - 26, this.radius + 26);
         if (!this.isInside(x, z, 2)) continue;
         if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < minFromBeach) continue;
         if (Math.abs(x - this.templeSpot.x) < 9 && Math.abs(z - this.templeSpot.z) < 11) continue;

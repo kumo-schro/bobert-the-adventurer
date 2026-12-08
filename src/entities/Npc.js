@@ -77,6 +77,7 @@ export class Npc extends Entity {
     this.asleep = false;
     this.zzzTimer = 0;
     this.object3d.position.set(position.x, position.y ?? 0, position.z);
+    this.onGround = position.y === undefined; // (stands on the ground, wherever that is: see onAdd)
 
     this.model = createModel ? createModel() : createCharacter(look.colors);
     look?.decorate?.(this.model);
@@ -103,6 +104,9 @@ export class Npc extends Entity {
   }
 
   onAdd(game) {
+    this.game = game;
+    const pos = this.object3d.position;
+    if (this.onGround) pos.y = game.heightAt(pos.x, pos.z);
     game.colliders.push(this.collider);
   }
 
@@ -157,7 +161,7 @@ export class Npc extends Entity {
   wakeUp() {
     this.asleep = false;
     this.object3d.visible = true;
-    this.object3d.position.set(this.home.x, 0, this.home.z);
+    this.object3d.position.set(this.home.x, this.game?.heightAt(this.home.x, this.home.z) ?? 0, this.home.z);
     this.target = null;
     this.pauseTimer = 1 + Math.random() * 2;
   }
@@ -192,9 +196,15 @@ export class Npc extends Entity {
     const dist = Math.hypot(dx, dz);
     if (dist < 0.05) return dist;
     const before = pos.clone();
-    pos.x += (dx / dist) * speed * dt;
-    pos.z += (dz / dist) * speed * dt;
+    const nx = pos.x + (dx / dist) * speed * dt;
+    const nz = pos.z + (dz / dist) * speed * dt;
+    // Up a gentle slope, but not up a cliff.
+    if (game.heightAt(nx, nz) <= pos.y + 0.6) {
+      pos.x = nx;
+      pos.z = nz;
+    }
     pushOut(pos, RADIUS, game.colliders, this.collider);
+    pos.y = game.heightAt(pos.x, pos.z);
     turnToward(this.model, Math.atan2(dx, dz), dt);
     // Bumped into a house? Give up on this spot after a moment.
     this.stuckTimer = pos.distanceTo(before) < speed * dt * 0.3 ? this.stuckTimer + dt : 0;

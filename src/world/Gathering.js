@@ -41,7 +41,7 @@ export class Gathering extends Entity {
       b.box(size * 0.2, size * 1.0, -0.1, size * 0.8, size * 0.5, size * 0.7, vary(rng.pick(ROCK), rng, 0.05));
       b.box(-size * 0.4, size * 0.25, size * 0.3, 0.6, 0.5, 0.6, vary(rng.pick(ROCK), rng, 0.05));
       const model = b.build({ material: rockMaterial });
-      model.position.set(x, 0, z);
+      model.position.set(x, game.heightAt(x, z), z);
       model.rotation.y = rng.range(0, Math.PI);
       this.object3d.add(model);
       game.colliders.push({ x, z, radius: size * 0.75 });

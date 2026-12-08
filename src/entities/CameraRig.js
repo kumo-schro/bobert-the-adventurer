@@ -134,6 +134,11 @@ export class CameraRig extends Entity {
     }
 
     camera.position.copy(this.focus).addScaledVector(_dir, distance);
+    // Never inside a hill: stay a little above the ground under the camera.
+    if (game.isWalkable(camera.position.x, camera.position.z)) {
+      const ground = game.heightAt(camera.position.x, camera.position.z) + 0.8;
+      if (camera.position.y < ground) camera.position.y = ground;
+    }
     camera.lookAt(this.focus);
     cameraFade.focus.value.copy(this.focus); // tree leaves in the way fade out
     if (this.shakeAmount > 0.001) {

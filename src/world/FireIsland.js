@@ -8,6 +8,7 @@ import { LavaMonster } from '../entities/LavaMonster.js';
 import { EmberBat, MagmaSlime, ObsidianGolem } from '../entities/FireMonsters.js';
 import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA, FIRE } from '../config.js';
+import { Heightfield, withLobes, lifted } from './terrain.js';
 
 const BASALT = ['#433c39', '#4a4340', '#403936', '#4f4643'];
 const ASH = ['#6e6560', '#7a706a'];
@@ -31,6 +32,12 @@ export class FireIsland extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 131);
     this.rng = createRng(SEED + 131);
+    // Rocky headlands (none to the south, where you land).
+    this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
+      { angle: 0.3, width: 0.35, length: 18 },
+      { angle: 2.0, width: 0.4, length: 22 },
+      { angle: -2.6, width: 0.3, length: 14 },
+    ]);
     this.swimFromShore = true; // walk off the beach into the sea (to swim out to your boat)
     // You arrive on the south beach, looking up at the volcano.
     const south = this.edgeRadius(0, -1) - 4;
@@ -52,9 +59,21 @@ export class FireIsland extends Entity {
     this.lavaPoints = []; // spots along the lava where monsters can climb out
     this.monsterTimer = 6;
     this.emberTimer = 0;
+    // Basalt hills and ledges. The lava, the volcano, the lair and the landing beach stay flat.
+    this.field = new Heightfield({ center: { x, z }, reach: radius + 34, edge: (dx, dz) => this.edgeRadius(dx, dz), seed: SEED + 133, hills: 3, hillScale: 20, cliffs: 3, cliffScale: 26, cliffAmount: 0.35, shore: 6, rise: 9, flatBlend: 6 });
+    this.field.keepFlatWhere((px, pz) => this.isLava(px, pz) || this.nearLava(px, pz, 3));
+    this.field.keepFlat(this.volcano.x, this.volcano.z, this.volcano.r + 4);
+    this.field.keepFlat(this.lairSpot.x, this.lairSpot.z, 16);
+    this.field.keepFlat(this.arrive.x, this.arrive.z, 10);
+    this.field.keepFlat(this.emberSpot.x, this.emberSpot.z, 4);
+    this.field.compute();
   }
 
   edgeRadius(dx, dz) {
+    return this.edgeWithLobes(dx, dz);
+  }
+
+  baseEdge(dx, dz) {
     const a = Math.atan2(dz, dx);
     return this.radius + (this.noise(Math.cos(a) * 1.6 + 40, Math.sin(a) * 1.6 + 40) - 0.5) * 14;
   }
@@ -65,8 +84,8 @@ export class FireIsland extends Entity {
     return Math.hypot(dx, dz) < this.edgeRadius(dx, dz) - 2 - margin;
   }
 
-  heightAt() {
-    return null;
+  heightAt(x, z) {
+    return this.isInside(x, z, -1.5) ? this.field.heightAt(x, z) : null;
   }
 
   /** Is (x, z) on a lava river or pool? */
@@ -102,8 +121,8 @@ export class FireIsland extends Entity {
     const spots = [];
     const pick = (from) => {
       for (let attempt = 0; attempt < 200; attempt++) {
-        const x = X + rng.range(-this.radius, this.radius);
-        const z = Z + rng.range(-this.radius, this.radius);
+        const x = X + rng.range(-this.radius - 20, this.radius + 20);
+        const z = Z + rng.range(-this.radius - 20, this.radius + 20);
         if (!this.isInside(x, z, 4) || this.isLava(x, z) || this.nearLava(x, z, 2)) continue;
         if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < from) continue;
         if (Math.hypot(x - this.volcano.x, z - this.volcano.z) < this.volcano.r + 3) continue;
@@ -142,8 +161,11 @@ export class FireIsland extends Entity {
     const ground = new VoxelBuilder();
     const sand = new VoxelBuilder();
     const lava = new VoxelBuilder();
+    const cliff = new VoxelBuilder();
+    const slopes = { top: ground, side: ground, cliff };
+    const colors = { top: BASALT, side: ASH, cliff: ['#3a3431', '#332e2b', '#463f3b'] };
     const { x: X, z: Z } = this.center;
-    const reach = this.radius + 10;
+    const reach = this.radius + 34;
     for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
       for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
         const x = ix + 0.5;
@@ -159,13 +181,21 @@ export class FireIsland extends Entity {
           lava.box(x, -0.15, z, 1, 0.2, 1, rng.pick(['#ff5a1f', '#ff7a1f', '#ff3b12', '#ffb02e']));
           ground.add(x, -0.75, z, '#2a2422'); // the lava's bed
           this.lavaPoints.push({ x, z });
-        } else ground.add(x, -0.5, z, vary(this.noise(x * 0.07 + 40, z * 0.07 + 40) > 0.68 ? rng.pick(ASH) : rng.pick(BASALT), rng, 0.03)); // patches of ash, not a checkerboard
+        } else {
+          ground.add(x, -0.5, z, vary(this.noise(x * 0.07 + 40, z * 0.07 + 40) > 0.68 ? rng.pick(ASH) : rng.pick(BASALT), rng, 0.03)); // patches of ash, not a checkerboard
+          this.field.build(x, z, slopes, colors, rng);
+        }
       }
     }
     // Keep only a few of the lava spots for monsters to climb out of.
     this.lavaPoints = this.lavaPoints.filter((_, i) => i % 9 === 0);
     this.lava = lava.build({ merge: true, cullBottom: true, castShadow: false, receiveShadow: false, material: lavaMaterial });
-    this.object3d.add(ground.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: groundMaterial }), sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }), this.lava);
+    this.object3d.add(
+      ground.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: groundMaterial }),
+      cliff.build({ merge: true, cullBottom: true, chunk: 48, material: rockMaterial }),
+      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }),
+      this.lava,
+    );
   }
 
   /** The volcano: a stack of dark rock rings with a glowing crater, and lava down its side. */
@@ -240,23 +270,24 @@ export class FireIsland extends Entity {
   /** Big basalt boulders and glowing cracks around the island. */
   buildRocks(game) {
     const { rng } = this;
-    const b = new VoxelBuilder();
+    const rocks = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
     let placed = 0;
     for (let attempt = 0; attempt < 300 && placed < 22; attempt++) {
-      const x = X + rng.range(-this.radius, this.radius);
-      const z = Z + rng.range(-this.radius, this.radius);
+      const x = X + rng.range(-this.radius - 20, this.radius + 20);
+      const z = Z + rng.range(-this.radius - 20, this.radius + 20);
       if (!this.isInside(x, z, 5) || this.isLava(x, z) || this.nearLava(x, z, 3)) continue;
       if (Math.hypot(x - this.volcano.x, z - this.volcano.z) < this.volcano.r + 3) continue;
       if (Math.hypot(x - this.lairSpot.x, z - this.lairSpot.z) < 14) continue;
       if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 8) continue;
       const s = rng.range(0.9, 1.8);
+      const b = lifted(rocks, this.field.heightAt(x, z));
       b.box(x, s * 0.5, z, s * 1.4, s, s * 1.2, vary(rng.pick(BASALT), rng, 0.06));
       b.box(x + s * 0.2, s * 1.15, z - 0.1, s * 0.8, s * 0.5, s * 0.7, vary(rng.pick(BASALT), rng, 0.06));
       game.colliders.push({ x, z, radius: s * 0.75 });
       placed++;
     }
-    this.object3d.add(b.build({ material: rockMaterial }));
+    this.object3d.add(rocks.build({ material: rockMaterial }));
   }
 
   nearLava(x, z, distance) {

@@ -96,6 +96,19 @@ export const DODGE = {
   counterBonus: 2, // extra damage it does
 };
 
+// A knight's Shield Bash (their level 3 ability): tap block (J) twice quickly to charge forward
+// behind the shield. Nothing can hurt you while you charge, and every monster you run into takes
+// `damage` and is knocked back.
+export const SHIELD_BASH = {
+  doubleTap: 0.35, // the second tap has to come this soon after the first (seconds)
+  time: 0.35, // how long the charge lasts
+  speed: 13, // how fast you charge
+  damage: 1,
+  knockback: 10,
+  reach: 1.4, // how close a monster has to be (on top of its size) to be bashed
+  cooldown: 0.8, // after a bash, before the next one
+};
+
 // Every weapon in the game. A warrior uses SWORDS (swords, axes, hammers, spears...), a mage uses
 // STAFFS. The first one in each list is what you start with; the second is the class's classic
 // upgrade (the Knight's Sword, the Wizard's Staff). You own as many as you like and pick which one
@@ -615,11 +628,11 @@ export const DEFAULT_CLASS = 'warrior';
 export const LEVELING = {
   maxLevel: 10,
   bossBonus: 25, // extra xp for a boss (a monster with a big health bar)
-  // xp to get from level L to the next one: xpBase + xpStep * L (40 to reach level 2, then 60, 80...,
-  // 1080 in all to reach level 10)
-  xpBase: 20,
-  xpStep: 20,
-  abilityLevels: [5, 10], // the levels where a subclass gets an ability instead of a choice
+  // xp to get from level L to the next one: xpBase + xpStep * L (120 to reach level 2, then 180, 240...,
+  // 3240 in all to reach level 10)
+  xpBase: 60,
+  xpStep: 60,
+  abilityLevels: [5, 10], // the levels where a subclass gets an ability instead of a choice (a subclass can have one at another level too: a knight's Shield Bash is at 3)
 };
 
 // What a boost or ability does, as numbers that add up (see resolveEffects in leveling.js):
@@ -636,7 +649,10 @@ export const LEVELING = {
 //   spirits, spiritDamage, spiritSpeed   a summoner's spirits: more of them, harder zaps, more zaps
 //   burnRadius, burnDamage               a dragon monk's burn: wider, and hotter
 //   songHeal, songFaster                 a musician's chord: heals more, and heals more often (seconds less)
-//   smiteDamage, smiteFaster             a paladin's Divine Smite: more damage, and it charges after this many fewer monsters
+//   smiteDamage, smiteFaster             a paladin's Divine Smite: more damage, and it comes this many monsters (or attacks) sooner
+//   smiteHits, smiteBonus                the paladin's level 5 Divine Smite: every `smiteHits`-th attack that lands does `smiteBonus` more damage
+//   sneak         a rogue's Sneak Attack: monsters notice you from this much nearer (0.6 = 60% nearer), and hitting one that hasn't noticed you does double damage
+//   shieldBash    a knight's Shield Bash (see SHIELD_BASH)
 //   crit          chance (0.25 = one in four) of a hit doing double damage
 //   evade         chance a hit just misses you
 //   guard         the hits that hurt you do this much less damage (never less than 1)
@@ -661,7 +677,7 @@ export const BOOSTS = {
   spiritSpeed: { name: 'Faster spirits', icon: '💨', about: 'Your spirits zap 20% more often', fx: { spiritSpeed: 0.2 } },
   songFaster: { name: 'Catchy tune', icon: '🎶', about: 'Your chords can heal you more often', fx: { songFaster: 1 } },
   smite: { name: 'Mightier smite', icon: '🔆', about: 'Your Divine Smite does 2 more damage', fx: { smiteDamage: 2 } },
-  smiteFast: { name: 'Quicker smite', icon: '⏩', about: 'Your Divine Smite comes after 1 fewer monster', fx: { smiteFaster: 1 } },
+  smiteFast: { name: 'Quicker smite', icon: '⏩', about: 'Your Divine Smite comes 1 monster (or 1 attack) sooner', fx: { smiteFaster: 1 } },
   flame: { name: 'Wider flames', icon: '🔥', about: 'Your burning hits reach further', fx: { burnRadius: 0.6 } },
 };
 
@@ -677,6 +693,7 @@ export const LEVEL_PATHS = {
       knight: {
         boosts: ['health', 'regen', 'reach', 'damage', 'move'],
         abilities: {
+          3: { name: 'Shield Bash', icon: '🛡️', about: 'Tap block twice quickly to charge forward behind your shield: nothing can hurt you while you charge, and every monster you run into takes 1 damage and is knocked back.', fx: { shieldBash: 1 } },
           5: { name: 'Iron Skin', icon: '🧱', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
           10: { name: 'Last Stand', icon: '🏰', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
         },
@@ -698,14 +715,14 @@ export const LEVEL_PATHS = {
       rogue: {
         boosts: ['quick', 'move', 'damage', 'counter', 'reach'],
         abilities: {
-          5: { name: 'Sneak Attack', icon: '🥷', about: 'One hit in four is a critical hit, and does double damage.', fx: { crit: 0.25 } },
+          5: { name: 'Sneak Attack', icon: '🥷', about: 'Monsters don’t notice you until you’re much closer (unless you run), and hitting one that hasn’t noticed you does double damage.', fx: { sneak: 0.6 } },
           10: { name: 'Shadow Step', icon: '👤', about: 'One hit in five just misses you.', fx: { evade: 0.2 } },
         },
       },
       paladin: {
         boosts: ['health', 'regen', 'damage', 'smite', 'smiteFast'],
         abilities: {
-          5: { name: 'Holy Light', icon: '🌟', about: 'Beating a monster heals 1 more health.', fx: { defeatHeal: 1 } },
+          5: { name: 'Divine Smite', icon: '🌟', about: 'Your Divine Smite now comes from fighting: every 10th attack that lands is a smite, and does 7 more damage.', fx: { smiteHits: 10, smiteBonus: 7 } },
           10: { name: 'Divine Shield', icon: '🕊️', about: 'Every 45 seconds, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 45 } },
         },
       },

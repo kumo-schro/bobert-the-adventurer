@@ -14,6 +14,7 @@ export class TrainingPost extends Entity {
   }
 
   onAdd(game) {
+    this.object3d.position.y = game.heightAt(this.collider.x, this.collider.z);
     game.colliders.push(this.collider);
   }
 
