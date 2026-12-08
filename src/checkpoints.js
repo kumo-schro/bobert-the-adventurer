@@ -359,7 +359,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'isle',
-    label: '27. The Isle of Paths: choose a subclass',
+    label: '27. Amberfall: choose a subclass',
     setup(game) {
       game.player.winstonFreed = true;
       game.onKingDefeated?.(); // Winston is out of his cage

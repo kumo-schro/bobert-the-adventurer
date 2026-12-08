@@ -9,11 +9,11 @@ export const CHEATS = import.meta.env.DEV;
 export const SEED = 1337;
 
 export const WORLD = {
-  islandRadius: 130, // radius of the grassy island, in voxels
-  treeCount: 190,
+  islandRadius: 160, // radius of the grassy island, in voxels (everything out at sea is placed well clear of it)
+  treeCount: 290,
   treeSpacing: 9, // minimum distance between trees
-  flowerCount: 3600,
-  butterflyCount: 16,
+  flowerCount: 5400,
+  butterflyCount: 22,
 };
 
 export const SKY = {
@@ -26,7 +26,7 @@ export const SKY = {
 
 export const FOG = {
   near: 45, // a little haze from not far away gives the world depth
-  far: 650,
+  far: 720,
 };
 
 // One full day and night every five minutes. Only the lighting changes (and villagers go to bed).
@@ -165,6 +165,19 @@ export const SWORDS = [
     id: 'king', name: "King's Greatsword", icon: '👑', damage: 4, reach: 2.0, trophy: 'king', from: 'Beat King Stuart',
     look: { kind: 'sword', length: 1.3, width: 0.18, guard: 0.7, grip: '#6b1020', blade: '#fff3b0', glow: '#ffc93c', groove: '#f0a500', gem: '#e23b4a' },
   },
+  // Royal weapons (`royal`): from Tulane's royal armory, for sale once King Stuart is beaten.
+  {
+    id: 'sunblade', name: 'Sunforged Blade', icon: '🌞', damage: 4, reach: 1.7, speed: 1.1, burn: [2.5, 1], price: 220, royal: true,
+    look: { kind: 'sword', length: 1.1, width: 0.15, guard: 0.6, grip: '#8a5a12', blade: '#ffe9a8', glow: '#ffb300', groove: '#ff8a1f', gem: '#ff5a14' },
+  },
+  {
+    id: 'frostbrand', name: 'Frostbrand Halberd', icon: '❄️', damage: 3, reach: 2.4, freeze: 1.5, price: 240, royal: true,
+    look: { kind: 'spear', length: 1.6, wood: '#2f4f6b', blade: '#e8fbff', glow: '#7ad8ff', band: '#ffc93c' },
+  },
+  {
+    id: 'stormhammer', name: 'Storm Hammer', icon: '⚡', damage: 5, reach: 1.3, speed: 0.7, knockback: 2.5, chain: 6, price: 300, royal: true,
+    look: { kind: 'hammer', length: 1.0, wood: '#2f3f8f', metal: '#c9d3dd', glow: '#ffe14a' },
+  },
 ];
 
 // A mage's spell books: the same idea as SWORDS. A mage always carries a staff; the book they read
@@ -233,6 +246,22 @@ export const STAFFS = [
     colors: ['#ffc93c', '#fff3b0', '#e23b4a'],
     look: { top: 1.15, wood: '#6b1020', gem: '#e23b4a', size: 0.26, claw: true, goldGrip: true, ring: '#ffc93c' },
   },
+  // Royal spell books (`royal`): from Tulane's royal library, for sale once King Stuart is beaten.
+  {
+    id: 'sunfire', name: 'Book of the Sun', icon: '🌞', cover: '#c98a12', damage: 4, reach: 1.6, burn: [3, 1], price: 220, royal: true,
+    colors: ['#ffd23f', '#ff8a1f', '#ffffff'],
+    look: { top: 1.15, wood: '#8a5a12', gem: '#ffd23f', size: 0.26, claw: true, goldGrip: true, ring: '#ff8a1f' },
+  },
+  {
+    id: 'blizzard', name: 'Book of Blizzards', icon: '❄️', cover: '#5fa8d6', damage: 3, reach: 1.5, speed: 1.2, casts: 11, freeze: 2, price: 240, royal: true,
+    colors: ['#bfe9ff', '#ffffff', '#7ad8ff'],
+    look: { top: 1.1, wood: '#dfe9f2', gem: '#7ad8ff', size: 0.22, ring: '#ffffff', goldGrip: true },
+  },
+  {
+    id: 'starfall', name: 'Book of Starfall', icon: '🌟', cover: '#1d1d4f', damage: 5, reach: 1.6, speed: 0.8, casts: 7, chain: 7, range: 30, price: 300, royal: true,
+    colors: ['#fff3b0', '#9ad8ff', '#ffffff'],
+    look: { top: 1.25, wood: '#1d1d4f', gem: '#fff3b0', size: 0.28, claw: true, goldGrip: true, ring: '#9ad8ff' },
+  },
 ];
 
 // A monk's techniques, taught by the Mentor: the same idea as SWORDS, but for fists and kicks.
@@ -260,6 +289,10 @@ export const TECHNIQUES = [
   { id: 'dragonfist', name: 'Dragon Fist', icon: '🔥', damage: 3, reach: 1.3, speed: 1.05, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar', look: { wrap: '#ff8a3d', band: '#3a1010', glow: '#ff5a14', spikes: '#ffd23f' } },
   { id: 'dreamstep', name: 'Dream Step', icon: '🌙', damage: 3, reach: 1.5, speed: 1.2, chain: 6, trophy: 'thomage', from: 'Beat Thomage', look: { wrap: '#d9c8ff', band: '#2b1b4f', glow: '#7af0ff' } },
   { id: 'royalfist', name: "King's Strike", icon: '👑', damage: 4, reach: 1.6, speed: 1.05, trophy: 'king', from: 'Beat King Stuart', look: { wrap: '#fff3b0', band: '#6b1020', glow: '#ffc93c', spikes: '#e23b4a' } },
+  // Royal techniques (`royal`): the old masters of Tulane's court taught them; the Mentor can, once King Stuart is beaten.
+  { id: 'sunpalm', name: 'Sun Palm', icon: '🌞', damage: 4, reach: 1.3, speed: 1.1, burn: [2.5, 1], price: 220, royal: true, look: { wrap: '#ffe9a8', band: '#ff8a1f', glow: '#ffb300', spikes: '#ff5a14' } },
+  { id: 'frostkick', name: 'Frost Kick', icon: '❄️', damage: 3, reach: 2.0, speed: 1.1, freeze: 1.5, price: 240, royal: true, look: { wrap: '#e8fbff', band: '#2f4f6b', glow: '#7ad8ff' } },
+  { id: 'stormfist', name: 'Storm Fist', icon: '⚡', damage: 5, reach: 1.2, speed: 0.8, knockback: 2.5, chain: 6, price: 300, royal: true, look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' } },
 ];
 
 // A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
@@ -286,13 +319,13 @@ export const BOLT = {
 //   weapons      SWORDS, STAFFS or TECHNIQUES (the forge sells the second one)
 //   shop         who sells this class its things at the forge, and what everything there is called
 //                (a warrior's blacksmith, a mage's bookseller, a monk's mentor; see FORGE_SHOP in shops.js)
-//   isle         which side of the Isle of Paths its shrines are on ('west', 'north' or 'east')
+//   isle         which side of Amberfall (the Hall of Paths) its shrines are on ('west', 'north' or 'east')
 //   regen        health comes back this many times as fast (1 if left out)
 //   weaponIcon   the action bar icon (ui/icons.js), `attackLabel` the word under it
 //   hat          a hat from models/gear.js (createHat), if the class wears one
 //   bow          can it use the bow?
 //   magicRegen   magic points a second that come back by themselves (once you have a conduit)
-//   subclasses   the paths this class can choose on the Isle of Paths (after King Stuart, see ISLE).
+//   subclasses   the paths this class can choose at the Hall of Paths on Amberfall (after King Stuart, see ISLE).
 //                Each one has a name, icon, tagline, perks and `hat` like a class, a `shrine` (what
 //                its shrine on the island is called) and `color` (its rune stone's glow), and any of:
 //     health         extra max health (or less: a rogue has -1)
@@ -300,6 +333,9 @@ export const BOLT = {
 //     swingSpeed     how much faster the attack is (1.25 = 25% faster)
 //     blockAllSides  the shield blocks hits from behind too
 //     healOnDefeat   health back every time a monster is beaten
+//     smite          { every: monsters you beat to charge it, damage }: a paladin's Divine Smite. After `every`
+//                    monsters, your next sword hit does `damage` more. It doesn't stack: while one is
+//                    waiting, nothing more is counted.
 //     reach          how much further punches, kicks and swings reach (a crane monk)
 //     counter        extra damage on a Perfect Dodge's counter-attack
 //     burn           [how far, damage]: every close-up hit also burns the monsters nearby (a dragon monk)
@@ -391,8 +427,9 @@ export const CLASSES = {
         name: 'Paladin',
         icon: '✨',
         tagline: 'A hero of light. Every win makes you stronger.',
-        perks: ['Beating a monster heals 1 health', 'A golden winged helmet'],
+        perks: ['Beating a monster heals 1 health', 'Every 5 monsters you beat, your next hit is a Divine Smite: 5 more damage', 'A golden winged helmet'],
         healOnDefeat: 1,
+        smite: { every: 5, damage: 5 },
         hat: 'paladin',
         shrine: "the Paladin's Chapel",
         color: '#ffe066',
@@ -570,15 +607,220 @@ export const CLASSES = {
 };
 export const DEFAULT_CLASS = 'warrior';
 
-// The Isle of Paths: the huge island Winston sails you to once King Stuart is beaten and you've
-// let Winston out of his cage in Tulane. At the Hall of Paths in the middle you choose a subclass
-// (CLASSES.<class>.subclasses), and you can come back and change it. Every subclass has a shrine
-// on a ring round the Hall (warriors' in the west, mages' in the east). Tough monsters guard it.
+// Levelling up. Every monster gives xp when it's beaten (monsterXp() in entities/Monster.js):
+// its health, plus its strongest attack's damage divided by (the time between attacks + the
+// warning before it lands), plus `bossBonus` for a boss. Enough xp is a new level, and each level
+// is either a choice of two boosts (LEVEL_PATHS, below) or, at `abilityLevels`, a special ability.
+// Masters in a duel give no xp (they aren't monsters). The logic is in src/leveling.js.
+export const LEVELING = {
+  maxLevel: 10,
+  bossBonus: 25, // extra xp for a boss (a monster with a big health bar)
+  // xp to get from level L to the next one: xpBase + xpStep * L (40 to reach level 2, then 60, 80...,
+  // 1080 in all to reach level 10)
+  xpBase: 20,
+  xpStep: 20,
+  abilityLevels: [5, 10], // the levels where a subclass gets an ability instead of a choice
+};
+
+// What a boost or ability does, as numbers that add up (see resolveEffects in leveling.js):
+//   health        max health                      damage       damage on every sword hit, punch and bolt
+//   speed         attack speed (0.1 = 10% faster) reach        how far attacks reach
+//   regen         health comes back this much faster (0.25 = 25% faster)
+//   counter       damage on a Perfect Dodge's counter-attack
+//   defeatHeal    health back for every monster beaten
+//   move          walking and running speed (0.08 = 8% faster)
+//   arrow, draw   arrow damage, and how much faster the bow is drawn
+//   bolts, rest   bolts before a mage's magic rests, and how much faster it rests
+//   splash        how much wider bolt explosions are; splashDamage: more damage to the monsters round it
+//   freeze        seconds longer a frost mage's ice holds        chain: how much further lightning jumps
+//   spirits, spiritDamage, spiritSpeed   a summoner's spirits: more of them, harder zaps, more zaps
+//   burnRadius, burnDamage               a dragon monk's burn: wider, and hotter
+//   songHeal, songFaster                 a musician's chord: heals more, and heals more often (seconds less)
+//   smiteDamage, smiteFaster             a paladin's Divine Smite: more damage, and it charges after this many fewer monsters
+//   crit          chance (0.25 = one in four) of a hit doing double damage
+//   evade         chance a hit just misses you
+//   guard         the hits that hurt you do this much less damage (never less than 1)
+//   rage          extra damage while you're on half health or less
+//   secondWind    a hit that would knock you out leaves you on 1 health, once every this many seconds
+export const BOOSTS = {
+  health: { name: 'Tougher', icon: '💪', about: '+1 health', fx: { health: 1 } },
+  damage: { name: 'Stronger', icon: '💥', about: '+1 damage on every hit', fx: { damage: 1 } },
+  quick: { name: 'Quicker', icon: '⚡', about: 'You attack 10% faster', fx: { speed: 0.1 } },
+  reach: { name: 'Longer reach', icon: '📏', about: 'Your attacks reach a bit further', fx: { reach: 0.3 } },
+  regen: { name: 'Quick healing', icon: '🌿', about: 'Your health comes back 25% faster', fx: { regen: 0.25 } },
+  move: { name: 'Fleet feet', icon: '👟', about: 'You walk and run 8% faster', fx: { move: 0.08 } },
+  counter: { name: 'Counter strike', icon: '🌀', about: 'A Perfect Dodge counter-attack does 1 more damage', fx: { counter: 1 } },
+  arrow: { name: 'Sharp arrows', icon: '🏹', about: 'Every arrow does 1 more damage', fx: { arrow: 1 } },
+  draw: { name: 'Quick draw', icon: '🎯', about: 'You draw the bow 25% faster', fx: { draw: 0.25 } },
+  bolts: { name: 'Deeper magic', icon: '🔮', about: '1 more bolt before your magic needs a rest', fx: { bolts: 1 } },
+  rest: { name: 'Quick recovery', icon: '⏳', about: 'Your magic rests 20% faster', fx: { rest: 0.2 } },
+  splash: { name: 'Bigger boom', icon: '💣', about: 'Your explosions reach further', fx: { splash: 0.6 } },
+  freeze: { name: 'Longer freeze', icon: '🧊', about: 'Monsters stay frozen 0.4 seconds longer', fx: { freeze: 0.4 } },
+  chain: { name: 'Longer lightning', icon: '🌩️', about: 'Lightning jumps further to find a monster', fx: { chain: 1.5 } },
+  spiritDamage: { name: 'Brighter spirits', icon: '✨', about: 'Your spirits zap for 1 more damage', fx: { spiritDamage: 1 } },
+  spiritSpeed: { name: 'Faster spirits', icon: '💨', about: 'Your spirits zap 20% more often', fx: { spiritSpeed: 0.2 } },
+  songFaster: { name: 'Catchy tune', icon: '🎶', about: 'Your chords can heal you more often', fx: { songFaster: 1 } },
+  smite: { name: 'Mightier smite', icon: '🔆', about: 'Your Divine Smite does 2 more damage', fx: { smiteDamage: 2 } },
+  smiteFast: { name: 'Quicker smite', icon: '⏩', about: 'Your Divine Smite comes after 1 fewer monster', fx: { smiteFaster: 1 } },
+  flame: { name: 'Wider flames', icon: '🔥', about: 'Your burning hits reach further', fx: { burnRadius: 0.6 } },
+};
+
+// For each class (and each of its subclasses): `boosts` are the five boosts it offers (BOOSTS ids).
+// Level after level it offers two of them, going round the list, so every boost comes up. Before
+// you choose a subclass you get your class's. A subclass's `abilities` are the special things it
+// gets at LEVELING.abilityLevels instead of a choice. Choices are saved as "the first one" or "the
+// second one", so when someone changes subclass at the Hall of Paths their choices go with them.
+export const LEVEL_PATHS = {
+  warrior: {
+    boosts: ['health', 'damage', 'quick', 'reach', 'regen'],
+    subclasses: {
+      knight: {
+        boosts: ['health', 'regen', 'reach', 'damage', 'move'],
+        abilities: {
+          5: { name: 'Iron Skin', icon: '🧱', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
+          10: { name: 'Last Stand', icon: '🏰', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
+        },
+      },
+      berserker: {
+        boosts: ['damage', 'quick', 'health', 'move', 'reach'],
+        abilities: {
+          5: { name: 'Battle Rage', icon: '😡', about: 'When you are on half health or less, every hit does 2 more damage.', fx: { rage: 2 } },
+          10: { name: 'Bloodlust', icon: '🩸', about: 'Beating a monster heals 1 health, and you swing 15% faster.', fx: { defeatHeal: 1, speed: 0.15 } },
+        },
+      },
+      ranger: {
+        boosts: ['arrow', 'draw', 'move', 'health', 'quick'],
+        abilities: {
+          5: { name: 'Eagle Eye', icon: '🦅', about: 'Arrows do 1 more damage, and you draw the bow 25% faster.', fx: { arrow: 1, draw: 0.25 } },
+          10: { name: 'Deadeye', icon: '🎯', about: 'Every arrow does 2 more damage.', fx: { arrow: 2 } },
+        },
+      },
+      rogue: {
+        boosts: ['quick', 'move', 'damage', 'counter', 'reach'],
+        abilities: {
+          5: { name: 'Sneak Attack', icon: '🥷', about: 'One hit in four is a critical hit, and does double damage.', fx: { crit: 0.25 } },
+          10: { name: 'Shadow Step', icon: '👤', about: 'One hit in five just misses you.', fx: { evade: 0.2 } },
+        },
+      },
+      paladin: {
+        boosts: ['health', 'regen', 'damage', 'smite', 'smiteFast'],
+        abilities: {
+          5: { name: 'Holy Light', icon: '🌟', about: 'Beating a monster heals 1 more health.', fx: { defeatHeal: 1 } },
+          10: { name: 'Divine Shield', icon: '🕊️', about: 'Every 45 seconds, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 45 } },
+        },
+      },
+    },
+  },
+  mage: {
+    boosts: ['health', 'bolts', 'rest', 'damage', 'regen'],
+    subclasses: {
+      fire: {
+        boosts: ['splash', 'damage', 'bolts', 'rest', 'health'],
+        abilities: {
+          5: { name: 'Fireball', icon: '☄️', about: 'Your explosions are wider and burn for 1 more damage.', fx: { splash: 1.5, splashDamage: 1 } },
+          10: { name: 'Inferno', icon: '🌋', about: 'Every bolt does 1 more damage, and the explosions are even wider.', fx: { damage: 1, splash: 1.5 } },
+        },
+      },
+      frost: {
+        boosts: ['freeze', 'health', 'rest', 'regen', 'bolts'],
+        abilities: {
+          5: { name: 'Deep Freeze', icon: '🧊', about: 'Monsters stay frozen 1 second longer.', fx: { freeze: 1.2 } },
+          10: { name: 'Frost Armor', icon: '🥶', about: 'Hits that hurt you do 1 less damage, and ice holds a little longer.', fx: { guard: 1, freeze: 0.6 } },
+        },
+      },
+      summoner: {
+        boosts: ['spiritDamage', 'spiritSpeed', 'health', 'rest', 'move'],
+        abilities: {
+          5: { name: 'A Third Spirit', icon: '👻', about: 'One more spirit joins you.', fx: { spirits: 1 } },
+          10: { name: 'Spirit Army', icon: '👥', about: 'One more spirit, and they all zap for 1 more damage.', fx: { spirits: 1, spiritDamage: 1 } },
+        },
+      },
+      musician: {
+        boosts: ['splash', 'songFaster', 'rest', 'health', 'bolts'],
+        abilities: {
+          5: { name: 'Healing Song', icon: '🎵', about: 'A chord heals you 1 more health, and can heal you more often.', fx: { songHeal: 1, songFaster: 2 } },
+          10: { name: 'Encore', icon: '👏', about: 'You cast 25% faster, and your chords are wider.', fx: { speed: 0.25, splash: 1 } },
+        },
+      },
+      storm: {
+        boosts: ['chain', 'quick', 'bolts', 'rest', 'damage'],
+        abilities: {
+          5: { name: 'Forked Lightning', icon: '🌩️', about: 'Lightning jumps much further.', fx: { chain: 3 } },
+          10: { name: 'Thunderstrike', icon: '⛈️', about: 'One bolt in four is a critical hit and does double damage. Every bolt does 1 more damage.', fx: { crit: 0.25, damage: 1 } },
+        },
+      },
+    },
+  },
+  monk: {
+    boosts: ['health', 'damage', 'quick', 'reach', 'regen'],
+    subclasses: {
+      tiger: {
+        boosts: ['damage', 'quick', 'move', 'health', 'counter'],
+        abilities: {
+          5: { name: 'Pounce', icon: '🐾', about: 'One hit in five is a critical hit, and does double damage.', fx: { crit: 0.2 } },
+          10: { name: "Tiger's Fury", icon: '😼', about: 'You strike 25% faster, and every hit does 1 more damage.', fx: { speed: 0.25, damage: 1 } },
+        },
+      },
+      crane: {
+        boosts: ['reach', 'counter', 'move', 'regen', 'quick'],
+        abilities: {
+          5: { name: 'Wing Dance', icon: '🕊️', about: 'About one hit in seven just misses you.', fx: { evade: 0.15 } },
+          10: { name: 'Soaring Kick', icon: '🦢', about: 'Your attacks reach much further, and a Perfect Dodge counter does 2 more damage.', fx: { reach: 0.8, counter: 2 } },
+        },
+      },
+      turtle: {
+        boosts: ['health', 'regen', 'damage', 'reach', 'counter'],
+        abilities: {
+          5: { name: 'Hard Shell', icon: '🐚', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
+          10: { name: 'Solid as a Rock', icon: '🪨', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
+        },
+      },
+      dragon: {
+        boosts: ['flame', 'damage', 'quick', 'health', 'reach'],
+        abilities: {
+          5: { name: 'Dragon Breath', icon: '🐲', about: 'Your burning hits reach much further and burn for 1 more damage.', fx: { burnRadius: 1.5, burnDamage: 1 } },
+          10: { name: "Dragon's Rage", icon: '🌋', about: 'Every hit does 1 more damage, and the fire spreads even further.', fx: { damage: 1, burnRadius: 1 } },
+        },
+      },
+      sage: {
+        boosts: ['regen', 'health', 'damage', 'move', 'reach'],
+        abilities: {
+          5: { name: 'Inner Peace', icon: '☯️', about: 'Your health comes back 50% faster.', fx: { regen: 0.5 } },
+          10: { name: 'Enlightenment', icon: '✨', about: 'Beating a monster heals 1 more health, and your health comes back faster still.', fx: { defeatHeal: 1, regen: 0.5 } },
+        },
+      },
+    },
+  },
+};
+
+// Amberfall (it used to be called the Isle of Paths): the huge autumn island Winston sails you to
+// once King Stuart is beaten and you've let him out of his cage in Tulane. At the Hall of Paths in
+// the middle you choose a subclass (CLASSES.<class>.subclasses), and you can come back and change
+// it. Every subclass has a shrine on a ring round the Hall (warriors' in the west, mages' in the
+// east). Further out are three villages, each with an elder who has three quests (a job, a puzzle
+// and a boss: see AMBERFALL in story.js). Tough monsters guard it all, and bats come out at night.
 export const ISLE = {
-  trees: 150,
+  name: 'Amberfall',
+  changePrice: 10000, // coins to change your class, or your subclass once you have one, at the Hall of Paths (the first subclass is free)
+  trees: 650,
   shrineRing: 80, // how far the shrines are from the Hall
+  villageRing: 165, // how far the three villages are from the Hall
   chests: [60, 60, 80, 80, 100], // coins in the treasure chests around the island (the last one is at the far north; the others are behind shrines)
-  monsters: { gargoyles: 9, panthers: 7, gorillas: 5, golems: 5 },
+  wildChests: [70, 70, 90, 70, 70], // more, out in the wilds past the villages (west round to east)
+  monsters: { gargoyles: 14, panthers: 14, gorillas: 10, golems: 9, slimes: 16 },
+  // Amberfall's monsters are far tougher than anywhere else: every one (gargoyles, panthers,
+  // gorillas, obsidian golems, amber slimes, night bats, and the little ones the bosses bring) has
+  // this many times its usual health and damage. (The bosses' own numbers are below.)
+  tough: { health: 3, damage: 2 },
+  // Amber slimes: the same stats as the Gelationus Slime (QUEST.slimeHealth, size 0.7, notices you at 11), but wild.
+  slime: { size: 0.7, chaseRange: 11, color: '#ffb347', glow: '#c2611a' },
+  // Night bats: the same stats as a gargoyle, but they fly about from the start (no statues). They
+  // only come out at night, near you, and fly away at dawn.
+  bats: { most: 7, every: [3, 7], near: [16, 32] },
+  // The bosses (one for each village).
+  slimeKing: { health: 120, damage: 4, size: 1.4, splitEvery: 20, reward: 150 }, // throws off two little slimes every 20 health it loses
+  batQueen: { health: 105, damage: 4, callEvery: 5, reward: 150 }, // calls two night bats every 5 s
+  colossus: { health: 140, damage: 6, scale: 1.8, poundRadius: 5.5, reward: 150 }, // the Amber Colossus (a giant amber golem)
 };
 
 // What the blacksmith's forge sells. Pay to build a bigger forge to unlock the upgraded things.
@@ -587,6 +829,29 @@ export const FORGE = {
   biggerForge: 60,
   upgrades: { powerBow: 70, ironShield: 60, armor: 90 }, // (weapons have their own prices: see SWORDS and STAFFS)
   armorHearts: 2, // extra max health from the armor
+};
+
+// The royal treasures: once King Stuart is beaten, Tulane's royal treasury sends its finest things
+// to the forge (the blacksmith's, the bookseller's or the mentor's: see FORGE_SHOP in shops.js), and
+// royal weapons go on the weapon rack (`royal` in SWORDS, STAFFS and TECHNIQUES). Each treasure is
+// kept for good once bought, and adds `fx` (the same numbers as BOOSTS: see leveling.js).
+// `class`: only for that class (no class: for everyone). `needs`: a forge item you need first ('armor').
+export const ROYAL = {
+  section: { warrior: 'From the royal armory', mage: 'From the royal library', monk: "From the royal court's masters" },
+  locked: 'Beat King Stuart',
+  treasures: [
+    { id: 'royalPlate', class: 'warrior', name: 'Royal Plate', icon: '🏰', about: 'Golden armor from the king’s own guard: 2 more health', price: 180, needs: 'armor', fx: { health: 2 } },
+    { id: 'gauntlets', class: 'warrior', name: 'Golden Gauntlets', icon: '🧤', about: 'Every hit does 1 more damage', price: 200, fx: { damage: 1 } },
+    { id: 'boots', class: 'warrior', name: 'Swift Boots', icon: '👢', about: 'Walk and run 15% faster', price: 120, fx: { move: 0.15 } },
+    { id: 'royalRobes', class: 'mage', name: 'Royal Robes', icon: '👘', about: 'Robes woven with old magic: 2 more health', price: 180, needs: 'armor', fx: { health: 2 } },
+    { id: 'focusCrown', class: 'mage', name: 'Crown of Focus', icon: '💠', about: '3 more bolts before your magic needs a rest', price: 160, fx: { bolts: 3 } },
+    { id: 'hourglass', class: 'mage', name: 'Hourglass Charm', icon: '⏳', about: 'Your magic rests 30% faster', price: 140, fx: { rest: 0.3 } },
+    { id: 'royalGi', class: 'monk', name: 'Royal Gi', icon: '🥋', about: 'The robe of a royal master: 2 more health', price: 180, needs: 'armor', fx: { health: 2 } },
+    { id: 'ironWraps', class: 'monk', name: 'Iron Wraps', icon: '🤜', about: 'Every punch and kick does 1 more damage', price: 200, fx: { damage: 1 } },
+    { id: 'windSandals', class: 'monk', name: 'Wind Sandals', icon: '👡', about: 'Walk and run 15% faster, and strike 10% faster', price: 140, fx: { move: 0.15, speed: 0.1 } },
+    { id: 'amulet', name: 'Amulet of Mending', icon: '📿', about: 'Your health comes back twice as fast', price: 150, fx: { regen: 1 } },
+    { id: 'phoenix', name: 'Phoenix Feather', icon: '🪶', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead', price: 250, fx: { secondWind: 60 } },
+  ],
 };
 
 // What the baker sells. `heals` is how much health it brings back. Press F to eat.
@@ -608,7 +873,7 @@ export const DROPS = {
 
 // Boulders around the island (scenery).
 export const GATHER = {
-  boulderCount: 40,
+  boulderCount: 60,
 };
 
 // The bow never runs out of arrows: it just takes a moment to draw.
@@ -624,39 +889,39 @@ export const BOW = {
 // The sea around the island. You can swim in it after jumping off the dock.
 export const SEA = {
   level: -0.4, // water surface height
-  radius: 340, // how far out you can swim
+  radius: 400, // how far out you can swim
   swimDepth: 3.4, // swimming is underwater: your feet are this far below the surface
   monsterDepth: 2.4, // sea monsters swim this far down too
   floor: -12, // the sandy seabed
   // Sharks are common, eels are rare (two live by the tower island).
   sharks: [
-    { x: 176, z: 3 },
-    { x: 182, z: 72 },
-    { x: 169, z: -58 },
-    { x: 65, z: 188 },
-    { x: -182, z: 78 },
-    { x: -130, z: -169 },
-    { x: 91, z: -182 },
-    { x: 260, z: -52 },
-    { x: 26, z: 228 },
-    { x: -84, z: 195 },
-    { x: -228, z: -52 },
-    { x: -52, z: -221 },
-    { x: 182, z: -182 },
-    { x: 280, z: 58 },
-    { x: 195, z: 208 },
-    { x: -260, z: 130 },
-    { x: 156, z: 143 },
-    { x: -169, z: -234 },
+    { x: 211, z: 4 },
+    { x: 218, z: 86 },
+    { x: 203, z: -70 },
+    { x: 78, z: 226 },
+    { x: -218, z: 94 },
+    { x: -156, z: -203 },
+    { x: 109, z: -218 },
+    { x: 312, z: -62 },
+    { x: 31, z: 274 },
+    { x: -101, z: 234 },
+    { x: -274, z: -62 },
+    { x: -62, z: -265 },
+    { x: 218, z: -218 },
+    { x: 336, z: 70 },
+    { x: 234, z: 250 },
+    { x: -312, z: 156 },
+    { x: 187, z: 172 },
+    { x: -203, z: -281 },
   ],
   // Little islands to rest on. `chest` puts a treasure chest on it.
   islands: [
-    { x: 110, z: 195, radius: 10, chest: 20 },
-    { x: -176, z: 136, radius: 12 },
-    { x: -195, z: -150, radius: 9, chest: 25 },
-    { x: 13, z: -208, radius: 10 },
-    { x: 247, z: -104, radius: 9 },
-    { x: 254, z: 150, radius: 8, chest: 30 },
+    { x: 132, z: 234, radius: 10, chest: 20 },
+    { x: -211, z: 163, radius: 12 },
+    { x: -234, z: -180, radius: 9, chest: 25 },
+    { x: 16, z: -250, radius: 10 },
+    { x: 296, z: -125, radius: 9 },
+    { x: 305, z: 180, radius: 8, chest: 30 },
   ],
 };
 
@@ -665,25 +930,29 @@ export const PLACES = {
   cave: { x: 31, z: -62 }, // center of the mountain with the slime's cave
   stoneCircle: { x: -57, z: -26 }, // the rainbow stones puzzle
   slimeMeadow: { x: -47, z: 49 }, // where the farmer's slime problem is
+  hamlet: { x: 70, z: 86 }, // Willowby, a little village north of the road to the dock (a lane leads up to it)
   dockZ: 6, // the dock sticks out of the east beach at this z
-  towerIsland: { x: 221, z: 29, radius: 23 }, // island with the big tower and the mystery crystal
-  kraken: { x: 130, z: -240 },
-  seaSerpent: { x: -260, z: 13 },
-  charibdisCave: { x: -39, z: 266 }, // rocky sea cave, locked with the key
+  towerIsland: { x: 265, z: 35, radius: 23 }, // island with the big tower and the mystery crystal
+  kraken: { x: 156, z: -288 },
+  seaSerpent: { x: -312, z: 16 },
+  charibdisCave: { x: -47, z: 319 }, // rocky sea cave, locked with the key
   jungle: { x: 0, z: -1000, radius: 77 }, // the jungle island, far across the sea (Finn takes you)
   cellar: { x: 900, z: 0 }, // Old Man Keegan's cellar, under the trapdoor (built far away, out of sight)
   dream: { x: -1000, z: 0, y: 140 }, // the dream dimension, floating high in the sky far away
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
-  tulane: { x: -900, z: 900, radius: 46 }, // Tulane Kingdom, where Bobert comes from (the intro starts here)
-  pathIsle: { x: 900, z: -900, radius: 118 }, // the Isle of Paths: a huge island where you choose a subclass (Winston takes you, after King Stuart)
+  tulane: { x: -900, z: 900, radius: 105 }, // Tulane Kingdom, where Bobert comes from (the intro starts here): the castle, and a town on each side of the road up to it
+  pathIsle: { x: 900, z: -900, radius: 250 }, // Amberfall (once the Isle of Paths): a huge island with the Hall of Paths, where you choose a subclass, and three villages (Winston takes you, after King Stuart)
   deep: { x: -900, z: -900, radius: 54 }, // the Deep: the bottom of a sea trench, where a Tulane treasure ship sank (built far away)
-  deepDive: { x: -60, z: -300 }, // where you dive down to the Deep, out at sea south of the island
+  deepDive: { x: -72, z: -360 }, // where you dive down to the Deep, out at sea south of the island
 };
 
 // All monsters attack this many times faster than their base timings below and in their files
 // (Charibdis's whirlpool keeps its own exact timing).
 export const MONSTERS = {
   attackSpeed: 1.25,
+  respawnPerXp: 2, // a beaten wild monster comes back after (its xp × this) seconds (bosses and quest monsters don't)...
+  respawnMin: 30, // ...but never sooner than this many seconds
+  respawnNotNear: 12, // ...but not while you're standing this close to where it lives
 };
 
 // Little power-ups that last a few minutes: Barrett the gecko sells them in the jungle, and
@@ -700,11 +969,11 @@ export const BUFFS = {
 // Grayson the friendly fish: where he can turn up, and how long he's away after giving a gift.
 export const GRAYSON = {
   spots: [
-    { x: 162, z: 31 }, // off the beach just north of the dock
-    { x: -159, z: 120 }, // by the little island in the north-west
-    { x: 18, z: -188 }, // by the little island to the south
-    { x: 130, z: -117 }, // south-east, on the way to the kraken's rocks
-    { x: -161, z: -57 }, // off the west beach
+    { x: 194, z: 37 }, // off the beach just north of the dock
+    { x: -191, z: 144 }, // by the little island in the north-west
+    { x: 22, z: -226 }, // by the little island to the south
+    { x: 156, z: -140 }, // south-east, on the way to the kraken's rocks
+    { x: -193, z: -68 }, // off the west beach
   ], // (all well away from the sharks)
   awaySeconds: 60,
 };
@@ -730,7 +999,7 @@ export const JACKSON = {
 // a ring of starlight that knocks back and hurts every monster around you, and wraps you in a
 // star shield. Each Dream Keeper quest teaches one more dream ability.
 export const DREAM = {
-  wispRespawn: 25, // seconds before a popped wandering wisp floats back
+  wispRespawn: 30, // seconds before a popped wandering wisp floats back (MONSTERS.respawnMin)
   burstRadius: 6, // Star Burst: how far it reaches...
   burstDamage: 3, // ...how hard it hits...
   burstCooldown: 1.2,
@@ -857,7 +1126,29 @@ export const SAVES = {
 
 export const QUEST = {
   slimeHealth: 10, // sword hits (with the starting sword) to defeat the Gelationus Slime
-  rewardCoins: 100,
+  rewardCoins: 100, // (exactly: the merchant says "Here are 100 gold coins!", so COINS.earn doesn't change it)
+};
+
+// Tulane Kingdom's wilds and quests (the town and castle are in world/Tulane.js; the words in
+// TULANE_TOWN and TULANE_QUESTS in story.js). Two townsfolk have two quests each, once you've
+// sailed there with the herald. Royal slimes and panthers live out past the town.
+export const TULANE = {
+  monsters: { slimes: 10, panthers: 6 },
+  // Royal slimes: blue and gold, from the king's gardens (a Slime, wild).
+  slime: { health: 8, size: 0.65, chaseRange: 11, color: '#4f8fe8', glow: '#ffcf3f' },
+  rewards: { scrolls: 60, slimes: 80, flowers: 60, panthers: 100 }, // coins (× COINS.earn)
+};
+
+// Coins: how many you get, and what the shops far from home charge.
+//   earn        every coin you get is worth this many: from monsters (coinsFor() in Monster.js), quest
+//               rewards and treasure chests. The numbers written in this file are before it.
+//               (Not the main quest's 100, which the merchant says out loud.)
+//   islePrices  the shops far from home charge this many times the prices written in this file:
+//               Amberfall's (a market stall in every village, and a blacksmith in Emberbrook: see
+//               ISLE_SHOPS in story.js) and Tulane's (TULANE_SHOPS).
+export const COINS = {
+  earn: 3,
+  islePrices: 2,
 };
 
 // Drawing (performance). Things further than this from the camera aren't drawn.

@@ -16,6 +16,7 @@ export class EmberBat extends Monster {
     super({ x, z, y: 3, health: 2, damage: 1, radius: 0.45, barHeight: 1, colors: ['#ff7a1f', '#2b1d1d', '#ffd23f'], flying: true, hitSound: 'squish' });
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
+    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.6), windup: 0 }; // (for monsterXp) a nip, then it flies off
     part(this.body, [0.45, 0.4, 0.5], '#2b1d1d', [0, 0, 0]);
     part(this.body, [0.3, 0.3, 0.3], '#3b2a2a', [0, 0.2, 0.25]); // head
     for (const s of [-1, 1]) {
@@ -110,6 +111,8 @@ export class ObsidianGolem extends Monster {
     this.walkPhase = 0;
     this.poundTimer = 0;
     this.cooldown = 1;
+    this.poundRadius = POUND_RADIUS; // (the Amber Colossus has a bigger one)
+    this.strongestAttack = { damage: this.damage, cooldown: attackTime(2.2), windup: POUND_WINDUP }; // (for monsterXp) the pound
     const rock = '#1d1a24';
     const edge = '#4a4258';
     part(this.body, [1.5, 1.4, 1.0], rock, [0, 1.8, 0]);
@@ -152,7 +155,7 @@ export class ObsidianGolem extends Monster {
       return;
     }
     const chasing = this.chasing(toPlayer, 12, !game.player.swimming);
-    if (chasing && toPlayer.dist < POUND_RADIUS && this.cooldown <= 0) {
+    if (chasing && toPlayer.dist < this.poundRadius && this.cooldown <= 0) {
       this.poundTimer = POUND_WINDUP;
       this.warning.visible = true;
       return;
@@ -172,7 +175,7 @@ export class ObsidianGolem extends Monster {
     game.particles?.burst(new THREE.Vector3(pos.x, 0.2, pos.z), { count: 30, colors: ['#4a4258', '#ff7a1f', '#1d1a24'], speed: 6, size: 0.2, up: 0.5 });
     game.cameraRig?.shake(0.3);
     game.sound?.play('thump', { volume: 1.5 });
-    if (!player.dead && !player.swimming && Math.hypot(p.x - pos.x, p.z - pos.z) < POUND_RADIUS && p.y < 1) player.takeDamage(game, this.power, pos.x, pos.z);
+    if (!player.dead && !player.swimming && Math.hypot(p.x - pos.x, p.z - pos.z) < this.poundRadius && p.y < 1) player.takeDamage(game, this.power, pos.x, pos.z);
   }
 
   defeat(game) {

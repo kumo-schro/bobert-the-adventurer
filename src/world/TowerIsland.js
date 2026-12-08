@@ -6,6 +6,7 @@ import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Eel } from '../entities/Eel.js';
 import { Gargoyle } from '../entities/Gargoyle.js';
+import { addWild } from '../entities/Monster.js';
 import { islandGround, bushOrRock } from './SmallIsland.js';
 import { SEED, PLACES, SEA } from '../config.js';
 
@@ -46,11 +47,14 @@ export class TowerIsland extends Entity {
     game.lands.push(this);
     game.towerIsland = this;
     game.cameraBlockers.push(this.towerMesh);
-    for (const spot of this.eelSpots) game.add(new Eel(spot));
+    for (const spot of this.eelSpots) addWild(game, () => new Eel(spot));
     for (const spot of this.gargoyleSpots) {
-      const gargoyle = game.add(new Gargoyle(spot));
-      gargoyle.perchFacing = spot.facing;
-      gargoyle.avoid = this; // flies round the tower, not through its walls
+      addWild(game, () => {
+        const gargoyle = new Gargoyle(spot);
+        gargoyle.perchFacing = spot.facing;
+        gargoyle.avoid = this; // flies round the tower, not through its walls
+        return gargoyle;
+      });
     }
   }
 

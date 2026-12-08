@@ -49,7 +49,7 @@ export class Familiar extends Entity {
   }
 
   update(dt, game) {
-    const def = this.owner.subclassDef?.summon;
+    const def = this.owner.summon;
     const pos = this.object3d.position;
     const o = this.owner.object3d.position;
     this.cooldown = Math.max(0, this.cooldown - dt);

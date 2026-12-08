@@ -1,8 +1,8 @@
 // What each shop sells. Each function gets the player and returns the items for the Shop menu
 // (see ui/Shop.js for the fields). Add a new item by adding an entry to a list.
 
-import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES } from './config.js';
-import { BAKER, PIP_CRYSTAL, WINSTON } from './story.js';
+import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
+import { BAKER, PIP_CRYSTAL, WINSTON, ISLE_SHOPS } from './story.js';
 
 const U = FORGE.upgrades;
 
@@ -12,11 +12,42 @@ const U = FORGE.upgrades;
  * books, a magic ward, stoneskin), and a monk with the Mentor (techniques, a guard, inner strength).
  * Pay to build a bigger forge (or library, or training hall) to unlock the upgrades.
  */
+/** Is the royal treasury open (King Stuart beaten)? FORGE_SHOP.game is set by main.js. */
+const royalOpen = () => FORGE_SHOP.game?.quests.king?.stage === 'complete';
+const ROYAL_LOCKED = 'Those come from the royal treasury of Tulane. Beat King Stuart, and they are yours to buy!';
+
+/**
+ * The royal treasures for this player's class (ROYAL in config.js), as a section of the forge's
+ * menu: shown from the start (so you know they're coming), for sale once King Stuart is beaten.
+ */
+function royalTreasures(player) {
+  const shop = player.classDef.shop;
+  const open = royalOpen();
+  return ROYAL.treasures
+    .filter((t) => !t.class || t.class === player.class)
+    .map((t, i) => {
+      const needsArmor = t.needs === 'armor' && !player.armor;
+      return {
+        section: i === 0 ? ROYAL.section[player.class] ?? 'Royal treasures' : undefined,
+        name: t.name,
+        icon: t.icon,
+        description: `${t.about}.`,
+        price: t.price,
+        owned: player.treasures.includes(t.id),
+        locked: !open ? ROYAL.locked : needsArmor ? `Needs the ${shop.armor.name}` : null,
+        lockedMessage: !open ? ROYAL_LOCKED : `That goes over the ${shop.armor.name}. Get that first!`,
+        buy: () => player.giveTreasure(t.id),
+        bought: 'Fit for a king! It is yours for good.',
+      };
+    });
+}
+
 export const FORGE_SHOP = {
   title: (player) => player.classDef.shop.title,
-  greeting: (player) => player.classDef.shop.greeting,
+  greeting: (player) => (royalOpen() ? `${player.classDef.shop.greeting} And look: treasures from Tulane's royal treasury!` : player.classDef.shop.greeting),
   forgeBuilt: false,
   onBuilt: null, // set by main.js: makes the forge bigger in the village
+  game: null, // set by main.js
   items(player) {
     const def = player.classDef;
     const shop = def.shop;
@@ -64,7 +95,7 @@ export const FORGE_SHOP = {
         },
         bought: shop.bigger.bought,
       });
-      return list;
+      return [...list, ...royalTreasures(player)];
     }
     const upgrade = (item) => ({ bought: 'Use it well!', ...item });
     let section = shop.bigger.section;
@@ -105,7 +136,7 @@ export const FORGE_SHOP = {
         buy: () => player.giveArmor(),
       }),
     );
-    return list;
+    return [...list, ...royalTreasures(player)];
   },
 };
 
@@ -164,11 +195,16 @@ export const WEAPON_RACK = {
     const weapons = player.classDef.weapons;
     const shop = player.classDef.shop;
     const sections = [
-      [shop.rack.simple, weapons.filter((w) => !w.forge && !w.trophy), () => ({})],
+      [shop.rack.simple, weapons.filter((w) => !w.forge && !w.trophy && !w.royal), () => ({})],
       [
         shop.bigger.section,
         weapons.filter((w) => w.forge),
         () => (FORGE_SHOP.forgeBuilt ? {} : { locked: shop.bigger.needs, lockedMessage: `That one needs the ${shop.bigger.name.toLowerCase()}. Help build it! (Ask at the forge.)` }),
+      ],
+      [
+        ROYAL.section[player.class] ?? 'Royal treasures',
+        weapons.filter((w) => w.royal),
+        () => (royalOpen() ? {} : { locked: ROYAL.locked, lockedMessage: ROYAL_LOCKED }),
       ],
       [
         'Boss trophies',
@@ -215,6 +251,44 @@ export const BAKERY_SHOP = {
     }));
   },
 };
+
+/** A market stall far from home (Amberfall's villages, Tulane): Hana's food, for more coins (COINS.islePrices). */
+export const isleMarket = (name, { greeting = ISLE_SHOPS.merchantGreeting, bought = ISLE_SHOPS.merchantBought } = {}) => ({
+  title: `${name}'s Market Stall`,
+  greeting,
+  priceScale: COINS.islePrices,
+  items: (player) => BAKERY_SHOP.items(player).map((item) => ({ ...item, bought })),
+});
+
+/** Barrett's buffs, sold far from home (Tulane) for more coins. `def`: { name, greeting, bought }. */
+export const buffShop = (def) => ({
+  title: `${def.name}'s Potions`,
+  greeting: def.greeting,
+  priceScale: COINS.islePrices,
+  items: (player) => BARRETT_SHOP.items(player).map((item) => ({ ...item, bought: def.bought })),
+});
+
+/**
+ * A blacksmith far from home (Greta in Emberbrook, on Amberfall; Tulane's royal smith): what the
+ * forge in Crestview sells for your class (the
+ * weapon rack and the gear, but not building a bigger forge, and not the boss trophies), for more
+ * coins (COINS.islePrices). What the bigger forge unlocks still needs the one in Crestview built.
+ */
+export const smithShop = (def) => ({
+  title: `${def.name}'s Forge`,
+  greeting: def.greeting,
+  priceScale: COINS.islePrices,
+  items(player) {
+    const trophies = new Set(player.classDef.weapons.filter((w) => w.trophy).map((w) => w.name));
+    const weapons = WEAPON_RACK.items(player).filter((item) => !trophies.has(item.name));
+    const bigger = player.classDef.shop.bigger.name;
+    const gear = FORGE_SHOP.items(player)
+      .filter((item) => !item.action && item.name !== bigger)
+      .map((item, i) => ({ ...item, section: i === 0 ? 'Gear' : item.section === 'Upgrade' ? undefined : item.section, bought: def.bought }));
+    return [...weapons, ...gear];
+  },
+});
+export const ISLE_SMITH = smithShop(ISLE_SHOPS.smith);
 
 /** The boat map: where to sail. (Not a shop really: every choice is free.) */
 export const BOAT_MENU = {
@@ -430,13 +504,13 @@ export const FINN_TRIPS = {
       });
     }
     if (this.here !== 'tulane' && heraldCame) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
-    if (game.player.visitedIsle) list.push(trip('To the Isle of Paths', '🧭', 'The huge island where heroes choose their path.', () => game.pathIsle.travel(game)));
+    if (game.player.visitedIsle) list.push(trip('To Amberfall', '🧭', 'The huge autumn island where heroes choose their path.', () => game.pathIsle.travel(game)));
     return list;
   },
 };
 
 /**
- * Winston's trips (once he's out of his cage): from Tulane to the Isle of Paths, and from the
+ * Winston's trips (once he's out of his cage): from Tulane to Amberfall, and from the
  * isle back to Tulane or home to the dock.
  */
 export const WINSTON_TRIPS = {
@@ -447,7 +521,7 @@ export const WINSTON_TRIPS = {
   items() {
     const game = this.game;
     const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
-    if (this.here !== 'isle') return [trip('To the Isle of Paths', '🧭', 'A huge island, far across the sea, where heroes choose their path.', () => game.pathIsle.travel(game))];
+    if (this.here !== 'isle') return [trip('To Amberfall', '🧭', 'A huge autumn island, far across the sea, where heroes choose their path.', () => game.pathIsle.travel(game))];
     return [
       trip('To Tulane Kingdom', '🏰', 'Back to the castle.', () => game.tulane.travel(game)),
       trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {

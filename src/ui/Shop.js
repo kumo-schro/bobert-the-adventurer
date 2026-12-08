@@ -8,6 +8,8 @@ const NUMBER_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
  *
  *   new Shop({ title: "Blacksmith's Forge", greeting: 'Welcome!', items: (player) => [...] })
  *
+ * `priceScale`: every price is this many times what `items` says (Amberfall's shops charge more).
+ *
  * `greeting` and `title` can be functions of the player too. `key`: a control (from controls.js) that opens
  * and closes this menu from anywhere (the weapons bag).
  *
@@ -48,7 +50,9 @@ export class Shop extends Entity {
   }
 
   items() {
-    return this.config.items(this.game.player);
+    const items = this.config.items(this.game.player);
+    const scale = this.config.priceScale ?? 1;
+    return scale === 1 ? items : items.map((item) => (item.price ? { ...item, price: Math.round(item.price * scale) } : item));
   }
 
   open() {

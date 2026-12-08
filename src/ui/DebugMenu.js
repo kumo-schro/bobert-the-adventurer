@@ -49,6 +49,7 @@ export class DebugMenu extends Entity {
     return [
       { id: 'class', label: `Class: ${p.classDef.name} (switch to ${CLASSES[nextClass].name})`, run: () => p.setClass(nextClass) },
       { id: 'subclass', label: `Subclass: ${p.subclassDef?.name ?? 'none'} (switch to ${p.classDef.subclasses?.[nextSubclass]?.name ?? 'none'})`, run: () => p.setSubclass(nextSubclass) },
+      { id: 'level', label: `Level: ${p.level} (go up one)`, run: () => p.addXp(p.xpToNext - p.xp) },
       { id: 'coins', label: '+100 coins', run: () => p.addCoins(100) },
       { id: 'weapons', label: 'Get every weapon', run: () => Object.values(CLASSES).forEach((c) => c.weapons.forEach((w) => p.giveWeapon(w.id, { use: false }))) },
       { id: 'magic', label: 'Magic conduit, full of magic', run: () => ((p.hasConduit = true), (p.magic = 100)) },

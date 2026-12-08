@@ -1,6 +1,7 @@
 import { Entity } from '../core/Entity.js';
 import { createChest } from '../models/gear.js';
 import { Pickup } from './Pickup.js';
+import { COINS } from '../config.js';
 
 const OPEN_RANGE = 1.9;
 
@@ -15,7 +16,7 @@ export class Chest extends Entity {
     this.object3d.rotation.y = facing;
     this.model = createChest();
     this.object3d.add(this.model.root);
-    this.coins = coins;
+    this.coins = Math.round(coins * COINS.earn); // (every coin you get is worth COINS.earn)
     this.opened = false;
     this.lidAngle = 0;
     this.onOpen = null;

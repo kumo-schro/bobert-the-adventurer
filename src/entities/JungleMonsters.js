@@ -27,6 +27,7 @@ export class FlyTrap extends Monster {
       touchDamage: false,
     });
     this.isFlyTrap = true;
+    this.strongestAttack = { damage: this.damage, cooldown: TRAP_COOLDOWN, windup: TRAP_WINDUP }; // (for monsterXp) the snap
     this.windup = 0; // > 0 while the mouth is open, about to snap
     this.cooldown = Math.random();
     this.snap = 0; // jaw closing animation
@@ -326,6 +327,7 @@ export class Vine extends Monster {
     });
     this.boss = 'The Viniac';
     this.isVine = true;
+    this.strongestAttack = { damage: this.damage, cooldown: VINE_SLAM_EVERY, windup: VINE_WARNING }; // (for monsterXp) an arm slamming down
     this.slams = [];
     this.slamTimer = 2;
     this.buildModel();

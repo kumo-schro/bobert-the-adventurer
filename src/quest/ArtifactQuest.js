@@ -14,6 +14,7 @@ import { MAIN_QUEST, OBJECTIVES, TOASTS } from '../story.js';
 export class ArtifactQuest extends Quest {
   constructor(game, { cave }) {
     super(game, { id: 'main', title: MAIN_QUEST.title, text: MAIN_QUEST.text, reward: QUEST.rewardCoins });
+    this.reward = QUEST.rewardCoins; // exactly 100: the merchant says so (COINS.earn doesn't change it)
     this.cave = cave;
   }
 

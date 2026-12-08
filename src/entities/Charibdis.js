@@ -73,6 +73,7 @@ export class Charibdis extends Monster {
     this.whirling = false;
     this.phaseTimer = 0;
     this.tickTimer = CHARIBDIS.tickSeconds;
+    this.strongestAttack = { damage: CHARIBDIS.damage, cooldown: CHARIBDIS.tickSeconds, windup: 0 }; // (for monsterXp) the whirlpool
     this.helpers = [];
     this.biteWindup = 0; // > 0 while the mouth is wide open, about to bite
     this.biteCooldown = 1;

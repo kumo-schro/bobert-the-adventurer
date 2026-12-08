@@ -91,3 +91,40 @@ export class Road extends Entity {
     this.object3d.add(tiles.build({ merge: true, cullBottom: true, castShadow: false, material: dirtMaterial }), props.build({ merge: true, material: blockMaterial }), lamps.build({ merge: true, material: glowMaterial, castShadow: false }));
   }
 }
+
+/**
+ * A straight dirt lane from `from` to `to` (like the one from the dock road up to Willowby).
+ * Tiles closer than `skipNear.radius` to `skipNear` are left out (a village square has its own).
+ */
+export class Lane extends Entity {
+  constructor(from, to, { skipNear = null, seed = 0 } = {}) {
+    super();
+    this.from = from;
+    this.to = to;
+    this.skipNear = skipNear;
+    this.seed = seed;
+  }
+
+  onAdd(game) {
+    const { from, to, skipNear } = this;
+    const rng = createRng(SEED + 83 + this.seed);
+    const tiles = new VoxelBuilder();
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    const dir = { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
+    const done = new Set();
+    for (let t = 0, i = 0; t <= length; t += 0.5, i++) {
+      const px = from.x + dir.x * t;
+      const pz = from.z + dir.z * t;
+      for (const o of [-1.2, -0.4, 0.4, 1.2]) {
+        const tx = Math.floor(px - dir.z * o) + 0.5;
+        const tz = Math.floor(pz + dir.x * o) + 0.5;
+        const key = `${tx},${tz}`;
+        if (done.has(key) || (skipNear && Math.hypot(tx - skipNear.x, tz - skipNear.z) < skipNear.radius)) continue;
+        done.add(key);
+        tiles.box(tx, 0.03, tz, 1, 0.06, 1, vary(rng.pick(DIRT), rng, 0.04));
+      }
+      if (i % 3 === 0) game.reservedAreas.push({ x: px, z: pz, radius: 2.4 });
+    }
+    if (tiles.count) this.object3d.add(tiles.build({ merge: true, cullBottom: true, castShadow: false, material: dirtMaterial }));
+  }
+}

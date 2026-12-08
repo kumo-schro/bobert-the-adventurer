@@ -87,6 +87,7 @@ export class Anglerfish extends Monster {
     this.area = area; // the Deep: it never swims out of it
     this.phase = Math.random() * 10;
     this.lungeTimer = 0;
+    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.8), windup: 0 }; // (for monsterXp) a lunge, then it backs off
     this.restTimer = Math.random() * 2;
     const skin = '#3a3f5c';
     const belly = '#59607f';
@@ -185,6 +186,7 @@ export class GiantCrab extends Monster {
     const def = DEEP.boss;
     super({ x, z, health: def.health, damage: def.damage, radius: 1.9, barHeight: 3.6, colors: [SHELL, SHELL_LIGHT, '#ffd9c2'], hitSound: 'stone' });
     this.boss = 'Clawdia the Giant Crab';
+    this.strongestAttack = { damage: def.slamDamage, cooldown: attackTime(2.4), windup: SLAM_WINDUP }; // (for monsterXp) the claw slam
     this.awake = false;
     this.state = 'walk';
     this.timer = 0;

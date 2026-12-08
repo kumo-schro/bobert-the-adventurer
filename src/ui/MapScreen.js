@@ -7,11 +7,11 @@ const GRID = 140; // how many land samples across
 
 // The places that have a map, and how much of the world each one shows (half its width).
 const REGIONS = [
-  { id: 'home', name: 'The home sea', x: 0, z: 0, half: 340 },
+  { id: 'home', name: 'The home sea', x: 0, z: 0, half: 400 },
   { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 110 },
   { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 100 },
-  { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 75 },
-  { id: 'isle', name: 'The Isle of Paths', ...PLACES.pathIsle, half: 150 },
+  { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 140 },
+  { id: 'isle', name: 'Amberfall', ...PLACES.pathIsle, half: 275 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
   { id: 'deep', name: 'The Deep', x: PLACES.deep.x, z: PLACES.deep.z, half: 70 },
 ];
@@ -119,6 +119,10 @@ export class MapScreen extends Entity {
 
     if (r.id === 'home') this.drawHomeLandmarks(r);
     if (r.id === 'isle') this.drawIsleLandmarks(r);
+    if (r.id === 'tulane' && game.tulane) {
+      this.label(r, game.tulane.courtyard.x, game.tulane.courtyard.z, 'Castle');
+      for (const t of game.tulane.towns) this.label(r, t.center.x, t.center.z, t.name);
+    }
     if (r.id === 'deep' && game.deep) {
       this.label(r, game.deep.wreckSpot.x, game.deep.wreckSpot.z, 'Sunken ship');
       this.label(r, game.deep.liftSpot.x, game.deep.liftSpot.z, 'Way up');
@@ -142,12 +146,13 @@ export class MapScreen extends Entity {
     ctx.fillText('N', SIZE - 34, 35);
   }
 
-  /** The Isle of Paths: the Hall in the middle, and the four shrines. */
+  /** Amberfall: the Hall in the middle, the shrines round it, and the three villages. */
   drawIsleLandmarks(r) {
     const isle = this.game.pathIsle;
     if (!isle) return;
     this.label(r, isle.hall.x, isle.hall.z, 'Hall of Paths');
     for (const s of isle.shrines) this.label(r, s.x, s.z, s.short);
+    for (const v of isle.villages) this.label(r, v.center.x, v.center.z, v.name);
   }
 
   drawHomeLandmarks(r) {
@@ -155,6 +160,7 @@ export class MapScreen extends Entity {
     const p = game.player;
     const marks = [
       { x: 0, z: 0, label: 'Crestview' },
+      { ...PLACES.hamlet, label: 'Willowby' },
       game.dock && { x: game.dock.end, z: game.dock.z, label: 'Dock' },
       { ...PLACES.cave, label: 'Cave' },
       { ...PLACES.stoneCircle, label: 'Stones' },
@@ -168,7 +174,7 @@ export class MapScreen extends Entity {
       p.visitedJungle && { ...PLACES.jungle, label: 'Jungle' },
       p.visitedFire && { ...PLACES.fireIsland, label: 'Fire island' },
       p.visitedTulane && { ...PLACES.tulane, label: 'Tulane' },
-      p.visitedIsle && { ...PLACES.pathIsle, label: 'Isle of Paths' },
+      p.visitedIsle && { ...PLACES.pathIsle, label: 'Amberfall' },
     ].filter(Boolean);
     for (const f of far) this.edgeArrow(r, f.x, f.z, f.label, '#ffffff');
     // How far out you can swim

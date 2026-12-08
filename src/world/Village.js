@@ -20,7 +20,7 @@ const DIRT = ['#c9a46b', '#bf9a60', '#d1ad75'];
 export const glowMaterial = new THREE.MeshLambertMaterial({ emissive: '#ffb300', emissiveIntensity: 0.6 });
 
 // Rotate a local (x, z) by k quarter turns. k = 0 keeps the front facing +Z.
-function rotate(x, z, k) {
+export function rotate(x, z, k) {
   switch (k & 3) {
     case 0: return [x, z];
     case 1: return [z, -x];
@@ -30,7 +30,7 @@ function rotate(x, z, k) {
 }
 
 // The quarter turn that best points a building's front (+Z) at the direction (dx, dz).
-function facing(dx, dz) {
+export function facing(dx, dz) {
   const fronts = [[0, 1], [1, 0], [0, -1], [-1, 0]];
   let best = 0;
   fronts.forEach(([fx, fz], k) => {

@@ -463,26 +463,27 @@ export const WARD = [
 ];
 
 // Winston the wayfinder. King Stuart locked him in a cage in the courtyard of Tulane; once the king
-// is beaten you can let him out, and he sails you to the Isle of Paths to choose a subclass.
+// is beaten you can let him out, and he sails you to Amberfall to choose a subclass.
 export const WINSTON = {
   // Before King Stuart is beaten.
   caged: [
     'Psst! You there! I am Winston the wayfinder. I have sailed to every island on the map... and a few that are not.',
-    'King Stuart wanted my map to the Isle of Paths. I said no. So he locked me in this cage!',
+    'King Stuart wanted my map to Amberfall. I said no. So he locked me in this cage!',
     'Only the king can open it. Beat King Stuart, and you could let me out. I would be ever so grateful.',
   ],
   // King Stuart is beaten, and you open the cage.
   freed: [
     'The door is open! Oh, my poor legs. Thank you, thank you!',
     'You beat King Stuart AND you set me free. You are a true hero. Let me pay you back.',
-    'Far across the sea is a huge island: the Isle of Paths. Every hero who goes there chooses a path, and comes back stronger.',
+    'Far across the sea is a huge island: Amberfall. In the middle is the Hall of Paths. Every hero who goes there chooses a path, and comes back stronger.',
     'My boat is ready. Talk to me whenever you want to sail!',
   ],
-  // On the beach of the Isle of Paths, before you've chosen a path.
+  // On the beach of Amberfall, before you've chosen a path.
   isle: [
-    'Here we are: the Isle of Paths! Bigger than you thought, eh?',
+    'Here we are: Amberfall! Bigger than you thought, eh? Much, much bigger.',
     'Follow the road north to the Hall of Paths, in the middle of the island, and touch the Stone of Paths.',
-    'Careful! The monsters out here are tough. Stay on the road if you want a quiet walk.',
+    'Past the Hall, three roads lead to three villages: Maplewood, Hollowmere and Emberbrook. I hear they could use a hero.',
+    'Careful! The monsters out here are tough, and bats come out at night. Stay on the roads if you want a quiet walk.',
   ],
   tripsGreeting: 'Where shall we sail, my friend?',
 };
@@ -539,6 +540,113 @@ export const VILLAGER_CHATTER = {
   ],
 };
 
+// Willowby: a little village north of the road to the dock (six houses round a well). The first
+// one stands by the well; the others stroll round the square.
+export const WILLOWBY = {
+  name: 'Willowby',
+  folk: [
+    { name: 'Mabel', look: 'grandma', lines: ['Welcome to Willowby! Only six houses, but the friendliest village on the island.', 'Crestview is down the lane and along the road. Say hello to Hana for me!'] },
+    { name: 'Tobias', look: 'farmer', lines: ['This island is bigger than people think. I walked all the way round it once. It took me all day!', 'Monsters like the far side of the island. Keep your sword handy out there.'] },
+    { name: 'Wren', look: 'kid', lines: ['I am going to be an adventurer like you one day!', 'I found a shell on the beach that sounds like the sea. Want to hear? ...Shhh!'] },
+    { name: 'Felix', look: 'sailor', lines: ['I used to sail with Captain Finn. Now I watch the boats from up here.', 'See that tower out at sea? I have never dared to climb it.'] },
+    { name: 'Daisy', look: 'painter', lines: ['I planted a willow by every house. That is how Willowby got its name!', 'Well, they are very small willows. Give them a few years.'] },
+    { name: 'Rosie', look: 'villager', lines: ['Hana makes the best bread on the island. Do not tell her I said so!', 'At night we all go inside. You should too, when the monsters get stronger.'] },
+  ],
+};
+
+// The people of Tulane's town: a square of houses on each side of the road up to the castle.
+export const TULANE_TOWN = {
+  Westgate: [
+    { name: 'Agnes', look: 'grandma', lines: ['Welcome to Tulane, the finest kingdom across the sea!', 'The castle is up the road. You cannot miss it: it is the big white thing.'] },
+    { name: 'Bertram', look: 'farmer', lines: ['I grow the turnips for the king\'s soup.', 'He says they are too lumpy. I say he should chew more.'] },
+    { name: 'Lottie', look: 'kid', lines: ['When I grow up I want to juggle swords!', 'Mum says no. Mum always says no.'] },
+    { name: 'Percy', look: 'fisher', lines: ['The currents round Tulane are far too strong to swim.', 'Only ships come and go. Ships from all over the sea!'] },
+    { name: 'Ivy', look: 'painter', lines: ['I painted the king once. He said I made his nose too big.', 'So I painted it bigger. I am a very honest painter.'] },
+    { name: 'Cedric', look: 'villager', lines: ['Have you seen the old man in the cage, up at the castle? Winston, they call him.', 'They say he knows the way to a faraway island. The king wants his map.'] },
+  ],
+  Eastgate: [
+    { name: 'Hazel', look: 'gardener', lines: ['I keep the castle\'s flowers blue and gold, just how the king likes them.', 'He notices if even one is the wrong color!'] },
+    { name: 'Gideon', look: 'guard', lines: ['I am off duty today. That means I am allowed to smile.', 'Smiling is hard work. My face is not used to it.'] },
+    { name: 'Millie', look: 'baker', lines: ['Fresh bread for the castle every morning!', 'The king likes his toast very, very crispy. Almost black.'] },
+    { name: 'Rupert', look: 'elder', lines: ['When I was a boy, Tulane was a little fishing village.', 'Look at it now: a castle, two squares and a pier! Whatever next?'] },
+    { name: 'Tilly', look: 'kid', lines: ['Race you to the castle gate!', '...Hey! Wait for me!'] },
+    { name: 'Oswin', look: 'sailor', lines: ['Ships come into Tulane\'s pier from all over the sea.', 'Even Captain Finn, now and then. He always brings fish.'] },
+  ],
+};
+
+// More of Tulane's people: they stroll up and down the road between the squares.
+export const TULANE_STROLLERS = [
+  { name: 'Barnaby', look: 'herald', lines: ['Hear ye, hear ye! Nothing has happened today!', 'I shout it anyway. It is my job.'] },
+  { name: 'Clementine', look: 'grandma', lines: ['The king was not always so grumpy, you know.', 'When he was little he cried at sad songs. Do not tell him I said so!'] },
+  { name: 'Pippa', look: 'kid', lines: ['Did you see the man in the cage? He has the biggest moustache in the world!'] },
+  { name: 'Ambrose', look: 'oldMan', lines: ['Tulane\'s shops are the finest across the sea.', 'And the dearest! Bring plenty of coins.'] },
+];
+
+// Tulane's merchants (they charge more: COINS.islePrices in config.js). Where each stands: a
+// square's market stall spot or blacksmith spot (see IsleVillage).
+export const TULANE_SHOPS = {
+  market: { name: 'Martha', look: 'baker', town: 'Westgate', spot: 'marketSpot', greeting: 'Bread, apples and pie, fit for a king! And priced for one, too. You can carry 5 things.', bought: 'A fine choice! Press F to eat it when you are hurt.' },
+  potions: { name: 'Silas', look: 'oldMan', town: 'Westgate', spot: 'smithSpot', greeting: 'Potions! Lotions! Notions! Quick feet, tough scales and a lucky tail, all brewed in Tulane. Each one lasts five minutes.', bought: 'Drink it down! No, it is not supposed to taste nice.' },
+  smith: { name: 'Godfrey', look: 'blacksmith', town: 'Eastgate', spot: 'smithSpot', greeting: 'The royal smith, at your service! Anything the forge in Crestview has, I have too. Royal prices, mind.', bought: 'Forged in Tulane! There is none finer.' },
+};
+
+// Tulane's quests: two from Agnes in Westgate, two from Hazel in Eastgate (once you've sailed there).
+export const TULANE_QUESTS = {
+  locked: ['Hello, dear! Welcome to Tulane.'],
+  scrolls: {
+    title: 'The Scattered Scrolls',
+    text: {
+      offer: [
+        'Oh, thank goodness, a hero! I look after the royal library, and I left the window open.',
+        'A great gust of wind blew six old scrolls right out of it! They are all over the fields round Westgate.',
+        'Could you find them for me? If the king finds out, I will be cleaning the moat for a year.',
+      ],
+      active: ['Six scrolls, tied with blue ribbons. The wind took them out past the houses.'],
+      turnIn: ['All six! Not even a little bit muddy. You are a treasure. Here, take these coins.'],
+      complete: ['I keep the window shut now. Mostly.'],
+    },
+  },
+  slimes: {
+    title: 'Slimes in the Royal Gardens',
+    text: {
+      offer: [
+        'Now there is another problem. Slimes have got into the king\'s gardens. Blue ones, with gold insides!',
+        'They eat the flowers and then they wobble about looking pleased with themselves.',
+        'Send five of them packing, would you? They live out past the town.',
+      ],
+      active: ['Five royal slimes. Blue and gold, and very pleased with themselves. Out past the town.'],
+      turnIn: ['Five! The gardeners will be dancing in the streets. Well, in the gardens. Here you are.'],
+      complete: ['The gardens are safe. Until the slimes come back, anyway. They always do.'],
+    },
+  },
+  flowers: {
+    title: 'Gold for the Throne Room',
+    text: {
+      offer: [
+        'The king wants golden flowers in the throne room. Golden ones! As if blue ones were not enough.',
+        'They only grow out in the wild grass round Eastgate, and my knees are not what they were.',
+        'Could you find six for me? They glow a little, so you will spot them.',
+      ],
+      active: ['Six golden flowers, out in the grass round Eastgate. They glow!'],
+      turnIn: ['Six golden flowers! The king will be so pleased he might even smile. Here are some coins.'],
+      complete: ['He did not smile. But his moustache twitched. That is nearly the same.'],
+    },
+  },
+  panthers: {
+    title: 'Eyes in the Woods',
+    text: {
+      offer: [
+        'At night I see yellow eyes in the woods past the town. Panthers! Big black ones.',
+        'Nobody dares go out to pick the berries any more.',
+        'You are brave. Could you chase off four of them?',
+      ],
+      active: ['Four panthers, in the woods past the town. Look for the glowing yellow eyes.'],
+      turnIn: ['Four panthers! You are as brave as they say. Take these coins, and some berries if you like.'],
+      complete: ['We are picking berries again. Would you like some? They are a bit squashed.'],
+    },
+  },
+};
+
 export const BLACKSMITH = {
   name: 'Blacksmith',
   greeting: 'Welcome to my forge! Take a look at my wares.',
@@ -548,4 +656,182 @@ export const BAKER = {
   name: 'Hana',
   greeting: 'Fresh from the oven! Food makes you feel better when you are hurt. Press F to eat. You can carry 5 things.',
   bought: 'Enjoy! Press F to eat it when you are hurt.',
+};
+
+// Amberfall's shops: a market stall in every village, and a blacksmith in Emberbrook. Everything came
+// a long way across the sea, so it costs more than in Crestview (COINS.islePrices in config.js).
+export const ISLE_SHOPS = {
+  merchants: {
+    Maplewood: { name: 'Tamsin', look: 'farmer' },
+    Hollowmere: { name: 'Corwin', look: 'fisher' },
+    Emberbrook: { name: 'Juniper', look: 'gardener' },
+  },
+  merchantGreeting: 'Apples, bread and berry pie! It all came a long way across the sea, so it costs more than back home. You can carry 5 things.',
+  merchantBought: 'Enjoy! Press F to eat it when you are hurt.',
+  smith: {
+    name: 'Greta',
+    village: 'Emberbrook',
+    greeting: 'Everything the forge in Crestview has, I have too! But I carried every bit of it across the sea, so it costs double.',
+    bought: 'Hauled all the way across the sea, just for you. Use it well!',
+  },
+};
+
+// Amberfall's three villages (see PathIsle.js and quest/isleQuests.js). Each has an elder with three
+// quests, one after another: a job, a puzzle, then a boss. And a couple of neighbours to chat with.
+export const AMBERFALL = {
+  villages: [
+    {
+      name: 'Maplewood',
+      elder: 'Rowan',
+      look: 'farmer',
+      roofs: ['#d9493f', '#e08a2e', '#c9402c'],
+      neighbours: [
+        { name: 'Fern', look: 'gardener', lines: ['The leaves here are always orange. Always! Even in spring. Nobody knows why.', 'Watch out for the big orange slimes in the meadows. They hop like jelly and hit like a door.'] },
+        { name: 'Tobin', look: 'kid', lines: ['I saw a slime wearing a CROWN once. Nobody believes me.', 'It lives somewhere past the houses, where the grass gets squishy.'] },
+      ],
+      quests: {
+        amberSlimes: {
+          title: 'Jelly in the Meadows',
+          text: {
+            offer: [
+              'Welcome to Maplewood, traveller! I am Rowan. I would shake your hand, but mine are sticky.',
+              'Amber slimes keep rolling out of the meadows and gumming up our paths. Big ones, tough as old boots.',
+              'Could you send four of them back to where they came from? You will find them out in the open grass.',
+            ],
+            active: ['Four amber slimes. They like the open grass, away from the roads. You will hear them before you see them.'],
+            turnIn: ['Four! And not even sticky. Well, a little sticky. Take these coins, friend.'],
+            complete: ['The paths are clear. For now, anyway. Slimes always come back.'],
+          },
+        },
+        lanterns: {
+          title: 'The Lantern Ring',
+          text: {
+            offer: [
+              'There is an old ring of lanterns out past the houses. When all five burn at once, they say the ring gives a gift.',
+              'But they are stubborn things. Touch one, and its neighbours change their minds too.',
+              'Light all five, if you can. I never could.',
+            ],
+            active: ['Every lantern you touch flips the ones beside it, too. Think before you touch!'],
+            turnIn: ['I saw the glow from my window! All five at once. You are a clever one.'],
+            complete: ['The lanterns still glow at night. It makes the whole village feel warmer.'],
+          },
+        },
+        slimeKing: {
+          title: 'Gloopus the Slime King',
+          text: {
+            offer: [
+              'Now I know why the slimes keep coming. They have a king! Gloopus, they call him. He wears a crown, and he is as big as a house.',
+              'He sits in a clearing beyond the village, making more slimes. Every time you hit him, bits of him break off.',
+              'Will you face him? Be careful, friend.',
+            ],
+            active: ['Gloopus waits in the clearing past the houses. When little slimes splat off him, deal with them too!'],
+            turnIn: ['The Slime King is gone! Maplewood owes you everything. Here, it is all I have saved.'],
+            complete: ['No more slimes on our doorsteps. Well, fewer. Thank you, hero.'],
+          },
+        },
+      },
+    },
+    {
+      name: 'Hollowmere',
+      elder: 'Willa',
+      look: 'elder',
+      roofs: ['#7a4fd1', '#3f7fd9', '#5a4a9a'],
+      neighbours: [
+        { name: 'Nell', look: 'grandma', lines: ['We lock our doors when the sun goes down. The bats come out, you see.', 'Little ones, mostly. But there is one that is not little at all.'] },
+        { name: 'Otis', look: 'fisher', lines: ['Our old bells used to ring every evening. Now they just hang there.', 'Low to high, my grandpa used to say. Low to high.'] },
+      ],
+      quests: {
+        nightBats: {
+          title: 'Night Watch',
+          text: {
+            offer: [
+              'Good day. I am Willa, the oldest person in Hollowmere. Probably the oldest on the whole island.',
+              'When night falls, bats pour out of the dark and flap round the meadows. Nobody can sleep for the squeaking!',
+              'Wait for the dark, then chase five of them off. They are quick, but one good hit will do.',
+            ],
+            active: ['The bats only come out at night. Wait for the sun to set, then listen for the flapping.'],
+            turnIn: ['It was so quiet last night, I slept like a baby. Thank you, dear.'],
+            complete: ['A few bats still come, but they keep their distance now.'],
+          },
+        },
+        bells: {
+          title: 'The Old Bells',
+          text: {
+            offer: [
+              'Out in the meadow there is a frame with four old bells. Long ago they rang every evening, in just the right order.',
+              'The rhyme went: "From the deepest voice to the smallest squeak." Ring them wrong, and they go quiet again.',
+              'Will you make them sing?',
+            ],
+            active: ['"From the deepest voice to the smallest squeak." The big bells have the deep voices.'],
+            turnIn: ['I heard them! After all these years! You have made an old woman very happy.'],
+            complete: ['The bells ring every evening again, just like when I was a girl.'],
+          },
+        },
+        batQueen: {
+          title: 'Duskwing the Bat Queen',
+          text: {
+            offer: [
+              'The bats have a queen: Duskwing. Her wings are wider than a cart, and she has a silver crown.',
+              'She roosts in the meadow beyond the houses. When she is angry, she calls her bats to help her.',
+              'If she is gone, the bats will give up. Will you do it?',
+            ],
+            active: ['Duskwing roosts beyond the houses. Keep moving when her bats come!'],
+            turnIn: ['Duskwing is beaten! Hollowmere can sleep in peace. Take this, with all our thanks.'],
+            complete: ['The nights are peaceful now. Well, peaceful-ish.'],
+          },
+        },
+      },
+    },
+    {
+      name: 'Emberbrook',
+      elder: 'Bram',
+      look: 'villager',
+      roofs: ['#2fa36b', '#e08a2e', '#3f8a45'],
+      neighbours: [
+        { name: 'Poppy', look: 'painter', lines: ['Golden acorns! They fall from the old trees round here. They are lucky, you know.', 'Or maybe they just look lucky. Same thing.'] },
+        { name: 'Hugo', look: 'guard', lines: ['There is something big and made of stone sleeping past the houses. I do not go that way.', 'Sometimes the ground shakes. I do not like it when the ground shakes.'] },
+      ],
+      quests: {
+        goldenAcorns: {
+          title: 'Golden Acorns',
+          text: {
+            offer: [
+              'Ho there! Bram is the name, acorns are the game. Golden ones, to be exact.',
+              'The storm last night blew six of them out of the old trees. They are lying in the grass all round the village.',
+              'Bring them back and I will make it worth your while.',
+            ],
+            active: ['Six golden acorns, scattered round Emberbrook. They shine in the grass.'],
+            turnIn: ['All six! Look at them shine. Here are some coins, as promised.'],
+            complete: ['I have planted one. In a hundred years it will be a very lucky tree.'],
+          },
+        },
+        chimes: {
+          title: 'The Chime Stones',
+          text: {
+            offer: [
+              'There are four colored stones out in the meadow, round an old pillar. They sing, if you know how.',
+              'Touch the pillar, and the stones play a little tune. Then step on them and play it back.',
+              'I can never remember the tune past the second note. Maybe you can.',
+            ],
+            active: ['Touch the pillar, watch the stones light up, then step on them in the same order.'],
+            turnIn: ['I heard the whole tune from here! What a memory you have.'],
+            complete: ['I hum that tune all day now. Everyone is getting quite tired of it.'],
+          },
+        },
+        colossus: {
+          title: 'The Amber Colossus',
+          text: {
+            offer: [
+              'The ground shakes because of the Amber Colossus: an old stone giant, older than the village. It has woken up!',
+              'When it raises its fists, a big red circle glows on the ground. Get out of that circle, quick!',
+              'It sleeps in the meadow past the houses. Please, stop it before it walks into Emberbrook.',
+            ],
+            active: ['The Colossus is past the houses. When the ground glows red, run!'],
+            turnIn: ['The ground has stopped shaking! You beat a giant made of stone! Take this, and our thanks.'],
+            complete: ['Emberbrook is safe, thanks to you. We have named a street after you. Well, a path.'],
+          },
+        },
+      },
+    },
+  ],
 };

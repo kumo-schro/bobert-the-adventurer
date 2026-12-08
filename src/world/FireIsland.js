@@ -6,6 +6,7 @@ import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { LavaMonster } from '../entities/LavaMonster.js';
 import { EmberBat, MagmaSlime, ObsidianGolem } from '../entities/FireMonsters.js';
+import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA, FIRE } from '../config.js';
 
 const BASALT = ['#433c39', '#4a4340', '#403936', '#4f4643'];
@@ -117,7 +118,7 @@ export class FireIsland extends Entity {
     for (const [Kind, count, from] of [[EmberBat, 7, 16], [MagmaSlime, 8, 14], [ObsidianGolem, 3, 24]]) {
       for (let i = 0; i < count; i++) {
         const s = pick(from);
-        if (s) game.add(new Kind(s));
+        if (s) addWild(game, () => new Kind(s));
       }
     }
   }

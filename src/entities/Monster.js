@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
-import { SEA, BUFFS, MONSTERS, CRYSTALS, DROPS } from '../config.js';
+import { SEA, BUFFS, MONSTERS, CRYSTALS, DROPS, LEVELING, COINS } from '../config.js';
 import { Pickup } from './Pickup.js';
 
 const GRAVITY = 25;
-/** Coins a monster drops: its health plus its damage, at least 1. (Masters in a duel drop none: noCoins.) */
-export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, monster.maxHealth + monster.damage));
+/** Coins a monster drops: its health plus its damage (at least 1), times COINS.earn. (Masters in a duel drop none: noCoins.) */
+export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, monster.maxHealth + monster.damage) * COINS.earn);
 
 /** Magic points a monster gives when it's defeated: (its health + its damage) / 4, at least 1. */
 export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / 4));
@@ -16,6 +16,59 @@ export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealt
 export const attackTime = (seconds) => seconds / MONSTERS.attackSpeed;
 
 const CONTACT_COOLDOWN = attackTime(1);
+
+/**
+ * The xp a monster gives when it's beaten: its health, plus how much damage its strongest attack
+ * does every second (the damage divided by the time between attacks plus the warning before it
+ * lands), plus LEVELING.bossBonus for a boss (a monster with a big health bar), rounded, at least 1.
+ * A monster that only hurts you by touching uses a touch's damage and CONTACT_COOLDOWN; one that
+ * does something stronger sets `strongestAttack` to { damage, cooldown, windup }. Masters in a duel give none.
+ */
+export const monsterXp = (monster) => {
+  if (monster.noCoins) return 0;
+  const { damage, cooldown, windup } = monster.strongestAttack ?? { damage: monster.damage, cooldown: CONTACT_COOLDOWN, windup: 0 };
+  const perSecond = damage / Math.max(0.1, cooldown + windup);
+  return Math.max(1, Math.round(monster.maxHealth + perSecond + (monster.boss ? LEVELING.bossBonus : 0)));
+};
+
+/** Run `fn` after `seconds` of game time (a tiny helper entity counts down). */
+export function afterSeconds(game, seconds, fn) {
+  game.add({
+    object3d: new THREE.Group(),
+    left: seconds,
+    onAdd() {},
+    onRemove() {},
+    update(dt) {
+      if ((this.left -= dt) <= 0) {
+        game.remove(this);
+        fn();
+      }
+    },
+  });
+}
+
+/** How long a beaten wild monster takes to come back: its xp × MONSTERS.respawnPerXp seconds, at least MONSTERS.respawnMin. */
+export const respawnSeconds = (monster) => Math.max(MONSTERS.respawnMin, monsterXp(monster) * MONSTERS.respawnPerXp);
+
+/**
+ * Adds a wild monster (one that just lives somewhere, not a boss or a quest's) made by `make()`.
+ * When it's beaten, a new one comes back where it started after respawnSeconds(), waiting a
+ * little longer if you're standing right there. Returns the monster.
+ */
+export function addWild(game, make) {
+  const monster = game.add(make());
+  if (!monster.boss) monster.comesBack = make;
+  return monster;
+}
+
+function respawnLater(game, make, home, seconds) {
+  afterSeconds(game, seconds, () => {
+    const p = game.player.object3d.position;
+    if (Math.hypot(p.x - home.x, p.z - home.z) < MONSTERS.respawnNotNear) respawnLater(game, make, home, 5);
+    else addWild(game, make);
+  });
+}
+const DRAW_DISTANCE = 140; // monsters (not bosses) further than this aren't drawn: they'd only be a speck
 const ASLEEP_DISTANCE = 250; // monsters further than this from Bobert stand still (to save work)
 const GIVE_UP_DISTANCE = 30; // once a monster is after you, it follows until you're this far away
 const NIGHT_SPEED = 1.2; // monsters move 20% faster at night...
@@ -160,6 +213,7 @@ export class Monster extends Entity {
     const dx = p.x - pos.x;
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz) || 0.001;
+    this.object3d.visible = dist < DRAW_DISTANCE || !!this.boss; // (too far to see anyway: skip drawing it)
     // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
     if (dist > ASLEEP_DISTANCE) {
       this.whileFarAway?.(game); // (a boss can settle down while you're gone)
@@ -187,7 +241,7 @@ export class Monster extends Entity {
       if (this.dodges?.(game)) this.dodge(game, toPlayer); // some masters just aren't there when the sword arrives
       else {
         player.swordHit?.(game, this);
-        this.hit(game, toPlayer, strike.damage, { knockback: strike.knockback });
+        this.hit(game, toPlayer, strike.damage + (player.useSmite?.(game, this) ?? 0), { knockback: strike.knockback }); // (a paladin's charged Divine Smite adds damage)
         player.weaponStruck?.(game, this); // what the weapon does besides damage: fire, ice, lightning
         if (this.health <= 0) return;
       }
@@ -320,6 +374,13 @@ export class Monster extends Entity {
     // A paladin (and some weapons) get a little health back for every monster beaten.
     const blessing = player.healOnDefeat ?? 0;
     if (blessing && !this.noCoins && !player.dead && player.heal(blessing) > 0) game.sound?.play('heart', { volume: 0.7 });
+    if (!this.noCoins) player.countSmiteKill?.(game); // a paladin's Divine Smite charges up
+    // xp, and maybe a new level (see leveling.js).
+    const xp = monsterXp(this);
+    if (xp > 0) {
+      player.addXp(xp);
+      game.floatText?.(player.object3d.position.clone().setY(player.object3d.position.y + 2.2), `+${xp} xp`, 'xp');
+    }
     // Magic points for the dream abilities: (health + damage) / 4, at least 1 (with a magic conduit).
     if (game.player.hasConduit) {
       game.player.addMagic(magicPoints(this));
@@ -327,6 +388,9 @@ export class Monster extends Entity {
       game.sound?.play('magic');
     }
     game.remove(this);
+    // A wild monster comes back after a while (see addWild).
+    if (this.comesBack) respawnLater(game, this.comesBack, this.home.clone(), respawnSeconds(this));
+    for (const watch of game.defeatWatchers ?? []) watch(this); // (quests that count monsters, like Amberfall's)
     this.onDefeated?.(where);
   }
 }

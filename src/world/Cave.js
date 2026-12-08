@@ -6,6 +6,7 @@ import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { Spider } from '../entities/Spider.js';
+import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES } from '../config.js';
 
 // The cave, seen from above. North is the top row; the entrance (E) faces south toward the village.
@@ -204,7 +205,7 @@ export class Cave extends Entity {
     game.cave = this;
 
     this.spawns.chests.forEach((spot, i) => game.add(new Chest(spot, { coins: CHEST_COINS[i % CHEST_COINS.length] })));
-    for (const spot of this.spawns.spiders) game.add(new Spider(spot));
+    for (const spot of this.spawns.spiders) addWild(game, () => new Spider(spot));
   }
 
   update(dt, game) {

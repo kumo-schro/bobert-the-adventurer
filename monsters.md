@@ -26,11 +26,14 @@ These apply to every monster unless a monster below says otherwise.
 | Time before touching you hurts again | 0.8 s | `Monster.js`, `CONTACT_COOLDOWN` |
 | Gives up chasing at | 30 | `Monster.js`, `GIVE_UP_DISTANCE` |
 | Stands still (to save work) when you're farther than | 250 | `Monster.js`, `ASLEEP_DISTANCE` |
+| Isn't drawn when you're farther than (bosses always are) | 140 | `Monster.js`, `DRAW_DISTANCE` |
 | Speed at night | ×1.2 | `Monster.js`, `NIGHT_SPEED` |
 | Extra damage at night | +1 | `Monster.js`, `NIGHT_DAMAGE` |
 | Attack speed | ×1.25 | `config.js`, `MONSTERS.attackSpeed` |
-| Coins when defeated | health + damage, at least 1 (+2 with Pip's Lucky Crystal) | `Monster.js`, `coinsFor()` |
+| Coins when defeated | (health + damage, at least 1) × 3 (+2 with Pip's Lucky Crystal). Quest rewards are × 3 too (but not the merchant's 100 for the slime). | `Monster.js`, `coinsFor()`; `config.js`, `COINS.earn` |
 | Magic points when defeated (with a magic conduit) | (health + damage) / 4, at least 1 | `Monster.js`, `magicPoints()` |
+| XP when defeated | health, plus the damage of its strongest attack divided by (the time between attacks + the warning before it lands), plus 25 for a boss, rounded, at least 1. A monster that only hurts by touching you counts a touch: its damage every 0.8 s. Masters in a duel give none. Each monster's XP is in its table below. | `Monster.js`, `monsterXp()` and each monster's `strongestAttack`; `config.js`, `LEVELING` |
+| Comes back after it's beaten | its XP × 2 seconds, but never sooner than 30 seconds, where it first was (not while you're within 12 blocks of that spot). Only wild monsters: bosses, masters, quest monsters and lava monsters don't. Each wild monster's time is in its table below. | `Monster.js`, `addWild()` and `respawnSeconds()`; `config.js`, `MONSTERS.respawnPerXp`, `MONSTERS.respawnMin` and `MONSTERS.respawnNotNear` |
 
 Notes:
 
@@ -45,8 +48,9 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 10 | `config.js`, `QUEST.slimeHealth` |
+| XP when defeated | 36 | `monsterXp()` in `Monster.js`: 10 health, plus a touch: 1 damage every 0.8 s, plus 25 for a boss |
 | Damage | 1 | Monster default |
-| Coins | 11 when it's beaten (its health plus its damage, like every monster), and 100 more from the quest | `coinsFor()` in `Monster.js`, `config.js` `QUEST.rewardCoins` |
+| Coins | 33 when it's beaten ((its health plus its damage) × 3, like every monster), and 100 more from the quest (not × 3: the merchant says 100) | `coinsFor()` in `Monster.js`, `config.js` `QUEST.rewardCoins` |
 | Hop speed | 3.2 | `HOP_SPEED` (times a size factor) |
 | Notices you at | 11 | `chaseRange` in `Slime.boss()` |
 | Size | 0.7 | `size` in `Slime.boss()` |
@@ -62,6 +66,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 2 | `health` in the constructor |
+| XP when defeated | 3 | `monsterXp()` in `Monster.js`: 2 health, plus a touch: 1 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 6 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | Monster default |
 | Speed | 2.3 | `SPEED` |
 | Notices you at | 8 | `CHASE_RANGE` |
@@ -77,6 +83,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 3 | `health` in `onStart()` |
+| XP when defeated | 4 | `monsterXp()` in `Monster.js`: 3 health, plus a touch: 1 damage every 0.8 s |
 | Damage | 1 | Monster default |
 | Hop speed | about 2.4 | `Slime.js` `HOP_SPEED`, and `size` 0.38 |
 | Notices you at | 10 | `chaseRange` in `onStart()` |
@@ -94,6 +101,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 3 | `health` in the constructor |
+| XP when defeated | 4 | `monsterXp()` in `Monster.js`: 3 health, plus a bite: 1 damage every 1.2 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 8 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | `damage` in the constructor |
 | Swimming speed | 1.8 | `PATROL_SPEED` |
 | Chasing speed | 2.9 | `CHASE_SPEED` |
@@ -111,6 +120,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 5 | `health` |
+| XP when defeated | 6 | `monsterXp()` in `Monster.js`: 5 health, plus a lunge: 3 damage every 1.6 s + 0.6 s warning |
+| Comes back after it's beaten | 30 s (its XP × 2 is 12 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 3 | `damage` |
 | Swimming speed | 2 | `swim` |
 | Lunge speed | 5 | `lunge` |
@@ -131,6 +142,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 10 | `health` |
+| XP when defeated | 36 | `monsterXp()` in `Monster.js`: 10 health, plus a lunge: 3 damage every 1.6 s + 0.6 s warning, plus 25 for a boss |
 | Damage | 3 | `damage` |
 | Swimming speed | 4 | `swim` |
 | Lunge speed | 7 | `lunge` |
@@ -152,6 +164,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 10 | `health` in the constructor |
+| XP when defeated | 37 | `monsterXp()` in `Monster.js`: 10 health, plus a slam: 5 damage every 1.76 s + 1.3 s warning, plus 25 for a boss |
 | Damage | 5 | `damage` in the constructor |
 | Speed | 1.2 | `DRIFT_SPEED` |
 | Notices you at | 20 | `NOTICE_RANGE` |
@@ -171,11 +184,14 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 1 | `health` in the constructor |
+| XP when defeated | 2 | `monsterXp()` in `Monster.js`: 1 health, plus a nip: 1 damage every 0.96 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 4 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | `damage` in the constructor |
 | Flying speed | 3.2 | `FLY_SPEED` |
 | Wakes up when you're within | 9 | `WAKE_RANGE` |
 | Flies back after hitting you for | 1 s | `attackTime(1.2)` |
 
+| On Amberfall (14 on pillar tops) | 3 health, 2 damage, 5 XP, 15 coins (× 3 health, × 2 damage) | `ISLE.tough`, `toughen()` in `IsleBosses.js` |
 Notes:
 
 -
@@ -187,6 +203,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 30 | `health` |
+| XP when defeated | 57 | `monsterXp()` in `Monster.js`: 30 health, plus the whirlpool: 5 damage every 3 s, plus 25 for a boss |
 | Whirlpool damage | 5 every 3 s | `damage`, `tickSeconds` |
 | Whirlpool size | 6 | `whirlpoolRadius` |
 | Whirlpool on, then off | 5 s, then 9 s | `onSeconds`, `offSeconds` |
@@ -216,6 +233,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 1 | `health` in the constructor |
+| XP when defeated | 3 | `monsterXp()` in `Monster.js`: 1 health, plus a bite: 5 damage every 1.92 s + 1.4 s warning |
+| Comes back after it's beaten | 30 s (its XP × 2 is 6 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 5 | `damage` in the constructor |
 | Opens its mouth when you're within | 5 | `TRAP_NOTICE` |
 | Bite reaches | 2.8 from its edge (3.25 from its middle) | `TRAP_BITE_RANGE` (plus half its size) |
@@ -233,6 +252,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 2 | `health` in the constructor |
+| XP when defeated | 3 | `monsterXp()` in `Monster.js`: 2 health, plus a touch: 1 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 6 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | `damage` in the constructor |
 | Speed | 2.6 | `speed` in `think()` |
 | Notices you at | 9 | `chasing(toPlayer, 9, ...)` |
@@ -248,10 +269,13 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 4 | `health` in the constructor |
+| XP when defeated | 7 | `monsterXp()` in `Monster.js`: 4 health, plus a touch: 2 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 14 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 2 | `damage` in the constructor |
 | Speed | 2.4 | `speed` in `think()` |
 | Notices you at | 10 | `chasing(toPlayer, 10, ...)` |
 
+| On Amberfall (10 of them) | 12 health, 4 damage, 17 XP, 48 coins, back after 34 s (× 3 health, × 2 damage) | `ISLE.tough`, `toughen()` in `IsleBosses.js` |
 Notes:
 
 -
@@ -263,6 +287,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 2 | `health` in the constructor |
+| XP when defeated | 3 | `monsterXp()` in `Monster.js`: 2 health, plus a touch: 1 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 6 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | `damage` in the constructor |
 | Hop speed | 3.2 | `velocity.set(dirX * 3.2, ...)` in `think()` |
 | Time between hops while chasing | 0.9 s | `hopTimer` in `think()` |
@@ -274,15 +300,18 @@ Notes:
 
 ### Panther
 
-`src/entities/JungleMonsters.js`, `Panther`. There are 4.
+`src/entities/JungleMonsters.js`, `Panther`. There are 4 in the jungle, 14 on Amberfall (`ISLE.monsters.panthers`) and 6 in the woods round Tulane (`TULANE.monsters.panthers`).
 
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 3 | `health` in the constructor |
+| XP when defeated | 6 | `monsterXp()` in `Monster.js`: 3 health, plus a touch: 2 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 12 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 2 | `damage` in the constructor |
 | Speed | 3.4 | `speed` in `think()` |
 | Notices you at | 11 | `chasing(toPlayer, 11, ...)` |
 
+| On Amberfall | 9 health, 4 damage, 14 XP, 39 coins, back after 30 s (× 3 health, × 2 damage) | `ISLE.tough`, `toughen()` in `IsleBosses.js` |
 Notes:
 
 -
@@ -294,6 +323,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 8 | `health` in the constructor |
+| XP when defeated | none | a master, not a monster (`noCoins`) |
 | Spin damage | 10 | `damage` in the constructor |
 | Spin reaches | 3.2 | `OAK_SPIN_REACH` |
 | Spin lasts | 0.8 s | `OAK_SPIN_TIME` |
@@ -313,6 +343,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 70 | `health` in the constructor |
+| XP when defeated | 98 | `monsterXp()` in `Monster.js`: 70 health, plus a slam: 5 damage every 0.64 s + 1.1 s warning, plus 25 for a boss |
 | Damage | 5 | `damage` in the constructor |
 | Wakes up when you're within | 20 | `chasing(toPlayer, 20, ...)` |
 | Slam hits everything within | 2.6 | `VINE_SLAM_RADIUS` |
@@ -331,8 +362,9 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 6 | `config.js`, `JACKSON.health` |
+| XP when defeated | none | a master, not a monster (`noCoins`) |
 | Jab damage | 2 | `config.js`, `JACKSON.damage` |
-| Coins | 60 (from the quest) | `config.js`, `JACKSON.reward` |
+| Coins | 180 (from the quest: 60 × 3) | `config.js`, `JACKSON.reward` and `COINS.earn` |
 | Circles you at | 2.8 | `CIRCLE_DISTANCE` |
 | Circles you at, when your spin is charged (out of its reach) | 5.6 | `WARY_DISTANCE` |
 | Circling speed | 2.4 | `CIRCLE_SPEED` |
@@ -354,6 +386,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 4 | `health` in the constructor |
+| XP when defeated | 7 | `monsterXp()` in `Monster.js`: 4 health, plus a touch: 2 damage every 0.8 s |
 | Damage | 2 | `damage` in the constructor |
 | Speed | 2.6 | `SPEED` |
 | Notices you at | 16 | `CHASE_RANGE` |
@@ -372,6 +405,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 2 | `health` in the constructor |
+| XP when defeated | 3 | `monsterXp()` in `Monster.js`: 2 health, plus a nip: 1 damage every 1.28 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 6 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | `damage` in the constructor |
 | Flying speed | 4.5 | `Math.min(4.5, ...)` in `think()` |
 | Notices you at | 12 | `chasing(..., 12)` |
@@ -388,6 +423,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 3 | `health` in the constructor |
+| XP when defeated | 6 | `monsterXp()` in `Monster.js`: 3 health, plus a touch: 2 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 12 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 2 | `damage` in the constructor |
 | Hop speed | 3.4 | `velocity.set(dirX * 3.4, ...)` |
 | Time between hops while chasing | 0.8 s | `hopTimer` in `think()` |
@@ -404,6 +441,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 8 | `health` in the constructor |
+| XP when defeated | 9 | `monsterXp()` in `Monster.js`: 8 health, plus a pound: 3 damage every 1.76 s + 0.8 s warning |
+| Comes back after it's beaten | 30 s (its XP × 2 is 18 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Pound damage | 3 | `damage` in the constructor |
 | Pound hits everything within | 2.8 | `POUND_RADIUS` |
 | Warning before a pound (red circle) | 0.8 s | `POUND_WINDUP` |
@@ -411,6 +450,7 @@ Notes:
 | Walking speed | 1.4 | `speed` in `think()` |
 | Notices you at | 12 | `chasing(toPlayer, 12, ...)` |
 
+| On Amberfall (9 of them) | 24 health, 6 pound damage, 26 XP, 90 coins, back after 52 s (× 3 health, × 2 damage) | `ISLE.tough`, `toughen()` in `IsleBosses.js` |
 Notes:
 
 -
@@ -422,6 +462,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 30 | `health` |
+| XP when defeated | 56 | `monsterXp()` in `Monster.js`: 30 health, plus the flames: 4 damage every 2.56 s + 1 s warning, plus 25 for a boss |
 | Flame damage | 4 | `flameDamage` |
 | Bite damage (close in front of him) | 2 | `biteDamage` |
 | Bite reaches | 3.8 | `biteRange` |
@@ -430,7 +471,7 @@ Notes:
 | Bumping into him | 2 | `damage` |
 | Flames reach | 9 | `flameRange` |
 | Flame width (half the angle) | 0.55 (about 30°) | `flameWidth` |
-| Coins | 200 (from Ani's quest) | `reward` |
+| Coins | 600 (from Ani's quest: 200 × 3) | `reward`; `config.js`, `COINS.earn` |
 | Wakes up when you're within (or the first time he's hit, which he shrugs off) | 20 | `WAKE_RANGE` in `Velizar.js` |
 | Walking speed | 1.8 | `WALK_SPEED` |
 | Warning before the flames | 1 s | `WINDUP` |
@@ -453,6 +494,8 @@ The bottom of a sea trench, where the Tulane treasure ship sank (the merchant's 
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 3 | `health` in the constructor |
+| XP when defeated | 4 | `monsterXp()` in `Monster.js`: 3 health, plus a pinch: 1 damage every 0.8 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 8 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 1 | `damage` in the constructor |
 | Chasing speed | 2.6 | `speed` in `think()` |
 | Wandering speed | 1.1 | `speed = 1.1` in `think()` |
@@ -469,6 +512,8 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 4 | `health` in the constructor |
+| XP when defeated | 5 | `monsterXp()` in `Monster.js`: 4 health, plus a lunge: 2 damage every 1.44 s |
+| Comes back after it's beaten | 30 s (its XP × 2 is 10 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
 | Damage | 2 | `damage` in the constructor |
 | Swimming speed | 3 | `speed` in `think()` |
 | Lunge speed | 9 | `speed = 9` in `think()` |
@@ -488,6 +533,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 30 | `health` |
+| XP when defeated | 56 | `monsterXp()` in `Monster.js`: 30 health, plus the claw slam: 4 damage every 1.92 s + 0.95 s warning, plus 25 for a boss |
 | Claw slam damage | 4 | `slamDamage` |
 | Claw slam size (the red circle) | 3.2 | `slamRadius` |
 | Slams where you stand, if you're within | 7 | `SLAM_REACH` in `DeepMonsters.js` |
@@ -502,7 +548,7 @@ Notes:
 | Walking speed | 1.9 (2.6 at half health) | `think()` |
 | Wakes up when you're within (or the first time she's hit, which her buried shell shrugs off) | 15 | `WAKE_RANGE` |
 | Stays within this far of her spot | 13 | `STAY_NEAR` |
-| Coins | 32 when she's beaten (her health plus her damage), and 150 more from the merchant | `coinsFor()` in `Monster.js`, `DEEP.reward` |
+| Coins | 96 when she's beaten ((her health plus her damage) × 3), and 450 more from the merchant (150 × 3) | `coinsFor()` in `Monster.js`, `DEEP.reward` |
 
 Notes:
 
@@ -517,6 +563,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 40 | `health` |
+| XP when defeated | 67 | `monsterXp()` in `Monster.js`: 40 health, plus the sword sweep: 3 damage every 1.28 s + 0.7 s warning, plus 25 for a boss |
 | Sword sweep damage | 3 | `damage` |
 | Sweep reaches | 3.4 | `sweepRange` |
 | Warning before a sweep (red ground) | 0.7 s | `WINDUP` in `KingStuart.js` |
@@ -537,6 +584,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 4 | `health` in the constructor |
+| XP when defeated | 7 | `monsterXp()` in `Monster.js`: 4 health, plus a touch: 2 damage every 0.8 s |
 | Damage | 2 | `damage` in the constructor |
 | Speed | 2.5 | `speed` in `think()` |
 | Notices you at | 18 | `chasing(toPlayer, 18, ...)` |
@@ -545,9 +593,121 @@ Notes:
 
 -
 
-## The Isle of Paths
+## Amberfall (once the Isle of Paths)
 
-No new monsters live here: the island (after King Stuart, see `story.md`) is home to more **gargoyles** (9, asleep on the tall pillars), **panthers** (7), **gorillas** (5) and **obsidian golems** (5). They use the same stats as above. How many of each is in `ISLE.monsters` in `src/config.js`; where they start is in `src/world/PathIsle.js`.
+The huge island after King Stuart (see `story.md`). It's home to more **gargoyles** (14, asleep on the tall pillars), **panthers** (14), **gorillas** (10) and **obsidian golems** (9), with the same stats as above, plus the new monsters below. How many of each is in `ISLE.monsters` in `src/config.js`; where they start is in `src/world/PathIsle.js`. No wild monster starts near the beach or a village.
+
+### Amber Slime
+
+`amberSlime()` in `src/entities/IsleBosses.js` (a `Slime`). The Gelationus Slime's stats made Amberfall-tough (× 3 health, × 2 damage: `ISLE.tough`), orange, wild, and there are 16 of them in the meadows.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 30 (10 × 3) | `config.js`, `QUEST.slimeHealth` (the Gelationus Slime's) × `ISLE.tough.health` |
+| XP when defeated | 33 | `monsterXp()` in `Monster.js`: 30 health, plus a touch: 2 damage every 0.8 s |
+| Coins | 96 ((health + damage) × 3) | `coinsFor()` in `Monster.js` |
+| Comes back after it's beaten | 66 s (its XP × 2) | `respawnSeconds()` in `Monster.js` |
+| Damage | 2 (1 × 2) | Monster default × `ISLE.tough.damage` |
+| Hop speed | 3.2 | `HOP_SPEED` in `Slime.js` (times a size factor) |
+| Notices you at | 11 | `config.js`, `ISLE.slime.chaseRange` |
+| Size | 0.7 | `config.js`, `ISLE.slime.size` |
+
+Notes:
+
+-
+
+### Royal Slime
+
+`royalSlime()` in `src/entities/IsleBosses.js` (a `Slime`). Blue and gold, from the king's gardens. There are 10, out past Tulane's town (`TULANE.monsters.slimes` in `config.js`). Agnes in Westgate asks you to beat five of them.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 8 | `config.js`, `TULANE.slime.health` |
+| XP when defeated | 9 | `monsterXp()` in `Monster.js`: 8 health, plus a touch: 1 damage every 0.8 s |
+| Coins | 27 ((health + damage) × 3) | `coinsFor()` in `Monster.js` |
+| Comes back after it's beaten | 30 s (its XP × 2 is 18 s, and 30 s is the least) | `respawnSeconds()` in `Monster.js` |
+| Damage | 1 | Monster default |
+| Hop speed | 3.2 | `HOP_SPEED` in `Slime.js` (times a size factor) |
+| Notices you at | 11 | `config.js`, `TULANE.slime.chaseRange` |
+| Size | 0.65 | `config.js`, `TULANE.slime.size` |
+
+Notes:
+
+-
+
+### Night Bat
+
+`src/entities/NightBat.js`. A gargoyle's stats made Amberfall-tough (× 3 health, × 2 damage: `ISLE.tough`), but it's never a statue: it flutters about from the moment it appears. Bats only come out at night, near you (never in a village), and fly away at dawn. They don't come back after they're beaten: more just keep coming while it's dark.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 3 (1 × 3) | `health` in the constructor × `ISLE.tough.health` |
+| XP when defeated | 5 | `monsterXp()` in `Monster.js`: 3 health, plus a nip: 2 damage every 0.96 s |
+| Damage | 2 (1 × 2) | `damage` in the constructor × `ISLE.tough.damage` |
+| Flying speed | 3.2 | `FLY_SPEED` |
+| Notices you at | 9 | `WAKE_RANGE` |
+| Flies back after hitting you for | 1 s | `attackTime(1.2)` |
+| Most out at once | 7 | `config.js`, `ISLE.bats.most` |
+| A new one comes every | 3-7 s (at night) | `config.js`, `ISLE.bats.every` |
+| Appears this far from you | 16-32 | `config.js`, `ISLE.bats.near` |
+
+Notes:
+
+-
+
+### Gloopus the Slime King (Maplewood's boss)
+
+`SlimeKing` in `src/entities/IsleBosses.js`. A huge orange slime with a crown, in a clearing past Maplewood. Every 20 health it loses, two little slimes splat off it.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 120 | `config.js`, `ISLE.slimeKing.health` |
+| XP when defeated | 150 | `monsterXp()` in `Monster.js`: 120 health, plus a touch: 4 damage every 0.8 s, plus 25 for a boss |
+| Damage | 4 | `config.js`, `ISLE.slimeKing.damage` |
+| Size | 1.4 | `config.js`, `ISLE.slimeKing.size` |
+| Notices you at | 14 | `chaseRange` in the constructor |
+| Little slimes split off every | 20 health lost (2 each time) | `config.js`, `ISLE.slimeKing.splitEvery` |
+| Little slimes | 6 health, 2 damage (2 and 1, Amberfall-tough), size 0.38 | `hit()` in `SlimeKing`, `ISLE.tough` |
+| Quest reward | 450 coins (150 × 3) | `config.js`, `ISLE.slimeKing.reward` and `COINS.earn` |
+
+Notes:
+
+-
+
+### Duskwing the Bat Queen (Hollowmere's boss)
+
+`BatQueen` in `src/entities/IsleBosses.js` (a big `NightBat`). She roosts past Hollowmere, day or night (dawn doesn't send her away).
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 105 | `config.js`, `ISLE.batQueen.health` |
+| XP when defeated | 134 | `monsterXp()` in `Monster.js`: 105 health, plus a nip: 4 damage every 0.96 s, plus 25 for a boss |
+| Damage | 4 | `config.js`, `ISLE.batQueen.damage` |
+| Flying speed | 3.2 | `FLY_SPEED` in `NightBat.js` |
+| Notices you at | 9 | `WAKE_RANGE` in `NightBat.js` |
+| Calls two night bats every | 5 s (while she's after you; no more than 4 at once). They're Amberfall-tough: 3 health, 2 damage | `config.js`, `ISLE.batQueen.callEvery` and `ISLE.tough` |
+| Quest reward | 450 coins (150 × 3) | `config.js`, `ISLE.batQueen.reward` and `COINS.earn` |
+
+Notes:
+
+-
+
+### The Amber Colossus (Emberbrook's boss)
+
+`AmberColossus` in `src/entities/IsleBosses.js` (a giant amber golem: an `ObsidianGolem`, with amber crystals). It walks and pounds just like an obsidian golem, but it's almost twice as big and its pound covers a much bigger circle.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 140 | `config.js`, `ISLE.colossus.health` |
+| XP when defeated | 167 | `monsterXp()` in `Monster.js`: 140 health, plus a pound: 6 damage every 1.76 s + 0.8 s warning, plus 25 for a boss |
+| Damage (the pound) | 6 | `config.js`, `ISLE.colossus.damage` |
+| Pound circle | 5.5 | `config.js`, `ISLE.colossus.poundRadius` (an obsidian golem's is 2.8) |
+| Size | ×1.8 | `config.js`, `ISLE.colossus.scale` |
+| Quest reward | 450 coins (150 × 3) | `config.js`, `ISLE.colossus.reward` and `COINS.earn` |
+
+Notes:
+
+-
 
 ## The dream dimension
 
@@ -558,11 +718,12 @@ No new monsters live here: the island (after King Stuart, see `story.md`) is hom
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 2 | `health` in the constructor |
+| XP when defeated | 3 | `monsterXp()` in `Monster.js`: 2 health, plus a touch: 1 damage every 0.8 s |
 | Damage | 1 | `damage` in the constructor |
 | Floating speed | 2.6 | `FLOAT_SPEED` |
 | Notices you at | 10 | `NOTICE` |
 | Magic points | 1 | `magicPoints()` in `Monster.js` |
-| Floats back after | 25 s | `DREAM.wispRespawn` |
+| Floats back after | 30 s | `DREAM.wispRespawn` |
 
 Notes:
 
@@ -575,6 +736,7 @@ Notes:
 | Stat | Value | Code |
 | --- | --- | --- |
 | Health | 40 | `health` |
+| XP when defeated | 66 | `monsterXp()` in `Monster.js`: 40 health, plus a spell: 2 damage every 1.68 s + 0.9 s warning, plus 25 for a boss |
 | Star bolt damage | 2 | `damage` |
 | Star bolts | 3 in a fan (5 at half health) | `castBolts()` |
 | Star bolt speed | 9 | `boltSpeed` |
@@ -587,7 +749,7 @@ Notes:
 | Rests on the ground for | 3.6 s | `TIRED_TIME` |
 | Floats this high | 4.2 | `HOVER` |
 | Wakes up when you're within | 18 | `WAKE_RANGE` |
-| Coins | 42 when defeated, plus 200 from the quest | `reward` |
+| Coins | 126 when defeated ((health + damage) × 3), plus 600 from the quest (200 × 3) | `reward`; `config.js`, `COINS.earn` |
 
 Notes:
 

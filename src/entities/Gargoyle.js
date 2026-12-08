@@ -29,6 +29,7 @@ export class Gargoyle extends Monster {
     });
     this.awake = false;
     this.retreatTimer = 0;
+    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.2), windup: 0 }; // (for monsterXp) a nip, then it flies off
     this.flap = Math.random() * 10;
     this.buildModel();
   }
