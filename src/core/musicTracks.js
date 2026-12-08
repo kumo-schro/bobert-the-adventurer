@@ -5,8 +5,8 @@ export const MUSIC_TRACKS = {
     "title": "Winston's Spyglass",
     "url": "music/amberfall.m4a",
     "loopStart": 0.5,
-    "loopEnd": 87.764,
-    "bpm": 132.01
+    "loopEnd": 96.5,
+    "bpm": 120.0
   },
   "boss": {
     "title": "Face the Beast",

@@ -10,11 +10,11 @@
 
 % F minor, 4/4 at 100. Each arm has two gestures: a low footfall,
 % then a late leap up a minor sixth which buckles by semitones.
-%  1–4   One arm. Trombone calls through the gaps between piano blows.
+%  1–4   One arm. Trombone calls through the gaps between tuba and bass drum blows.
 %  5–8   Two arms. The call slips up a semitone; horns catch the impacts.
-%  9–12  The arms rise: a broad horn inversion over displaced low strokes.
-% 13–16  The horn strains higher, then sinks to C. A high reed cuts off.
-% 17–20  Coiled underground. Marimba whispers the call over plucked roots.
+%  9–12  The arms rise: a broad trumpet inversion over displaced low strokes.
+% 13–16  The trumpet strains higher, then sinks to C. A piccolo shriek cuts off.
+% 17–20  Coiled underground. Kalimba whispers the call over plucked roots.
 % 21–24  The wooden notes climb, with isolated drum taps and a late brass breath.
 % 25–28  Three arms. The low call returns; successive falls bunch into bar 28.
 % 29–32  The brass reach their highest point. A held C and two short
@@ -43,20 +43,28 @@ vine = {
   des'4-> r8 aes8-. b4-. g4-. | c'2--\f r4 e8-. ges-. |
 }
 
-reach = {
+reachHorns = {
   R1*3 | r2 <g des'>4-.\mp <g c'>4-. |
   <bes des'>4-.\mf r2. | r4 <bes e'>4-. r2 |
   r2 <aes ees'>4-. r4 | <bes des'>4-. r2. |
+
+  R1*8 |
+
+  R1*8 |
+  <aes c'>4-.\mp r2. | r4 <bes des'>4-. r2 |
+  ees'4-.\p r2 aes4-. | aes8-.\mp r4 g8-. r4 bes8-. r8 |
+  R1 | r2 <aes' c''>4-.\mp r4 | r2 <aes d'>4-. r4 | g4\p r2. |
+}
+
+reachTrumpets = {
+  R1*8 |
 
   c''2.->\f aes'4-. | a'4( bes'8 c'') ges'4-- r4 |
   bes'2.-> g'4-. | aes'4( a'8 bes') e'2-- |
   des''2-> c''4. aes'8 | d''2-> des''4. bes'8 |
   ees''4.->( des''8) c''4( g') | aes'4( g'8 ges') c'4-- r4 |
 
-  R1*8 |
-  <aes c'>4-.\mp r2. | r4 <bes des'>4-. r2 |
-  ees'4-.\p r2 aes4-. | aes8-.\mp r4 g8-. r4 bes8-. r8 |
-  R1 | r2 <aes' c''>4-.\mp r4 | r2 <aes d'>4-. r4 | g4\p r2. |
+  R1*16 |
 }
 
 bowed = {
@@ -77,18 +85,32 @@ bowed = {
   des4-> r4 g,4-. r4 | c2\mp r4 e,8-. ges,-. |
 }
 
-hammer = {
-  <f,, f,>4->\mf r2. | r4 <ges,, ges,>4-> r2 |
-  <ees,, ees,>4-> r2. | r2 <des, aes,>4-. <c, g,>4-. |
-  <ges,, ges,>4-> r2. | r4 <g,, g,>4-> r2 |
-  r2 <c, g,>4-. <ges,, ges,>4-. | <g,, g,>4-> r2. |
-  R1*3 | r2 <c, g,>4-.\mp r4 |
-  R1*2 | <ees, bes,>4-.\mp r2. | <c, g,>4-. r2. |
+blows = {
+  f,4->\mf r2. | r4 ges,4-> r2 |
+  ees,4-> r2. | r2 aes,4-. g,4-. |
+  ges,4-> r2. | r4 g,4-> r2 |
+  r2 g,4-. ges,4-. | g,4-> r2. |
+  R1*3 | r2 g,4-.\mp r4 |
+  R1*2 | bes,4-.\mp r2. | g,4-. r2. |
   R1*8 |
-  <f,, f,>4->\f r2. | r4 <ges,, ges,>4-> r2 |
-  <aes,, aes,>4-. r2 <d, a,>4-. | <des, aes,>4-> r8 <c, g,>8-> r4 <ges,, ges,>4-> |
-  <f,, f,>4-> r2. | r2 <f, c>4-> r4 |
-  <des, aes,>4-. r2. | <c, g,>2\mp r2 |
+  f,4->\f r2. | r4 ges,4-> r2 |
+  aes,4-. r2 a,4-. | aes,4-> r8 g,8-> r4 ges,4-> |
+  f,4-> r2. | r2 c4-> r4 |
+  aes,4-. r2. | g,2\mp r2 |
+}
+
+thuds = \drummode {
+  bd4->\mf r2. | r4 bd4-> r2 |
+  bd4-> r2. | r2 bd4-. bd4-. |
+  bd4-> r2. | r4 bd4-> r2 |
+  r2 bd4-. bd4-. | bd4-> r2. |
+  R1*3 | r2 bd4-.\mp r4 |
+  R1*2 | bd4-.\mp r2. | bd4-. r2. |
+  R1*8 |
+  bd4->\f r2. | r4 bd4-> r2 |
+  bd4-. r2 bd4-. | bd4-> r8 bd8-> r4 bd4-> |
+  bd4-> r2. | r2 bd4-> r4 |
+  bd4-. r2. | bd2\mp r2 |
 }
 
 pods = {
@@ -142,13 +164,15 @@ logs = {
 }
 
 music = <<
-  \new Staff \with \shakuhachi { \meter \tempo 4 = 100 \reed }
-  \new Staff \with \horns { \meter \reach }
+  \new Staff \with \piccolo { \set Staff.midiMaximumVolume = #0.9 \meter \tempo 4 = 100 \reed }
+  \new Staff \with \horns { \meter \reachHorns }
+  \new Staff \with \trumpets { \meter \reachTrumpets }
   \new Staff \with \trombones { \set Staff.midiMaximumVolume = #0.98 \meter \vine }
   \new Staff \with \cellos { \meter \bowed }
   \new Staff \with \pizz { \set Staff.midiMinimumVolume = #0.21 \set Staff.midiMaximumVolume = #0.73 \clef bass \meter \pods }
-  \new Staff \with \piano { \clef bass \meter \hammer }
-  \new Staff \with \marimba { \meter \wood }
+  \new Staff \with \tuba { \set Staff.midiMaximumVolume = #0.9 \meter \blows }
+  \new DrumStaff \with \percussion { \time 4/4 \thuds }
+  \new Staff \with \kalimba { \set Staff.midiMaximumVolume = #0.9 \meter \wood }
   \new Staff \with \timpani { \meter \kettles }
   \new Staff \with \taiko { \set Staff.midiMinimumVolume = #0.12 \set Staff.midiMaximumVolume = #0.70 \meter \logs }
 >>

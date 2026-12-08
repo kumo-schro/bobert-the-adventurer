@@ -145,7 +145,7 @@ bowLine = \fixed c' {
   d2.\>( | b,2. | c2. | cis2.\pp) | R2.*8 |
 }
 music = <<
-  \new Staff \with \fiddle { \isle \tempo "With an easy lilt" 4. = 88 \fiddleLine }
+  \new Staff \with \fiddle { \isle \tempo "With an easy lilt" 4. = 80 \fiddleLine }
   \new Staff \with \englishHorn { \isle \reedLine }
   \new Staff \with \stringsSoft { \isle \bowLine }
   \new Staff \with \guitar { \isle \clef "treble_8" \guitarLine }

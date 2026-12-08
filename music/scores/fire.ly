@@ -144,7 +144,9 @@ smoke = \drummode {
 music = <<
   \new Staff \with \horns { \stair \tempo 4 = 112 \summitHorn }
   \new Staff \with \trombones { \clef bass \stair \lowBrass }
-  \new Staff \with \tuba { \clef bass \stair \stoneBass }
+  \new Staff \with \tuba { \set Staff.midiMinimumVolume = #0.3 \set Staff.midiMaximumVolume = #0.9 \clef bass \stair \stoneBass }
+  % The stone bass an octave lower on the contrabasses, so the low notes are felt.
+  \new Staff \with \basses { \set Staff.midiMinimumVolume = #0.35 \set Staff.midiMaximumVolume = #1.0 \clef bass \stair \transpose c c, \stoneBass }
   \new Staff \with \violas { \clef alto \stair \ashLine }
   \new Staff \with \cellos { \clef bass \stair \celloSteps }
   \new Staff \with \taiko { \set Staff.midiMaximumVolume = #0.76 \clef bass \stair \hideDrum }
