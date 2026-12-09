@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { KIND, addMicroPos } from '../core/micro.js';
 
 const boxCache = new Map();
 function boxGeometry(w, h, d) {
   const key = `${w},${h},${d}`;
   if (!boxCache.has(key)) {
-    const geometry = new THREE.BoxGeometry(w, h, d);
+    const geometry = addMicroPos(new THREE.BoxGeometry(w, h, d)); // little voxels line up with its edges
     geometry.userData.shared = true; // other parts use it too: never dispose it
     boxCache.set(key, geometry);
   }
@@ -45,6 +46,9 @@ function pivot(parent, [x, y, z]) {
   return g;
 }
 
+// What each part of a character is made of, for its micro-voxels (core/micro.js).
+const ROLE_KINDS = { skin: KIND.skin, hair: KIND.hair, shirt: KIND.cloth, pants: KIND.cloth };
+
 /**
  * Builds a blocky character facing +Z with its feet at y = 0.
  * Limbs are wrapped in pivot groups so they can swing from the hip/shoulder.
@@ -63,6 +67,7 @@ export function createCharacter({
   const tagged = (role, ...args) => {
     const mesh = part(...args);
     mesh.userData.role = role;
+    mesh.material.userData.micro = { kind: ROLE_KINDS[role] ?? KIND.generic };
     return mesh;
   };
 
@@ -100,6 +105,12 @@ export function createCharacter({
   part(head, [0.1, 0.06, 0.02], '#ff8fa3', [-0.21, 0.2, 0.305]);
   part(head, [0.1, 0.06, 0.02], '#ff8fa3', [0.21, 0.2, 0.305]);
   part(head, [0.16, 0.05, 0.02], '#b5523b', [0, 0.16, 0.305]);
+  // Little-voxel touches: a nose, eyebrows, a collar, cuffs and soles.
+  tagged('skin', head, [0.1, 0.08, 0.06], skin, [0, 0.26, 0.32]).castShadow = false;
+  for (const x of [-0.13, 0.13]) tagged('hair', head, [0.13, 0.035, 0.02], hair, [x, 0.415, 0.305]).castShadow = false;
+  tagged('shirt', root, [0.3, 0.06, 0.38], shirt, [0, 1.44, 0]).castShadow = false; // collar
+  for (const arm of [armL, armR]) tagged('shirt', arm, [0.24, 0.06, 0.28], shirt, [0, -0.44, 0]).castShadow = false; // cuffs
+  for (const leg of [legL, legR]) part(leg, [0.31, 0.04, 0.37], '#e8e1d2', [0, -0.73, 0.03]).castShadow = false; // soles
 
   return { root, head, hair: hairGroup, hairStyle: 'classic', armL, armR, legL, legR, handL, handR };
 }
@@ -115,7 +126,11 @@ export const HAIR_STYLES = {
 
 function buildHair(group, style, color) {
   while (group.children.length) group.remove(group.children[0]);
-  const add = (size, at) => (part(group, size, color, at).userData.role = 'hair');
+  const add = (size, at) => {
+    const mesh = part(group, size, color, at);
+    mesh.userData.role = 'hair';
+    mesh.material.userData.micro = { kind: KIND.hair };
+  };
   if (style === 'mohawk') {
     add([0.16, 0.22, 0.6], [0, 0.68, 0]);
     add([0.12, 0.12, 0.5], [0, 0.82, -0.02]);
@@ -140,6 +155,8 @@ function buildHair(group, style, color) {
     add([0.24, 0.2, 0.24], [0, 0.76, 0]);
   } else {
     add([0.64, 0.4, 0.14], [0, 0.42, -0.26]); // classic: a short back
+    // a ragged fringe of little-voxel locks over the forehead
+    for (const [x, h] of [[-0.25, 0.09], [-0.13, 0.05], [0.0, 0.08], [0.13, 0.06], [0.25, 0.09]]) add([0.12, h, 0.06], [x, 0.54 - h / 2, 0.29]);
   }
 }
 
@@ -203,9 +220,13 @@ export function mergeParts(root) {
     if (plain.length < 2) continue;
     const geometries = plain.map((m) => {
       m.updateMatrix();
-      const g = m.geometry.clone().applyMatrix4(m.matrix);
+      const g = m.geometry.clone();
+      if (!g.attributes.microPos) addMicroPos(g);
+      g.applyMatrix4(m.matrix);
       g.deleteAttribute('uv');
       const count = g.attributes.position.count;
+      const kind = ROLE_KINDS[m.userData.role] ?? m.material.userData.micro?.kind ?? KIND.part;
+      g.setAttribute('microKind', new THREE.BufferAttribute(new Uint8Array(count).fill(kind), 1));
       const colors = new Float32Array(count * 3);
       _color.copy(m.material.color);
       for (let i = 0; i < count; i++) colors.set([_color.r, _color.g, _color.b], i * 3);

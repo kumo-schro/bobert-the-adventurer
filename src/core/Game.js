@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { FOG } from '../config.js';
+import { microDetail } from './MicroDetail.js';
+import { Post } from './Post.js';
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -14,6 +16,8 @@ export class Game {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
+    this.post = new Post(this.renderer);
+    this.microDetail = microDetail; // little voxels near the camera (see core/MicroDetail.js) // occlusion, glow and tone mapping (see core/Post.js)
 
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
@@ -141,7 +145,10 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    microDetail.update(this.camera); // little voxels on the surfaces near the camera
+    // a little brighter in the dark, so night stays readable after the filmic tone mapping
+    this.post.compositeMaterial.uniforms.exposure.value = 1.16 + 0.75 * (this.dayNight?.nightness ?? 0);
+    this.post.render(this.scene, this.camera);
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */

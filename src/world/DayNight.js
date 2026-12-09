@@ -9,8 +9,8 @@ const DAYTIME = {
   middle: SKY.middle,
   horizon: SKY.horizon,
   sun: SKY.sun,
-  sunLight: '#fff3dc',
-  hemiSky: '#d8eeff',
+  sunLight: '#ffe7c7', // warm sun...
+  hemiSky: '#cfe4ff', // ...and cool sky light in the shade
   hemiGround: '#5f7149', // shade under things: a little deeper, for depth
 };
 const NIGHTTIME = {

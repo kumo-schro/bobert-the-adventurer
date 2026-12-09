@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { KIND, kindForBox, materialKind } from './micro.js';
+import { microDetail, hasDetail } from './MicroDetail.js';
 
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 export const voxelMaterial = new THREE.MeshLambertMaterial();
@@ -49,7 +51,11 @@ export class VoxelBuilder {
 
   build({ castShadow = true, receiveShadow = true, material = voxelMaterial, merge = false, cullBottom = false, chunk = 0 } = {}) {
     if (merge) return this.buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk });
-    const mesh = new THREE.InstancedMesh(unitBox, material, this.items.length);
+    // Each box's micro-voxel kind (see core/micro.js) rides along per instance.
+    const geometry = unitBox.clone();
+    const kinds = boxKinds(this.items, materialKind(material), null);
+    geometry.setAttribute('microKindI', new THREE.InstancedBufferAttribute(kinds, 1));
+    const mesh = new THREE.InstancedMesh(geometry, material, this.items.length);
     this.items.forEach((v, i) => {
       _matrix.compose(_pos.set(v.x, v.y, v.z), v.rotation ?? _quat, _scale.set(v.sx, v.sy, v.sz));
       mesh.setMatrixAt(i, _matrix);
@@ -60,11 +66,17 @@ export class VoxelBuilder {
     mesh.computeBoundingSphere();
     mesh.castShadow = castShadow;
     mesh.receiveShadow = receiveShadow;
+    if (hasDetail(materialKind(material)) || materialKind(material) === KIND.block) {
+      const hidden = hiddenFaces(this.items);
+      microDetail.register(mesh, detailFaces(this.items, this.items.keys(), hidden, false, kinds));
+    }
+    microDetail.addCover(mesh, coverBoxes(this.items, this.items.keys(), kinds));
     return mesh;
   }
 
   buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk }) {
     const hidden = hiddenFaces(this.items);
+    const kinds = boxKinds(this.items, materialKind(material), hidden);
     const groups = new Map(); // chunk key -> list of item indices
     this.items.forEach((v, i) => {
       const key = chunk > 0 ? `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}` : '';
@@ -74,12 +86,15 @@ export class VoxelBuilder {
 
     const meshes = [];
     for (const list of groups.values()) {
-      const geometry = mergedGeometry(this.items, list, hidden, cullBottom);
+      const geometry = mergedGeometry(this.items, list, hidden, cullBottom, kinds);
       if (!geometry) continue;
       const mesh = new THREE.Mesh(geometry, vertexColorMaterial(material));
       mesh.onBeforeRender = syncMaterial;
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
+      // micro-voxel detail close to the camera (core/MicroDetail.js), and what stands on the grass
+      microDetail.register(mesh, detailFaces(this.items, list, hidden, cullBottom, kinds));
+      microDetail.addCover(mesh, coverBoxes(this.items, list, kinds));
       meshes.push(mesh);
     }
     if (chunk <= 0) return meshes[0] ?? new THREE.Mesh(new THREE.BufferGeometry(), vertexColorMaterial(material));
@@ -181,7 +196,7 @@ function hiddenFaces(items) {
 }
 
 /** One BufferGeometry (positions, normals, vertex colors) with the visible faces of `list`. */
-function mergedGeometry(items, list, hidden, cullBottom) {
+function mergedGeometry(items, list, hidden, cullBottom, kinds) {
   let faceCount = 0;
   for (const i of list) {
     for (let fi = 0; fi < 6; fi++) if (visible(items[i], i, fi, hidden, cullBottom)) faceCount++;
@@ -191,6 +206,7 @@ function mergedGeometry(items, list, hidden, cullBottom) {
   const positions = new Float32Array(faceCount * 12);
   const normals = new Float32Array(faceCount * 12);
   const colors = new Float32Array(faceCount * 12);
+  const microKinds = new Uint8Array(faceCount * 4);
   const indices = faceCount * 4 > 65535 ? new Uint32Array(faceCount * 6) : new Uint16Array(faceCount * 6);
   const corner = [0, 0, 0];
   const normal = [0, 0, 0];
@@ -229,6 +245,7 @@ function mergedGeometry(items, list, hidden, cullBottom) {
         colors[o + 1] = _color.g;
         colors[o + 2] = _color.b;
       }
+      microKinds.fill(kinds[i], n * 4, n * 4 + 4);
       const base = n * 4;
       indices.set([base, base + 1, base + 2, base, base + 2, base + 3], n * 6);
       n++;
@@ -239,10 +256,75 @@ function mergedGeometry(items, list, hidden, cullBottom) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('microKind', new THREE.BufferAttribute(microKinds, 1));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/**
+ * The micro-voxel kind of every box (core/micro.js): the material's, or for mixed materials one
+ * from each box's color. Roof tiles get their shingle rows along the roof's ridge: the way most
+ * of the builder's tiles show their stepped edge (each builder is one roof, or roofs alike).
+ */
+function boxKinds(items, kind, hidden) {
+  const kinds = new Uint8Array(items.length);
+  if (kind === KIND.roofX || kind === KIND.roofZ) {
+    let votes = 0; // > 0: rows along x
+    if (hidden) {
+      items.forEach((v, i) => {
+        const x = (~hidden[i] & 0b11) !== 0; // faces 0, 1: +x, -x
+        const z = (~hidden[i] & 0b110000) !== 0; // faces 4, 5: +z, -z
+        if (z && !x) votes++;
+        else if (x && !z) votes--;
+      });
+    }
+    kinds.fill(votes < 0 ? KIND.roofZ : KIND.roofX);
+    return kinds;
+  }
+  items.forEach((v, i) => (kinds[i] = kindForBox(kind, v.color)));
+  return kinds;
+}
+
+/** The faces that get micro detail (see core/MicroDetail.js), FACE_STRIDE numbers each. */
+function detailFaces(items, list, hidden, cullBottom, kinds) {
+  const out = [];
+  const size = [0, 0, 0];
+  for (const i of list) {
+    const v = items[i];
+    const kind = kinds[i];
+    if (v.rotation || !hasDetail(kind)) continue;
+    let colored = false;
+    size[0] = v.sx;
+    size[1] = v.sy;
+    size[2] = v.sz;
+    for (let fi = 0; fi < 6; fi++) {
+      if (!visible(v, i, fi, hidden, cullBottom)) continue;
+      const f = FACES[fi];
+      const [a, b] = OTHER[f.axis];
+      const center = [v.x, v.y, v.z];
+      center[f.axis] += (f.side * size[f.axis]) / 2;
+      if (!colored) {
+        _color.set(v.color);
+        colored = true;
+      }
+      const seed = (Math.round(center[0] * 8) * 73856093) ^ (Math.round(center[1] * 8) * 19349663) ^ (Math.round(center[2] * 8) * 83492791) ^ fi;
+      out.push(center[0], center[1], center[2], f.axis, f.side, size[a], size[b], _color.r, _color.g, _color.b, kind, ~hidden[i] & 63, seed & 0xffffff);
+    }
+  }
+  return new Float32Array(out);
+}
+
+/** Boxes at least most of a block wide (paths, floors, walls...): no grass blades under them. */
+function coverBoxes(items, list, kinds) {
+  const out = [];
+  for (const i of list) {
+    const v = items[i];
+    if (v.rotation || kinds[i] === KIND.grass || kinds[i] === KIND.sand || v.sx < 0.6 || v.sz < 0.6) continue;
+    out.push(v.x - v.sx / 2, v.y - v.sy / 2, v.z - v.sz / 2, v.x + v.sx / 2, v.y + v.sy / 2, v.z + v.sz / 2);
+  }
+  return new Float32Array(out);
 }
 
 function visible(v, i, fi, hidden, cullBottom) {

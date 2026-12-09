@@ -45,6 +45,7 @@ export class Lighting extends Entity {
     sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 2.5; // soft-edged shadows
     this.object3d.add(sun, sun.target);
   }
 

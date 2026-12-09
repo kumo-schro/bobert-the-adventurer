@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRng } from '../utils/random.js';
+import { KIND, patchLambert, microCacheKey } from './micro.js';
 
 // Little pixel-art textures. Each one is a grayscale image (public/textures/*.png, 32x32, made by
 // art/textures/_generate.py) that gets multiplied with each voxel's color. Until the image has
@@ -138,6 +139,8 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
     super();
     this.voxelTexture = texture;
     this.fadeNearCamera = fadeNearCamera;
+    // Micro-voxels (core/micro.js) draw the surface now; the texture says what it's made of.
+    this.userData.micro = { kind: TEXTURE_KINDS.get(texture) ?? KIND.generic };
   }
 
   copy(source) {
@@ -148,7 +151,7 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
   }
 
   onBeforeCompile(shader) {
-    shader.uniforms.voxelTexture = { value: this.voxelTexture };
+    patchLambert(shader, this);
     shader.uniforms.cameraFocus = cameraFade.focus;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vVoxelPos;\nvarying vec3 vVoxelNormal;')
@@ -165,7 +168,7 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n${this.fadeNearCamera ? '#define FADE_NEAR_CAMERA\n' : ''}uniform sampler2D voxelTexture;\nuniform vec3 cameraFocus;\nvarying vec3 vVoxelPos;\nvarying vec3 vVoxelNormal;`,
+        `#include <common>\n${this.fadeNearCamera ? '#define FADE_NEAR_CAMERA\n' : ''}uniform vec3 cameraFocus;\nvarying vec3 vVoxelPos;\nvarying vec3 vVoxelNormal;`,
       )
       .replace(
         '#include <color_fragment>',
@@ -181,8 +184,6 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
           if (keep < dither) discard;
         #endif
         vec3 voxelAxis = abs(vVoxelNormal);
-        vec2 voxelUv = voxelAxis.x > 0.5 ? vVoxelPos.zy : (voxelAxis.y > 0.5 ? vVoxelPos.xz : vVoxelPos.xy);
-        diffuseColor.rgb *= texture2D(voxelTexture, voxelUv).rgb;
         // A soft shadow where walls, rocks and trunks meet the ground (most ground is at y = 0), so
         // things sit on the ground instead of floating on it.
         if (voxelAxis.y < 0.5) diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(-0.1, 0.85, abs(vVoxelPos.y)));`,
@@ -190,7 +191,7 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
   }
 
   customProgramCacheKey() {
-    return this.fadeNearCamera ? 'textured-voxel-fade' : 'textured-voxel';
+    return `${this.fadeNearCamera ? 'textured-voxel-fade' : 'textured-voxel'}-${microCacheKey(this)}`;
   }
 }
 
@@ -201,6 +202,21 @@ export const cameraFade = { focus: { value: new THREE.Vector3() } };
 export function texturedVoxelMaterial(texture, options) {
   return new TexturedVoxelMaterial(texture, options);
 }
+
+// What each texture's surface is made of, for the micro-voxels.
+const TEXTURE_KINDS = new Map([
+  [grassTexture, KIND.grass],
+  [sandTexture, KIND.sand],
+  [dirtTexture, KIND.dirt],
+  [plankTexture, KIND.wood],
+  [blockTexture, KIND.block],
+  [cobbleTexture, KIND.cobble],
+  [basaltTexture, KIND.basalt],
+  [roofTexture, KIND.roofX],
+  [leafTexture, KIND.leaf],
+  [barkTexture, KIND.bark],
+  [stoneTexture, KIND.rock],
+]);
 
 // Shared textured materials for the world, so every voxel surface has a little pixel detail.
 export const grassMaterial = texturedVoxelMaterial(grassTexture);

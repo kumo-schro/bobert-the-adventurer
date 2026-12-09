@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './core/micro.js'; // every Lambert material gets micro-voxel surfaces (before anything compiles)
 import { Game } from './core/Game.js';
 import { Sky } from './world/Sky.js';
 import { Lighting } from './world/Lighting.js';
@@ -96,6 +97,7 @@ import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
 import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE } from './config.js';
 
+const buildStart = performance.now(); // (for measuring how long building the world takes)
 const game = new Game(document.getElementById('app'));
 
 // Background
@@ -841,3 +843,4 @@ setTimeout(() => loading?.remove(), 600);
 
 // Handy for poking at things from the browser console (only locally: it's a cheat too).
 if (CHEATS) window.game = game;
+if (CHEATS) window.__buildMs = Math.round(performance.now() - buildStart);

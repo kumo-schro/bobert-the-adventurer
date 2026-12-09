@@ -67,7 +67,7 @@ export class Sky extends Entity {
           col += sunColor * glow;
           col = mix(col, sunColor, max(sun, halo));
 
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(pow(max(col, 0.0), vec3(2.2)), 1.0); // linear: Post encodes for the screen (core/Post.js)
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }
