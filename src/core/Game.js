@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { FOG } from '../config.js';
+import { PixelArt } from './PixelArt.js';
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -8,11 +9,12 @@ import { FOG } from '../config.js';
  */
 export class Game {
   constructor(container) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // sharp enough, and far less to draw on big screens
+    // The world is drawn small and blown up in square pixels (core/PixelArt.js), so no smoothing.
+    this.renderer = new THREE.WebGLRenderer({ antialias: false });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = THREE.BasicShadowMap; // hard-edged pixel shadows
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -37,6 +39,8 @@ export class Game {
     this.lands = [];
     // Screens like the dialog box and the shop. While any is open, the world pauses for the player.
     this.ui = [];
+
+    this.pixelArt = new PixelArt(this);
 
     this.elapsed = 0;
     this._last = performance.now();
@@ -141,7 +145,7 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    this.pixelArt.render();
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
