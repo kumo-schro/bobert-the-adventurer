@@ -13,4 +13,5 @@ export const lush = {
   leafFar: { value: 70 }, // ...and leaves by this one
   daylight: { value: 1 },
   waterLevel: { value: -0.4 },
+  moss: { value: 1 }, // (none on the fire island)
 };

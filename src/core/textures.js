@@ -157,6 +157,7 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
     shader.uniforms.uGrassFar = lush.grassFar;
     shader.uniforms.uLeafFar = lush.leafFar;
     shader.uniforms.uWaterLevel = lush.waterLevel;
+    shader.uniforms.uMoss = lush.moss;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vVoxelPos;\nvarying vec3 vVoxelNormal;')
       .replace(
@@ -180,6 +181,7 @@ uniform float uTime;
 uniform float uGrassFar;
 uniform float uLeafFar;
 uniform float uWaterLevel;
+uniform float uMoss;
 varying vec3 vVoxelPos;
 varying vec3 vVoxelNormal;
 float vxHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -218,6 +220,9 @@ float vxCaustic(vec2 xz, float t) {
           // Under the grass blades the ground is darker (shade between the roots); far away, where
           // there are no blades, it keeps the meadow's own color.
           if (vVoxelNormal.y > 0.5) {
+            // Big soft patches across the meadow: sunny yellow-green here, deeper green there.
+            float patchN = vxNoise(vVoxelPos.xz * 0.045) * 0.65 + vxNoise(vVoxelPos.xz * 0.13 + 7.0) * 0.35;
+            diffuseColor.rgb *= mix(vec3(0.82, 0.9, 0.8), vec3(1.12, 1.08, 0.82), smoothstep(0.3, 0.75, patchN));
             float nearD = uGrassFar * 0.3;
             float cover = (camDist < nearD ? 1.0 : pow(nearD / camDist, 1.6)) * clamp((uGrassFar - camDist) / (uGrassFar * 0.2), 0.0, 1.0);
             diffuseColor.rgb *= mix(1.0, 0.55, clamp(cover * 1.4, 0.0, 1.0));
@@ -234,7 +239,7 @@ float vxCaustic(vec2 xz, float t) {
             vec2 mp = voxelAxis.y > 0.5 ? vVoxelPos.xz : voxelUv;
             float up = vVoxelNormal.y > 0.5 ? 1.0 : smoothstep(0.55, 1.0, fract(vVoxelPos.y * 2.0 + 0.001));
             float mossN = vxNoise(mp * 1.7 + 4.0) * 0.6 + vxNoise(mp * 6.0) * 0.4;
-            float moss = smoothstep(0.5, 0.64, mossN * (0.35 + 0.8 * up)) * 0.85 * step(uWaterLevel + 0.3, vVoxelPos.y);
+            float moss = smoothstep(0.5, 0.64, mossN * (0.35 + 0.8 * up)) * 0.85 * uMoss * step(uWaterLevel + 0.3, vVoxelPos.y);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.25, 0.05) * (0.8 + 0.4 * vxNoise(mp * 9.0)), moss);
           }
         #endif

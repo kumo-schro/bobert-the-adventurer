@@ -11,6 +11,7 @@ import { lush, PUSHERS, foliageMaterial } from './materials.js';
 import { grassMesh, grassFraction } from './grass.js';
 import { sprigGeometry, leafGeometry, frondGeometry, flowerHeadGeometry, stemGeometry, capGeometry, stalkGeometry, pebbleGeometry } from './shapes.js';
 import { createNoise2D } from '../../utils/random.js';
+import { createMotes } from './motes.js';
 import { PLACES } from '../../config.js';
 
 const CELL = 32; // a patch of foliage (2x2 of the registry's chunks)
@@ -166,6 +167,8 @@ export class Foliage extends Entity {
     this.lastCam = new THREE.Vector3(1e9, 0, 0);
     this.quality = 1; // 0.3 on a slow (software) renderer
     this.object3d.name = 'foliage';
+    this.motes = createMotes();
+    this.object3d.add(this.motes);
     this.layers = Object.fromEntries(LAYERS.map(([name, geo, mat]) => [name, new Layer(geo, mat)]));
   }
 
@@ -187,6 +190,16 @@ export class Foliage extends Entity {
     lush.waterLevel.value = mode === 'normal' ? game.water?.mesh.position.y ?? -0.4 : -1e4; // (no sea tint down in the Deep)
     surfaces.resolve(game.scene);
     this.updatePushers(game);
+    // On the fire island: embers instead of pollen, and no moss on the rocks.
+    const fire = PLACES.fireIsland;
+    this.onFire = Math.hypot(cam.x - fire.x, cam.z - fire.z) < fire.radius + 60;
+    lush.moss.value = this.onFire ? 0 : 1;
+    const mu = this.motes.userData.uniforms;
+    const focus = game.player?.object3d.position ?? cam;
+    mu.uCenter.value.set(focus.x, focus.y + 3.5, focus.z);
+    mu.uNight.value = 1 - lush.daylight.value;
+    mu.uFire.value = this.onFire ? 1 : 0;
+    this.motes.visible = mode === 'normal' && !game.dream?.contains?.(cam.x, cam.y, cam.z);
 
     // Pulled far back, the grass reaches a bit further (it's thin out there, so it costs little).
     const pulled = Math.max(0, (game.cameraRig?.zoom ?? 0) - 14);
@@ -476,10 +489,15 @@ export class Foliage extends Entity {
             const nearGrass = Math.max(-drop[0], -drop[1], -drop[2], -drop[3]) > -0.1 && y >= -0.05;
             const tuft = noise(bx, bz, 0.3);
             if (grassy && nearGrass && tuft > 0.55 && y > -0.2) {
-              for (let b = 0; b < 26 * q; b++) {
-                const x = fx0 + rb() * sx, z = fz0 + rb() * sz;
-                if (isBlocked(x, z)) continue;
-                addBlade(x, y - 0.02, z, 0.25 + rb() * 0.3, 0.035, (rb() - 0.5) * 0.6, (rb() - 0.5) * 0.6, 0.6, _c.copy(DUNE[(rb() * 3) | 0]).multiplyScalar(0.8 + rb() * 0.3));
+              // in clumps, leaning out from the middle
+              for (let k = 0; k < 2; k++) {
+                const ccx = fx0 + 0.2 + rb() * (sx - 0.4), ccz = fz0 + 0.2 + rb() * (sz - 0.4);
+                if (isBlocked(ccx, ccz)) continue;
+                for (let bl = 0; bl < 16 * q; bl++) {
+                  const a = rb() * 6.28, d = Math.sqrt(rb()) * 0.16;
+                  const x = ccx + Math.cos(a) * d, z = ccz + Math.sin(a) * d;
+                  addBlade(x, y - 0.02, z, 0.22 + rb() * 0.32, 0.03, Math.cos(a) * (0.25 + d * 2), Math.sin(a) * (0.25 + d * 2), 0.6, _c.copy(DUNE[(rb() * 3) | 0]).multiplyScalar(0.8 + rb() * 0.3));
+                }
               }
             }
             if (r() < 0.35 * q) this.pebble(pebbles, fx0 + r() * sx, y, fz0 + r() * sz, 0.04 + r() * 0.05, r() < 0.5 ? '#e8dcc0' : '#bfb39a', r);
@@ -577,10 +595,11 @@ export class Foliage extends Entity {
           if (Math.abs(bottom - g) < 0.05) trunks.push(bx, g, bz, Math.max(sx, sz));
         } else if ((kind === KIND.DIRT || kind === KIND.COBBLE) && f === 2) {
           const y = by + sy / 2;
-          const k = kind === KIND.DIRT ? 1.1 : 0.4;
+          if (kind === KIND.COBBLE) continue;
+          const k = 0.45;
           for (let b = 0; b < k * sx * sz * q * 2; b++) {
             if (r() > 0.5) continue;
-            this.pebble(pebbles, bx + (r() - 0.5) * sx, y, bz + (r() - 0.5) * sz, 0.03 + r() * 0.04, r() < 0.5 ? '#a89f8e' : '#857c6e', r);
+            this.pebble(pebbles, bx + (r() - 0.5) * sx, y, bz + (r() - 0.5) * sz, 0.025 + r() * 0.035, r() < 0.5 ? '#cfc4ad' : '#b0a58f', r);
           }
         }
       }

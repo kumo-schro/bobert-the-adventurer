@@ -78,7 +78,7 @@ export class Water extends Entity {
           float e = 0.08;
           float h0 = waves(p);
           vec2 g = vec2(waves(p + vec2(e, 0.0)) - h0, waves(p + vec2(0.0, e)) - h0) / e;
-          g *= mix(0.32, 0.05, smoothstep(20.0, 120.0, dist));
+          g *= mix(0.26, 0.03, smoothstep(12.0, 90.0, dist));
           vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
           if (!gl_FrontFacing) n = -n; // (seen from under the waves)
 
@@ -104,7 +104,7 @@ export class Water extends Entity {
           vec3 R = reflect(-V, n);
           vec3 sky = mix(uSkyHorizon, uSkyTop, pow(clamp(R.y, 0.0, 1.0), 0.6));
           float sd = max(dot(R, normalize(uSunDir)), 0.0);
-          vec3 spec = uSunColor * (pow(sd, 900.0) * 4.0 + pow(sd, 70.0) * 0.18) * uDaylight;
+          vec3 spec = uSunColor * (pow(sd, 600.0) * 1.3 + pow(sd, 60.0) * 0.12) * uDaylight * mix(1.0, 0.35, smoothstep(15.0, 80.0, dist));
           vec3 shallow = vec3(0.24, 0.80, 0.78);
           vec3 mid = vec3(0.05, 0.50, 0.70);
           vec3 deep = vec3(0.02, 0.24, 0.50);

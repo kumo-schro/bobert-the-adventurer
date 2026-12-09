@@ -70,8 +70,8 @@ export class PostFX {
             for (int i = 0; i < ${STEPS}; i++) {
               vec3 p = uCamPos + rd * t;
               // A morning haze that hugs the ground (thicker low down), a breath of it everywhere.
-              float d = uDensity * (0.0018 + 0.012 * exp(-max(p.y - uGroundY, 0.0) / 3.0));
-              scat += trans * d * dt * (uSunColor * lit(p) * phase * 9.0 + uAmbient * 0.18);
+              float d = uDensity * (0.0007 + 0.0055 * exp(-max(p.y - uGroundY, 0.0) / 2.5));
+              scat += trans * d * dt * (uSunColor * lit(p) * phase * 14.0 + uAmbient * 0.12);
               trans *= exp(-d * dt * 0.8);
               t += dt;
             }
@@ -203,7 +203,7 @@ export class PostFX {
       u.uAmbient.value.copy(game.lighting.hemi.color).multiplyScalar(game.lighting.hemi.intensity * 0.5);
       u.uGroundY.value = game.player ? game.player.object3d.position.y : 0;
       const daylight = game.dayNight?.daylight ?? 1;
-      u.uDensity.value = 0.55 + 0.45 * daylight;
+      u.uDensity.value = (0.55 + 0.45 * daylight) * (game.foliage?.onFire ? 0.5 : 1);
       u.uFrame.value = this.frame++ % 64;
       r.setRenderTarget(this.volRT);
       this.vol.render(r);
