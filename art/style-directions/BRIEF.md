@@ -55,3 +55,26 @@ Each page's top comment has its pitch, techniques and what it would take in the 
 
 Note: the shared camera's top edge sits just below the horizon, so pages that wanted a sky
 (05–07) bend the sea down past the island to bring one into view.
+
+## In the real game (one branch each)
+
+Six of the directions were started in the actual game (graphics only), each on its own branch off
+this one. They were stopped part-way on 2026-12-08 and committed as work in progress: none has
+passed `npm test` yet, and frame cost is only partly measured.
+
+Compare them with `node art/game-shots.mjs` (in this branch): it takes the same eight views of the
+game (village, closeup, wide, fight, sunset, night, jungle, fire) with the HUD hidden, into
+`art/game-shots/<branch name>/`. Today's look is in `art/game-shots/today/`. Every frame is
+drawn through `game.render()` (`src/core/Game.js`), so a look's post effects hook in there.
+
+| Branch | From | Where it stopped |
+| --- | --- | --- |
+| `art/relief-blocks` | 02 | Baked height/normal maps on the blocks. Too slow so far: 52–65 ms a frame at 1080p on an M1 (today 18–24 ms); next was profiling and scaling it down (`src/core/Graphics.js` quality levels). |
+| `art/micro-voxels` | 01 | Finer blocks and detail; tuning shadows and the bevel on Bobert's face; mid frame-cost comparison. |
+| `art/lush` | 12 | Grass, foliage, motes, thinner haze; latest shots taken; frame cost not measured. |
+| `art/comic-ink` | 05 | Outlines and cel colors, plus extra shots (cave, deep, dream, sea, underwater) in `comic-extra/`. Open bug: a swimming Bobert disappears under the solid sea (fix: sea back to 85% see-through). |
+| `art/pixel-art` | 09 | Low-res palette and dither; shots done; mid frame-cost comparison. |
+| `art/glow-night` | 10 | Glowing nights, water reflections, tuned day and dusk; mid profiling of the glow passes. |
+
+To finish one: check out its branch, run `node art/game-shots.mjs`, measure frame cost against
+today, and run `npm run check`.
