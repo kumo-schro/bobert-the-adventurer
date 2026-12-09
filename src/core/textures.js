@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { createRng } from '../utils/random.js';
+import { KIND } from '../world/lush/surfaces.js';
+import { lush } from '../world/lush/uniforms.js';
 
 // Little pixel-art textures. Each one is a grayscale image (public/textures/*.png, 32x32, made by
 // art/textures/_generate.py) that gets multiplied with each voxel's color. Until the image has
@@ -148,8 +150,13 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
   }
 
   onBeforeCompile(shader) {
+    const kind = this.foliage;
     shader.uniforms.voxelTexture = { value: this.voxelTexture };
     shader.uniforms.cameraFocus = cameraFade.focus;
+    shader.uniforms.uTime = lush.time;
+    shader.uniforms.uGrassFar = lush.grassFar;
+    shader.uniforms.uLeafFar = lush.leafFar;
+    shader.uniforms.uWaterLevel = lush.waterLevel;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vVoxelPos;\nvarying vec3 vVoxelNormal;')
       .replace(
@@ -165,7 +172,27 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\n${this.fadeNearCamera ? '#define FADE_NEAR_CAMERA\n' : ''}uniform sampler2D voxelTexture;\nuniform vec3 cameraFocus;\nvarying vec3 vVoxelPos;\nvarying vec3 vVoxelNormal;`,
+        `#include <common>
+${this.fadeNearCamera ? '#define FADE_NEAR_CAMERA\n' : ''}#define LUSH_KIND ${kind}
+uniform sampler2D voxelTexture;
+uniform vec3 cameraFocus;
+uniform float uTime;
+uniform float uGrassFar;
+uniform float uLeafFar;
+uniform float uWaterLevel;
+varying vec3 vVoxelPos;
+varying vec3 vVoxelNormal;
+float vxHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vxNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(vxHash(i), vxHash(i + vec2(1, 0)), f.x), mix(vxHash(i + vec2(0, 1)), vxHash(i + vec2(1, 1)), f.x), f.y); }
+// Light dancing on the sea floor in the shallows.
+float vxCaustic(vec2 xz, float t) {
+  vec2 p = mod(xz * 0.9, 6.28318) - 250.0; vec2 i = p; float c = 1.0; float inten = 0.005;
+  for (int n = 0; n < 4; n++) { float tt = t * 0.6 * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten))); }
+  c /= 4.0; c = 1.17 - pow(c, 1.4); return clamp(pow(abs(c), 8.0), 0.0, 2.0);
+}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -185,12 +212,53 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
         diffuseColor.rgb *= texture2D(voxelTexture, voxelUv).rgb;
         // A soft shadow where walls, rocks and trunks meet the ground (most ground is at y = 0), so
         // things sit on the ground instead of floating on it.
-        if (voxelAxis.y < 0.5) diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(-0.1, 0.85, abs(vVoxelPos.y)));`,
+        if (voxelAxis.y < 0.5) diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(-0.1, 0.85, abs(vVoxelPos.y)));
+        float camDist = distance(cameraPosition, vVoxelPos);
+        #if LUSH_KIND == ${KIND.GRASS}
+          // Under the grass blades the ground is darker (shade between the roots); far away, where
+          // there are no blades, it keeps the meadow's own color.
+          if (vVoxelNormal.y > 0.5) {
+            float nearD = uGrassFar * 0.3;
+            float cover = (camDist < nearD ? 1.0 : pow(nearD / camDist, 1.6)) * clamp((uGrassFar - camDist) / (uGrassFar * 0.2), 0.0, 1.0);
+            diffuseColor.rgb *= mix(1.0, 0.55, clamp(cover * 1.4, 0.0, 1.0));
+          } else {
+            // the top of a grassy step: roots and a darker earthy edge
+            diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.0, 0.35, fract(vVoxelPos.y + 0.0001)));
+          }
+        #elif LUSH_KIND == ${KIND.LEAVES}
+          // Deep in the canopy, under the leaves: shadowy.
+          diffuseColor.rgb *= mix(1.0, 0.42, smoothstep(uLeafFar, uLeafFar * 0.82, camDist));
+        #elif LUSH_KIND == ${KIND.STONE}
+          // Moss on the tops of rocks and creeping over their upper edges.
+          {
+            vec2 mp = voxelAxis.y > 0.5 ? vVoxelPos.xz : voxelUv;
+            float up = vVoxelNormal.y > 0.5 ? 1.0 : smoothstep(0.55, 1.0, fract(vVoxelPos.y * 2.0 + 0.001));
+            float mossN = vxNoise(mp * 1.7 + 4.0) * 0.6 + vxNoise(mp * 6.0) * 0.4;
+            float moss = smoothstep(0.5, 0.64, mossN * (0.35 + 0.8 * up)) * 0.85 * step(uWaterLevel + 0.3, vVoxelPos.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.25, 0.05) * (0.8 + 0.4 * vxNoise(mp * 9.0)), moss);
+          }
+        #endif
+        `,
+      )
+      .replace(
+        '#include <aomap_fragment>',
+        `#include <aomap_fragment>
+        // Under the sea: caustics in the shallows, and the deeper the bluer and darker.
+        if (vVoxelPos.y < uWaterLevel - 0.05) {
+          float wd = uWaterLevel - vVoxelPos.y;
+          reflectedLight.directDiffuse *= (0.55 + 2.2 * vxCaustic(vVoxelPos.xz, uTime) * exp(-wd * 0.35)) * exp(-wd * vec3(0.5, 0.14, 0.09));
+          reflectedLight.indirectDiffuse *= exp(-wd * vec3(0.4, 0.12, 0.08));
+        }`,
       );
   }
 
   customProgramCacheKey() {
-    return this.fadeNearCamera ? 'textured-voxel-fade' : 'textured-voxel';
+    return `textured-voxel-${this.fadeNearCamera ? 'fade' : 'solid'}-${this.foliage}`;
+  }
+
+  /** What grows on it (see world/lush/surfaces.js). */
+  get foliage() {
+    return FOLIAGE.get(this.voxelTexture) ?? KIND.NONE;
   }
 }
 
@@ -201,6 +269,18 @@ export const cameraFade = { focus: { value: new THREE.Vector3() } };
 export function texturedVoxelMaterial(texture, options) {
   return new TexturedVoxelMaterial(texture, options);
 }
+
+const FOLIAGE = new Map([
+  [grassTexture, KIND.GRASS],
+  [sandTexture, KIND.SAND],
+  [basaltTexture, KIND.ASH],
+  [leafTexture, KIND.LEAVES],
+  [stoneTexture, KIND.STONE],
+  [blockTexture, KIND.WALL],
+  [dirtTexture, KIND.DIRT],
+  [barkTexture, KIND.BARK],
+  [cobbleTexture, KIND.COBBLE],
+]);
 
 // Shared textured materials for the world, so every voxel surface has a little pixel detail.
 export const grassMaterial = texturedVoxelMaterial(grassTexture);

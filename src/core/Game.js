@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { FOG } from '../config.js';
+import { PostFX } from './PostFX.js';
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -8,12 +9,18 @@ import { FOG } from '../config.js';
  */
 export class Game {
   constructor(container) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // (no antialiasing on the canvas itself: the scene is drawn into a multisampled target, see PostFX)
+    this.renderer = new THREE.WebGLRenderer({ antialias: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // sharp enough, and far less to draw on big screens
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
+    // A software renderer (like the tests' one) gets the light version: less grass, no post effects.
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    this.lowPower = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
+    this.post = this.lowPower ? null : new PostFX(this);
 
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
@@ -141,7 +148,9 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    this.foliage?.prepare(this);
+    if (this.post) this.post.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */

@@ -1,14 +1,15 @@
 import { Entity } from '../core/Entity.js';
-import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, WORLD } from '../config.js';
+import { surfaces, KIND } from './lush/surfaces.js';
 
 const PETALS = ['#ff4d6d', '#ffd23f', '#ffffff', '#c77dff', '#4cc9f0', '#ff8fab'];
-const STEM = '#2f9e44';
-const TUFT = '#3fa73a';
 
-/** Little voxel flowers and grass tufts sprinkled over the meadow. */
+/**
+ * Flowers sprinkled over the meadow. They're drawn by the foliage (lush/Foliage.js) as real
+ * flowers with petals near the camera; the grass tufts are part of its grass now.
+ */
 export class Flowers extends Entity {
   constructor({ count = WORLD.flowerCount } = {}) {
     super();
@@ -17,7 +18,6 @@ export class Flowers extends Entity {
 
   onAdd(game) {
     const rng = createRng(SEED + 2);
-    const b = new VoxelBuilder();
     const r = game.terrain.radius;
 
     let placed = 0;
@@ -28,21 +28,8 @@ export class Flowers extends Entity {
       placed++;
       const y = game.heightAt(x, z);
 
-      if (rng.chance(0.55)) {
-        // Grass tuft: a few thin blades.
-        for (let i = 0; i < 3; i++) {
-          const h = rng.range(0.25, 0.5);
-          b.box(x + rng.range(-0.15, 0.15), y + h / 2, z + rng.range(-0.15, 0.15), 0.08, h, 0.08, vary(TUFT, rng));
-        }
-      } else {
-        // Flower: stem + petals + yellow middle.
-        const h = rng.range(0.3, 0.55);
-        b.box(x, y + h / 2, z, 0.07, h, 0.07, STEM);
-        b.box(x, y + h + 0.06, z, 0.26, 0.12, 0.26, vary(rng.pick(PETALS), rng));
-        b.box(x, y + h + 0.1, z, 0.1, 0.06, 0.1, '#ffb703');
-      }
+      if (rng.chance(0.55)) continue; // (a grass tuft: the grass has those now)
+      surfaces.addPoint(KIND.GRASS, x, y, z, vary(rng.pick(PETALS), rng));
     }
-
-    this.object3d.add(b.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }));
   }
 }

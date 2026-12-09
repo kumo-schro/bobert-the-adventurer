@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaces } from '../world/lush/surfaces.js';
 
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 export const voxelMaterial = new THREE.MeshLambertMaterial();
@@ -78,6 +79,8 @@ export class VoxelBuilder {
       if (!geometry) continue;
       const mesh = new THREE.Mesh(geometry, vertexColorMaterial(material));
       mesh.onBeforeRender = syncMaterial;
+      // Tell the foliage what's here (grass grows on grass tops, leaves cover leaf blocks...).
+      surfaces.addMerged(mesh, this.items, list, (i, fi) => visible(this.items[i], i, fi, hidden, cullBottom), material.foliage ?? 0);
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
       meshes.push(mesh);
