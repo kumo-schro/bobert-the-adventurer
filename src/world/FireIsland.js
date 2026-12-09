@@ -9,14 +9,15 @@ import { EmberBat, MagmaSlime, ObsidianGolem } from '../entities/FireMonsters.js
 import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA, FIRE } from '../config.js';
 import { Heightfield, withLobes, lifted } from './terrain.js';
+import { GLOW } from '../core/glow.js';
 
 const BASALT = ['#433c39', '#4a4340', '#403936', '#4f4643'];
 const ASH = ['#6e6560', '#7a706a'];
 const BLACK_SAND = '#2b2726';
 const rockMaterial = texturedVoxelMaterial(stoneTexture);
 const groundMaterial = basaltMaterial;
-// Lava glows on its own (and pulses a little, see update).
-const lavaMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ff4a12', emissiveIntensity: 0.85 });
+// Lava glows on its own, hot enough to bloom (and pulses a little, see update).
+const lavaMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ff4a12', emissiveIntensity: 2.4 });
 
 /**
  * The fire island: a volcano island far across the sea, open once the Viniac is beaten. Captain
@@ -191,6 +192,8 @@ export class FireIsland extends Entity {
       }
     }
     // Keep only a few of the lava spots for monsters to climb out of.
+    this.embers = new Embers(this.lavaPoints);
+    this.object3d.add(this.embers.points);
     this.lavaPoints = this.lavaPoints.filter((_, i) => i % 9 === 0);
     this.lava = lava.build({ merge: true, cullBottom: true, castShadow: false, receiveShadow: false, material: lavaMaterial });
     this.object3d.add(
@@ -305,7 +308,7 @@ export class FireIsland extends Entity {
     const p = player?.object3d.position;
     if (!p || !this.contains(p.x, p.z)) return;
     // The lava glows brighter and dimmer.
-    lavaMaterial.emissiveIntensity = 0.8 + Math.sin(game.elapsed * 2.2) * 0.12;
+    lavaMaterial.emissiveIntensity = 2.4 + Math.sin(game.elapsed * 2.2) * 0.35 + GLOW.night.value * 1.2;
 
     // Walking on lava burns (a little at a time, and pushes you back out).
     this.burnTimer = Math.max(0, (this.burnTimer ?? 0) - dt);
@@ -357,4 +360,54 @@ function distToSegment(x, z, [ax, az], [bx, bz]) {
   const vz = bz - az;
   const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
   return Math.hypot(x - (ax + vx * t), z - (az + vz * t));
+}
+
+/**
+ * Glowing embers rising from the lava and fading as they go: hundreds of them, all moved by the
+ * graphics card (each one loops: up from a spot on the lava, drifting, then back down to start
+ * again).
+ */
+class Embers {
+  constructor(spots, count = 900) {
+    const data = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      const s = spots[Math.floor(Math.random() * spots.length)] ?? { x: 0, z: 0 };
+      data.set([s.x + Math.random() - 0.5, s.z + Math.random() - 0.5, Math.random(), Math.random()], i * 4);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3)); // (placed in the shader)
+    geometry.setAttribute('seed', new THREE.BufferAttribute(data, 4));
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    this.points = new THREE.Points(geometry, new THREE.ShaderMaterial({
+      uniforms: { time: GLOW.time, night: GLOW.night, scale: { value: 600 } },
+      vertexShader: /* glsl */ `
+        attribute vec4 seed;
+        uniform float time;
+        uniform float night;
+        uniform float scale;
+        varying vec3 vColor;
+        void main() {
+          float life = fract(time * (0.12 + seed.w * 0.15) + seed.z);
+          vec3 p = vec3(seed.x, -0.1 + life * (3.0 + seed.w * 5.0), seed.y);
+          p.xz += vec2(sin(time * 1.3 + seed.z * 30.0), cos(time * 1.1 + seed.w * 20.0)) * life * 0.8;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float fade = smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.4, 1.0, life));
+          vColor = mix(vec3(1.0, 0.75, 0.3), vec3(1.0, 0.25, 0.05), life) * (2.5 + night * 2.0) * fade;
+          gl_PointSize = clamp((0.06 + seed.w * 0.06) * scale / -mv.z, 1.5, 10.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        void main() {
+          float r = length(gl_PointCoord - 0.5) * 2.0;
+          if (r > 1.0) discard;
+          gl_FragColor = vec4(vColor * exp(-r * r * 4.0), 1.0);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }));
+  }
 }

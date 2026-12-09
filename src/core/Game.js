@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { FOG } from '../config.js';
+import { PostFX } from './PostFX.js';
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -8,12 +9,15 @@ import { FOG } from '../config.js';
  */
 export class Game {
   constructor(container) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // No antialiasing on the canvas itself: the world is drawn into a multisampled HDR picture
+    // first, and post effects put it on the screen (see PostFX.js).
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // sharp enough, and far less to draw on big screens
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
+    this.postfx = new PostFX(this.renderer);
 
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
@@ -141,7 +145,7 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    this.postfx.render(this.scene, this.camera);
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */

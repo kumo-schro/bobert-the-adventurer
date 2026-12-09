@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { glowsAtNight } from '../core/glow.js';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { stoneTexture, barkTexture, leafTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
@@ -21,7 +22,8 @@ const GOLD = '#ffcf3f';
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
 const barkMaterial = texturedVoxelMaterial(barkTexture);
 const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true });
-const glowMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffb347', emissiveIntensity: 0.9 });
+const glowMaterial = glowsAtNight(new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffb347', emissiveIntensity: 0.9 }), 0.9, 3.6);
+glowMaterial.userData.lightSpot = '#ffb347';
 
 const HALF = 15; // the castle walls make a square this far from the middle of the courtyard
 const WALL_HEIGHT = 5;

@@ -3,8 +3,22 @@ import { Monster } from './Monster.js';
 import { part } from '../models/character.js';
 import { createArtifact } from '../models/gear.js';
 import { QUEST } from '../config.js';
+import { GLOW } from '../core/glow.js';
 
-const HOP_SPEED = 3.2; // slowed down so slimes are easier to dodge
+const HOP_SPEED = 3.2;
+
+// A slime is a jelly lantern: a soft light inside it and a glowing skin, much brighter at night
+// (so you always see it coming in the dark).
+function innerLight(shader) {
+  shader.uniforms.glowNight = GLOW.night;
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float glowNight;').replace(
+    '#include <emissivemap_fragment>',
+    `#include <emissivemap_fragment>
+    float facing = abs(dot(normal, normalize(vViewPosition)));
+    totalEmissiveRadiance *= 1.0 + glowNight * 4.0 * facing;
+    totalEmissiveRadiance += emissive * pow(1.0 - facing, 2.0) * (0.8 + glowNight * 4.0);`,
+  );
+} // slowed down so slimes are easier to dodge
 
 /**
  * A wobbly jelly cube that hops around its home and chases the player.
@@ -43,6 +57,8 @@ export class Slime extends Monster {
     this.body.add(this.shape);
 
     const jelly = new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.6, emissive: glow, emissiveIntensity: 0.35 });
+    jelly.onBeforeCompile = innerLight;
+    jelly.customProgramCacheKey = () => 'slime-inner-light';
     const jellyBox = (size, pos) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), jelly);
       mesh.position.set(...pos);

@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
+import { glowingPlainMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, WORLD } from '../config.js';
@@ -43,6 +44,6 @@ export class Flowers extends Entity {
       }
     }
 
-    this.object3d.add(b.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }));
+    this.object3d.add(b.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: glowingPlainMaterial })); // petals and blade tips glow at night
   }
 }

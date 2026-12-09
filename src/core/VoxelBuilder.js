@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addGlowSpot } from './glow.js';
 
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 export const voxelMaterial = new THREE.MeshLambertMaterial();
@@ -48,6 +49,9 @@ export class VoxelBuilder {
   }
 
   build({ castShadow = true, receiveShadow = true, material = voxelMaterial, merge = false, cullBottom = false, chunk = 0 } = {}) {
+    // Lanterns and lamps: remember where they are, for the light they throw at night.
+    const light = material.userData?.lightSpot;
+    if (light) for (const v of this.items) addGlowSpot(v.x, v.y, v.z, light);
     if (merge) return this.buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk });
     const mesh = new THREE.InstancedMesh(unitBox, material, this.items.length);
     this.items.forEach((v, i) => {
@@ -73,8 +77,9 @@ export class VoxelBuilder {
     });
 
     const meshes = [];
+    const edges = !!material.edgeGlow; // materials whose block edges glow at night need to know where the edges are
     for (const list of groups.values()) {
-      const geometry = mergedGeometry(this.items, list, hidden, cullBottom);
+      const geometry = mergedGeometry(this.items, list, hidden, cullBottom, edges);
       if (!geometry) continue;
       const mesh = new THREE.Mesh(geometry, vertexColorMaterial(material));
       mesh.onBeforeRender = syncMaterial;
@@ -180,8 +185,17 @@ function hiddenFaces(items) {
   return hidden;
 }
 
-/** One BufferGeometry (positions, normals, vertex colors) with the visible faces of `list`. */
-function mergedGeometry(items, list, hidden, cullBottom) {
+const faceIndex = (axis, side) => axis * 2 + (side > 0 ? 0 : 1);
+const NO_EDGE = 65535; // (edge distances are stored in 1/256ths of a block: this is "far from any")
+
+/**
+ * One BufferGeometry (positions, normals, vertex colors) with the visible faces of `list`.
+ * With `edges`, also `edgeDist`: for each face, how far each point is from its four edges, but
+ * only edges that are an outside top edge of a block (where a step or a wall drops away: the top
+ * face's edge above a visible side, and a side's edge below a visible top). Glowing materials draw
+ * lines there at night.
+ */
+function mergedGeometry(items, list, hidden, cullBottom, edges = false) {
   let faceCount = 0;
   for (const i of list) {
     for (let fi = 0; fi < 6; fi++) if (visible(items[i], i, fi, hidden, cullBottom)) faceCount++;
@@ -192,6 +206,8 @@ function mergedGeometry(items, list, hidden, cullBottom) {
   const normals = new Float32Array(faceCount * 12);
   const colors = new Float32Array(faceCount * 12);
   const indices = faceCount * 4 > 65535 ? new Uint32Array(faceCount * 6) : new Uint16Array(faceCount * 6);
+  const edgeDist = edges ? new Uint16Array(faceCount * 16) : null;
+  const lit = [false, false, false, false]; // edges u = 0, v = 0, u = 1, v = 1
   const corner = [0, 0, 0];
   const normal = [0, 0, 0];
   let n = 0; // faces written
@@ -229,6 +245,32 @@ function mergedGeometry(items, list, hidden, cullBottom) {
         colors[o + 1] = _color.g;
         colors[o + 2] = _color.b;
       }
+      if (edgeDist) {
+        lit[0] = lit[1] = lit[2] = lit[3] = false;
+        if (!v.rotation) {
+          const shows = (axis, side) => !(hidden[i] & (1 << faceIndex(axis, side)));
+          if (f.axis === 1 && f.side > 0) {
+            // A top face: each edge above a side of the block that shows.
+            lit[0] = shows(a, -1);
+            lit[2] = shows(a, 1);
+            lit[1] = shows(b, -1);
+            lit[3] = shows(b, 1);
+          } else if (f.axis !== 1) {
+            // A side: its top edge, if the block's top shows.
+            if (a === 1) lit[2] = shows(1, 1);
+            else lit[3] = shows(1, 1);
+          }
+        }
+        for (let c = 0; c < 4; c++) {
+          const [cu, cv] = f.corners[c];
+          const e = (n * 4 + c) * 4;
+          const dist = (on, d) => (on ? Math.min(NO_EDGE - 1, Math.round(d * 256)) : NO_EDGE);
+          edgeDist[e] = dist(lit[0], cu * size[a]);
+          edgeDist[e + 1] = dist(lit[1], cv * size[b]);
+          edgeDist[e + 2] = dist(lit[2], (1 - cu) * size[a]);
+          edgeDist[e + 3] = dist(lit[3], (1 - cv) * size[b]);
+        }
+      }
       const base = n * 4;
       indices.set([base, base + 1, base + 2, base, base + 2, base + 3], n * 6);
       n++;
@@ -239,6 +281,7 @@ function mergedGeometry(items, list, hidden, cullBottom) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (edgeDist) geometry.setAttribute('edgeDist', new THREE.BufferAttribute(edgeDist, 4));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -262,6 +305,7 @@ function vertexColorMaterial(material) {
   if (!copy) {
     copy = material.clone();
     copy.vertexColors = true;
+    if ('voxelEdges' in copy) copy.voxelEdges = !!copy.edgeGlow; // its meshes have edge distances
     vertexColorMaterials.set(material, copy);
     originals.set(copy, material);
   }

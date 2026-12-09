@@ -18,6 +18,7 @@ const ROOF_NAMES = {
 const COBBLE = ['#b9b4aa', '#a8a39a', '#c7c2b8', '#9d9a94'];
 const DIRT = ['#c9a46b', '#bf9a60', '#d1ad75'];
 export const glowMaterial = new THREE.MeshLambertMaterial({ emissive: '#ffb300', emissiveIntensity: 0.6 });
+glowMaterial.userData.lightSpot = '#ffb347'; // lanterns light up the ground around them at night (see NightLights)
 
 // Rotate a local (x, z) by k quarter turns. k = 0 keeps the front facing +Z.
 export function rotate(x, z, k) {
@@ -323,7 +324,7 @@ export class Village extends Entity {
 
   update(dt, game) {
     // Lanterns glow brighter at night.
-    glowMaterial.emissiveIntensity = 0.6 + (game.dayNight?.nightness ?? 0) * 1.6;
+    glowMaterial.emissiveIntensity = 0.6 + (game.dayNight?.nightness ?? 0) * 3.4; // bright enough to bloom at night
 
     // A puff of smoke from a random chimney every so often.
     this.smokeTimer -= dt;

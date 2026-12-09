@@ -7,7 +7,7 @@ import { SEED, WORLD } from '../config.js';
 import { lifted } from './terrain.js';
 
 const barkMaterial = texturedVoxelMaterial(barkTexture);
-const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
+const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true, edgeGlow: '#4dffc3', edgeStrength: 0.9 }); // leaves get out of the camera's way (and their edges glow softly at night)
 
 /**
  * Scatters trees evenly across the grass (at least `spacing` apart, so there's room to walk

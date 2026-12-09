@@ -13,6 +13,9 @@ import { Road, Lane } from './world/Road.js';
 import { IsleVillage } from './world/IsleVillage.js';
 import { Cellar } from './world/Cellar.js';
 import { DayNight } from './world/DayNight.js';
+import { Mushrooms } from './world/Mushrooms.js';
+import { Fireflies } from './world/Fireflies.js';
+import { NightLights } from './world/NightLights.js';
 import { Gathering } from './world/Gathering.js';
 import { Jungle } from './world/Jungle.js';
 import { FireIsland } from './world/FireIsland.js';
@@ -152,6 +155,10 @@ const diveSpot = game.add(new DiveSpot()); // ...and where you dive down to it, 
 game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
 const dream = game.add(new DreamWorld());
 dream.addWanderingWisps(game, (spot) => new Wisp(spot), { respawnSeconds: DREAM.wispRespawn });
+// What glows at night, on every island: mushrooms under the trees, fireflies, and lantern light.
+game.add(new Mushrooms());
+game.add(new Fireflies());
+game.add(new NightLights());
 
 // The quest arrow never points across the sea (or through a mountain): when what you're after
 // is somewhere else, it points at the way there first (see QuestLog). Areas far from home are
