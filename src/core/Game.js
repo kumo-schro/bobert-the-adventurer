@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
+import { Graphics } from './Graphics.js';
 import { FOG } from '../config.js';
 
 /**
@@ -141,7 +142,8 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    this.graphics ??= new Graphics(this); // (made on the first frame, once the world is in place)
+    this.graphics.render();
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */

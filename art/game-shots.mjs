@@ -135,10 +135,11 @@ try {
     await page.addInitScript(seedRandom, 1);
     const start = Date.now();
     try {
-      await page.goto(`http://localhost:${PORT}/?checkpoint=${view.checkpoint}&class=warrior&test`);
+      await page.goto(`http://localhost:${PORT}/?checkpoint=${view.checkpoint}&class=warrior&test${process.env.SHOT_QUERY ?? ''}`); // SHOT_QUERY: extra URL parameters
       await page.waitForFunction(() => window.game?.test, null, { timeout: 90_000 });
       await page.evaluate(async (setup) => {
         const game = window.game;
+        if (game.reliefReady) await game.reliefReady; // the relief blocks' textures are baked in a worker
         game.test.step(0.1);
         game.test.closeMenus();
         await new Function(`return (${setup})`)()(game);

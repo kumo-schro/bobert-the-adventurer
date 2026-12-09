@@ -17,9 +17,9 @@
 import { createNoise2D, fbm } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { dirtMaterial, stoneTexture, texturedVoxelMaterial } from '../core/textures.js';
+import { dirtMaterial, cliffTexture, texturedVoxelMaterial } from '../core/textures.js';
 
-const rockMaterial = texturedVoxelMaterial(stoneTexture);
+const rockMaterial = texturedVoxelMaterial(cliffTexture);
 
 /** The usual colors for a hillside: grass on top (the island's own), then earth, then rock. */
 export const SLOPE_COLORS = {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial, basaltMaterial } from '../core/textures.js';
+import { stoneTexture, texturedVoxelMaterial, basaltMaterial, sandMaterial } from '../core/textures.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { LavaMonster } from '../entities/LavaMonster.js';
@@ -196,7 +196,7 @@ export class FireIsland extends Entity {
     this.object3d.add(
       ground.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: groundMaterial }),
       cliff.build({ merge: true, cullBottom: true, chunk: 48, material: rockMaterial }),
-      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }),
+      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }), // black sand
       this.lava,
     );
   }

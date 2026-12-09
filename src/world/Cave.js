@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial } from '../core/textures.js';
+import { stoneTexture, cliffTexture, texturedVoxelMaterial } from '../core/textures.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
@@ -50,8 +50,8 @@ const GOO = ['#4caf50', '#5fc35a', '#3f9e45'];
 const GRASS_TOP = '#5cb85c';
 const SNOW = '#f4f7fb';
 
-const wallMaterial = texturedVoxelMaterial(stoneTexture);
-const roofMaterial = texturedVoxelMaterial(stoneTexture);
+const wallMaterial = texturedVoxelMaterial(cliffTexture);
+const roofMaterial = texturedVoxelMaterial(cliffTexture);
 const floorMaterial = texturedVoxelMaterial(stoneTexture);
 const flameMaterial = new THREE.MeshLambertMaterial({ color: '#ffb300', emissive: '#ff8a00', emissiveIntensity: 1 });
 
