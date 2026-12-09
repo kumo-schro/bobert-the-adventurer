@@ -172,8 +172,11 @@ void microSurface(int kind, vec3 P, vec3 N, inout vec3 col, out vec2 tilt, out f
     if (nu >= 3) tilt.x = cu == 0 ? -0.45 : (cu == nu - 1 ? 0.45 : 0.0);
     if (nw >= 3) tilt.y = cw == 0 ? -0.45 : (cw == nw - 1 ? 0.45 : 0.0);
     float edges = abs(sign(tilt.x)) + abs(sign(tilt.y));
-    col *= 1.0 - 0.05 * edges;
-    ao = 1.0 - 0.06 * edges;
+    if (kind == ${KIND.skin}) tilt *= 0.25; // faces stay clean (a strong bevel reads as a beard)
+    else {
+      col *= 1.0 - 0.05 * edges;
+      ao = 1.0 - 0.06 * edges;
+    }
   }
   int axis = (an.x > an.y && an.x > an.z) ? 0 : (an.y > an.z ? 1 : 2);
   vec3 sn = axis == 0 ? vec3(sign(N.x), 0.0, 0.0) : (axis == 1 ? vec3(0.0, sign(N.y), 0.0) : vec3(0.0, 0.0, sign(N.z)));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { KIND, kindForBox, materialKind } from './micro.js';
-import { microDetail, hasDetail } from './MicroDetail.js';
+import { microDetail, hasDetail, wantsDetail } from './MicroDetail.js';
 
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
 export const voxelMaterial = new THREE.MeshLambertMaterial();
@@ -300,8 +300,8 @@ function detailFaces(items, list, hidden, cullBottom, kinds) {
     size[1] = v.sy;
     size[2] = v.sz;
     for (let fi = 0; fi < 6; fi++) {
-      if (!visible(v, i, fi, hidden, cullBottom)) continue;
       const f = FACES[fi];
+      if (!wantsDetail(kind, f.axis, f.side) || !visible(v, i, fi, hidden, cullBottom)) continue;
       const [a, b] = OTHER[f.axis];
       const center = [v.x, v.y, v.z];
       center[f.axis] += (f.side * size[f.axis]) / 2;

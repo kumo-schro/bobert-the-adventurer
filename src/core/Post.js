@@ -196,6 +196,7 @@ export class Post {
   constructor(renderer) {
     this.renderer = renderer;
     this.enabled = true;
+    this.light = false; // just tone mapping (no occlusion or glow), for slow graphics
     this.size = new THREE.Vector2();
     const rt = (options = {}) =>
       new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, ...options });
@@ -276,6 +277,13 @@ export class Post {
     r.setRenderTarget(this.sceneTarget);
     r.render(scene, camera);
 
+    const c = this.compositeMaterial.uniforms;
+    c.aoStrength.value = this.light ? 0 : 0.85;
+    c.bloomStrength.value = this.light ? 0 : 0.35;
+    if (this.light) {
+      this.draw(this.compositeMaterial, null);
+      return;
+    }
     // ambient occlusion (half size), then blurred across and down
     const u = this.aoMaterial.uniforms;
     u.resolution.value.set(this.aoTarget.width, this.aoTarget.height);

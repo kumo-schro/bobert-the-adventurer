@@ -37,6 +37,13 @@ const DETAIL = {
   [KIND.bark]: { reach: 44, faces: 'sides' },
 };
 export const hasDetail = (kind) => DETAIL[kind] !== undefined;
+/** Does this face of a box of this kind get detail? (axis 0 x, 1 y, 2 z; side +1 / -1) */
+export function wantsDetail(kind, axis, side) {
+  const which = DETAIL[kind]?.faces;
+  if (which === 'all') return true;
+  if (which === 'top') return axis === 1 && side > 0;
+  return which === 'sides' && axis !== 1;
+}
 
 // A face record: center (3), axis, side, size along u, size along v, color (3), kind, item's open
 // sides (bits as in VoxelBuilder's FACES), seed.
@@ -535,6 +542,7 @@ class MicroDetailSystem {
     this.cover = new Cover();
     this.lastCamera = new THREE.Vector3(1e9, 0, 0);
     this.enabled = true;
+    this.reachScale = 1; // less of it on slow (software) graphics, see Game
     this.stats = { built: 0, boxes: 0, ms: 0 };
   }
 
@@ -593,14 +601,16 @@ class MicroDetailSystem {
       _v.copy(patch.center).applyMatrix4(mesh.matrixWorld);
       const d = Math.max(0, _v.distanceTo(cam) - patch.radius);
       patch.dist = d;
-      const want = d < Math.min(LOD_NEAR, patch.reach) ? 0 : d < patch.reach ? 1 : -1;
+      const reach = patch.reach * this.reachScale;
+      const nearReach = Math.min(LOD_NEAR * this.reachScale, reach);
+      const want = d < nearReach ? 0 : d < reach ? 1 : -1;
       if (patch.lod === -1) {
         if (want >= 0) todo.push(patch);
       } else {
         // keep what's there unless it's well past a boundary
         const keep =
-          (patch.lod === 0 && d < Math.min(LOD_NEAR, patch.reach) + HYSTERESIS) ||
-          (patch.lod === 1 && d < patch.reach + HYSTERESIS && d > LOD_NEAR - HYSTERESIS);
+          (patch.lod === 0 && d < nearReach + HYSTERESIS) ||
+          (patch.lod === 1 && d < reach + HYSTERESIS && d > nearReach - HYSTERESIS);
         if (!keep) {
           if (want === -1) this.drop(patch);
           else todo.push(patch);
@@ -615,7 +625,7 @@ class MicroDetailSystem {
     todo.sort((a, b) => a.dist - b.dist);
     for (const patch of todo) {
       if (!jumped && performance.now() - t0 > BUDGET_MS) break;
-      this.build(patch, patch.dist < Math.min(LOD_NEAR, patch.reach) ? 0 : 1);
+      this.build(patch, patch.dist < Math.min(LOD_NEAR * this.reachScale, patch.reach * this.reachScale) ? 0 : 1);
     }
     this.stats.ms = performance.now() - t0;
     if (jumped) this.stats.jumpMs = this.stats.ms; // building everything around you at once

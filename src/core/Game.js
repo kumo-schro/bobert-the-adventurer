@@ -17,7 +17,15 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
     this.post = new Post(this.renderer);
-    this.microDetail = microDetail; // little voxels near the camera (see core/MicroDetail.js) // occlusion, glow and tone mapping (see core/Post.js)
+    this.microDetail = microDetail; // little voxels near the camera (see core/MicroDetail.js)
+    // Graphics without a real graphics card (software rendering) get the light version.
+    const gl = this.renderer.getContext();
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : '';
+    if (/swiftshader|llvmpipe|software/i.test(gpu)) {
+      this.post.light = true;
+      microDetail.reachScale = 0.5;
+    } // occlusion, glow and tone mapping (see core/Post.js)
 
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
