@@ -45,3 +45,29 @@ export function glowsAtNight(material, day, night) {
   GLOWING_MATERIALS.push({ material, day, night });
   return material;
 }
+
+/**
+ * Gives every material in `object` (a monster) a soft glowing rim at night, so it's easy to see
+ * in the dark (but friendly-looking: a pale moonlight edge, not a scary one). Materials that
+ * already have their own shader tweaks keep them.
+ */
+export function addNightRim(object, color = '#bcd4ff', strength = 0.7) {
+  const rim = new THREE.Color(color).multiplyScalar(strength);
+  object.traverse((o) => {
+    for (const m of [o.material].flat()) {
+      if (!m || !m.isMeshLambertMaterial || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) continue;
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.glowNight = GLOW.night;
+        shader.uniforms.rimColor = { value: rim };
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float glowNight;\nuniform vec3 rimColor;')
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            totalEmissiveRadiance += rimColor * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5) * glowNight;`,
+          );
+      };
+      m.customProgramCacheKey = () => 'night-rim';
+    }
+  });
+}

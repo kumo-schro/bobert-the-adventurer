@@ -212,6 +212,12 @@ export class PostFX {
 
   render(scene, camera) {
     const { renderer } = this;
+    if (!this.enabled) {
+      // (Straight to the screen, for comparing what the effects cost.)
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      return;
+    }
     renderer.getDrawingBufferSize(_size);
     if (_size.x !== this.size.x || _size.y !== this.size.y) this.setSize(_size.x, _size.y);
 

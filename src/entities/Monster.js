@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addNightRim } from '../core/glow.js';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
@@ -156,6 +157,7 @@ export class Monster extends Entity {
 
   onAdd(game) {
     this.game = game;
+    addNightRim(this.object3d); // easy to see at night
     // On a hill: walkers start on the ground, and flyers that hover at a height (overGround) go
     // that far above it.
     const home = this.home;
