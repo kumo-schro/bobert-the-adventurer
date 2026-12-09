@@ -447,10 +447,12 @@ export class TestDriver {
       left.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
       const b = left.shift();
       const d = Math.hypot(cx - b.x, cz - b.z) || 1;
-      this.walkAround(b.x + ((cx - b.x) / d) * 1.3, b.z + ((cz - b.z) / d) * 1.3, { within: 0.4, run: true });
+      const t0 = this.game.elapsed;
+      const walk = this.walkAround(b.x + ((cx - b.x) / d) * 1.3, b.z + ((cz - b.z) / d) * 1.3, { within: 0.4, run: true });
       this.face(b.x, b.z);
       this.press('interact');
-      steps.push(`light a brazier: ${b.left > 0 ? `lit (${puzzle.lit} burning)` : 'NOT LIT'}`);
+      const took = `${(this.game.elapsed - t0).toFixed(1)} s`;
+      steps.push(`light a brazier: ${b.left > 0 ? `lit (${puzzle.lit} burning, ${took})` : `NOT LIT (${took}${walk.arrived ? '' : `, stopped ${walk.distance} m away`}${this.game.isUiOpen() ? ', a menu is open' : ''})`}`);
     }
     this.step(0.5);
     return steps;
@@ -466,11 +468,17 @@ export class TestDriver {
       if (puzzle.trace(turns).hit) want = turns;
     }
     if (!want) return ['NO WAY TO SOLVE IT'];
-    const { x: cx, z: cz } = puzzle.center;
     puzzle.mirrors.forEach((m, i) => {
       if (m.turn === want[i] || puzzle.solved) return;
-      const d = Math.hypot(cx - m.wx, cz - m.wz) || 1;
-      this.walkAround(m.wx + ((cx - m.wx) / d) * 1.2, m.wz + ((cz - m.wz) / d) * 1.2, { within: 0.4 });
+      // Stand on whichever side of it is furthest from the other mirrors (so T turns this one).
+      const others = puzzle.mirrors.filter((o) => o !== m);
+      const spots = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+        .map(([dx, dz]) => ({ x: m.wx + dx * 1.2, z: m.wz + dz * 1.2 }))
+        .filter((s) => this.game.isWalkable(s.x, s.z, 0.6))
+        .map((s) => ({ ...s, clear: Math.min(9, ...others.map((o) => Math.hypot(o.wx - s.x, o.wz - s.z))) }))
+        .sort((a, b) => b.clear - a.clear);
+      const spot = spots[0] ?? { x: m.wx, z: m.wz - 1.2 };
+      this.walkAround(spot.x, spot.z, { within: 0.4 });
       this.face(m.wx, m.wz);
       this.press('interact');
       this.step(0.3);

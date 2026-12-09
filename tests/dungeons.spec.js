@@ -150,6 +150,7 @@ test('knocked out in a dungeon fight: the monsters go, the gates open, and it st
     const out = { fighting: room.fighting, monsters: room.monsters.length, gatesShut: !mine.gates[0].open };
     p.health = 1; // (one more hit...)
     out.knockedOut = t.step(60, () => p.dead);
+    t.step(0.2); // (the dungeon notices next frame)
     out.after = { fighting: room.fighting, monstersLeft: room.monsters.filter((m) => game.monsters.includes(m)).length, gateOpen: mine.gates[0].open, done: room.isDone() };
     t.step(6); // back up again
     t.closeMenus();

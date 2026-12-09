@@ -12,6 +12,7 @@ them.
 | `abilities.spec.js` | The paths' special abilities (Shield Bash, Sneak Attack, Divine Smite, Sky Strike), and choosing and changing path and class at the Hall of Paths. |
 | `world.spec.js` | On every island (checking you really got there), everything stands on the ground (people on land, nothing sunk into a hill or floating), nothing's position is broken, and you can walk off from where you arrive. Flyers go over hills. |
 | `story.spec.js` | The whole story, in four acts: every checkpoint starts cleanly with somewhere to go, every big chapter is played through to the end (the first boss without god mode), the arrow's way to other places (a cave, a dock, a portal) takes you on, and after each chapter there's something to do next. |
+| `dungeons.spec.js` | Amberfall's three dungeons, each played through from Ida's quest to the treasure with the real controls (fights, pushing blocks, lighting braziers, turning mirrors) following the arrow; saving in one keeps the rooms done; knocked out in a fight starts it over; a brazier goes out if you're slow. |
 | `saves.spec.js` | Saving at a crystal and Continue on the title screen (with a new weapon in hand); saving and loading gives back the same game (in the boat, swimming, mid-quest, mid-duel); saves from older versions still load the same (`tests/saves/`). |
 | `live.spec.js` | The production build (or the real website), with real clicks and keys: it loads, a new adventure starts, and you can walk to the merchant (following the quest arrow) and start his quest. |
 

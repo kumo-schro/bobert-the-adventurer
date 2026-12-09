@@ -25,7 +25,7 @@ const isBattle = (track) => track === 'king' || !!track?.startsWith('boss');
  * Background music: orchestral loops written as LilyPond scores in music/scores/ and rendered to
  * public/music/ (see music/README.md). Which track plays follows where Bobert is and what's
  * happening: the title screen, Tulane, the village by day, any island at night, the wilds, the sea,
- * caves, underwater, the jungle, the fire island, the dream, Amberfall, boss fights (Velizar, the
+ * caves (and Amberfall's dungeons), underwater, the jungle, the fire island, the dream, Amberfall, boss fights (Velizar, the
  * Viniac, Thomage, Charibdis and King Stuart have their own).
  * Tracks crossfade, each loops seamlessly (loopStart/loopEnd from src/core/musicTracks.js), and are
  * only downloaded when first needed. Music on/off is in the pause menu (remembered in the browser),
@@ -74,7 +74,7 @@ export class Music extends Entity {
     if (!player) return 'village_day';
     const { x, y, z } = player.object3d.position;
     if (game.dream?.contains(x, y, z)) return 'dream';
-    if (game.cellar?.isInside(x, z, -2) || game.cave?.isUnderRoof(x, z) || game.charibdisCave?.isInsideCave(x, z)) return 'cave';
+    if (game.cellar?.isInside(x, z, -2) || game.cave?.isUnderRoof(x, z) || game.charibdisCave?.isInsideCave(x, z) || game.dungeons?.some((d) => d.contains(x, z))) return 'cave';
     if (game.deep?.contains(x, z) || game.underwater?.under) return 'deep';
     if (game.jungle?.isInside(x, z, -6)) return 'jungle';
     if (game.fireIsland?.contains(x, z)) return 'fire';
