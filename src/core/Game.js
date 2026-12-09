@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { FOG } from '../config.js';
+import { ComicInk } from './ComicInk.js';
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -8,12 +9,15 @@ import { FOG } from '../config.js';
  */
 export class Game {
   constructor(container) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    // No multisampling on the screen: the comic passes draw it (and their ink lines are smooth).
+    this.renderer = new THREE.WebGLRenderer({ antialias: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // sharp enough, and far less to draw on big screens
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
+    // The comic-book look: cel shading, ink lines, flat sea bands and paper (see core/ComicInk.js).
+    this.comic = new ComicInk(this.renderer);
 
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
@@ -141,7 +145,18 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    const comic = this.comic;
+    const water = this.water;
+    comic.waterLevel = water ? water.mesh.position.y : -0.4;
+    comic.waterVisible = !!water && water.object3d.visible;
+    comic.night = this.dayNight?.nightness ?? 0;
+    comic.dusk = this.dayNight?.dusk ?? 0;
+    comic.time = this.elapsed;
+    // Near the fire island, the comic palette turns smoky and warm.
+    const fire = this.fireIsland;
+    const away = fire ? Math.hypot(this.camera.position.x - fire.center.x, this.camera.position.z - fire.center.z) - fire.radius : 1e9;
+    comic.fire = THREE.MathUtils.clamp(1 - (away - 40) / 80, 0, 1);
+    comic.render(this.scene, this.camera);
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */

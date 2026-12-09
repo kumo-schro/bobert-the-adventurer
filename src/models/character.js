@@ -24,9 +24,13 @@ export function disposeModel(object) {
   });
 }
 
+// How much bolder characters' ink lines are than the world's (see core/ComicInk.js).
+const CHARACTER_INK = '1.45';
+
 /** Adds a colored box to `parent`. Shared by the character and the items they hold. */
 export function part(parent, [w, h, d], color, [x, y, z], { emissive } = {}) {
   const material = new THREE.MeshLambertMaterial({ color });
+  material.defines = { INK_WEIGHT: CHARACTER_INK }; // bolder ink lines for people, monsters and what they hold
   if (emissive) {
     material.emissive.set(emissive);
     material.emissiveIntensity = 0.25;
@@ -177,6 +181,7 @@ export function turnToward(model, angle, dt, speed = 12) {
 }
 
 const mergedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+mergedMaterial.defines = { INK_WEIGHT: CHARACTER_INK };
 const _color = new THREE.Color();
 
 /**

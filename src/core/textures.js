@@ -182,10 +182,8 @@ class TexturedVoxelMaterial extends THREE.MeshLambertMaterial {
         #endif
         vec3 voxelAxis = abs(vVoxelNormal);
         vec2 voxelUv = voxelAxis.x > 0.5 ? vVoxelPos.zy : (voxelAxis.y > 0.5 ? vVoxelPos.xz : vVoxelPos.xy);
-        diffuseColor.rgb *= texture2D(voxelTexture, voxelUv).rgb;
-        // A soft shadow where walls, rocks and trunks meet the ground (most ground is at y = 0), so
-        // things sit on the ground instead of floating on it.
-        if (voxelAxis.y < 0.5) diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(-0.1, 0.85, abs(vVoxelPos.y)));`,
+        // The comic look keeps the pixel texture faint: flat colors, a hint of grain.
+        diffuseColor.rgb *= mix(vec3(1.0), texture2D(voxelTexture, voxelUv).rgb, 0.4);`,
       );
   }
 

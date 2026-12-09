@@ -60,6 +60,7 @@ export class DayNight extends Entity {
     this.daylight = THREE.MathUtils.smoothstep(f, -0.25, 0.35);
     const n = this.nightness;
     const dusk = Math.max(0, 1 - Math.abs(this.daylight - 0.5) * 2.5); // peaks halfway between day and night
+    this.dusk = dusk;
 
     const { sky, lighting } = game;
     if (sky) {
