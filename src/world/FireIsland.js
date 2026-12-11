@@ -8,6 +8,7 @@ import { LavaMonster } from '../entities/LavaMonster.js';
 import { EmberBat, MagmaSlime, ObsidianGolem } from '../entities/FireMonsters.js';
 import { addWild } from '../entities/Monster.js';
 import { SEED, PLACES, SEA, FIRE } from '../config.js';
+import { monsterStats } from '../data/db.js';
 import { Heightfield, withLobes, lifted } from './terrain.js';
 
 const BASALT = ['#433c39', '#4a4340', '#403936', '#4f4643'];
@@ -137,7 +138,9 @@ export class FireIsland extends Entity {
       }
       return null;
     };
-    for (const [Kind, count, from] of [[EmberBat, 7, 16], [MagmaSlime, 8, 14], [ObsidianGolem, 3, 24]]) {
+    // (How many of each: `count` in src/data/monsters.json.)
+    for (const [Kind, id, from] of [[EmberBat, 'emberBat', 16], [MagmaSlime, 'magmaSlime', 14], [ObsidianGolem, 'obsidianGolem', 24]]) {
+      const count = monsterStats(id).count;
       for (let i = 0; i < count; i++) {
         const s = pick(from);
         if (s) addWild(game, () => new Kind(s));
@@ -337,14 +340,14 @@ export class FireIsland extends Entity {
     // Now and then (not often), a lava monster climbs out of a lava flow near you.
     this.monsterTimer -= dt;
     if (this.monsterTimer <= 0) {
-      const [lo, hi] = FIRE.lavaMonsters.every;
-      this.monsterTimer = lo + Math.random() * (hi - lo);
+      const lavaMonsters = monsterStats('lavaMonster'); // (how often, and how many: src/data/monsters.json)
+      this.monsterTimer = lavaMonsters.everyMin + Math.random() * (lavaMonsters.everyMax - lavaMonsters.everyMin);
       const alive = game.monsters.filter((m) => m.isLavaMonster).length;
       const near = this.lavaPoints.filter((s) => {
         const d = Math.hypot(s.x - p.x, s.z - p.z);
         return d > 6 && d < 22;
       });
-      if (alive < FIRE.lavaMonsters.most && near.length && !player.dead) {
+      if (alive < lavaMonsters.most && near.length && !player.dead) {
         const spot = near[Math.floor(Math.random() * near.length)];
         game.add(new LavaMonster(spot));
       }

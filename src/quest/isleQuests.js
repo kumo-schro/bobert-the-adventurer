@@ -5,8 +5,9 @@ import { createRng } from '../utils/random.js';
 import { SEED } from '../config.js';
 import * as THREE from 'three';
 
-// The quests from Amberfall's three villages (their words are AMBERFALL in story.js). Every elder
-// has three, one after another: a job (beat some monsters, or find some things), a puzzle, and a boss.
+// The quests from Amberfall's three villages (their words are in src/data/dialogue.json, wired up
+// as AMBERFALL in story.js). Every elder has three, one after another: a job (beat some monsters, or
+// find some things), a puzzle, and a boss.
 
 /** Beat `count` monsters that `match(monster)`, anywhere. The arrow points at the nearest one, if there's one close. */
 export class IsleHuntQuest extends Quest {

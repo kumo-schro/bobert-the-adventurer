@@ -1,0 +1,2318 @@
+{
+  "all": {
+    "name": "All monsters",
+    "area": "All monsters",
+    "about": "These apply to every monster unless its own entry says otherwise.",
+    "code": "src/entities/Monster.js",
+    "notes": "",
+    "stats": {
+      "attackSpeed": {
+        "label": "Attack speed",
+        "value": 1.25,
+        "help": "Every monster attacks this many times faster than the times written in its own stats (Charibdis's whirlpool keeps its exact timing)."
+      },
+      "nightSpeed": {
+        "label": "Speed at night",
+        "value": 1.2,
+        "help": "× how fast monsters move at night."
+      },
+      "nightDamage": {
+        "label": "Extra damage at night",
+        "value": 1,
+        "help": "Every hit a monster does at night takes this much more health."
+      },
+      "contactCooldown": {
+        "label": "Time before touching you hurts again",
+        "value": 1,
+        "help": "seconds. A monster that only hurts by touching you does its damage this often (this is also what its XP counts).",
+        "timer": true
+      },
+      "giveUpDistance": {
+        "label": "Gives up chasing at",
+        "value": 30,
+        "help": "Once a monster is after you, it keeps following until you're this many blocks away."
+      },
+      "asleepDistance": {
+        "label": "Stands still when you're farther than",
+        "value": 250,
+        "help": "blocks (to save work: you can't see it anyway)."
+      },
+      "drawDistance": {
+        "label": "Isn't drawn when you're farther than",
+        "value": 140,
+        "help": "blocks (bosses always are)."
+      },
+      "stunTime": {
+        "label": "Reels from a hit for",
+        "value": 0.35,
+        "help": "seconds. While it's reeling it can't hurt you by touching you."
+      },
+      "bossStunTime": {
+        "label": "Bosses flinch from a hit for",
+        "value": 0.1,
+        "help": "seconds"
+      },
+      "bossKnockback": {
+        "label": "Bosses get pushed back",
+        "value": 0.25,
+        "help": "× the usual knockback (bosses stand their ground)."
+      },
+      "swingKnockback": {
+        "label": "Knockback: first two sword swings",
+        "value": 3.5,
+        "help": "How far your first two sword swings push a monster (a club or a hammer pushes further)."
+      },
+      "finisherKnockback": {
+        "label": "Knockback: combo finisher",
+        "value": 10,
+        "help": "The last swing of a combo, and a counter-attack after a Perfect Dodge."
+      },
+      "spinKnockback": {
+        "label": "Knockback: spin attack",
+        "value": 9
+      },
+      "otherKnockback": {
+        "label": "Knockback: anything else",
+        "value": 7,
+        "help": "Arrows, Sky Strikes and anything else that doesn't say."
+      },
+      "hurtKnockback": {
+        "label": "Knockback when a monster hits you",
+        "value": 9,
+        "help": "How far you get pushed back when you get hurt (lava too)."
+      },
+      "respawnPerXp": {
+        "label": "Comes back after (seconds per XP)",
+        "value": 2,
+        "help": "A beaten wild monster comes back where it first was after its XP × this many seconds. Bosses, masters, quest monsters and lava monsters never come back."
+      },
+      "respawnMin": {
+        "label": "Comes back no sooner than",
+        "value": 30,
+        "help": "seconds"
+      },
+      "respawnNotNear": {
+        "label": "Doesn't come back while you're within",
+        "value": 12,
+        "help": "blocks of where it lives (it waits a little longer)."
+      }
+    }
+  },
+  "gelationusSlime": {
+    "name": "Gelationus Slime",
+    "area": "The village and the cave",
+    "about": "The merchant's quest boss, in the cave, with the stolen artifact stuck inside it. It hops after you and hurts by touching. Beating it gives the merchant's 100 coins too.",
+    "code": "src/entities/Slime.js (Slime.boss)",
+    "boss": true,
+    "notes": "Personality: greedy and wobbly; it swallowed the artifact and won't give it back, glaring at you from under angry eyebrows.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 10,
+        "help": "Sword hits (with the starting sword) to beat it."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2,
+        "help": "Hop speed before the size factor: a slime hops at this × (0.6 + size × 0.4) blocks a second, so bigger slimes hop faster."
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 1,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "size": {
+        "label": "Size",
+        "value": 0.7,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "spider": {
+    "name": "Spider",
+    "area": "The village and the cave",
+    "about": "Lives in the cave. It moseys round its corner and scuttles toward you when you get close.",
+    "code": "src/entities/Spider.js",
+    "wild": true,
+    "notes": "Personality: skittish and sneaky; it lurks in the dark corners of the cave and scuttles out the moment you come near.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 2
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.3
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1.2,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      }
+    }
+  },
+  "blueSlime": {
+    "name": "Blue slime",
+    "area": "The village and the cave",
+    "about": "The farmer's slime hunt: little blue slimes bothering the fields. They hop after you and hurt by touching.",
+    "code": "src/entities/Slime.js (Slime.blue), src/quest/sideQuests.js (SlimeHuntQuest)",
+    "notes": "Personality: bouncy little pests who think the farmer's fields are their playground.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2,
+        "help": "Hop speed before the size factor: a slime hops at this × (0.6 + size × 0.4) blocks a second, so bigger slimes hop faster."
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 1,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 10
+      },
+      "size": {
+        "label": "Size",
+        "value": 0.38,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "shark": {
+    "name": "Shark",
+    "area": "The sea",
+    "about": "Circles its patch of sea with its fin out of the water. It chases swimmers, bites, then swims off for a moment.",
+    "code": "src/entities/Shark.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: a patient bully; it circles its patch of sea, rushes at swimmers, takes one bite, then sulks off.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Chasing speed",
+        "value": 2.9,
+        "help": "Chasing speed (slower than you swim, so you can get away)."
+      },
+      "patrolSpeed": {
+        "label": "Swimming speed",
+        "value": 1.8,
+        "help": "While it circles its patch of sea."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 13
+      },
+      "retreat": {
+        "label": "Swims away after biting for",
+        "value": 1.5,
+        "help": "seconds",
+        "timer": true
+      },
+      "count": {
+        "label": "How many",
+        "value": 18,
+        "help": "Up to 18 (there are 18 spots for them in SEA.sharks in config.js). Takes effect the next time the game starts."
+      }
+    }
+  },
+  "eel": {
+    "name": "Eel",
+    "area": "The sea",
+    "about": "A zappy electric eel. Two live by the tower island. It rears up out of the water, crackling, then lunges at swimmers.",
+    "code": "src/entities/Eel.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "lungeCooldown",
+      "windup": "lungeWindup"
+    },
+    "notes": "Personality: crackly and jumpy; it rears up buzzing with sparks before every lunge, then slinks back to its rocks.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 5
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 3,
+        "help": "Its zap. It only zaps you during a lunge, not by bumping into you."
+      },
+      "speed": {
+        "label": "Swimming speed",
+        "value": 2
+      },
+      "lungeSpeed": {
+        "label": "Lunge speed",
+        "value": 5
+      },
+      "lungeRange": {
+        "label": "Lunges when you're within",
+        "value": 3.5,
+        "help": "blocks"
+      },
+      "lungeWindup": {
+        "label": "Warning before a lunge",
+        "value": 0.6,
+        "help": "seconds it rears up high, crackling, before it lunges."
+      },
+      "lungeTime": {
+        "label": "A lunge lasts",
+        "value": 0.4,
+        "help": "seconds"
+      },
+      "lungeCooldown": {
+        "label": "Time between lunges",
+        "value": 2,
+        "help": "seconds",
+        "timer": true
+      },
+      "retreat": {
+        "label": "Swims back to its rocks after a zap for",
+        "value": 2,
+        "help": "seconds",
+        "timer": true
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 7
+      },
+      "size": {
+        "label": "Size",
+        "value": 1,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "seaSerpent": {
+    "name": "Sea Serpent",
+    "area": "The sea",
+    "about": "A huge, fast eel out west. Beat it or the Kraken for the key to the sea cave.",
+    "code": "src/entities/Eel.js (kind: serpent)",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "lungeCooldown",
+      "windup": "lungeWindup"
+    },
+    "notes": "Personality: proud and showy; a giant cousin of the eels who thinks the whole western sea belongs to it.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 10
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 3,
+        "help": "Its zap. It only zaps you during a lunge, not by bumping into you."
+      },
+      "speed": {
+        "label": "Swimming speed",
+        "value": 4
+      },
+      "lungeSpeed": {
+        "label": "Lunge speed",
+        "value": 7
+      },
+      "lungeRange": {
+        "label": "Lunges when you're within",
+        "value": 7,
+        "help": "blocks"
+      },
+      "lungeWindup": {
+        "label": "Warning before a lunge",
+        "value": 0.6,
+        "help": "seconds it rears up high, crackling, before it lunges."
+      },
+      "lungeTime": {
+        "label": "A lunge lasts",
+        "value": 0.4,
+        "help": "seconds"
+      },
+      "lungeCooldown": {
+        "label": "Time between lunges",
+        "value": 2,
+        "help": "seconds",
+        "timer": true
+      },
+      "retreat": {
+        "label": "Swims back to its rocks after a zap for",
+        "value": 2,
+        "help": "seconds",
+        "timer": true
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 16
+      },
+      "size": {
+        "label": "Size",
+        "value": 2,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "kraken": {
+    "name": "Kraken",
+    "area": "The sea",
+    "about": "A huge purple squid far out at sea. It doesn't hurt by touching you: it slams a tentacle down where you are (a red circle shows where).",
+    "code": "src/entities/Kraken.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "slamCooldown",
+      "windup": "slamWindup"
+    },
+    "notes": "Personality: grumpy and slow; it hates visitors and slaps the water wherever you swim.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 10
+      },
+      "damage": {
+        "label": "Slam damage",
+        "value": 5
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 1.2
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 20
+      },
+      "slamRange": {
+        "label": "Slams when you're within",
+        "value": 7,
+        "help": "blocks"
+      },
+      "slamRadius": {
+        "label": "Slam hits everything within",
+        "value": 2.4,
+        "help": "blocks of where it lands (the red circle)."
+      },
+      "slamWindup": {
+        "label": "Warning before the slam",
+        "value": 1.3,
+        "help": "seconds the tentacle rises (and the red circle shows) before it slams."
+      },
+      "slamCooldown": {
+        "label": "Time between slams",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      }
+    }
+  },
+  "gargoyle": {
+    "name": "Gargoyle",
+    "area": "The sea",
+    "about": "A little stone gargoyle perched on the sea tower. It sits still like a statue until you come close, then flaps after you, nips and flies back. Very weak, but there are several.",
+    "code": "src/entities/Gargoyle.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: a sleepy statue; it sits perfectly still until you get close, then wakes with glowing red eyes and nips.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 1
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Flying speed",
+        "value": 3.2
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 9
+      },
+      "retreat": {
+        "label": "Flies back after hitting you for",
+        "value": 1.2,
+        "help": "seconds",
+        "timer": true
+      }
+    }
+  },
+  "charibdis": {
+    "name": "Charibdis",
+    "area": "The sea",
+    "about": "A giant fish covered in eyes, in the flooded sea cave. It spins a whirlpool that drags you in and hurts every few seconds, spits water balls while it spins, and bites when the whirlpool stops.",
+    "code": "src/entities/Charibdis.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "tickSeconds"
+    },
+    "notes": "Personality: a nervous, twitchy giant; its eyes never stop looking around, and it spins its whirlpool to keep everyone away.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 30
+      },
+      "damage": {
+        "label": "Whirlpool damage",
+        "value": 5,
+        "help": "To anyone swimming in the whirlpool..."
+      },
+      "tickSeconds": {
+        "label": "...every",
+        "value": 3,
+        "help": "seconds (this is exact: attack speed doesn't change it)."
+      },
+      "whirlpoolRadius": {
+        "label": "Whirlpool size",
+        "value": 6,
+        "help": "blocks from its middle"
+      },
+      "onSeconds": {
+        "label": "Whirlpool spins for",
+        "value": 5,
+        "help": "seconds..."
+      },
+      "offSeconds": {
+        "label": "...then stops for",
+        "value": 9,
+        "help": "seconds, then starts again."
+      },
+      "pull": {
+        "label": "Whirlpool pull",
+        "value": 2.2,
+        "help": "How hard the whirlpool drags you in."
+      },
+      "shieldedWhileSpinning": {
+        "label": "Can only be hurt while the whirlpool is stopped",
+        "value": true,
+        "help": "The spinning water protects it."
+      },
+      "biteDamage": {
+        "label": "Bite damage",
+        "value": 3,
+        "help": "When the whirlpool is stopped, it lunges and bites anyone close."
+      },
+      "biteRange": {
+        "label": "Bites when you're within",
+        "value": 4.8,
+        "help": "blocks"
+      },
+      "biteWindup": {
+        "label": "Warning before a bite",
+        "value": 0.9,
+        "help": "seconds it opens its mouth wide first."
+      },
+      "biteCooldown": {
+        "label": "Time between bites",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "spitDamage": {
+        "label": "Water ball damage",
+        "value": 1,
+        "help": "While the whirlpool spins, it spits water balls at you if you stay outside it."
+      },
+      "spitEvery": {
+        "label": "Spits a water ball every",
+        "value": 2,
+        "help": "seconds",
+        "timer": true
+      },
+      "spitRange": {
+        "label": "Spits at you from up to",
+        "value": 22,
+        "help": "blocks"
+      },
+      "summonsHelpers": {
+        "label": "Calls sharks and eels for help",
+        "value": false,
+        "help": "Each time the whirlpool starts: 3 sharks or an eel."
+      },
+      "maxHelpers": {
+        "label": "Most helpers at once",
+        "value": 6
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 16
+      },
+      "leftRange": {
+        "label": "Everything waits once you're farther than",
+        "value": 45,
+        "help": "blocks (no whirlpool, no spitting)."
+      }
+    }
+  },
+  "flyTrap": {
+    "name": "Venus Flytrap",
+    "area": "The jungle",
+    "about": "A giant Venus flytrap. It can't move, and it attacks slowly: its jaws creak open (glowing red), then snap shut if you're still close.",
+    "code": "src/entities/JungleMonsters.js (FlyTrap)",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "biteCooldown",
+      "windup": "biteWindup"
+    },
+    "notes": "Personality: hungry and lazy; it can't move, so it just waits with its mouth creaking open.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 1
+      },
+      "damage": {
+        "label": "Bite damage",
+        "value": 5
+      },
+      "notice": {
+        "label": "Opens its mouth when you're within",
+        "value": 5
+      },
+      "biteRange": {
+        "label": "Bite reaches",
+        "value": 2.8,
+        "help": "blocks from its edge"
+      },
+      "biteWindup": {
+        "label": "Mouth stays open before it snaps",
+        "value": 1.4,
+        "help": "seconds"
+      },
+      "biteCooldown": {
+        "label": "Time between bites",
+        "value": 2.4,
+        "help": "seconds",
+        "timer": true
+      },
+      "count": {
+        "label": "How many",
+        "value": 8,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "snake": {
+    "name": "Snake",
+    "area": "The jungle",
+    "about": "A jungle snake. It slithers after you and bites by touching.",
+    "code": "src/entities/JungleMonsters.js (Snake)",
+    "wild": true,
+    "notes": "Personality: sly and quick; it slithers through the jungle grass flicking its tongue.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 2
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.6
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 9
+      },
+      "count": {
+        "label": "How many",
+        "value": 12,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "gorilla": {
+    "name": "Gorilla",
+    "area": "The jungle",
+    "about": "A big grumpy gorilla. It pounds its chest, lumbers after you and swats by touching.",
+    "code": "src/entities/JungleMonsters.js (Gorilla)",
+    "wild": true,
+    "notes": "Personality: a grumpy show-off; it pounds its chest when you're near and lumbers after you if you don't leave.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 4
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 10
+      },
+      "count": {
+        "label": "How many",
+        "value": 4,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "frog": {
+    "name": "Poison Dart Frog",
+    "area": "The jungle",
+    "about": "A bright little frog. It hops after you like a little slime and nips by touching.",
+    "code": "src/entities/JungleMonsters.js (Frog)",
+    "wild": true,
+    "notes": "Personality: tiny, bright and cheeky; it hops right at you as if it were much bigger.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 2
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 0.9,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      },
+      "count": {
+        "label": "How many",
+        "value": 7,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "panther": {
+    "name": "Panther",
+    "area": "The jungle",
+    "about": "A sleek black panther, in the jungle and in the woods round Tulane. It prowls fast and swipes by touching.",
+    "code": "src/entities/JungleMonsters.js (Panther)",
+    "wild": true,
+    "notes": "Personality: silent and sleek; it watches with glowing eyes, then pounces fast.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "count": {
+        "label": "How many in the jungle",
+        "value": 4,
+        "help": "Takes effect the next time the game starts."
+      },
+      "tulaneCount": {
+        "label": "How many in the woods round Tulane",
+        "value": 6,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "masterOak": {
+    "name": "Master Oak (in the duel)",
+    "area": "The jungle",
+    "about": "Master Oak in his duel. Very strong but slow. He charges up every spin (even the first), then spins the moment you're close. He doesn't flinch or get knocked back, but every second hit he leaps back out of reach. A master, not a monster: no XP or coins.",
+    "code": "src/entities/JungleMonsters.js (OakFighter)",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "chargeTime",
+      "windup": "spinWindup"
+    },
+    "notes": "Personality: calm, wise and strong; he fights fair, charging every spin so you can see it coming, and bows when he loses.",
+    "duel": true,
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 8
+      },
+      "damage": {
+        "label": "Spin damage",
+        "value": 10
+      },
+      "spinReach": {
+        "label": "Spin reaches",
+        "value": 3.2,
+        "help": "blocks"
+      },
+      "spinTime": {
+        "label": "Spin lasts",
+        "value": 0.8,
+        "help": "seconds"
+      },
+      "spinWindup": {
+        "label": "Start of the spin before the staff can hit",
+        "value": 0.18,
+        "help": "seconds: time to roll away."
+      },
+      "chargeTime": {
+        "label": "Time to charge each spin",
+        "value": 3,
+        "help": "seconds (even the first one).",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.5
+      },
+      "leap": {
+        "label": "Leaps back after every second hit",
+        "value": 9,
+        "help": "How hard he leaps (his staff also gets 40% of a charge)."
+      }
+    }
+  },
+  "viniac": {
+    "name": "The Viniac",
+    "area": "The jungle",
+    "about": "The jungle boss: a giant carnivorous plant rooted in place. Its thorny arms rise up and slam down where you are (a red circle shows where), several at once.",
+    "code": "src/entities/JungleMonsters.js (Vine)",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "slamEvery",
+      "windup": "slamWindup"
+    },
+    "notes": "Personality: ancient and angry; a giant flower that rules the jungle and hates anyone who walks into its clearing.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 70
+      },
+      "damage": {
+        "label": "Slam damage",
+        "value": 5
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 20
+      },
+      "slamReach": {
+        "label": "Slams at you from up to",
+        "value": 22,
+        "help": "blocks"
+      },
+      "slamRadius": {
+        "label": "Slam hits everything within",
+        "value": 2.6,
+        "help": "blocks of where it lands (the red circle)."
+      },
+      "slamWindup": {
+        "label": "Warning before a slam",
+        "value": 1.1,
+        "help": "seconds the red circle shows before the arm lands."
+      },
+      "slamEvery": {
+        "label": "Time between slams",
+        "value": 0.8,
+        "help": "seconds",
+        "timer": true
+      },
+      "slams": {
+        "label": "Most slams at once",
+        "value": 3
+      }
+    }
+  },
+  "masterJackson": {
+    "name": "Master Jackson (in the duel)",
+    "area": "The jungle",
+    "about": "Master Jackson in his duel, on his little island. He dodges every sword swing, arrow and Sky Strike: only a spin attack hits him. He doesn't flinch, and keeps out of reach while your spin is charged, so let it go as he darts in to jab. A master, not a monster: no XP or coins.",
+    "code": "src/entities/JacksonFighter.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "recover",
+      "windup": "jabWindup"
+    },
+    "notes": "Personality: playful and quick; he loves dodging and teasing, bouncing on his toes, and is a good sport when beaten.",
+    "duel": true,
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 6,
+        "help": "Spin attacks it takes to beat him (each spin does at least 2)."
+      },
+      "damage": {
+        "label": "Jab damage",
+        "value": 2
+      },
+      "circleDistance": {
+        "label": "Circles you at",
+        "value": 2.8,
+        "help": "blocks"
+      },
+      "waryDistance": {
+        "label": "Circles you at, when your spin is charged",
+        "value": 5.6,
+        "help": "blocks (out of its reach)."
+      },
+      "speed": {
+        "label": "Circling speed",
+        "value": 2.4
+      },
+      "jabWindup": {
+        "label": "Warning before a jab",
+        "value": 0.45,
+        "help": "seconds he draws back his practice sword."
+      },
+      "jabSpeed": {
+        "label": "Jab speed",
+        "value": 9
+      },
+      "jabReach": {
+        "label": "Jab reach",
+        "value": 1.5,
+        "help": "blocks"
+      },
+      "recover": {
+        "label": "Rests after a jab for",
+        "value": 0.6,
+        "help": "seconds",
+        "timer": true
+      },
+      "dodgeSpeed": {
+        "label": "Dodge leap speed",
+        "value": 9
+      }
+    }
+  },
+  "lavaMonster": {
+    "name": "Lava Monster",
+    "area": "The fire island",
+    "about": "Rare: it climbs slowly out of a lava flow when you're near one, then stomps after you and burns by touching. It doesn't come back once it's beaten (more just climb out now and then).",
+    "code": "src/entities/LavaMonster.js, src/world/FireIsland.js",
+    "notes": "Personality: slow and smouldering; it hauls itself out of the lava and stomps after you, glowing with anger.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 4
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.6
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 16
+      },
+      "riseTime": {
+        "label": "Time to climb out of the lava",
+        "value": 1.4,
+        "help": "seconds"
+      },
+      "most": {
+        "label": "Most at once",
+        "value": 2
+      },
+      "everyMin": {
+        "label": "Climbs out every (shortest)",
+        "value": 12,
+        "help": "seconds, when you're near a lava flow..."
+      },
+      "everyMax": {
+        "label": "Climbs out every (longest)",
+        "value": 28,
+        "help": "...to this many seconds."
+      }
+    }
+  },
+  "emberBat": {
+    "name": "Ember Bat",
+    "area": "The fire island",
+    "about": "A little dark bat with glowing orange wings. It flutters round its roost, swoops at you, nips, then flies off.",
+    "code": "src/entities/FireMonsters.js (EmberBat)",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: flitty and mischievous; it swoops in for a nip and darts away again.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 2
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Flying speed",
+        "value": 4.5
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "retreat": {
+        "label": "Flies off after biting for",
+        "value": 1.6,
+        "help": "seconds",
+        "timer": true
+      },
+      "count": {
+        "label": "How many",
+        "value": 7,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "magmaSlime": {
+    "name": "Magma Slime",
+    "area": "The fire island",
+    "about": "A hopping blob of molten rock with a dark crust. It hops after you and burns by touching.",
+    "code": "src/entities/FireMonsters.js (MagmaSlime)",
+    "wild": true,
+    "notes": "Personality: hot-headed; a bouncing blob of molten rock that hops straight at you.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.4
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 0.8,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 10
+      },
+      "count": {
+        "label": "How many",
+        "value": 8,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "obsidianGolem": {
+    "name": "Obsidian Golem",
+    "area": "The fire island",
+    "about": "Big, slow and tough. When you get close it raises its fists, a red circle shows on the ground, and it pounds the ground around it.",
+    "code": "src/entities/FireMonsters.js (ObsidianGolem)",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: slow, heavy and stubborn; it never says a word, just raises its fists and pounds the ground.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 8
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 3,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 2.8,
+        "help": "blocks (the red circle)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "count": {
+        "label": "How many",
+        "value": 3,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "velizar": {
+    "name": "Velizar the Dragon",
+    "area": "The fire island",
+    "about": "The dragon boss, asleep in his lair by the volcano (he never goes far from it). He breathes fire in a cone after rearing up (the ground in front glows red), and bites when you're close in front of him. The first hit while he's asleep just wakes him.",
+    "code": "src/entities/Velizar.js",
+    "boss": true,
+    "attack": {
+      "damage": "flameDamage",
+      "cooldown": "flameCooldown",
+      "windup": "flameWindup"
+    },
+    "notes": "Personality: proud and sleepy; the dragon hates being woken and roars to show who's boss of the volcano.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 30
+      },
+      "damage": {
+        "label": "Bumping into him",
+        "value": 2
+      },
+      "flameDamage": {
+        "label": "Flame damage",
+        "value": 4,
+        "help": "His fire breath, to anyone in front of him (once per breath)."
+      },
+      "flameRange": {
+        "label": "Flames reach",
+        "value": 9,
+        "help": "blocks"
+      },
+      "flameWidth": {
+        "label": "Flame width",
+        "value": 0.55,
+        "help": "Half the angle of the cone, in radians (0.55 is about 30° either side)."
+      },
+      "flameWindup": {
+        "label": "Warning before the flames",
+        "value": 1,
+        "help": "seconds he rears up first."
+      },
+      "flameTime": {
+        "label": "Flames last",
+        "value": 1.3,
+        "help": "seconds"
+      },
+      "rest": {
+        "label": "Catches his breath for",
+        "value": 1.6,
+        "help": "seconds after the flames: hit him now!",
+        "timer": true
+      },
+      "flameCooldown": {
+        "label": "Time between flames",
+        "value": 3.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "biteDamage": {
+        "label": "Bite damage",
+        "value": 2,
+        "help": "A quick bite when you're close in front of him."
+      },
+      "biteRange": {
+        "label": "Bite reaches",
+        "value": 3.8,
+        "help": "blocks"
+      },
+      "biteWindup": {
+        "label": "Warning before a bite",
+        "value": 0.35,
+        "help": "seconds his jaws open first."
+      },
+      "biteCooldown": {
+        "label": "Time between bites",
+        "value": 1.6,
+        "help": "seconds",
+        "timer": true
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 20
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.8
+      },
+      "stayNear": {
+        "label": "Stays within this far of his lair",
+        "value": 10,
+        "help": "blocks"
+      }
+    }
+  },
+  "sandCrab": {
+    "name": "Sand Crab",
+    "area": "The Deep",
+    "about": "Scuttles sideways round its spot on the floor of the Deep, and comes after you to pinch (by touching).",
+    "code": "src/entities/DeepMonsters.js (SandCrab), src/world/Deep.js",
+    "wild": true,
+    "notes": "Personality: busy and snappy; it scuttles sideways round its spot and pinches anyone who comes too close.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Chasing speed",
+        "value": 2.6
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1.1,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      },
+      "count": {
+        "label": "How many",
+        "value": 8,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "anglerfish": {
+    "name": "Anglerfish",
+    "area": "The Deep",
+    "about": "Floats in the dark of the Deep with a glowing lure. It swims up to you, lunges to bite, then backs off. It never leaves the Deep.",
+    "code": "src/entities/DeepMonsters.js (Anglerfish), src/world/Deep.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: creepy and patient; it hangs in the dark with its glowing lure, waiting to lunge.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 4
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Swimming speed",
+        "value": 3
+      },
+      "lungeSpeed": {
+        "label": "Lunge speed",
+        "value": 9
+      },
+      "lungeRange": {
+        "label": "Lunges when you're within",
+        "value": 3.6,
+        "help": "blocks"
+      },
+      "lungeTime": {
+        "label": "A lunge lasts",
+        "value": 0.45,
+        "help": "seconds"
+      },
+      "retreat": {
+        "label": "Backs off after biting for",
+        "value": 1.8,
+        "help": "seconds",
+        "timer": true
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 9
+      },
+      "count": {
+        "label": "How many",
+        "value": 6,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "clawdia": {
+    "name": "Clawdia the Giant Crab",
+    "area": "The Deep",
+    "about": "The boss of the Deep. She sleeps half-buried in front of the sunken Tulane ship and never goes far from it (the first hit while she's asleep just wakes her). Her claw slam comes down on a red circle where you stood; get too close to her face and she snaps. At half health she gets faster.",
+    "code": "src/entities/DeepMonsters.js (GiantCrab)",
+    "boss": true,
+    "attack": {
+      "damage": "slamDamage",
+      "cooldown": "slamCooldown",
+      "windup": "slamWindup"
+    },
+    "notes": "Personality: a fierce guardian; she sleeps half-buried in front of the sunken ship, and gets angrier (and faster) when she's hurt.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 30
+      },
+      "damage": {
+        "label": "Snap damage",
+        "value": 2,
+        "help": "Her quick claw snap, close in front of her (and bumping into her)."
+      },
+      "slamDamage": {
+        "label": "Claw slam damage",
+        "value": 4,
+        "help": "Her big claw slam, after a red circle shows where."
+      },
+      "slamRadius": {
+        "label": "Claw slam size",
+        "value": 3.2,
+        "help": "blocks (the red circle)."
+      },
+      "slamReach": {
+        "label": "Slams where you stand, if you're within",
+        "value": 7,
+        "help": "blocks"
+      },
+      "slamWindup": {
+        "label": "Warning before a slam",
+        "value": 0.95,
+        "help": "seconds the red circle shows first."
+      },
+      "stuckTime": {
+        "label": "Claws stuck in the sand after a slam",
+        "value": 1.4,
+        "help": "seconds: hit her now!"
+      },
+      "slamCooldown": {
+        "label": "Time between slams",
+        "value": 2.4,
+        "help": "seconds",
+        "timer": true
+      },
+      "angrySlamCooldown": {
+        "label": "Time between slams at half health",
+        "value": 1.6,
+        "help": "seconds",
+        "timer": true
+      },
+      "snapRange": {
+        "label": "Snap reaches",
+        "value": 3.4,
+        "help": "blocks (plus half her size)."
+      },
+      "snapWindup": {
+        "label": "Warning before a snap",
+        "value": 0.35,
+        "help": "seconds"
+      },
+      "snapCooldown": {
+        "label": "Time between snaps",
+        "value": 1.6,
+        "help": "seconds",
+        "timer": true
+      },
+      "angrySnapCooldown": {
+        "label": "Time between snaps at half health",
+        "value": 1.1,
+        "help": "seconds",
+        "timer": true
+      },
+      "angryWindup": {
+        "label": "Warnings at half health",
+        "value": 0.75,
+        "help": "× as long (0.75 is 25% shorter)."
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.9
+      },
+      "angrySpeed": {
+        "label": "Walking speed at half health",
+        "value": 2.6
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 15
+      },
+      "stayNear": {
+        "label": "Stays within this far of her spot",
+        "value": 13,
+        "help": "blocks"
+      }
+    }
+  },
+  "kingStuart": {
+    "name": "King Stuart",
+    "area": "Tulane Kingdom",
+    "about": "The last boss. He marches at you behind a big shield that blocks hits from the front (spin attacks and Sky Strikes get round it, or hit him from behind). When he's close he raises his sword, the ground in front glows red, and he sweeps. At half health he calls his guards.",
+    "code": "src/entities/KingStuart.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "sweepCooldown",
+      "windup": "sweepWindup"
+    },
+    "notes": "Personality: stern and proud; he hides behind his big shield and calls his guards when things go badly.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 40
+      },
+      "damage": {
+        "label": "Sword sweep damage",
+        "value": 3
+      },
+      "sweepRange": {
+        "label": "Sweep reaches",
+        "value": 3.4,
+        "help": "blocks"
+      },
+      "sweepWindup": {
+        "label": "Warning before a sweep",
+        "value": 0.7,
+        "help": "seconds his sword is raised (and the ground glows red)."
+      },
+      "rest": {
+        "label": "Rests after a sweep",
+        "value": 1.3,
+        "help": "seconds",
+        "timer": true
+      },
+      "sweepCooldown": {
+        "label": "Time between sweeps",
+        "value": 1.6,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 2.1
+      },
+      "shieldAngle": {
+        "label": "Shield covers",
+        "value": 1.2,
+        "help": "radians either side of straight ahead (1.2 is about 70°)."
+      },
+      "guards": {
+        "label": "Guards he calls at half health",
+        "value": 2
+      }
+    }
+  },
+  "tulaneGuard": {
+    "name": "Tulane Guard",
+    "area": "Tulane Kingdom",
+    "about": "A soldier with a spear. King Stuart calls them at half health; they chase you and hurt by touching, and run off when he's beaten.",
+    "code": "src/entities/KingStuart.js (TulaneGuard)",
+    "notes": "Personality: loyal and dutiful; they rush to protect their king, but run off as soon as he's beaten.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 4
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.5
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 18
+      }
+    }
+  },
+  "royalSlime": {
+    "name": "Royal Slime",
+    "area": "Tulane Kingdom",
+    "about": "Blue and gold slimes from the king's gardens, out past Tulane's town. Agnes in Westgate asks you to beat five of them.",
+    "code": "src/entities/IsleBosses.js (royalSlime), src/world/Tulane.js",
+    "wild": true,
+    "notes": "Personality: posh and pampered; slimes from the king's gardens who think they're royalty too.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 8
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2,
+        "help": "Hop speed before the size factor: a slime hops at this × (0.6 + size × 0.4) blocks a second, so bigger slimes hop faster."
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 1,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "size": {
+        "label": "Size",
+        "value": 0.65,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "count": {
+        "label": "How many",
+        "value": 10,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "amberGargoyle": {
+    "name": "Gargoyle (Amberfall)",
+    "area": "Amberfall",
+    "about": "Amberfall's gargoyles, asleep on the tops of the tall pillars: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same. No wild monster starts near the beach or a village.",
+    "code": "src/entities/Gargoyle.js, src/world/PathIsle.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: a sleepy statue like the tower ones, but crankier: it guards the tall pillars.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Flying speed",
+        "value": 3.2
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 9
+      },
+      "retreat": {
+        "label": "Flies back after hitting you for",
+        "value": 1.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "count": {
+        "label": "How many",
+        "value": 14,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "amberPanther": {
+    "name": "Panther (Amberfall)",
+    "area": "Amberfall",
+    "about": "Amberfall's panthers, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same.",
+    "code": "src/entities/JungleMonsters.js (Panther), src/world/PathIsle.js",
+    "wild": true,
+    "notes": "Personality: silent and sleek, and bigger-headed than its jungle cousins.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 9
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 4
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "count": {
+        "label": "How many",
+        "value": 14,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "amberGorilla": {
+    "name": "Gorilla (Amberfall)",
+    "area": "Amberfall",
+    "about": "Amberfall's gorillas, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same.",
+    "code": "src/entities/JungleMonsters.js (Gorilla), src/world/PathIsle.js",
+    "wild": true,
+    "notes": "Personality: an even grumpier show-off than the jungle gorillas.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 12
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 4
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 10
+      },
+      "count": {
+        "label": "How many",
+        "value": 10,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "amberGolem": {
+    "name": "Obsidian Golem (Amberfall)",
+    "area": "Amberfall",
+    "about": "Amberfall's obsidian golems, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same.",
+    "code": "src/entities/FireMonsters.js (ObsidianGolem), src/world/PathIsle.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: slow, heavy and stubborn, like the fire island's golems.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 24
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 6,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 2.8,
+        "help": "blocks (the red circle)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "count": {
+        "label": "How many",
+        "value": 9,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "amberSlime": {
+    "name": "Amber Slime",
+    "area": "Amberfall",
+    "about": "Orange slimes in Amberfall's meadows: as big as the Gelationus Slime, but wild and far tougher.",
+    "code": "src/entities/IsleBosses.js (amberSlime), src/world/PathIsle.js",
+    "wild": true,
+    "notes": "Personality: lazy sunbathers who wobble angrily after anyone who disturbs their meadow.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 30
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2,
+        "help": "Hop speed before the size factor: a slime hops at this × (0.6 + size × 0.4) blocks a second, so bigger slimes hop faster."
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 1,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "size": {
+        "label": "Size",
+        "value": 0.7,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "count": {
+        "label": "How many",
+        "value": 16,
+        "help": "Takes effect the next time the game starts."
+      }
+    }
+  },
+  "nightBat": {
+    "name": "Night Bat",
+    "area": "Amberfall",
+    "about": "Bats only come out at night, near you (never in a village), and fly away at dawn. They flutter about from the moment they appear, nip, and fly back. They don't come back once beaten: more just keep coming while it's dark.",
+    "code": "src/entities/NightBat.js, src/world/PathIsle.js (updateBats)",
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: restless and noisy; it flutters about in the dark and flees at the first light of dawn.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 3
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Flying speed",
+        "value": 3.2
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 9
+      },
+      "retreat": {
+        "label": "Flies back after hitting you for",
+        "value": 1.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "most": {
+        "label": "Most out at once",
+        "value": 7
+      },
+      "everyMin": {
+        "label": "A new one comes every (shortest)",
+        "value": 3,
+        "help": "seconds, at night..."
+      },
+      "everyMax": {
+        "label": "A new one comes every (longest)",
+        "value": 7,
+        "help": "...to this many seconds."
+      },
+      "nearMin": {
+        "label": "Appears at least this far from you",
+        "value": 16,
+        "help": "blocks"
+      },
+      "nearMax": {
+        "label": "Appears at most this far from you",
+        "value": 32,
+        "help": "blocks"
+      }
+    }
+  },
+  "slimeKing": {
+    "name": "Gloopus the Slime King",
+    "area": "Amberfall",
+    "about": "Maplewood's boss: a huge orange slime with a crown, in a clearing past Maplewood. It hops after you and hurts by touching, and little slimes splat off it as it gets hurt.",
+    "code": "src/entities/IsleBosses.js (SlimeKing)",
+    "boss": true,
+    "notes": "Personality: pompous and greedy; Gloopus wears a crown and splats little slimes everywhere when he's hit.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 120
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 4
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2,
+        "help": "Hop speed before the size factor: a slime hops at this × (0.6 + size × 0.4) blocks a second, so bigger slimes hop faster."
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 1,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 14
+      },
+      "size": {
+        "label": "Size",
+        "value": 1.4,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "splitEvery": {
+        "label": "Little slimes split off every",
+        "value": 20,
+        "help": "health it loses..."
+      },
+      "splitCount": {
+        "label": "...this many each time",
+        "value": 2
+      }
+    }
+  },
+  "slimeKingSlime": {
+    "name": "Little amber slime",
+    "area": "Amberfall",
+    "about": "The little slimes that splat off Gloopus the Slime King when he gets hurt.",
+    "code": "src/entities/IsleBosses.js (SlimeKing.hit)",
+    "notes": "Personality: tiny and furious; bits of the Slime King that bounce straight back at you.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 6
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Hop speed",
+        "value": 3.2,
+        "help": "Hop speed before the size factor: a slime hops at this × (0.6 + size × 0.4) blocks a second, so bigger slimes hop faster."
+      },
+      "hopEvery": {
+        "label": "Time between hops while chasing",
+        "value": 1,
+        "help": "seconds"
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 14
+      },
+      "size": {
+        "label": "Size",
+        "value": 0.38,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "batQueen": {
+    "name": "Duskwing the Bat Queen",
+    "area": "Amberfall",
+    "about": "Hollowmere's boss: a huge night bat who roosts past Hollowmere, day or night (dawn doesn't send her away). She nips and flies back, and calls night bats while she's after you.",
+    "code": "src/entities/IsleBosses.js (BatQueen), src/entities/NightBat.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
+    },
+    "notes": "Personality: shrill and bossy; Duskwing screeches for her bats whenever she's in trouble.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 105
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 4
+      },
+      "speed": {
+        "label": "Flying speed",
+        "value": 3.2
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 9
+      },
+      "retreat": {
+        "label": "Flies back after hitting you for",
+        "value": 1.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "size": {
+        "label": "Size",
+        "value": 2.4,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "callEvery": {
+        "label": "Calls night bats every",
+        "value": 5,
+        "help": "seconds, while she's after you..."
+      },
+      "callCount": {
+        "label": "...this many each time",
+        "value": 2,
+        "help": "(night bats, with the Night Bat's numbers)."
+      },
+      "callMost": {
+        "label": "Most of her bats at once",
+        "value": 4
+      }
+    }
+  },
+  "amberColossus": {
+    "name": "The Amber Colossus",
+    "area": "Amberfall",
+    "about": "Emberbrook's boss: an ancient golem with amber crystals, almost twice as big as an obsidian golem. It walks and pounds just like one, but its pound covers a much bigger circle.",
+    "code": "src/entities/IsleBosses.js (AmberColossus), src/entities/FireMonsters.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: ancient and slow to wake; a giant amber golem that shakes the ground with every pound.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 140
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 6,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 5.5,
+        "help": "blocks (the red circle; an obsidian golem's is 2.8)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "size": {
+        "label": "Size",
+        "value": 1.8,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "dungeonGolem": {
+    "name": "Amber Golem (dungeons)",
+    "area": "Amberfall's dungeons",
+    "about": "A smaller cousin of the Amber Colossus, made of brown stone with amber crystals. It guards the fight rooms of all three of Amberfall's dungeons. It walks and pounds like an obsidian golem, over a smaller circle.",
+    "code": "src/entities/DungeonMonsters.js (AmberGolem), src/world/Dungeon.js",
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: grumpy old stone, rumbling at anyone who wanders into its room.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 18
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 4,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 2.4,
+        "help": "blocks (the red circle)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      }
+    }
+  },
+  "amberSpider": {
+    "name": "Spider (Amberfall)",
+    "area": "Amberfall's dungeons",
+    "about": "The spiders in Amberfall's dungeons: far tougher than cave spiders (about 3 times the health and twice the damage). Everything else works the same. Queen Skitter calls them too.",
+    "code": "src/entities/Spider.js, src/world/Dungeon.js",
+    "notes": "Personality: skittish and sneaky, but bolder than their cave cousins.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 6
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.3
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1.2,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      }
+    }
+  },
+  "oldRumble": {
+    "name": "Old Rumble",
+    "area": "Amberfall's dungeons",
+    "about": "The huge amber golem who guards the treasure at the bottom of the Old Amber Mine. Walks and pounds like an obsidian golem, but over a big circle.",
+    "code": "src/entities/DungeonMonsters.js (OldRumble)",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: ancient and grumbly; he has guarded the mine so long he has forgotten why.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 110
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 5,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 3.6,
+        "help": "blocks (the red circle)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "size": {
+        "label": "Size",
+        "value": 1.45,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "queenSkitter": {
+    "name": "Queen Skitter",
+    "area": "Amberfall's dungeons",
+    "about": "A giant cave spider with a silver crown, at the bottom of the Echo Caves. While she's after you, little spiders scuttle out of the walls. They scatter when she's beaten.",
+    "code": "src/entities/DungeonMonsters.js (QueenSkitter), src/world/Dungeon.js (GuardianRoom)",
+    "boss": true,
+    "notes": "Personality: regal and creepy; she thinks the whole cave is her palace.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 95
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 4
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.3
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1.2,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      },
+      "size": {
+        "label": "Size",
+        "value": 2.2,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "callEvery": {
+        "label": "Calls spiders every",
+        "value": 7,
+        "help": "seconds, while she's after you..."
+      },
+      "callCount": {
+        "label": "...this many each time",
+        "value": 2,
+        "help": "(Amberfall spiders, with their numbers)."
+      },
+      "callMost": {
+        "label": "Most spiders about at once",
+        "value": 4
+      }
+    }
+  },
+  "goldfang": {
+    "name": "Goldfang",
+    "area": "Amberfall's dungeons",
+    "about": "A great golden panther who guards the Sunstone Vault. Big, and fast. It prowls and swipes by touching, like a panther.",
+    "code": "src/entities/DungeonMonsters.js (Goldfang)",
+    "boss": true,
+    "notes": "Personality: proud and shiny; he polishes his fur and hates anyone who touches his treasure.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 120
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 5
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "size": {
+        "label": "Size",
+        "value": 1.7,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "wisp": {
+    "name": "Wisp",
+    "area": "The dream dimension",
+    "about": "A little glowing nightmare ghost in the dream dimension. It drifts after you and stings by touching. Wandering wisps float back a while after they're popped (the Dream Keeper's quest ones don't).",
+    "code": "src/entities/Wisp.js",
+    "notes": "Personality: a mischievous little nightmare; it giggles, stings, and floats back after it's popped.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 2
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 1
+      },
+      "speed": {
+        "label": "Floating speed",
+        "value": 2.6
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 10
+      },
+      "retreat": {
+        "label": "Floats back after stinging you for",
+        "value": 1.2,
+        "help": "seconds"
+      },
+      "respawnSeconds": {
+        "label": "Floats back after it's popped",
+        "value": 30,
+        "help": "seconds (wandering wisps only)."
+      }
+    }
+  },
+  "thomage": {
+    "name": "Thomage, the Nightmare Mage",
+    "area": "The dream dimension",
+    "about": "The dream boss (the Dream Keeper's last quest). He floats over the dream hub, too high for a sword, and casts spells: a fan of star bolts, and rune circles that erupt. After a few spells he sinks to the ground, tired, and you can hit him. At half health he gets faster and teleports.",
+    "code": "src/entities/Thomage.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "spellCooldown",
+      "windup": "castWindup"
+    },
+    "notes": "Personality: dramatic and spooky; the Nightmare Mage loves showing off his spells, but gets tired and has to rest.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 40
+      },
+      "damage": {
+        "label": "Spell damage",
+        "value": 2,
+        "help": "His star bolts and rune circles."
+      },
+      "boltSpeed": {
+        "label": "Star bolt speed",
+        "value": 9
+      },
+      "bolts": {
+        "label": "Star bolts in a fan",
+        "value": 3
+      },
+      "angryBolts": {
+        "label": "Star bolts at half health",
+        "value": 5
+      },
+      "runes": {
+        "label": "Rune circles around you",
+        "value": 3,
+        "help": "(plus one under your feet)"
+      },
+      "angryRunes": {
+        "label": "Rune circles at half health",
+        "value": 5
+      },
+      "runeRadius": {
+        "label": "Rune circle size",
+        "value": 1.9,
+        "help": "blocks"
+      },
+      "runeWarning": {
+        "label": "Warning before a rune erupts",
+        "value": 1.3,
+        "help": "seconds"
+      },
+      "castWindup": {
+        "label": "Warning before a spell",
+        "value": 0.9,
+        "help": "seconds his staff glows first."
+      },
+      "spellCooldown": {
+        "label": "Time between spells",
+        "value": 2.1,
+        "help": "seconds",
+        "timer": true
+      },
+      "angrySpellCooldown": {
+        "label": "Time between spells at half health",
+        "value": 1.4,
+        "help": "seconds",
+        "timer": true
+      },
+      "angryCastSpeed": {
+        "label": "Casts faster at half health",
+        "value": 1.35,
+        "help": "× (his warnings get this many times shorter)."
+      },
+      "spellsBeforeRest": {
+        "label": "Spells before he rests",
+        "value": 3
+      },
+      "tiredTime": {
+        "label": "Rests on the ground for",
+        "value": 3.6,
+        "help": "seconds: hit him now!"
+      },
+      "hover": {
+        "label": "Floats this high",
+        "value": 4.2,
+        "help": "blocks (out of reach of a sword)."
+      },
+      "notice": {
+        "label": "Wakes up when you're within",
+        "value": 18
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 
 import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
 import { BAKER, PIP_CRYSTAL, WINSTON, ISLE_SHOPS } from './story.js';
+import { text, fill } from './data/db.js';
 
 const U = FORGE.upgrades;
 
@@ -14,7 +15,6 @@ const U = FORGE.upgrades;
  */
 /** Is the royal treasury open (King Stuart beaten)? FORGE_SHOP.game is set by main.js. */
 const royalOpen = () => FORGE_SHOP.game?.quests.king?.stage === 'complete';
-const ROYAL_LOCKED = 'Those come from the royal treasury of Tulane. Beat King Stuart, and they are yours to buy!';
 
 /**
  * The royal treasures for this player's class (ROYAL in config.js), as a section of the forge's
@@ -35,16 +35,20 @@ function royalTreasures(player) {
         price: t.price,
         owned: player.treasures.includes(t.id),
         locked: !open ? ROYAL.locked : needsArmor ? `Needs the ${shop.armor.name}` : null,
-        lockedMessage: !open ? ROYAL_LOCKED : `That goes over the ${shop.armor.name}. Get that first!`,
+        lockedMessage: !open ? text('shop.forge.royalLocked') : `That goes over the ${shop.armor.name}. Get that first!`,
         buy: () => player.giveTreasure(t.id),
-        bought: 'Fit for a king! It is yours for good.',
+        bought: text('shop.forge.royalBought'),
       };
     });
 }
 
 export const FORGE_SHOP = {
   title: (player) => player.classDef.shop.title,
-  greeting: (player) => (royalOpen() ? `${player.classDef.shop.greeting} And look: treasures from Tulane's royal treasury!` : player.classDef.shop.greeting),
+  // What the forge keeper says: shop.forge.<class>.greeting in dialogue.json.
+  greeting(player) {
+    const hello = text(`shop.forge.${player.class}.greeting`);
+    return royalOpen() ? `${hello} ${text('shop.forge.royalGreeting')}` : hello;
+  },
   forgeBuilt: false,
   onBuilt: null, // set by main.js: makes the forge bigger in the village
   game: null, // set by main.js
@@ -93,11 +97,11 @@ export const FORGE_SHOP = {
           this.forgeBuilt = true;
           this.onBuilt?.();
         },
-        bought: shop.bigger.bought,
+        bought: text(`shop.forge.${player.class}.bigger`),
       });
       return [...list, ...royalTreasures(player)];
     }
-    const upgrade = (item) => ({ bought: 'Use it well!', ...item });
+    const upgrade = (item) => ({ bought: text('shop.forge.upgradeBought'), ...item });
     let section = shop.bigger.section;
     if (def.bow) {
       list.push(
@@ -109,7 +113,7 @@ export const FORGE_SHOP = {
           price: U.powerBow,
           owned: player.bowTier >= 1,
           locked: player.hasBow ? null : 'Needs the Bow',
-          lockedMessage: 'I can only upgrade a bow you already have. Buy the Bow first!',
+          lockedMessage: text('shop.forge.bowFirst'),
           buy: () => player.upgradeBow(),
         }),
       );
@@ -204,7 +208,7 @@ export const WEAPON_RACK = {
       [
         ROYAL.section[player.class] ?? 'Royal treasures',
         weapons.filter((w) => w.royal),
-        () => (royalOpen() ? {} : { locked: ROYAL.locked, lockedMessage: ROYAL_LOCKED }),
+        () => (royalOpen() ? {} : { locked: ROYAL.locked, lockedMessage: text('shop.forge.royalLocked') }),
       ],
       [
         'Boss trophies',
@@ -236,7 +240,7 @@ export const WEAPON_BAG = {
 /** Hana's bakery: food heals you (press F to eat). */
 export const BAKERY_SHOP = {
   title: `${BAKER.name}'s Bakery`,
-  greeting: BAKER.greeting,
+  greeting: () => BAKER.greeting,
   items(player) {
     return FOOD.menu.map((food) => ({
       name: food.name,
@@ -252,18 +256,21 @@ export const BAKERY_SHOP = {
   },
 };
 
-/** A market stall far from home (Amberfall's villages, Tulane): Hana's food, for more coins (COINS.islePrices). */
-export const isleMarket = (name, { greeting = ISLE_SHOPS.merchantGreeting, bought = ISLE_SHOPS.merchantBought } = {}) => ({
+/**
+ * A market stall far from home (Amberfall's villages, Tulane): Hana's food, for more coins (COINS.islePrices).
+ * `def`: { greeting, bought } (optional: Amberfall's stalls share ISLE_SHOPS's words).
+ */
+export const isleMarket = (name, def = {}) => ({
   title: `${name}'s Market Stall`,
-  greeting,
+  greeting: () => def.greeting ?? ISLE_SHOPS.merchantGreeting,
   priceScale: COINS.islePrices,
-  items: (player) => BAKERY_SHOP.items(player).map((item) => ({ ...item, bought })),
+  items: (player) => BAKERY_SHOP.items(player).map((item) => ({ ...item, bought: def.bought ?? ISLE_SHOPS.merchantBought })),
 });
 
 /** Barrett's buffs, sold far from home (Tulane) for more coins. `def`: { name, greeting, bought }. */
 export const buffShop = (def) => ({
   title: `${def.name}'s Potions`,
-  greeting: def.greeting,
+  greeting: () => def.greeting,
   priceScale: COINS.islePrices,
   items: (player) => BARRETT_SHOP.items(player).map((item) => ({ ...item, bought: def.bought })),
 });
@@ -276,7 +283,7 @@ export const buffShop = (def) => ({
  */
 export const smithShop = (def) => ({
   title: `${def.name}'s Forge`,
-  greeting: def.greeting,
+  greeting: () => def.greeting,
   priceScale: COINS.islePrices,
   items(player) {
     const trophies = new Set(player.classDef.weapons.filter((w) => w.trophy).map((w) => w.name));
@@ -374,7 +381,7 @@ export const BOAT_MENU = {
  */
 export const DREAM_SHRINE = {
   title: '✨ Dream Shrine',
-  greeting: 'Dream magic, dreamer! A conduit holds it, and every monster you defeat fills it up.',
+  greeting: () => text('shop.aleli.greeting'),
   quests: {}, // set in main.js: ability id -> the quest that teaches it
   items(player) {
     const list = [
@@ -388,7 +395,7 @@ export const DREAM_SHRINE = {
           player.hasConduit = true;
           player.magic = Math.max(player.magic, MAGIC.starting);
         },
-        bought: 'Feel it hum? Press L to let the stars out! Every monster you defeat gives you more magic.',
+        bought: text('shop.aleli.bought'),
       },
     ];
     Object.entries(DREAM_ABILITIES).forEach(([id, a], i) => {
@@ -401,7 +408,7 @@ export const DREAM_SHRINE = {
         price: 0,
         owned: player[a.flag],
         locked: player[a.flag] ? null : 'Quest',
-        lockedMessage: `The Dream Keeper teaches this one. Do her quest "${quest?.title ?? '?'}".`,
+        lockedMessage: fill(text('shop.aleli.dreamKeeperTeaches'), { quest: quest?.title ?? '?' }),
         buy: () => {},
       });
     });
@@ -411,8 +418,8 @@ export const DREAM_SHRINE = {
 
 /** Pip's crystals (once you've shown Pip the mystery crystal). */
 export const PIP_SHOP = {
-  title: PIP_CRYSTAL.shop.title,
-  greeting: PIP_CRYSTAL.shop.greeting,
+  title: () => PIP_CRYSTAL.shop.title,
+  greeting: () => PIP_CRYSTAL.shop.greeting,
   items: (player) => [
     {
       name: 'Heart Crystal',
@@ -421,7 +428,7 @@ export const PIP_SHOP = {
       price: CRYSTALS.heart.price,
       owned: player.heartCrystals >= CRYSTALS.heart.most,
       buy: () => player.addHeartCrystal(),
-      bought: 'It glows right into you! You feel tougher already.',
+      bought: text('shop.pip.bought.heart'),
     },
     {
       name: 'Magic Crystal',
@@ -430,10 +437,10 @@ export const PIP_SHOP = {
       price: CRYSTALS.magic.price,
       locked: !player.hasConduit ? 'Needs a conduit' : player.magic >= MAGIC.max ? 'Magic full' : null,
       lockedMessage: !player.hasConduit
-        ? 'Ooh, this one is magic! You need a magic conduit to hold it. They say they sell them in the dream dimension...'
-        : 'Your magic is already full!',
+        ? text('shop.pip.needsConduit')
+        : text('shop.pip.magicFull'),
       buy: () => player.addMagic(MAGIC.max),
-      bought: 'WHOOSH! That is a LOT of magic.',
+      bought: text('shop.pip.bought.magic'),
     },
     {
       name: 'Frost Crystal',
@@ -442,7 +449,7 @@ export const PIP_SHOP = {
       price: CRYSTALS.frost.price,
       locked: player.buffs.frostyFeet ? `${Math.ceil(player.buffs.frostyFeet / 60)} min left` : null,
       buy: () => player.addBuff(PIP_SHOP.game, 'frostyFeet'),
-      bought: 'Brrr! Your feet are frosty. Go and stomp on some lava!',
+      bought: text('shop.pip.bought.frost'),
     },
     {
       name: 'Swift Crystal',
@@ -451,7 +458,7 @@ export const PIP_SHOP = {
       price: CRYSTALS.swift.price,
       owned: player.swiftCrystal,
       buy: () => (player.swiftCrystal = true),
-      bought: 'Zoom! Your feet feel lighter already.',
+      bought: text('shop.pip.bought.swift'),
     },
     {
       name: 'Sea Crystal',
@@ -460,7 +467,7 @@ export const PIP_SHOP = {
       price: CRYSTALS.sea.price,
       owned: player.seaCrystal,
       buy: () => (player.seaCrystal = true),
-      bought: 'Now you swim like a fish! Well, almost.',
+      bought: text('shop.pip.bought.sea'),
     },
     {
       name: 'Lucky Crystal',
@@ -469,7 +476,7 @@ export const PIP_SHOP = {
       price: CRYSTALS.lucky.price,
       owned: player.luckyCrystal,
       buy: () => (player.luckyCrystal = true),
-      bought: 'Lucky you! Coins will just love you now.',
+      bought: text('shop.pip.bought.lucky'),
     },
   ],
   game: null, // set in main.js
@@ -481,7 +488,7 @@ export const PIP_SHOP = {
  */
 export const FINN_TRIPS = {
   title: '⚓ Captain Finn',
-  greeting: 'Where to, adventurer?',
+  greeting: () => text('shop.finn.greeting'),
   game: null, // set in main.js
   here: null, // set by whoever opens it: 'jungle' or 'fire'
   items() {
@@ -500,7 +507,7 @@ export const FINN_TRIPS = {
       list.push({
         ...trip('To the fire island', '🌋', 'A volcano island, full of lava and fire monsters. Its dragon has woken up!', () => game.fireIsland.travel(game)),
         locked: fireOpen ? null : 'Not yet',
-        lockedMessage: 'The fire island? Nobody goes there! Not while the Viniac still rules this jungle, anyway.',
+        lockedMessage: text('shop.finn.fireLocked'),
       });
     }
     if (this.here !== 'tulane' && heraldCame) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
@@ -515,7 +522,7 @@ export const FINN_TRIPS = {
  */
 export const WINSTON_TRIPS = {
   title: '🧭 Winston the Wayfinder',
-  greeting: WINSTON.tripsGreeting,
+  greeting: () => WINSTON.tripsGreeting,
   game: null, // set in main.js
   here: null, // set by whoever opens it: 'tulane' or 'isle'
   items() {
@@ -535,7 +542,7 @@ export const WINSTON_TRIPS = {
 /** Barrett the gecko loves coins: pay him and he gives you a little boost for five minutes. */
 export const BARRETT_SHOP = {
   title: "🦎 Barrett's Lucky Buffs",
-  greeting: "Coins! Shiny, shiny coins! Give me some and I'll give you a little boost. Each one lasts five minutes!",
+  greeting: () => text('shop.barrett.greeting'),
   game: null, // set in main.js
   items: (player) =>
     ['quickFeet', 'toughScales', 'luckyTail'].map((id) => {
@@ -549,7 +556,7 @@ export const BARRETT_SHOP = {
         owned: false,
         locked: left ? `${Math.ceil(left / 60)} min left` : null,
         buy: () => player.addBuff(BARRETT_SHOP.game, id),
-        bought: `${buff.name}! Ooh, thank you for the coins! Hee hee!`,
+        bought: fill(text('shop.barrett.bought'), { buff: buff.name }),
       };
     }),
 };

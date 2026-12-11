@@ -2,8 +2,12 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
-import { SEA, BUFFS, MONSTERS, CRYSTALS, DROPS, LEVELING, COINS } from '../config.js';
+import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS } from '../config.js';
+import { monsterStats } from '../data/db.js';
 import { Pickup } from './Pickup.js';
+
+// What every monster shares (night speed, knockback, how far they chase...): "all" in src/data/monsters.json.
+const ALL = monsterStats('all');
 
 const GRAVITY = 25;
 /** Coins a monster drops: its health plus its damage (at least 1), times COINS.earn. (Masters in a duel drop none: noCoins.) */
@@ -12,22 +16,24 @@ export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, monster.
 /** Magic points a monster gives when it's defeated: (its health + its damage) / 4, at least 1. */
 export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / 4));
 
-/** How long to wait between attacks, sped up by MONSTERS.attackSpeed (use it for every attack timer). */
-export const attackTime = (seconds) => seconds / MONSTERS.attackSpeed;
+/** How long to wait between attacks, sped up by the "all" monsters' attack speed (use it for every attack timer). */
+export const attackTime = (seconds) => seconds / ALL.attackSpeed;
 
 const MONSTER_STEP_UP = 0.6; // the tallest step a walking monster can climb (a half block, like Bobert)
-const CONTACT_COOLDOWN = attackTime(1);
+/** Time between touches that hurt (the same for every monster). */
+const contactCooldown = () => attackTime(ALL.contactCooldown);
 
 /**
  * The xp a monster gives when it's beaten: its health, plus how much damage its strongest attack
  * does every second (the damage divided by the time between attacks plus the warning before it
  * lands), plus LEVELING.bossBonus for a boss (a monster with a big health bar), rounded, at least 1.
- * A monster that only hurts you by touching uses a touch's damage and CONTACT_COOLDOWN; one that
- * does something stronger sets `strongestAttack` to { damage, cooldown, windup }. Masters in a duel give none.
+ * A monster that only hurts you by touching uses a touch's damage and contactCooldown(); one that
+ * does something stronger has a `strongestAttack` getter giving { damage, cooldown, windup }
+ * (the same as "attack" in monsters.json). Masters in a duel give none.
  */
 export const monsterXp = (monster) => {
   if (monster.noCoins) return 0;
-  const { damage, cooldown, windup } = monster.strongestAttack ?? { damage: monster.damage, cooldown: CONTACT_COOLDOWN, windup: 0 };
+  const { damage, cooldown, windup } = monster.strongestAttack ?? { damage: monster.damage, cooldown: contactCooldown(), windup: 0 };
   const perSecond = damage / Math.max(0.1, cooldown + windup);
   return Math.max(1, Math.round(monster.maxHealth + perSecond + (monster.boss ? LEVELING.bossBonus : 0)));
 };
@@ -48,8 +54,8 @@ export function afterSeconds(game, seconds, fn) {
   });
 }
 
-/** How long a beaten wild monster takes to come back: its xp × MONSTERS.respawnPerXp seconds, at least MONSTERS.respawnMin. */
-export const respawnSeconds = (monster) => Math.max(MONSTERS.respawnMin, monsterXp(monster) * MONSTERS.respawnPerXp);
+/** How long a beaten wild monster takes to come back: its xp × respawnPerXp seconds, at least respawnMin ("all" in monsters.json). */
+export const respawnSeconds = (monster) => Math.max(ALL.respawnMin, monsterXp(monster) * ALL.respawnPerXp);
 
 /**
  * Adds a wild monster (one that just lives somewhere, not a boss or a quest's) made by `make()`.
@@ -65,15 +71,10 @@ export function addWild(game, make) {
 function respawnLater(game, make, home, seconds) {
   afterSeconds(game, seconds, () => {
     const p = game.player.object3d.position;
-    if (Math.hypot(p.x - home.x, p.z - home.z) < MONSTERS.respawnNotNear) respawnLater(game, make, home, 5);
+    if (Math.hypot(p.x - home.x, p.z - home.z) < ALL.respawnNotNear) respawnLater(game, make, home, 5);
     else addWild(game, make);
   });
 }
-const DRAW_DISTANCE = 140; // monsters (not bosses) further than this aren't drawn: they'd only be a speck
-const ASLEEP_DISTANCE = 250; // monsters further than this from Bobert stand still (to save work)
-const GIVE_UP_DISTANCE = 30; // once a monster is after you, it follows until you're this far away
-const NIGHT_SPEED = 1.2; // monsters move 20% faster at night...
-const NIGHT_DAMAGE = 1; // ...and hit 1 heart harder
 
 /**
  * Shared enemy behavior: health + health bar, taking sword hits (once per swing),
@@ -84,8 +85,10 @@ const NIGHT_DAMAGE = 1; // ...and hit 1 heart harder
  *   think(dt, game, toPlayer)  - set this.velocity (x/z, and y to jump) to move
  *   animate(dt, game)          - wiggle, squash, etc.
  *
- * Options: { x, z, y, health, radius, damage, barHeight, colors (death burst),
+ * Options: { x, z, y, stats, health, radius, damage, barHeight, colors (death burst),
  *            aquatic, flying, touchDamage, hitSound }
+ * stats: the monster's numbers from src/data/monsters.json (monsterStats(id)). Its health and
+ * damage come from there (unless given), and refreshStats() picks up changes made in the editor.
  * hitSound: what our sword sounds like hitting it ('thwack', 'squish', 'stone' or 'wood', see core/Sound.js).
  * Aquatic monsters (sharks, eels) swim at the water surface, can't go on land, and only
  * bite players who are swimming. Land monsters only reach players on land.
@@ -98,15 +101,18 @@ const NIGHT_DAMAGE = 1; // ...and hit 1 heart harder
  *
  * Use `chasing(toPlayer, noticeRange)` in think(): once a monster notices you it keeps
  * following until you get far away. At night monsters are faster and hit harder (`power`).
+ * Read numbers from `this.stats` (or the file's own monsterStats) when they're needed, not once in
+ * the constructor, so a change in the editor shows up straight away.
  */
 export class Monster extends Entity {
   constructor({
+    stats = null,
     x,
     z,
     y = 0,
-    health = 2,
+    health = stats ? stats.health : 2,
     radius = 0.6,
-    damage = 1,
+    damage = stats ? stats.damage : 1,
     barHeight = 1.6,
     colors = ['#ffffff'],
     aquatic = false,
@@ -115,6 +121,7 @@ export class Monster extends Entity {
     hitSound = 'thwack',
   }) {
     super();
+    this.stats = stats;
     this.aquatic = aquatic;
     this.flying = flying;
     this.touchDamage = touchDamage;
@@ -140,6 +147,25 @@ export class Monster extends Entity {
     this.body = new THREE.Group();
     this.object3d.add(this.body);
     this.buildHealthBar(barHeight);
+  }
+
+  /**
+   * The numbers in monsters.json changed (the editor saved): take the new health and damage. A hurt
+   * monster keeps the same share of its health (at least 1 while it's alive). Monsters whose health
+   * or damage don't come straight from their stats override this.
+   */
+  refreshStats() {
+    if (!this.stats) return;
+    this.setMaxHealth(this.stats.health);
+    this.damage = this.stats.damage;
+  }
+
+  setMaxHealth(max) {
+    if (max === this.maxHealth || !(max > 0)) return;
+    const fraction = this.health / this.maxHealth;
+    this.maxHealth = max;
+    if (this.health > 0) this.health = Math.min(max, Math.max(1, Math.round(fraction * max)));
+    this.showHealth();
   }
 
   buildHealthBar(height) {
@@ -181,26 +207,26 @@ export class Monster extends Entity {
     return !game.isWalkable(x, z, -1.5) && Math.hypot(x, z) < SEA.radius;
   }
 
-  /** How many hearts this monster's attacks take (more at night). */
+  /** How much health this monster's attacks take (more at night). */
   get power() {
-    return this.damage + (this.game?.dayNight?.isNight ? NIGHT_DAMAGE : 0);
+    return this.damage + (this.game?.dayNight?.isNight ? ALL.nightDamage : 0);
   }
 
   /** Movement speed multiplier (faster at night). */
   get speedScale() {
-    return this.game?.dayNight?.isNight ? NIGHT_SPEED : 1;
+    return this.game?.dayNight?.isNight ? ALL.nightSpeed : 1;
   }
 
   /**
    * Should we be chasing the player? Starts when they come within `noticeRange` and keeps
-   * going until they get GIVE_UP_DISTANCE away (or are knocked out / somewhere we can't follow).
+   * going until they get the "all" monsters' giveUpDistance away (or are knocked out / somewhere we can't follow).
    */
   chasing(toPlayer, noticeRange, canReach = true) {
     const was = this.aggro;
     noticeRange *= this.game?.player?.noticeScale?.() ?? 1; // (a sneaky rogue gets much closer before being spotted)
     if (toPlayer.playerDown || !canReach) this.aggro = false;
     else if (toPlayer.dist < noticeRange) this.aggro = true;
-    else if (toPlayer.dist > GIVE_UP_DISTANCE) this.aggro = false;
+    else if (toPlayer.dist > ALL.giveUpDistance) this.aggro = false;
     // A "!" pops up over its head when it spots you (not every time it loses and finds you again).
     if (this.aggro && !was && this.game && this.game.elapsed - (this.alertedAt ?? -99) > 8) {
       this.alertedAt = this.game.elapsed;
@@ -224,9 +250,9 @@ export class Monster extends Entity {
     const dx = p.x - pos.x;
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz) || 0.001;
-    this.object3d.visible = dist < DRAW_DISTANCE || !!this.boss; // (too far to see anyway: skip drawing it)
+    this.object3d.visible = dist < ALL.drawDistance || !!this.boss; // (too far to see anyway: skip drawing it)
     // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
-    if (dist > ASLEEP_DISTANCE) {
+    if (dist > ALL.asleepDistance) {
       this.whileFarAway?.(game); // (a boss can settle down while you're gone)
       return;
     }
@@ -269,7 +295,7 @@ export class Monster extends Entity {
     // (Not while it's reeling from a hit: hitting a monster stops it hurting you for a moment.)
     if (this.touchDamage && !player.dead && reachable && dist < this.radius + 0.6 && this.contactCooldown <= 0 && this.stunTimer <= 0) {
       const result = player.takeDamage(game, this.power, pos.x, pos.z);
-      this.contactCooldown = CONTACT_COOLDOWN;
+      this.contactCooldown = contactCooldown();
       if (result === 'blocked' && player.shieldTier >= 1) this.bounce(toPlayer); // the Iron Shield pushes back
       else if (result === 'hurt') this.bitPlayer?.(toPlayer);
     }
@@ -342,28 +368,33 @@ export class Monster extends Entity {
 
   /**
    * Hurt by the player (a sword, an arrow, a Sky Strike...). toPlayer points from us to them.
-   * `how.knockback` is how hard it's pushed away (7 if not given).
+   * `how.knockback` is how hard it's pushed away (the "all" monsters' otherKnockback if not given).
    */
   hit(game, toPlayer, damage = 1, how = {}) {
     // Bosses stand their ground: a hit only makes them flinch, so you can't keep them stuck.
-    const knockback = (how.knockback ?? 7) * (this.boss ? 0.25 : 1);
+    const knockback = (how.knockback ?? ALL.otherKnockback) * (this.boss ? ALL.bossKnockback : 1);
     this.health -= damage;
     this.lastHitAt = game.elapsed;
     game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), `${damage}`, damage >= 3 ? 'big' : 'damage');
     this.flashTimer = 0.15;
-    this.stunTimer = this.boss ? 0.1 : 0.35;
+    this.stunTimer = this.boss ? ALL.bossStunTime : ALL.stunTime;
     this.velocity.set(-toPlayer.x * knockback, this.aquatic ? 0 : this.flying ? 2 : knockback > 5 ? 5 : 2.5, -toPlayer.z * knockback); // knocked back
     this.onGround = false;
 
     this.healthBar.visible = !this.boss; // bosses get the big bar at the top of the screen instead
-    const fraction = Math.max(0, this.health / this.maxHealth);
-    this.healthFill.scale.x = Math.max(0.001, fraction);
-    this.healthFill.position.x = (-this.healthFillWidth / 2) * (1 - fraction);
+    this.showHealth();
 
     const center = this.object3d.position.clone().setY(this.object3d.position.y + this.radius);
     game.particles?.burst(center, { count: 14, colors: this.colors, speed: 6, size: 0.2 });
 
     if (this.health <= 0) this.defeat(game);
+  }
+
+  /** The little health bar over its head shows how much health it has left. */
+  showHealth() {
+    const fraction = Math.max(0, this.health / this.maxHealth);
+    this.healthFill.scale.x = Math.max(0.001, fraction);
+    this.healthFill.position.x = (-this.healthFillWidth / 2) * (1 - fraction);
   }
 
   defeat(game) {

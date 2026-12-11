@@ -180,7 +180,8 @@ export class TestDriver {
     const p = this.player.object3d.position;
     const facing = this.player.model.root.rotation.y;
     const spot = at ?? { x: p.x + Math.sin(facing) * distance, z: p.z + Math.cos(facing) * distance };
-    const m = this.game.add(new Kind(spot, options));
+    // (Only pass options if there are some: many monsters' second argument is their stats.)
+    const m = this.game.add(Object.keys(options).length ? new Kind(spot, options) : new Kind(spot));
     if (health) m.health = m.maxHealth = health;
     return m;
   }

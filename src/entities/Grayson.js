@@ -1,6 +1,7 @@
 import { Npc } from './Npc.js';
 import { createFish } from '../models/critters.js';
 import { BUFFS, GRAYSON, SEA } from '../config.js';
+import { lines, fill } from '../data/db.js';
 
 const DEPTH = SEA.level - SEA.swimDepth; // at the same depth as you when you swim
 
@@ -32,7 +33,7 @@ export class Grayson extends Npc {
     const buff = BUFFS[id];
     player.addBuff(game, id);
     this.state = 'talking';
-    game.dialog.show(this.name, [`Blub blub! Hello, friend! Here, have a present: ${buff.icon} ${buff.name}!`, `${buff.description} It lasts five minutes. Look for me again somewhere else in the sea. Bye now!`], {
+    game.dialog.show(this.name, fill(lines('grayson.present'), { icon: buff.icon, buff: buff.name, description: buff.description }), {
       focus: this,
       onClose: () => this.swimAway(game),
     });

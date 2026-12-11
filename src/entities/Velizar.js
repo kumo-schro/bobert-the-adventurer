@@ -1,16 +1,9 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
-import { VELIZAR } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
-const WAKE_RANGE = 20;
-const WALK_SPEED = 1.8;
-const STAY_NEAR = 10; // he doesn't leave his lair
-const WINDUP = 1.0; // rears up (and the ground in front glows red) before the flames
-const BREATH = 1.3; // seconds of fire
-const BREATH_COOLDOWN = attackTime(3.2);
-const BITE_WINDUP = 0.35; // jaws open...
-const BITE_COOLDOWN = attackTime(1.6); // ...SNAP, then a rest before the next bite
+const S = monsterStats('velizar'); // his numbers (flames, bite, wake-up range...): src/data/monsters.json
 
 const RED = '#a3201c';
 const DARK = '#5c1310';
@@ -33,13 +26,12 @@ function flameCone(length, radius, material) {
  * come close, then wakes with a roar. He stomps after you (never far from his lair) and breathes
  * fire: first he rears up and the ground in front of him glows red, then flames pour out in a
  * cone. Get out of the way, then hit him while he catches his breath! Get too close in front of
- * him and he bites. 30 health.
+ * him and he bites.
  */
 export class Velizar extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: VELIZAR.health, damage: VELIZAR.damage, radius: 2, barHeight: 5.2, colors: ['#ff5a1f', '#a3201c', '#ffd23f'] });
+    super({ x, z, stats: S, radius: 2, barHeight: 5.2, colors: ['#ff5a1f', '#a3201c', '#ffd23f'] });
     this.boss = 'Velizar the Dragon';
-    this.strongestAttack = { damage: VELIZAR.flameDamage, cooldown: BREATH_COOLDOWN, windup: WINDUP }; // (for monsterXp) the fire breath
     this.isVelizar = true;
     this.awake = false;
     this.state = 'walk';
@@ -48,20 +40,40 @@ export class Velizar extends Monster {
     this.facing = Math.PI;
     this.walkPhase = 0;
     this.buildModel();
-    this.warning = new THREE.Mesh(new THREE.CircleGeometry(VELIZAR.flameRange, 24, -VELIZAR.flameWidth, VELIZAR.flameWidth * 2), warningMaterial);
+    this.buildFlames();
+  }
+
+  /** (For monsterXp) the fire breath. */
+  get strongestAttack() {
+    return { damage: S.flameDamage, cooldown: attackTime(S.flameCooldown), windup: S.flameWindup };
+  }
+
+  /** The red warning cone on the ground, and the fire itself (they're as big as his flames reach). */
+  buildFlames() {
+    const old = { warning: this.warning?.visible ?? false, flames: this.flames?.visible ?? false };
+    if (this.warning) this.object3d.remove(this.warning);
+    if (this.flames) this.body.remove(this.flames);
+    this.flameSize = { range: S.flameRange, width: S.flameWidth };
+    this.warning = new THREE.Mesh(new THREE.CircleGeometry(S.flameRange, 24, -S.flameWidth, S.flameWidth * 2), warningMaterial);
     this.warning.rotation.x = -Math.PI / 2;
+    this.warning.rotation.z = this.facing - Math.PI / 2;
     this.warning.position.y = 0.06;
-    this.warning.visible = false;
+    this.warning.visible = old.warning;
     this.object3d.add(this.warning);
     // The fire itself: glowing cones pouring from his mouth down to the ground.
-    const length = VELIZAR.flameRange - 2.5;
-    const radius = length * Math.tan(VELIZAR.flameWidth);
+    const length = S.flameRange - 2.5;
+    const radius = length * Math.tan(S.flameWidth);
     this.flames = new THREE.Group();
     this.flames.add(flameCone(length, radius, flameMaterial('#ff4a12', 0.55)), flameCone(length * 0.85, radius * 0.55, flameMaterial('#ffd23f', 0.6)));
     this.flames.position.set(0, 3.2, 3.4);
     this.flames.rotation.x = 0.38; // aimed down at the ground in front of him
-    this.flames.visible = false;
+    this.flames.visible = old.flames;
     this.body.add(this.flames);
+  }
+
+  refreshStats() {
+    super.refreshStats();
+    if (this.flameSize.range !== S.flameRange || this.flameSize.width !== S.flameWidth) this.buildFlames();
   }
 
   buildModel() {
@@ -140,7 +152,7 @@ export class Velizar extends Monster {
     const pos = this.object3d.position;
     if (!this.awake) {
       this.velocity.x = this.velocity.z = 0;
-      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown) this.wake(game);
+      if (toPlayer.dist < S.notice && !toPlayer.playerDown) this.wake(game);
       return;
     }
     const wantFacing = Math.atan2(toPlayer.x, toPlayer.z);
@@ -148,18 +160,18 @@ export class Velizar extends Monster {
     this.timer -= dt;
     this.biteCooldown -= dt;
     this.moving = 0;
-    const inFront = Math.abs(turn) < 0.8 && toPlayer.dist < VELIZAR.biteRange && !toPlayer.playerDown;
+    const inFront = Math.abs(turn) < 0.8 && toPlayer.dist < S.biteRange && !toPlayer.playerDown;
     if (this.state === 'walk' && inFront && this.biteCooldown <= 0) {
       this.state = 'bite';
-      this.timer = BITE_WINDUP;
+      this.timer = S.biteWindup;
     }
     if (this.state === 'bite') {
       this.velocity.x = this.velocity.z = 0;
       if (this.timer <= 0) {
         // SNAP!
-        if (inFront && !game.player.dead) game.player.takeDamage(game, VELIZAR.biteDamage + (this.power - this.damage), pos.x, pos.z);
+        if (inFront && !game.player.dead) game.player.takeDamage(game, S.biteDamage + (this.power - this.damage), pos.x, pos.z);
         game.sound?.play('thwack', { volume: 1.5 });
-        this.biteCooldown = BITE_COOLDOWN;
+        this.biteCooldown = attackTime(S.biteCooldown);
         this.state = 'walk';
         this.timer = Math.max(this.timer, 0.8);
       }
@@ -168,14 +180,14 @@ export class Velizar extends Monster {
     if (this.state === 'walk') {
       this.facing += turn * (1 - Math.exp(-3 * dt));
       const fromHome = Math.hypot(pos.x - this.home.x, pos.z - this.home.z);
-      const tooFarOut = fromHome > STAY_NEAR && toPlayer.x * (pos.x - this.home.x) + toPlayer.z * (pos.z - this.home.z) > 0;
-      const speed = toPlayer.dist > 6 && !tooFarOut && !toPlayer.playerDown ? WALK_SPEED : 0;
+      const tooFarOut = fromHome > S.stayNear && toPlayer.x * (pos.x - this.home.x) + toPlayer.z * (pos.z - this.home.z) > 0;
+      const speed = toPlayer.dist > 6 && !tooFarOut && !toPlayer.playerDown ? S.speed : 0;
       this.velocity.x = Math.sin(this.facing) * speed;
       this.velocity.z = Math.cos(this.facing) * speed;
       this.moving = speed;
-      if (this.timer <= 0 && toPlayer.dist < VELIZAR.flameRange + 3 && !toPlayer.playerDown) {
+      if (this.timer <= 0 && toPlayer.dist < S.flameRange + 3 && !toPlayer.playerDown) {
         this.state = 'windup';
-        this.timer = WINDUP;
+        this.timer = S.flameWindup;
         this.warning.visible = true;
       }
     } else if (this.state === 'windup') {
@@ -184,7 +196,7 @@ export class Velizar extends Monster {
       this.facing += turn * (1 - Math.exp(-1.5 * dt));
       if (this.timer <= 0) {
         this.state = 'breathe';
-        this.timer = BREATH;
+        this.timer = S.flameTime;
         this.burned = false;
         game.sound?.play('splash', { volume: 1.5 }); // a big WHOOSH of fire
         game.cameraRig?.shake(0.25);
@@ -194,7 +206,7 @@ export class Velizar extends Monster {
       this.breathe(dt, game);
       if (this.timer <= 0) {
         this.state = 'rest';
-        this.timer = attackTime(1.6);
+        this.timer = attackTime(S.rest);
         this.warning.visible = false;
       }
     } else {
@@ -202,7 +214,7 @@ export class Velizar extends Monster {
       this.velocity.x = this.velocity.z = 0;
       if (this.timer <= 0) {
         this.state = 'walk';
-        this.timer = BREATH_COOLDOWN;
+        this.timer = attackTime(S.flameCooldown);
       }
     }
   }
@@ -212,8 +224,8 @@ export class Velizar extends Monster {
     const pos = this.object3d.position;
     const mouth = this.mouthGlow.getWorldPosition(new THREE.Vector3());
     for (let i = 0; i < 3; i++) {
-      const a = this.facing + (Math.random() - 0.5) * VELIZAR.flameWidth * 1.6;
-      const d = 1 + Math.random() * VELIZAR.flameRange;
+      const a = this.facing + (Math.random() - 0.5) * S.flameWidth * 1.6;
+      const d = 1 + Math.random() * S.flameRange;
       game.particles?.burst(new THREE.Vector3(pos.x + Math.sin(a) * d, 0.4 + Math.random() * 1.2, pos.z + Math.cos(a) * d), {
         count: 2,
         colors: ['#ff5a1f', '#ffb02e', '#ffd23f'],
@@ -234,9 +246,9 @@ export class Velizar extends Monster {
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz);
     const off = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.facing), Math.cos(Math.atan2(dx, dz) - this.facing));
-    if (dist < VELIZAR.flameRange + 0.5 && Math.abs(off) < VELIZAR.flameWidth && p.y < 3) {
+    if (dist < S.flameRange + 0.5 && Math.abs(off) < S.flameWidth && p.y < 3) {
       this.burned = true;
-      player.takeDamage(game, VELIZAR.flameDamage + (this.power - this.damage), pos.x, pos.z);
+      player.takeDamage(game, S.flameDamage + (this.power - this.damage), pos.x, pos.z);
     }
   }
 

@@ -1,16 +1,11 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { JACKSON } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
-const CIRCLE_DISTANCE = 2.8; // he keeps about this far away, circling you...
-const WARY_DISTANCE = 5.6; // ...or this far, out of reach of a spin, when he sees your sword sparkling
-const CIRCLE_SPEED = 2.4;
-const WINDUP = 0.45; // ...then draws back his practice sword for this long...
-const JAB_TIME = 0.2; // ...and darts in
-const JAB_SPEED = 9;
-const JAB_REACH = 1.5;
-const RECOVER = attackTime(0.6);
-const DODGE_SPEED = 9;
+// He circles you (closer, or out of reach of a charged spin), draws back his practice sword, darts
+// in and jabs, then rests. His numbers: masterJackson in src/data/monsters.json.
+const S = monsterStats('masterJackson');
+const JAB_TIME = 0.2; // the shortest dart in
 
 /**
  * Master Jackson in his duel. He's the master of dodging: every sword swing, arrow and Sky Strike
@@ -24,8 +19,7 @@ export class JacksonFighter extends Monster {
     super({
       x,
       z,
-      health: JACKSON.health,
-      damage: JACKSON.damage,
+      stats: S,
       radius: 0.6,
       barHeight: 2.6,
       colors: ['#ff8a1f', '#d9293f', '#ffffff'],
@@ -42,6 +36,11 @@ export class JacksonFighter extends Monster {
     this.dodged = 0;
   }
 
+  /** (For monsterXp: masters give none, but it's his strongest.) A jab. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(S.recover), windup: S.jabWindup };
+  }
+
   /** Anything but a spin attack misses. */
   dodges(game) {
     return !game.player.spinning;
@@ -50,7 +49,7 @@ export class JacksonFighter extends Monster {
   /** Leap sideways out of the way. */
   dodge(game, toPlayer) {
     const side = Math.random() < 0.5 ? 1 : -1;
-    this.velocity.set(-toPlayer.z * side * DODGE_SPEED, 4, toPlayer.x * side * DODGE_SPEED);
+    this.velocity.set(-toPlayer.z * side * S.dodgeSpeed, 4, toPlayer.x * side * S.dodgeSpeed);
     this.onGround = false;
     this.stunTimer = 0.25; // keeps the leap going
     this.state = 'circle';
@@ -87,41 +86,41 @@ export class JacksonFighter extends Monster {
       // Circle round you, keeping his distance (more of it if your spin is charged).
       // He can tell when you're holding back a spin (and he won't walk into one).
       const wary = (game.player.spinCharge ?? 0) > 0.15 || game.player.spinning;
-      const away = toPlayer.dist - (wary ? WARY_DISTANCE : CIRCLE_DISTANCE);
+      const away = toPlayer.dist - (wary ? S.waryDistance : S.circleDistance);
       const pull = wary ? 3 : 1.5;
-      const vx = toPlayer.x * away * pull - toPlayer.z * this.circleDir * CIRCLE_SPEED;
-      const vz = toPlayer.z * away * pull + toPlayer.x * this.circleDir * CIRCLE_SPEED;
+      const vx = toPlayer.x * away * pull - toPlayer.z * this.circleDir * S.speed;
+      const vz = toPlayer.z * away * pull + toPlayer.x * this.circleDir * S.speed;
       const len = Math.hypot(vx, vz) || 1;
-      const speed = Math.min(wary && away < 0 ? CIRCLE_SPEED * 2.8 : CIRCLE_SPEED * 1.4, len);
+      const speed = Math.min(wary && away < 0 ? S.speed * 2.8 : S.speed * 1.4, len);
       this.velocity.x = (vx / len) * speed;
       this.velocity.z = (vz / len) * speed;
       this.moving = speed;
-      if (this.timer <= 0 && toPlayer.dist < WARY_DISTANCE + 1.5) {
+      if (this.timer <= 0 && toPlayer.dist < S.waryDistance + 1.5) {
         this.state = 'windup';
-        this.timer = WINDUP;
+        this.timer = S.jabWindup;
       }
     } else if (this.state === 'windup') {
       this.velocity.x = this.velocity.z = 0;
       if (this.timer <= 0) {
         this.state = 'jab';
-        this.timer = Math.max(JAB_TIME, (toPlayer.dist - 1) / JAB_SPEED); // all the way in
+        this.timer = Math.max(JAB_TIME, (toPlayer.dist - 1) / S.jabSpeed); // all the way in
         this.jabHit = false;
         this.jabDir = { x: toPlayer.x, z: toPlayer.z };
         game.sound?.play('swish');
       }
     } else if (this.state === 'jab') {
-      this.velocity.x = this.jabDir.x * JAB_SPEED;
-      this.velocity.z = this.jabDir.z * JAB_SPEED;
-      this.moving = JAB_SPEED;
+      this.velocity.x = this.jabDir.x * S.jabSpeed;
+      this.velocity.z = this.jabDir.z * S.jabSpeed;
+      this.moving = S.jabSpeed;
       const player = game.player;
-      if (!this.jabHit && !player.dead && toPlayer.dist < JAB_REACH) {
+      if (!this.jabHit && !player.dead && toPlayer.dist < S.jabReach) {
         this.jabHit = true;
         const pos = this.object3d.position;
         player.takeDamage(game, this.power, pos.x, pos.z);
       }
       if (this.timer <= 0) {
         this.state = 'recover';
-        this.timer = RECOVER;
+        this.timer = attackTime(S.recover);
       }
     } else {
       this.velocity.x = this.velocity.z = 0;

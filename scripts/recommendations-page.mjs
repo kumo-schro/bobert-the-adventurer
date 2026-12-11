@@ -23,7 +23,7 @@ const CLAUDE = {
     ['Show the way to the next goal', 'The world is huge now: the jungle and the dream dimension are hundreds of blocks away. A small arrow at the top of the screen that points to the current quest would stop players getting lost.'],
     ['Add sounds and music', 'The game is completely silent. Sword swooshes, coin jingles, splashes and a gentle tune for each place would make every hit and reward feel much bigger.'],
     ['A gentler setting', 'Master Oak does 10 damage and you start with 5 health, so one spin knocks you out. An "easy" switch that halves monster damage would help younger players, without changing the normal game.'],
-    ['A monster book', 'A book that fills in a page for each monster the first time you beat it: its picture, its health and a tip for beating it. It could use the numbers in monsters.md.'],
+    ['A monster book', 'A book that fills in a page for each monster the first time you beat it: its picture, its health and a tip for beating it. It could use the numbers in src/data/monsters.json.'],
     ['Touch controls', 'The game only works with a keyboard. An on-screen joystick and buttons would let it be played on a tablet.'],
   ],
   building: [

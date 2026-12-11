@@ -1,45 +1,51 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-const WINDUP = 0.6; // seconds it rears up, crackling, before it lunges
-
-// The regular eel and its huge cousin, the sea serpent.
+// The regular eel and its huge cousin, the sea serpent. Their numbers are in src/data/monsters.json
+// ("eel" and "seaSerpent"); here's only how they look.
 const KINDS = {
-  eel: { health: 5, damage: 3, scale: 1, segments: 7, swim: 2, lunge: 5, notice: 7, green: '#2f8f5b' },
-  serpent: { health: 10, damage: 3, scale: 2, segments: 11, swim: 4, lunge: 7, notice: 16, green: '#2b6f8f' },
+  eel: { stats: 'eel', segments: 7, green: '#2f8f5b' },
+  serpent: { stats: 'seaSerpent', segments: 11, green: '#2b6f8f' },
 };
 
 /**
  * A zappy electric eel guarding the rocks around the tower island. It rears up out of the
- * water, lunges at swimmers and zaps them for 3 hearts. Five hits to defeat.
- * new Eel(spot, { kind: 'serpent' }) is the sea serpent: a big fast eel with 10 hit points.
+ * water, crackling, then lunges at swimmers and zaps them.
+ * new Eel(spot, { kind: 'serpent' }) is the sea serpent: a big fast eel.
  */
 export class Eel extends Monster {
   constructor({ x, z }, { kind = 'eel' } = {}) {
     const k = KINDS[kind];
+    const stats = monsterStats(k.stats);
+    const scale = stats.size;
     super({
       x,
       z,
-      health: k.health,
-      damage: k.damage,
-      radius: 0.75 * k.scale,
-      barHeight: 2.6 * k.scale,
+      stats,
+      radius: 0.75 * scale,
+      barHeight: 2.6 * scale,
       colors: [k.green, '#ffe94a', '#ffffff'],
       aquatic: true,
     });
     this.kind = k;
+    this.scale = scale;
     if (kind === 'serpent') this.boss = 'The Sea Serpent';
-    this.body.scale.setScalar(k.scale);
+    this.body.scale.setScalar(scale);
     this.lungeTimer = 0;
     this.windTimer = 0;
     this.touchDamage = false; // (only while it lunges: see think())
     this.lungeCooldown = 1;
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(2), windup: WINDUP }; // (for monsterXp) the lunge
     this.retreatTimer = 0;
     this.sparkTimer = 0;
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.buildModel();
+  }
+
+  /** (For monsterXp) the lunge. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(this.stats.lungeCooldown), windup: this.stats.lungeWindup };
   }
 
   buildModel() {
@@ -77,8 +83,9 @@ export class Eel extends Monster {
 
     let dirX;
     let dirZ;
-    let speed = this.kind.swim;
-    const hunting = this.chasing(toPlayer, this.kind.notice, player.swimming);
+    const S = this.stats;
+    let speed = S.speed;
+    const hunting = this.chasing(toPlayer, S.notice, player.swimming);
     if (this.retreatTimer > 0 || (!hunting && fromHome > 4)) {
       dirX = hx / (fromHome || 1);
       dirZ = hz / (fromHome || 1);
@@ -89,14 +96,14 @@ export class Eel extends Monster {
         // Rearing up, crackling: the lunge is coming!
         this.windTimer -= dt;
         speed = 0;
-        if (this.windTimer <= 0) this.lungeTimer = 0.4;
+        if (this.windTimer <= 0) this.lungeTimer = S.lungeTime;
       } else {
-        if (this.lungeTimer <= 0 && this.lungeCooldown <= 0 && toPlayer.dist < 3.5 * this.kind.scale) {
-          this.windTimer = WINDUP;
-          this.lungeCooldown = attackTime(2);
+        if (this.lungeTimer <= 0 && this.lungeCooldown <= 0 && toPlayer.dist < S.lungeRange) {
+          this.windTimer = S.lungeWindup;
+          this.lungeCooldown = attackTime(S.lungeCooldown);
           this.sparkTimer = 0;
         }
-        speed = this.lungeTimer > 0 ? this.kind.lunge : this.kind.swim;
+        speed = this.lungeTimer > 0 ? S.lungeSpeed : S.speed;
       }
     } else {
       this.wanderAngle += (Math.random() - 0.5) * 3 * dt;
@@ -111,7 +118,7 @@ export class Eel extends Monster {
 
   /** Zap! Then slither back to the rocks. */
   bitPlayer() {
-    this.retreatTimer = attackTime(2);
+    this.retreatTimer = attackTime(this.stats.retreat);
     this.sparkTimer = 0;
   }
 
@@ -136,7 +143,7 @@ export class Eel extends Monster {
       const winding = this.windTimer > 0;
       this.sparkTimer = winding ? 0.06 : 0.3 + Math.random() * 0.4;
       const p = this.object3d.position.clone();
-      p.y += rear * this.kind.scale;
+      p.y += rear * this.scale;
       game.particles?.burst(p, { count: winding ? 6 : 3, colors: ['#ffe94a', '#ffffff'], speed: winding ? 4 : 2.5, size: winding ? 0.12 : 0.08, life: 0.3 });
       if (winding && !this.buzzed) game.sound?.play('bolt', { volume: 0.6 });
       this.buzzed = winding;

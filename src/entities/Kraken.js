@@ -1,14 +1,9 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
-import { SEA } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
-const NOTICE_RANGE = 20;
-const DRIFT_SPEED = 1.2;
-const SLAM_RANGE = 7; // starts a tentacle slam when you swim this close
-const SLAM_RADIUS = 2.4; // the slam hurts anyone this close to where it lands
-const WARNING_TIME = 1.3; // the tentacle rises (and a red circle shows) this long before it slams
-const SLAM_COOLDOWN = attackTime(2.2);
+const S = monsterStats('kraken'); // its numbers (slam range, warning time...): src/data/monsters.json
 
 const PURPLE = '#7b3fd1';
 const DARK = '#5a2a9e';
@@ -36,16 +31,14 @@ function tentacle(parent, length, thickness) {
 
 /**
  * The kraken: a huge purple squid that lurks far out at sea. It drifts toward swimmers and
- * slams a tentacle down where you are (watch for the red circle and swim away!) for 5 hearts.
- * 10 hits to defeat.
+ * slams a tentacle down where you are (watch for the red circle and swim away!).
  */
 export class Kraken extends Monster {
   constructor({ x, z }) {
     super({
       x,
       z,
-      health: 10,
-      damage: 5,
+      stats: S,
       radius: 2.2,
       barHeight: 4.6,
       colors: [PURPLE, DARK, SUCKER],
@@ -55,8 +48,12 @@ export class Kraken extends Monster {
     this.boss = 'The Kraken';
     this.slam = null; // { x, z, timer } while a slam is coming
     this.slamCooldown = 2;
-    this.strongestAttack = { damage: this.damage, cooldown: SLAM_COOLDOWN, windup: WARNING_TIME }; // (for monsterXp) the tentacle slam
     this.buildModel();
+  }
+
+  /** (For monsterXp) the tentacle slam. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(S.slamCooldown), windup: S.slamWindup };
   }
 
   buildModel() {
@@ -84,7 +81,7 @@ export class Kraken extends Monster {
     // The slamming tentacle and its warning circle live in world space (not turned with the head).
     this.slammer = tentacle(this.object3d, 7, 0.6);
     this.slammer.root.visible = false;
-    this.warning = new THREE.Mesh(new THREE.CircleGeometry(SLAM_RADIUS, 24), warningMaterial);
+    this.warning = new THREE.Mesh(new THREE.CircleGeometry(1, 24), warningMaterial);
     this.warning.rotation.x = -Math.PI / 2;
     this.warning.visible = false;
     this.object3d.add(this.warning);
@@ -94,7 +91,7 @@ export class Kraken extends Monster {
     const pos = this.object3d.position;
     const player = game.player;
     const fromHome = Math.hypot(pos.x - this.home.x, pos.z - this.home.z);
-    const hunting = this.chasing(toPlayer, NOTICE_RANGE, player.swimming);
+    const hunting = this.chasing(toPlayer, S.notice, player.swimming);
 
     let dirX = 0;
     let dirZ = 0;
@@ -105,13 +102,13 @@ export class Kraken extends Monster {
       dirX = (this.home.x - pos.x) / fromHome;
       dirZ = (this.home.z - pos.z) / fromHome;
     }
-    this.velocity.x = dirX * DRIFT_SPEED;
-    this.velocity.z = dirZ * DRIFT_SPEED;
+    this.velocity.x = dirX * S.speed;
+    this.velocity.z = dirZ * S.speed;
 
     this.slamCooldown -= dt;
-    if (hunting && !this.slam && this.slamCooldown <= 0 && toPlayer.dist < SLAM_RANGE) {
+    if (hunting && !this.slam && this.slamCooldown <= 0 && toPlayer.dist < S.slamRange) {
       const p = player.object3d.position;
-      this.slam = { x: p.x, z: p.z, timer: WARNING_TIME };
+      this.slam = { x: p.x, z: p.z, timer: S.slamWindup, warning: S.slamWindup };
     }
   }
 
@@ -133,13 +130,14 @@ export class Kraken extends Monster {
     const lx = s.x - pos.x;
     const lz = s.z - pos.z;
     warning.position.set(lx, 0.06, lz);
+    warning.scale.setScalar(S.slamRadius);
     warning.visible = true;
     slammer.root.visible = true;
     // Rise up out of the water beside the target, curled back, then whip down onto it.
     const side = Math.atan2(lx, lz);
     slammer.root.position.set(lx - Math.sin(side) * 2, -0.5, lz - Math.cos(side) * 2);
     slammer.root.rotation.y = side;
-    const rising = Math.max(0, s.timer / WARNING_TIME);
+    const rising = Math.max(0, s.timer / s.warning);
     const curl = s.timer > 0 ? -0.15 - (1 - rising) * 0.25 : 1.35;
     slammer.joints.forEach((j, i) => (j.rotation.x = i === 0 ? (s.timer > 0 ? -0.2 : 1.2) : curl * 0.35));
 
@@ -153,13 +151,13 @@ export class Kraken extends Monster {
         speed: 7,
         size: 0.22,
       });
-      if (player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < SLAM_RADIUS) {
+      if (player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < S.slamRadius) {
         player.takeDamage(game, this.power, pos.x, pos.z);
       }
     }
     if (s.timer < -0.5) {
       this.slam = null;
-      this.slamCooldown = SLAM_COOLDOWN;
+      this.slamCooldown = attackTime(S.slamCooldown);
     }
   }
 

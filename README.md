@@ -14,7 +14,9 @@ npm run check    # build + tests + a check of the production build (run before d
 
 **Feel:** swings turn you toward the nearest monster in front of you and step you in; hits pause the action for a split second, shake the camera and pop up damage numbers; monsters show a "!" when they spot you; coins (and sometimes health) pop out of defeated monsters and fly to you; bosses get a big health bar at the top of the screen. Most of the numbers are in `PLAYER`, `DODGE`, `DROPS` and `DREAM` in `src/config.js`.
 
-**The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests go in `theme.md`, one line each. Everything asked for so far is in [`history.md`](history.md) (a record, not rules: the game can change any of it).
+**The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests go in the editor's **Ideas** tab (`npm run dev`, then `/editor.html#/ideas`): type them whenever you think of them, even while Claude is busy, then ask Claude to "build the ideas". Everything asked for so far is in [`history.md`](history.md) (a record, not rules: the game can change any of it).
+
+**🗂️ Game database and editor:** every monster's stats, every line characters say and a card for every character (personality and backstory) live in `src/data/` (`monsters.json`, `dialogue.json`, `characters.json`). To change them, run `npm run dev` and open [`/editor.html`](http://localhost:5173/editor.html): change a number or a line, press **Save** (or ⌘S), and a game open in another tab picks it up straight away (monsters already out change too). Each monster shows the number from the last commit next to the current one, plus the XP and coins it's worth; the **Changes** tab lists everything that's different from the last commit. The editor only works locally; commit and deploy to put changes on the website.
 
 **Debug menu:** only when the game runs locally (`npm run dev`): **`** (the key above Tab) opens it. The website (a production build) has no debug menu, no `?checkpoint=` jumps and no `game` in the console, so players can't cheat (see `CHEATS` in `src/config.js`). Use it to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class or subclass, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
 
@@ -52,7 +54,10 @@ src/
   main.js              Builds the world: adds every entity and character to the game
   checkpoints.js       Story checkpoints for the debug menu (match the chapters in story.md)
   config.js            Tweakable settings (sizes, counts, health, prices, places, camera)
-  story.js             Everything characters say
+  story.js             Hooks the dialogue up to the game (the words are in data/dialogue.json)
+  data/                The game database: monsters.json, dialogue.json, characters.json, and
+                       db.js (how the game reads them). Edit them in editor.html
+  editor/              The database editor (/editor.html; saves through scripts/gameDatabase.js)
   shops.js             What each shop sells (forge, bakery, and the shops in Tulane and Amberfall)
   leveling.js          Levelling up: xp, boosts and abilities
   controls.js          Every control and its default keys (players can change them)
@@ -153,7 +158,7 @@ Other easy changes:
 - **New monster:** extend `Monster` (see `Spider.js`, `Shark.js` for a sea monster with `aquatic: true`, or `Gargoyle.js` for a flyer with `flying: true`): build a model in `this.body`, set `this.velocity` in `think()`. Health, sword and arrow hits, damage and coin drops are handled for you.
 - **New villager:** add an entry to the `villagers` list in `main.js` (pick a look from `models/people.js`) with either `lines` to say or `quests: [...]` (given one after another; use `after` and `delay` on a quest to make it wait).
 - **New control:** add it to `ACTIONS` in `controls.js` and read it with `game.input.hit('yourAction')`.
-- **New side quest:** extend `Quest` (see `quest/sideQuests.js`) and put its lines in `story.js`.
+- **New side quest:** extend `Quest` (see `quest/sideQuests.js`) and put its lines in `src/data/dialogue.json` (with who says them and when), hooked up in `story.js`.
 - **Change the cave:** edit the ASCII `MAP` at the top of `world/Cave.js` (`C` chest, `S` spider, `t` torch...).
 - **New shop item:** add an entry to a list in `shops.js` (food goes in `FOOD.menu` in `config.js`).
 - **New building:** add a recipe to `src/models/buildings.js` and `place()` it in `Village.js`.

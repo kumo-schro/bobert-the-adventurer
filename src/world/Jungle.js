@@ -6,6 +6,7 @@ import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { FlyTrap, Snake, Gorilla, Frog, Panther } from '../entities/JungleMonsters.js';
 import { addWild } from '../entities/Monster.js';
+import { monsterStats } from '../data/db.js';
 import { SEED, PLACES, SEA } from '../config.js';
 import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 
@@ -234,8 +235,9 @@ export class Jungle extends Entity {
       }
       return null;
     };
-    // The jungle is big: lots of monsters, spread out.
-    for (const [Kind, count, from] of [[FlyTrap, 8, 14], [Snake, 12, 16], [Gorilla, 4, 22], [Frog, 7, 14], [Panther, 4, 24]]) {
+    // The jungle is big: lots of monsters, spread out (how many of each: `count` in src/data/monsters.json).
+    for (const [Kind, id, from] of [[FlyTrap, 'flyTrap', 14], [Snake, 'snake', 16], [Gorilla, 'gorilla', 22], [Frog, 'frog', 14], [Panther, 'panther', 24]]) {
+      const count = monsterStats(id).count;
       for (let i = 0; i < count; i++) {
         const s = pick(from);
         if (s) addWild(game, () => new Kind(s));

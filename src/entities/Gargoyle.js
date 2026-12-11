@@ -1,27 +1,25 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
-
-const FLY_SPEED = 3.2;
-const WAKE_RANGE = 9;
+import { monsterStats } from '../data/db.js';
 
 const STONE = '#8d8f96';
 const DARK = '#5f6268';
 
 /**
  * A little stone gargoyle perched on the sea tower. Sits still like a statue until you come
- * close, then flaps after you and nips for 1 heart. Very weak: one hit breaks it.
- * `y` is the height of its perch.
+ * close, then flaps after you, nips, and flies back. Very weak.
+ * `y` is the height of its perch. `stats`: its numbers in src/data/monsters.json (Amberfall's
+ * gargoyles are much tougher: amberGargoyle).
  */
 export class Gargoyle extends Monster {
-  constructor({ x, y, z }) {
+  constructor({ x, y, z }, stats = monsterStats('gargoyle')) {
     super({
       hitSound: 'stone',
       x,
       y,
       z,
-      health: 1,
-      damage: 1,
+      stats,
       radius: 0.5,
       barHeight: 1.3,
       colors: [STONE, DARK, '#ff4d4d'],
@@ -29,9 +27,13 @@ export class Gargoyle extends Monster {
     });
     this.awake = false;
     this.retreatTimer = 0;
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.2), windup: 0 }; // (for monsterXp) a nip, then it flies off
     this.flap = Math.random() * 10;
     this.buildModel();
+  }
+
+  /** (For monsterXp) a nip, then it flies off. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(this.stats.retreat), windup: 0 };
   }
 
   buildModel() {
@@ -64,7 +66,7 @@ export class Gargoyle extends Monster {
     const toTarget = target.clone().sub(pos);
     const dist3 = toTarget.length();
     this.retreatTimer -= dt;
-    this.awake = this.chasing({ ...toPlayer, dist: dist3 }, WAKE_RANGE);
+    this.awake = this.chasing({ ...toPlayer, dist: dist3 }, this.stats.notice);
 
     let goal;
     if (!this.awake) goal = this.home;
@@ -77,12 +79,12 @@ export class Gargoyle extends Monster {
       this.velocity.set(0, 0, 0);
       return;
     }
-    const speed = this.awake ? FLY_SPEED : 2;
+    const speed = this.awake ? this.stats.speed : 2;
     this.velocity.lerp(to.multiplyScalar(Math.min(speed, d * 3) / d), 1 - Math.exp(-4 * dt));
   }
 
   bitPlayer() {
-    this.retreatTimer = attackTime(1.2);
+    this.retreatTimer = attackTime(this.stats.retreat);
   }
 
   animate(dt, game) {

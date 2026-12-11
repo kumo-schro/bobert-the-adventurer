@@ -13,6 +13,9 @@ import { SwordTrail } from './SwordTrail.js';
 import { MOVES, STRIKES, CASTS, poseAt } from './swordMoves.js';
 import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, LEVELING, SHIELD_BASH } from '../config.js';
 import { emptyEffects, resolveEffects, xpForNext, pendingChoice } from '../leveling.js';
+import { monsterStats } from '../data/db.js';
+
+const MONSTERS = monsterStats('all'); // knockback numbers ("all" in src/data/monsters.json)
 
 const WALK_SPEED = PLAYER.walkSpeed;
 const RUN_SPEED = PLAYER.runSpeed;
@@ -606,11 +609,11 @@ export class Player extends Entity {
     const counter = this.counterSwing === this.swingId;
     const bonus = counter ? this.counterBonus : 0;
     const crit = this.critSwing ? 2 : 1;
-    if (this.spinning) return { id: this.swingId, damage: (this.attackDamage + 1 + bonus) * crit, counter, knockback: 9 };
+    if (this.spinning) return { id: this.swingId, damage: (this.attackDamage + 1 + bonus) * crit, counter, knockback: MONSTERS.spinKnockback };
     if (!this.move.strike) return null; // casting a bolt: the bolt does the hitting
     const t = this.swingProgress;
     if (t < this.move.strike[0] || t > this.move.strike[1]) return null;
-    const knockback = Math.min(18, (this.move.slam || this.move.launch || counter ? 10 : 3.5) * (this.weapon.knockback ?? 1)); // a club or a hammer sends them flying
+    const knockback = Math.min(18, (this.move.slam || this.move.launch || counter ? MONSTERS.finisherKnockback : MONSTERS.swingKnockback) * (this.weapon.knockback ?? 1)); // a club or a hammer sends them flying
     return { id: this.swingId, damage: (this.attackDamage + bonus) * crit, counter, knockback };
   }
 
@@ -847,7 +850,7 @@ export class Player extends Entity {
     this.health = Math.max(0, this.health - amount);
     this.invulnerable = HURT_INVULNERABLE;
     this.sinceHurt = 0;
-    this.knockback(dx, dz, 9);
+    this.knockback(dx, dz, MONSTERS.hurtKnockback);
     this.attackTimer = 0; // knocked out of a swing
     this.spinCharge = 0;
     this.cancelDraw();

@@ -31,5 +31,6 @@ export default defineConfig({
     ? undefined
     : process.env.LIVE === 'build'
       ? { command: `npx vite preview --port ${PORT} --strictPort`, port: PORT, reuseExistingServer: false, timeout: 60_000 }
-      : { command: `npx vite --port ${PORT} --strictPort`, port: PORT, reuseExistingServer: false, timeout: 60_000 },
+      : // (the editor's ideas go to a file of their own while testing, not the owner's ideas.json)
+        { command: `npx vite --port ${PORT} --strictPort`, env: { IDEAS_FILE: 'test-results/ideas.json' }, port: PORT, reuseExistingServer: false, timeout: 60_000 },
 });

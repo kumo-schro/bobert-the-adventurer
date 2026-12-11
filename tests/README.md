@@ -14,6 +14,7 @@ them.
 | `story.spec.js` | The whole story, in four acts: every checkpoint starts cleanly with somewhere to go, every big chapter is played through to the end (the first boss without god mode), the arrow's way to other places (a cave, a dock, a portal) takes you on, and after each chapter there's something to do next. |
 | `dungeons.spec.js` | Amberfall's three dungeons, each played through from Ida's quest to the treasure with the real controls (fights, pushing blocks, lighting braziers, turning mirrors) following the arrow; saving in one keeps the rooms done; knocked out in a fight starts it over; a brazier goes out if you're slow. |
 | `saves.spec.js` | Saving at a crystal and Continue on the title screen (with a new weapon in hand); saving and loading gives back the same game (in the boat, swimming, mid-quest, mid-duel); saves from older versions still load the same (`tests/saves/`). |
+| `editor.spec.js` | The game database and its editor: a monster number changed in the database reaches monsters already out (and new ones); every page of the editor opens; ideas typed into the Ideas tab are saved at once and keep up with changes from the command line (while testing they go to `test-results/ideas.json`, not the owner's). |
 | `live.spec.js` | The production build (or the real website), with real clicks and keys: it loads, a new adventure starts, and you can walk to the merchant (following the quest arrow) and start his quest. |
 
 ## Commands

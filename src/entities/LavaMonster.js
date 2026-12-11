@@ -1,21 +1,20 @@
 import * as THREE from 'three';
 import { Monster } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-const SPEED = 2.6;
-const CHASE_RANGE = 16;
-const RISE_TIME = 1.4; // seconds to climb out of the lava
+const S = monsterStats('lavaMonster'); // its numbers (and how often they climb out): src/data/monsters.json
 
 /**
  * A lava monster: a lump of dark rock with glowing cracks, which climbs slowly out of a lava
- * flow on the fire island (they're rare: see FIRE.lavaMonsters), then stomps after you.
- * Four hits; bumping into it burns for 2.
+ * flow on the fire island (they're rare: see FireIsland.js), then stomps after you. Bumping into
+ * it burns.
  */
 export class LavaMonster extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: 4, damage: 2, radius: 0.7, barHeight: 2, colors: ['#ff5a1f', '#ffd23f', '#3b2a2a'], hitSound: 'stone' });
+    super({ x, z, stats: S, radius: 0.7, barHeight: 2, colors: ['#ff5a1f', '#ffd23f', '#3b2a2a'], hitSound: 'stone' });
     this.isLavaMonster = true;
-    this.rising = RISE_TIME;
+    this.rising = this.riseTime = S.riseTime;
     this.walkPhase = 0;
     this.buildModel();
     this.body.position.y = -1.8; // starts down in the lava
@@ -53,7 +52,7 @@ export class LavaMonster extends Monster {
     if (this.rising > 0) {
       // Climbing out of the lava: can't move yet (but you can see it coming).
       this.rising = Math.max(0, this.rising - dt);
-      this.body.position.y = -1.8 * (this.rising / RISE_TIME);
+      this.body.position.y = -1.8 * (this.rising / this.riseTime);
       this.velocity.x = this.velocity.z = 0;
       if (Math.random() < dt * 12) {
         const pos = this.object3d.position;
@@ -61,8 +60,8 @@ export class LavaMonster extends Monster {
       }
       return;
     }
-    const chasing = this.chasing(toPlayer, CHASE_RANGE, !game.player.swimming);
-    const speed = chasing ? SPEED : 0;
+    const chasing = this.chasing(toPlayer, S.notice, !game.player.swimming);
+    const speed = chasing ? S.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
     this.moving = speed;

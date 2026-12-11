@@ -7,7 +7,8 @@ import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { SandCrab, Anglerfish } from '../entities/DeepMonsters.js';
 import { addWild } from '../entities/Monster.js';
-import { SEED, PLACES, SEA, DEEP } from '../config.js';
+import { SEED, PLACES, SEA } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
 const SAND = ['#8f8a6c', '#86836a', '#97916f'];
 const DARK_SAND = ['#6f7466', '#767a68'];
@@ -386,11 +387,11 @@ export class DeepWorld extends Entity {
       }
       return null;
     };
-    for (let i = 0; i < DEEP.crabs; i++) {
+    for (let i = 0; i < monsterStats('sandCrab').count; i++) {
       const s = pick();
       if (s) addWild(game, () => new SandCrab(s));
     }
-    for (let i = 0; i < DEEP.anglers; i++) {
+    for (let i = 0; i < monsterStats('anglerfish').count; i++) {
       const s = pick();
       if (s) addWild(game, () => new Anglerfish(s, this));
     }

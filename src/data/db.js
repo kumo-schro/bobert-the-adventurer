@@ -1,0 +1,114 @@
+// The game database: monster stats, everything characters say, and who the characters are.
+// It lives in the JSON files next to this one. Edit them with the editor (`npm run dev`, then open
+// /editor.html): press Save and the running game picks the changes up straight away.
+//
+//   monsters.json    every monster's numbers (health, damage, speed...) and notes
+//   dialogue.json    every line a character says, who says it and when
+//   characters.json  every character's personality and backstory (the game doesn't use these:
+//                    they're there to keep characters consistent when new lines are written)
+//
+// How code reads it:
+//
+//   const S = monsterStats('spider');   // once, at the top of a file
+//   S.speed                             // whenever it's needed: always the latest value
+//
+//   lines('quest.gems.offer')           // an array of pages (the same array stays up to date)
+//   text('quest.gems.title')            // a single string (read it when it's needed)
+//   fill(lines('intro.narration'), { weapon: 'sword' })   // swaps {weapon} for 'sword'
+//
+// When a JSON file changes while the game runs (`npm run dev`), its new contents are copied into the
+// objects the game already holds (so arrays and objects handed out earlier stay current), and a
+// 'gamedata' event fires on window (main.js uses it to update monsters that are already out).
+
+import monsters from './monsters.json';
+import dialogue from './dialogue.json';
+import characters from './characters.json';
+
+export const DB = { monsters, dialogue, characters };
+
+const statProxies = new Map();
+
+/**
+ * A monster's stats by id (a key in monsters.json). Reading a stat always gives the latest value;
+ * reading one that isn't in monsters.json throws, so typos show up straight away.
+ */
+export function monsterStats(id) {
+  if (!DB.monsters[id]) throw new Error(`No monster "${id}" in src/data/monsters.json`);
+  if (!statProxies.has(id)) {
+    statProxies.set(
+      id,
+      new Proxy(
+        {},
+        {
+          get(_, key) {
+            if (typeof key !== 'string') return undefined;
+            const stat = DB.monsters[id]?.stats?.[key];
+            if (!stat) throw new Error(`No stat "${key}" for monster "${id}" in src/data/monsters.json`);
+            return stat.value;
+          },
+          has: (_, key) => key in (DB.monsters[id]?.stats ?? {}),
+          ownKeys: () => Object.keys(DB.monsters[id]?.stats ?? {}),
+          getOwnPropertyDescriptor: (_, key) => ({ enumerable: true, configurable: true, value: DB.monsters[id]?.stats?.[key]?.value }),
+        },
+      ),
+    );
+  }
+  return statProxies.get(id);
+}
+
+function entry(id) {
+  const e = DB.dialogue[id];
+  if (!e) throw new Error(`No dialogue "${id}" in src/data/dialogue.json`);
+  return e;
+}
+
+/** The pages of a piece of dialogue (an array; it's kept up to date when the file changes). */
+export function lines(id) {
+  const e = entry(id);
+  if (!Array.isArray(e.lines)) throw new Error(`Dialogue "${id}" is a single text: use text()`);
+  return e.lines;
+}
+
+/** A single piece of text (a quest title, a shop greeting, a message). */
+export function text(id) {
+  const e = entry(id);
+  if (typeof e.text !== 'string') throw new Error(`Dialogue "${id}" has pages: use lines()`);
+  return e.text;
+}
+
+/** Swap {name} placeholders for values: fill('Hi {who}!', { who: 'Pip' }). Works on a string or an array of them. */
+export function fill(value, values) {
+  if (Array.isArray(value)) return value.map((v) => fill(v, values));
+  return value.replace(/\{(\w+)\}/g, (match, key) => (key in values ? String(values[key]) : match));
+}
+
+/** A character's card from characters.json (or undefined). */
+export const character = (name) => DB.characters[name];
+
+/** Copy `source` into `target` in place, so anything holding `target` (or anything inside it) sees the new values. */
+function syncInPlace(target, source) {
+  if (Array.isArray(target)) {
+    target.length = source.length;
+    source.forEach((value, i) => (target[i] = merged(target[i], value)));
+    return;
+  }
+  for (const key of Object.keys(target)) if (!(key in source)) delete target[key];
+  for (const [key, value] of Object.entries(source)) target[key] = merged(target[key], value);
+}
+
+function merged(old, value) {
+  const sameKind = old && value && typeof old === 'object' && typeof value === 'object' && Array.isArray(old) === Array.isArray(value);
+  if (!sameKind) return value;
+  syncInPlace(old, value);
+  return old;
+}
+
+if (import.meta.hot) {
+  import.meta.hot.accept(['./monsters.json', './dialogue.json', './characters.json'], ([m, d, c]) => {
+    const changed = [];
+    if (m) syncInPlace(DB.monsters, m.default), changed.push('monsters');
+    if (d) syncInPlace(DB.dialogue, d.default), changed.push('dialogue');
+    if (c) syncInPlace(DB.characters, c.default), changed.push('characters');
+    window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed } }));
+  });
+}

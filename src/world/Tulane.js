@@ -7,7 +7,8 @@ import { IsleVillage } from './IsleVillage.js';
 import { Lane } from './Road.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
-import { SEED, PLACES, SEA, TULANE } from '../config.js';
+import { SEED, PLACES, SEA } from '../config.js';
+import { monsterStats } from '../data/db.js';
 import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 import { addWild } from '../entities/Monster.js';
 import { royalSlime } from '../entities/IsleBosses.js';
@@ -151,11 +152,11 @@ export class Tulane extends Entity {
       }
       return null;
     };
-    for (let i = 0; i < TULANE.monsters.slimes; i++) {
+    for (let i = 0; i < monsterStats('royalSlime').count; i++) {
       const s = pick();
       if (s) addWild(game, () => royalSlime(s));
     }
-    for (let i = 0; i < TULANE.monsters.panthers; i++) {
+    for (let i = 0; i < monsterStats('panther').tulaneCount; i++) {
       const s = pick();
       if (s) addWild(game, () => new Panther(s));
     }

@@ -227,7 +227,7 @@ export class DreamWorld extends Entity {
    * Wandering wisps float around the islands. Like any monster they give magic points when
    * popped, and they come back after a while. `makeWisp(spot)` builds one.
    */
-  addWanderingWisps(game, makeWisp, { respawnSeconds }) {
+  addWanderingWisps(game, makeWisp) {
     const spots = [
       ...this.satellites.map((s) => ({ x: s.x - 4, y: this.y + 3, z: s.z + 3 })),
       { x: this.center.x + 8, y: this.y + 3.5, z: this.center.z - 8 },
@@ -235,7 +235,6 @@ export class DreamWorld extends Entity {
     ];
     const spawn = (spot) => {
       const wisp = game.add(makeWisp(spot));
-      wisp.respawnSeconds = respawnSeconds;
       wisp.respawn = spawn;
       return wisp;
     };

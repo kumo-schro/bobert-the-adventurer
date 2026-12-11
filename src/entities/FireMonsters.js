@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
+
+// The fire island's monsters. Their numbers are in src/data/monsters.json.
+const BAT = monsterStats('emberBat');
+const MAGMA = monsterStats('magmaSlime');
 
 const shine = (mesh, intensity) => {
   mesh.material.emissiveIntensity = intensity;
@@ -9,15 +14,14 @@ const shine = (mesh, intensity) => {
 
 /**
  * An ember bat: a little dark bat with glowing orange wings. It flutters around its roost on the
- * fire island, swoops at you, nips (1 damage), then flies off before coming back. Two hits.
+ * fire island, swoops at you, nips, then flies off before coming back.
  */
 export class EmberBat extends Monster {
   constructor({ x, z }) {
-    super({ x, z, y: 3, health: 2, damage: 1, radius: 0.45, barHeight: 1, colors: ['#ff7a1f', '#2b1d1d', '#ffd23f'], flying: true, hitSound: 'squish' });
+    super({ x, z, y: 3, stats: BAT, radius: 0.45, barHeight: 1, colors: ['#ff7a1f', '#2b1d1d', '#ffd23f'], flying: true, hitSound: 'squish' });
     this.overGround = true; // (3 above the hills too)
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.6), windup: 0 }; // (for monsterXp) a nip, then it flies off
     part(this.body, [0.45, 0.4, 0.5], '#2b1d1d', [0, 0, 0]);
     part(this.body, [0.3, 0.3, 0.3], '#3b2a2a', [0, 0.2, 0.25]); // head
     for (const s of [-1, 1]) {
@@ -33,12 +37,17 @@ export class EmberBat extends Monster {
     });
   }
 
+  /** (For monsterXp) a nip, then it flies off. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(BAT.retreat), windup: 0 };
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
-    const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, 12);
+    const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, BAT.notice);
     let goal;
     if (!chasing) {
       // Flutter in circles around the roost.
@@ -48,11 +57,11 @@ export class EmberBat extends Monster {
     else goal = target;
     const to = goal.sub(pos);
     const d = to.length() || 1;
-    this.velocity.lerp(to.multiplyScalar(Math.min(4.5, d * 2) / d), 1 - Math.exp(-3 * dt));
+    this.velocity.lerp(to.multiplyScalar(Math.min(BAT.speed, d * 2) / d), 1 - Math.exp(-3 * dt));
   }
 
   bitPlayer() {
-    this.retreatTimer = attackTime(1.6);
+    this.retreatTimer = attackTime(BAT.retreat);
   }
 
   animate(dt, game) {
@@ -63,10 +72,10 @@ export class EmberBat extends Monster {
   }
 }
 
-/** A magma slime: a hopping blob of molten rock with a dark crust. Three hits; it burns for 2. */
+/** A magma slime: a hopping blob of molten rock with a dark crust. It burns when it touches you. */
 export class MagmaSlime extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: 3, damage: 2, radius: 0.6, barHeight: 1.4, colors: ['#ff5a1f', '#ffd23f', '#2b2422'], hitSound: 'squish' });
+    super({ x, z, stats: MAGMA, radius: 0.6, barHeight: 1.4, colors: ['#ff5a1f', '#ffd23f', '#2b2422'], hitSound: 'squish' });
     this.hopTimer = Math.random() * 2;
     this.shape = new THREE.Group();
     this.body.add(this.shape);
@@ -79,13 +88,13 @@ export class MagmaSlime extends Monster {
   think(dt, game, toPlayer) {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
-    const chasing = this.chasing(toPlayer, 10, !game.player.swimming);
+    const chasing = this.chasing(toPlayer, MAGMA.notice, !game.player.swimming);
     const a = Math.random() * Math.PI * 2;
     const dirX = chasing ? toPlayer.x : Math.cos(a) * 0.4;
     const dirZ = chasing ? toPlayer.z : Math.sin(a) * 0.4;
-    this.velocity.set(dirX * 3.4, 6.5, dirZ * 3.4);
+    this.velocity.set(dirX * MAGMA.speed, 6.5, dirZ * MAGMA.speed);
     this.onGround = false;
-    this.hopTimer = chasing ? 0.8 : 2.4;
+    this.hopTimer = chasing ? MAGMA.hopEvery : 2.4;
   }
 
   landed() {
@@ -99,21 +108,17 @@ export class MagmaSlime extends Monster {
   }
 }
 
-const POUND_WINDUP = 0.8;
-const POUND_RADIUS = 2.8;
-
 /**
- * An obsidian golem: big, slow and tough (8 hits). When you get close it raises its fists, a red
- * circle shows on the ground, and it POUNDS the ground (3 damage to anyone in the circle).
+ * An obsidian golem: big, slow and tough. When you get close it raises its fists, a red circle
+ * shows on the ground, and it POUNDS the ground (hurting anyone in the circle). `stats`: its numbers
+ * in src/data/monsters.json (Amberfall's are much tougher: amberGolem; the Amber Colossus is one too).
  */
 export class ObsidianGolem extends Monster {
-  constructor({ x, z }) {
-    super({ x, z, health: 8, damage: 3, radius: 0.9, barHeight: 3, colors: ['#1d1a24', '#ff5a1f', '#4a4258'], hitSound: 'stone', touchDamage: false });
+  constructor({ x, z }, stats = monsterStats('obsidianGolem')) {
+    super({ x, z, stats, radius: 0.9, barHeight: 3, colors: ['#1d1a24', '#ff5a1f', '#4a4258'], hitSound: 'stone', touchDamage: false });
     this.walkPhase = 0;
     this.poundTimer = 0;
     this.cooldown = 1;
-    this.poundRadius = POUND_RADIUS; // (the Amber Colossus has a bigger one)
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(2.2), windup: POUND_WINDUP }; // (for monsterXp) the pound
     const rock = '#1d1a24';
     const edge = '#4a4258';
     part(this.body, [1.5, 1.4, 1.0], rock, [0, 1.8, 0]);
@@ -137,13 +142,23 @@ export class ObsidianGolem extends Monster {
       return leg;
     });
     this.warning = new THREE.Mesh(
-      new THREE.CircleGeometry(POUND_RADIUS, 24),
+      new THREE.CircleGeometry(1, 24), // (scaled to the pound's size)
       new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.35, depthWrite: false }),
     );
     this.warning.rotation.x = -Math.PI / 2;
     this.warning.position.y = 0.06;
     this.warning.visible = false;
     this.object3d.add(this.warning);
+  }
+
+  /** How far the pound reaches (the red circle). */
+  get poundRadius() {
+    return this.stats.poundRadius;
+  }
+
+  /** (For monsterXp) the pound. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(this.stats.poundCooldown), windup: this.stats.poundWindup };
   }
 
   think(dt, game, toPlayer) {
@@ -155,13 +170,14 @@ export class ObsidianGolem extends Monster {
       if (this.poundTimer <= 0) this.pound(game);
       return;
     }
-    const chasing = this.chasing(toPlayer, 12, !game.player.swimming);
+    const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
     if (chasing && toPlayer.dist < this.poundRadius && this.cooldown <= 0) {
-      this.poundTimer = POUND_WINDUP;
+      this.poundTimer = this.stats.poundWindup;
+      this.warning.scale.setScalar(this.poundRadius);
       this.warning.visible = true;
       return;
     }
-    const speed = chasing && toPlayer.dist > 1.5 ? 1.4 : 0;
+    const speed = chasing && toPlayer.dist > 1.5 ? this.stats.speed : 0;
     this.velocity.x = toPlayer.x * speed;
     this.velocity.z = toPlayer.z * speed;
     this.moving = speed;
@@ -169,7 +185,7 @@ export class ObsidianGolem extends Monster {
 
   pound(game) {
     this.warning.visible = false;
-    this.cooldown = attackTime(2.2);
+    this.cooldown = attackTime(this.stats.poundCooldown);
     const pos = this.object3d.position;
     const player = game.player;
     const p = player.object3d.position;
