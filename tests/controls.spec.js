@@ -320,17 +320,25 @@ test('looking around and switching windows never leave a click or movement queue
     window.dispatchEvent(new Event('blur'));
     return game.input.drag.active || game.input.held('forward') || game.input.hit('forward');
   });
+  await page.waitForFunction(() => game.sound.ctx?.state === 'running');
   const paused = await page.evaluate(() => {
     const t = game.test;
     t.frame(); // switching windows opens the pause menu
     const at = game.elapsed;
     t.step(2);
     const stopped = game.pauseMenu.isOpen && at === game.elapsed;
+    const track = game.music.track;
+    document.querySelector('.pause [data-choice="music"]').click();
+    t.step(.1);
+    const quiet = !!track && !game.music.track;
+    document.querySelector('.pause [data-choice="music"]').click();
+    t.step(.1);
+    const music = quiet && game.music.track === track && at === game.elapsed;
     t.pressKey('Escape');
     t.step(0.2);
-    return { stopped, resumed: !game.isUiOpen() && game.elapsed > at };
+    return { stopped, music, resumed: !game.isUiOpen() && game.elapsed > at };
   });
-  expect({ clicked, stuck, ...paused }).toEqual({ clicked: false, stuck: false, stopped: true, resumed: true });
+  expect({ clicked, stuck, ...paused }).toEqual({ clicked: false, stuck: false, stopped: true, music: true, resumed: true });
 });
 
 test('on a phone: one active quest after loading, pause releases the stick, and swiping in the bag never equips', async ({ page }) => {

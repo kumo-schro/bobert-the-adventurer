@@ -2,7 +2,7 @@
 // npm run profile -- --frames=180 --places=village,jungle,amberfall --out=/tmp/game.json
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
 const { values: options } = parseArgs({ options: {
@@ -20,6 +20,7 @@ const server = await createServer({
 });
 let browser;
 try {
+  if (options.shots) await mkdir(options.shots, { recursive: true });
   await server.listen();
   const angle = options.software ? 'swiftshader' : process.platform === 'darwin' ? 'metal' : 'default';
   browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=' + angle, '--enable-unsafe-swiftshader'] });
@@ -68,9 +69,22 @@ try {
   }
   const scenes = [];
   for (const place of options.places.split(',')) {
+    if (options.cpu) await session.send('Profiler.start');
     const stats = await page.evaluate(async ({ place, frames, details }) => {
       const { test, renderer, cameraRig } = game;
+      // Rebuild a guardian in its real clearing even though the checkpoint is
+      // beyond the quest. The same battle can be profiled on older builds too.
+      const Guardian = place === 'fight' ? (await import('/src/entities/JungleMonsters.js')).Vine
+        : place === 'roost' ? (await import('/src/entities/FrostMonsters.js')).TheHush : null;
+      let boss;
+      const battle = ({ x, z }) => {
+        test.teleport(x, z - 7);
+        boss = test.spawn(Guardian, { at: { x, z } });
+        test.face(x, z);
+      };
       const route = {
+        fight: () => battle(game.jungle.vineSpot),
+        roost: () => battle(game.frost.roost),
         village: () => test.teleport(0, 0),
         jungle: () => game.jungle.travel(game),
         frost: () => game.frost.travel(game),
@@ -86,7 +100,7 @@ try {
       const start = performance.now();
       route[place]();
       test.closeMenus();
-      cameraRig.yaw = place === 'road' ? Math.PI : 0.9;
+      cameraRig.yaw = place === 'road' || boss ? Math.PI : 0.9;
       game.advance(1 / 60);
       game.render();
       const gl = renderer.getContext();
@@ -103,14 +117,19 @@ try {
         game.advance(1 / 60);
         game.render();
       }
-      const intervals = [], simulation = [], submission = [], calls = [], triangles = [];
+      const intervals = [], simulation = [], submission = [], calls = [], triangles = [], hitches = [];
+      const programs = renderer.info.programs;
+      let lastShaders = programs.length;
       if (place === 'road') {
         test.hold('forward');
         test.hold('dodge');
       }
       let previous = await raf();
       for (let i = 0; i < frames; i++) {
-        if (place !== 'road') cameraRig.yaw += Math.PI * 2 / frames;
+        if (boss) {
+          if (i % 48 === 0) test.hold('bow');
+          if (i % 48 === 2) test.release('bow');
+        } else if (place !== 'road') cameraRig.yaw += Math.PI * 2 / frames;
         renderer.info.reset();
         game.advance(1 / 60);
         const update = performance.now();
@@ -121,6 +140,12 @@ try {
         calls.push(renderer.info.render.calls);
         triangles.push(renderer.info.render.triangles);
         const next = await raf();
+        if (next - previous > 50) hitches.push({
+          frame: i + 1, ms: +(next - previous).toFixed(1),
+          update: +(update - previous).toFixed(1), submit: +(draw - update).toFixed(1),
+          newPrograms: programs.length - lastShaders,
+        });
+        lastShaders = programs.length;
         intervals.push(next - previous);
         previous = next;
       }
@@ -128,6 +153,7 @@ try {
         test.release('forward');
         test.release('dodge');
       }
+      if (boss) test.release('bow');
       if (gl.isContextLost()) throw new Error('Lost WebGL context during ' + place);
       const mean = a => a.reduce((sum, v) => sum + v, 0) / a.length;
       const p95 = a => +a.sort((a, b) => a - b)[Math.ceil(a.length * 0.95) - 1].toFixed(2);
@@ -152,15 +178,22 @@ try {
         };
         try { game.render(); } finally { renderer.renderBufferDirect = original; }
       }
+      const healthLost = boss && boss.maxHealth - boss.health;
+      if (boss?.health > 0) game.remove(boss);
       return {
+        ...(boss && { healthLost }),
         place, arrivalMs, settleWorstMs: Math.round(settleWorstMs), fps: +(1000 / mean(intervals)).toFixed(1),
         frameP95Ms: p95(intervals), worstMs: +Math.max(...intervals).toFixed(1),
-        over50ms: intervals.filter(t => t > 50).length, updateP95Ms: p95(simulation),
+        over50ms: hitches.length, ...(hitches.length && { hitches }), updateP95Ms: p95(simulation),
         submitP95Ms: p95(submission), calls: Math.round(mean(calls)),
         triangles: Math.round(mean(triangles)), geometries: renderer.info.memory.geometries,
         ...(details && { draws, textures: renderer.info.memory.textures, shaders: renderer.info.programs.length }),
       };
     }, { place, frames, details: options.details });
+    if (options.cpu) {
+      const { profile } = await session.send('Profiler.stop');
+      await writeFile((options.out ?? 'tour') + '.' + place + '.cpuprofile', JSON.stringify(profile));
+    }
     scenes.push(stats);
     console.log(stats);
     if (options.shots) await page.screenshot({ path: options.shots + '/' + place + '.png', scale: 'css' });

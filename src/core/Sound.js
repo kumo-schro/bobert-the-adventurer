@@ -29,28 +29,47 @@ export class Sound extends Entity {
     } catch {
       this.muted = false;
     }
+    // Browsers may interrupt an existing context when the device sleeps.
+    // The next real gesture is a safe time to ask for it back.
     const unlock = () => {
-      this.start();
-      if (this.ctx?.state === 'running') {
-        window.removeEventListener('keydown', unlock);
-        window.removeEventListener('pointerdown', unlock);
-      }
+      if (!this.muted && this.ctx?.state !== 'running') this.start();
     };
     window.addEventListener('keydown', unlock);
     window.addEventListener('pointerdown', unlock);
+    document.addEventListener('visibilitychange', () => this.setVolume());
   }
 
   onAdd(game) {
     game.sound = this;
   }
 
-  start() {
+  // On some devices opening the output takes over 100 ms. Do it once
+  // during loading, before a button press has a frame deadline. Don't expose
+  // it to the score or sound effects until a gesture actually unlocks audio.
+  prepare() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
+    if (!AudioContext || this.muted || this.ctx || this.output) return;
+    try {
+      this.output = new AudioContext({ latencyHint: 'interactive' });
+      if (this.output.state === 'running') this.output.suspend().catch(() => {});
+    } catch {
+      // No output device, or a browser requiring a gesture. Retry on input.
+    }
+  }
+
+  setVolume() {
+    if (!this.master) return;
+    const level = this.muted || document.hidden ? 0 : SOUND.volume;
+    this.master.gain.setTargetAtTime(level, this.ctx.currentTime, .025);
+  }
+
+  start() {
     if (!this.ctx) {
-      this.ctx = new AudioContext();
+      this.prepare();
+      if (!this.output) return;
+      this.ctx = this.output;
       this.master = this.ctx.createGain();
-      this.master.gain.value = SOUND.volume;
+      this.master.gain.value = document.hidden ? 0 : SOUND.volume;
       this.master.connect(this.ctx.destination);
       // A short burst of white noise, reused by every sound that needs a "shhh" or a crack.
       const length = Math.floor(this.ctx.sampleRate * 0.5);
@@ -58,7 +77,8 @@ export class Sound extends Entity {
       const data = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    // Resume inside the input event, including an interruption on iOS.
+    this.ctx.resume().catch(() => {});
   }
 
   update(_dt, game) {
@@ -68,6 +88,8 @@ export class Sound extends Entity {
   /** Sound on / off (O, or the pause menu). */
   toggle(game) {
     this.muted = !this.muted;
+    if (!this.muted) this.start();
+    this.setVolume();
     try {
       localStorage.setItem(STORAGE_KEY, this.muted ? 'off' : 'on');
     } catch {

@@ -202,6 +202,7 @@ export class Game {
       // Only the open menus get time. This also preserves queued hits and the daylight clock.
       if (pause.child?.isOpen) pause.child.update(dt, this);
       pause.update(dt, this);
+      this.music?.update(dt, this); // fade and apply the pause menu's audio settings
       if (this.customizer?.isOpen || this.camera.view?.enabled) this.cameraRig.update(dt, this);
       this.input.endFrame();
       return;

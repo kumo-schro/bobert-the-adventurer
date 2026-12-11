@@ -841,6 +841,7 @@ game.add(new MapScreen()); // M: where you are, and where your quest is
 game.add(new PauseMenu()); // Esc (after the menus it opens, so it knows when they close)
 const titleScreen = game.add(new TitleScreen());
 game.add(new Sound()); // sword swishes and hits (O turns sound off)
+if (!testing || params.has('profile')) game.sound.prepare();
 game.add(new Music()); // background music that follows the mood (pause menu turns it off)
 mainQuest.announce();
 

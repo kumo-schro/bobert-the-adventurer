@@ -64,8 +64,12 @@ To add a new one (after a big change to what's saved): add it to `MAKE` in `save
 Run `npm run profile` to tour the village, jungle, Amberfall and dream in a fresh Chromium profile.
 The script starts its own local Vite server, orbits the camera once per stop and prints timings.
 For a longer trip try `npm run profile -- --places=village,road,jungle,amberfall,frost,tulane,fire,dream,deep,mine --frames=300 --out=/tmp/bobert.json`.
-The road stop runs up the beach road on Amberfall to exercise streaming. Use `--shots=/tmp/bobert`
-to keep a picture at each stop. `--cpu` records a DevTools CPU profile of loading next to the JSON.
+The `road` stop runs up the beach road on Amberfall to exercise streaming. Add `fight` for the
+Viniac in its jungle clearing or `roost` for The Hush. Each fights back as Bobert fires the bow.
+Check `healthLost` to confirm that hits landed during the timed frames. Use `--shots=/tmp/bobert`
+to keep a picture at each stop. `--cpu` records a DevTools CPU profile of loading and each stop next to the JSON.
+The `hitches` list splits any frame over 50 ms into update and draw submission time and shows
+how many shader programs were added. It lets you match a spike to the frame in the CPU profile.
 Profiling itself adds overhead, so leave it off when comparing timings.
 
 Compare the same machine, renderer, scenes, frame count, and drawing resolution. The default is
