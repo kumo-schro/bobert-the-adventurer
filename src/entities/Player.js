@@ -1539,7 +1539,8 @@ export class Player extends Entity {
     const magic = this.boltMagic; // a fire mage's bolts explode, a frost mage's freeze, and so on
     const damage = (this.attackDamage + (counter ? this.counterBonus : 0)) * (this.critSwing ? 2 : 1);
     const velocity = MagicBolt.aim(start, aimAt, angle);
-    const hit = new Set(); // one hit per monster even if it catches every ray of a fan
+    const hit = new Set(); // one direct hit per monster even if it catches every ray of a fan
+    const affected = new Set(); // explosions and lightning share their exclusions across the fan too
     const turns = this.move.fan ? [0, -0.28, 0.28] : [0];
     if (this.move.burst) magic.splash = Math.max(magic.splash ?? 0, big ? 3.2 : 2.4);
     if (big && this.onBeat && magic.bigSplash) magic.bigSplash *= 1.6;
@@ -1549,7 +1550,7 @@ export class Player extends Entity {
     for (const turn of turns) {
       const ray = velocity.clone().applyAxisAngle(UP, turn);
       game.add(new MagicBolt(start, ray, damage, {
-        ...magic, big, counter, hit, pierce: this.move.pierce, element: element(this.weapon, this.subclass),
+        ...magic, big, counter, hit, affected, pierce: this.move.pierce, element: element(this.weapon, this.subclass),
         doubleChain: big && this.subclass === 'storm',
       }));
     }

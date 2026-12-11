@@ -1,7 +1,7 @@
 // Cache a coarse neighbourhood per patch of ground, in the original collision order.
 // Moving colliders stay in every list, so a walk or a sliding puzzle block needs no reindex.
 const TILE = 32;
-const PAD = 12;
+export const COLLISION_PADDING = 12;
 export class Colliders extends Array {
   static get [Symbol.species]() { return Array; }
 
@@ -25,7 +25,7 @@ export class Colliders extends Array {
     if (!nearby) {
       const cx = (ix + 0.5) * TILE;
       const cz = (iz + 0.5) * TILE;
-      const reach = TILE / 2 + PAD;
+      const reach = TILE / 2 + COLLISION_PADDING;
       nearby = [];
       for (const c of this) {
         if (c.isMonster || c.moving) nearby.push(c);
@@ -53,7 +53,7 @@ export class Colliders extends Array {
 export function pushOut(pos, radius, colliders, ignore = null) {
   const skip = typeof ignore === 'function' ? ignore : (c) => c === ignore;
   const x = pos.x, z = pos.z;
-  let list = radius < PAD ? colliders.near?.(x, z) ?? colliders : colliders;
+  let list = radius < COLLISION_PADDING ? colliders.near?.(x, z) ?? colliders : colliders;
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
     if (skip(c)) continue;
@@ -61,7 +61,7 @@ export function pushOut(pos, radius, colliders, ignore = null) {
     else if (c.halfX !== undefined) pushOutOfBox(pos, radius, c);
     else pushOutOfCircle(pos, radius, c);
     // A big correction (e.g. loaded inside a building) may carry us past the padded edge.
-    if (list !== colliders && (Math.abs(pos.x - x) + radius >= PAD || Math.abs(pos.z - z) + radius >= PAD)) {
+    if (list !== colliders && (Math.abs(pos.x - x) + radius >= COLLISION_PADDING || Math.abs(pos.z - z) + radius >= COLLISION_PADDING)) {
       list = colliders;
       i = list.indexOf(c);
     }

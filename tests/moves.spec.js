@@ -179,6 +179,74 @@ test('all three classes can topple a monster with a combo and strike again befor
   }
 });
 
+test('fast shots hit up close and stop at a thin wall or the end of their range', async ({ page }) => {
+  await openGame(page);
+  const shots = await page.evaluate(async () => {
+    const { Spider } = await import('/src/entities/Spider.js');
+    const { Slime } = await import('/src/entities/Slime.js');
+    const { DB } = await import('/src/data/db.js');
+    const t = game.test, p = game.player;
+    p.giveBow();
+    const results = {};
+    for (const cls of ['warrior', 'mage']) {
+      p.setClass(cls);
+      const shoot = (close = false) => {
+        t.teleport(-20, 30, { facing: 0 });
+        const target = t.spawn(close ? Spider : Slime, { distance: close ? 1.1 : 2.6, health: 120 });
+        t.press(p.casts ? 'swing' : 'bow', 1);
+        // A slow device can take 50 ms between frames.
+        for (let i = 0; i < 18; i++) game.advance(0.05);
+        game.remove(target);
+        return target.health < target.maxHealth;
+      };
+      const wall = { x: -20, z: 31.35, halfX: 1, halfZ: 0.05 };
+      game.colliders.push(wall);
+      const throughWall = shoot();
+      game.colliders.splice(game.colliders.indexOf(wall), 1);
+      const range = DB.weapons[p.casts ? p.weapon.id : 'bow'].stats.range;
+      const normal = range.value;
+      range.value = 0.4;
+      const pastRange = shoot();
+      range.value = normal;
+      results[cls] = { throughWall, pastRange, clear: shoot(), close: shoot(true) };
+    }
+    return results;
+  });
+  for (const [cls, hits] of Object.entries(shots)) {
+    expect.soft(hits, cls).toEqual({ throughWall: false, pastRange: false, clear: true, close: true });
+  }
+});
+
+test('a splash never cancels a direct hit from a piercing spell or a fan', async ({ page }) => {
+  await openGame(page, { cls: 'mage' });
+  const hits = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const t = game.test, p = game.player;
+    p.giveWeapon('dragonfire');
+    p.setSubclass('frost');
+    t.teleport(-20, 30, { facing: 0 });
+    const slime = (x, z) => t.spawn(Slime, { at: { x, z }, health: 120 });
+    const front = slime(-20, 33.5), back = slime(-20, 35.5);
+    t.press('swing');
+    t.step(1);
+    // Ordinary knockback from the explosion has worn off. Ice lasts longer.
+    const frozen = [front, back].every(m => m.health < m.maxHealth && m.stunTimer > 0);
+    game.remove(front);
+    game.remove(back);
+    p.setSubclass('fire');
+    t.teleport(-20, 30, { facing: 0 });
+    const center = slime(-20, 36), side = slime(-18.4, 36), nearby = slime(-20, 37.6);
+    t.press('swing');
+    t.step(1);
+    const hurt = m => m.maxHealth - m.health;
+    return { frozen, center: hurt(center), side: hurt(side), splash: hurt(nearby) };
+  });
+  expect.soft(hits.frozen).toBe(true);
+  expect(hits.splash).toBeGreaterThan(0);
+  expect(hits.center).toBeGreaterThan(hits.splash);
+  expect(hits.side).toBeGreaterThan(hits.splash);
+});
+
 test('frost pierces a line, a delayed cast fans out, and a Turtle counters after guarding', async ({ page }) => {
   await openGame(page);
   const result = await page.evaluate(async () => {

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { colliderAt } from '../core/collision.js';
+import { fly } from './projectile.js';
 import { createArrow } from '../models/gear.js';
 import { disposeModel } from '../models/character.js';
-import { BOW, SEA } from '../config.js';
+import { BOW } from '../config.js';
 
 export const ARROW_GRAVITY = 3;
 
@@ -39,31 +39,18 @@ export class Arrow extends Entity {
 
     const pos = this.object3d.position;
     this.velocity.y -= ARROW_GRAVITY * dt;
-    pos.addScaledVector(this.velocity, dt);
-    this.travelled += this.speed * dt;
+    const stop = fly(this, game, dt, this.speed, BOW.range, 0.35);
     this.object3d.lookAt(pos.x + this.velocity.x, pos.y + this.velocity.y, pos.z + this.velocity.z);
+    if (stop === 'blocked') this.stuck = 1.5; // thunk!
+    else if (stop) game.remove(this);
+  }
 
-    for (const monster of game.monsters) {
-      if (monster.hidden || monster.health <= 0 || this.hit.has(monster)) continue;
-      const m = monster.object3d.position;
-      if (Math.hypot(m.x - pos.x, m.z - pos.z) < monster.radius + 0.35 && pos.y < m.y + monster.radius * 2 + 1 && pos.y >= m.y - 1) {
-        this.hit.add(monster);
-        const speed = Math.hypot(this.velocity.x, this.velocity.z);
-        const p = game.player;
-        const extra = (p.useSmite?.(game, monster, this) ?? 0) + (p.sneakBonus?.(game, monster, this.damage) ?? 0); // a paladin's Divine Smite, a rogue's Sneak Attack
-        monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage + extra, { kind: 'arrow', finisher: this.charged });
-        game.remove(this);
-        return;
-      }
-    }
-
-    const ground = game.isWalkable(pos.x, pos.z) ? game.heightAt(pos.x, pos.z) : SEA.floor;
-    const blocked = colliderAt(pos.x, pos.z, game.colliders, (c) => c === game.player.collider || c.isMonster);
-    if (pos.y <= ground || blocked) {
-      this.stuck = 1.5; // thunk!
-      return;
-    }
-    if (this.travelled > BOW.range) game.remove(this);
+  strike(game, monster) {
+    const speed = Math.hypot(this.velocity.x, this.velocity.z) || 1;
+    const p = game.player;
+    const extra = (p.useSmite?.(game, monster, this) ?? 0) + (p.sneakBonus?.(game, monster, this.damage) ?? 0); // a paladin's Divine Smite, a rogue's Sneak Attack
+    monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage + extra, { kind: 'arrow', finisher: this.charged });
+    return false;
   }
 
   /**
