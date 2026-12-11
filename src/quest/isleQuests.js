@@ -55,7 +55,15 @@ export class IsleHuntQuest extends Quest {
   }
 
   updateObjective() {
-    this.setObjective(`Defeat ${this.what} (${this.done}/${this.count})`, () => this.nearest() ?? this.near);
+    if (this.id === 'nightBats' && !this.game.dayNight.isNight) {
+      this.setObjective('Rest until dusk at the Hollowmere crystal', this.game.crystals.stops.find(s => s.stop === 'Hollowmere'));
+    } else this.setObjective(`Defeat ${this.what} (${this.done}/${this.count})`, () => this.nearest() ?? this.near);
+  }
+
+  update(_dt, game) {
+    if (this.stage !== 'active' || this.id !== 'nightBats' || this.night === game.dayNight.isNight) return;
+    this.night = game.dayNight.isNight;
+    this.updateObjective();
   }
 }
 

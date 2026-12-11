@@ -149,6 +149,8 @@ export function saveData(game) {
     world: {
       time: game.dayNight.time,
       weather: game.weather.save(),
+      crystals: [...game.crystals.visited],
+      windRoad: game.windRoad.save(),
       trail: game.trail.save(),
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
@@ -182,6 +184,7 @@ function apply(game, data) {
     applyQuests(game, upgradeQuests(data));
     applyWorld(game, data.world);
     placePlayer(game, data.player);
+    game.windRoad.load(data.world.windRoad);
   } finally {
     game.questLog.toast = toast;
   }
@@ -248,6 +251,7 @@ function applyQuests(game, saved) {
 function applyWorld(game, world) {
   game.dayNight.time = world.time;
   game.weather.load(world.weather);
+  game.crystals.visited = new Set(world.crystals ?? []);
   game.trail.load(world.trail);
   if (world.forgeBuilt && !FORGE_SHOP.forgeBuilt) {
     FORGE_SHOP.forgeBuilt = true;

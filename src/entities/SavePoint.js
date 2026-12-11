@@ -13,9 +13,10 @@ const REARM = 5; // walk this far away and it'll save again next time
  * you can give it one. It's also where you get back up if you're knocked out.
  */
 export class SavePoint extends Entity {
-  constructor({ x, y = 0, z }, name = 'a save point') {
+  constructor({ x, y = 0, z }, name = 'a save point', stop = null) {
     super();
     this.name = name;
+    this.stop = stop;
     this.object3d.position.set(x, y, z);
     this.armed = true;
     part(this.object3d, [1.0, 0.5, 1.0], '#7d8088', [0, 0.25, 0]);
@@ -42,15 +43,28 @@ export class SavePoint extends Entity {
   }
 
   update(dt, game) {
-    this.crystal.rotation.y += dt * 1.5;
-    this.crystal.position.y = 1.7 + Math.sin(game.elapsed * 2) * 0.12;
     const player = game.player;
     const p = player.object3d.position;
     const pos = this.object3d.position;
     const dist = Math.hypot(p.x - pos.x, p.z - pos.z);
+    this.object3d.visible = game.camera.position.distanceToSquared(pos) < 105 ** 2;
+    if (dist > REARM) this.armed = true;
+    if (this.stop && dist < 25) {
+      // The Hall crystal stands at the far edge of its plaza. Count arriving
+      // at the Stone or Ida's table from the south, too.
+      const centre = this.stop === 'Hall of Paths' ? game.pathIsle.hall : pos;
+      if (Math.hypot(p.x - centre.x, p.z - centre.z) < 15) game.crystals.visit(this);
+    }
+    if (!this.object3d.visible) return;
+    this.crystal.rotation.y += dt * 1.5;
+    this.crystal.position.y = 1.7 + Math.sin(game.elapsed * 2) * 0.12;
     const near = dist < TOUCH && Math.abs(p.y - pos.y) < 2 && !player.dead && !player.swimming;
     this.ring.material.opacity = 0.35 + Math.sin(game.elapsed * 3) * 0.15 + (near ? 0.3 : 0);
-    if (dist > REARM) this.armed = true;
+    if (dist < 2.8 && Math.abs(p.y - pos.y) < 2 && !player.swimming && !player.boat && !player.dead && !game.isUiOpen()
+        && game.underwater.mode === 'normal' && !game.bossBar.boss) {
+      const prompt = this.stop ? 'Press T to rest or travel' : 'Press T to rest at the crystal';
+      game.dialog.offerInteraction(prompt, dist + .45, () => game.crystals.openAt(this));
+    }
     if (!near || !this.armed || game.isUiOpen()) return;
     this.armed = false;
     player.spawn.copy(p); // knocked out? You'll get back up here.

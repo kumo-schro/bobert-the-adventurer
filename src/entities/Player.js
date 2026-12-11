@@ -1059,6 +1059,7 @@ export class Player extends Entity {
     if (!this.swimming && this.swiftCrystal) speed *= CRYSTALS.swift.speed;
     if (!this.swimming) speed *= 1 + this.fx.move; // Fleet feet, from levelling up
     if (!this.swimming && this.buffs.quickFeet) speed *= BUFFS.quickFeet.speed;
+    if (game.windRoad.boost > 0 && !this.isAttacking && !this.shielding && !this.drawing && !this.swimming) speed *= 1.7;
     this.updateAbilities(dt, game);
     this.lungeTimer = Math.max(0, (this.lungeTimer ?? 0) - dt);
     if (this.stunTimer === 0 && !this.rolling && !this.skyStriking && this.lungeTimer === 0) {

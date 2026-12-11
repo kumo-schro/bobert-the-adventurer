@@ -55,7 +55,7 @@ export class DayNight extends Entity {
   }
 
   update(dt, game) {
-    this.time += dt / DAY.length;
+    if (!game.isUiOpen()) this.time += dt / DAY.length;
     if (this.time >= 1) {
       this.time %= 1;
       game.weather?.newDay();

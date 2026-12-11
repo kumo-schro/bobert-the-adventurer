@@ -238,7 +238,9 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 *Checkpoints: `winston` (the king is beaten, the cage is still shut), `isle` (on the island)*
 - Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
 - **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. A warm autumn wind blows maple leaves across the stone roads. In the distance the hills fade into a haze the colour of honey. Winston waits on the south beach to sail you back to Tulane or home to the dock.
-- A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick. The first path is free; changing it later costs **10,000 coins**. The stone can also **change your class** (warrior, mage or monk) for **10,000 coins**, and then you choose a path for the new class for free.
+- The **Wind Run** lines the road from the beach to the Hall. Catch a gold hoop to race ahead in a gust of wind. Catch all eight in one run for 90 coins and a time to beat. Leaving the road or starting over resets the run. A save remembers a run in progress.
+- **Crystal travel.** At any outdoor save crystal you can rest until dusk or the next morning. In Amberfall, use a crystal to travel for free between the five places you’ve discovered. Travel itself leaves your last save where it was.
+- A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick. The first path is free; changing it later costs **300 coins**. The stone can also **change your class** (warrior, mage or monk) for **300 coins**, and then you choose a path for the new class for free.
   - A **warrior** has five paths:
     - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
     - **Berserker**: every sword hit does 1 more damage, swings 25% faster, a horned helmet.
@@ -267,7 +269,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
     3. *Gloopus the Slime King*: a huge crowned slime (120 health, 4 damage) in a clearing past the village. Every 20 health it loses, two little slimes splat off it.
     - Neighbours: **Fern** and **Tobin**.
   - **Hollowmere** (north, purple and blue roofs). Elder **Willa**:
-    1. *Night Watch*: defeat 5 night bats (wait for night).
+    1. *Night Watch*: defeat 5 night bats. The crystal lets you skip to dusk and Willa stays awake on watch.
     2. *The Old Bells*: four bells of different sizes on a wooden frame. Ring them "from the deepest voice to the smallest squeak" (biggest to smallest). A wrong bell starts it again. Then open the chest.
     3. *Duskwing the Bat Queen*: a giant bat with a silver crown (105 health, 4 damage) past the village. While she's after you, she calls two night bats every 5 seconds.
     - Neighbours: **Nell** and **Otis**.

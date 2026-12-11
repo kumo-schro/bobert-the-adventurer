@@ -186,7 +186,7 @@ export class ClassPicker extends Entity {
     const title = this.forSubclass ? 'Choose your path' : changing ? 'Change your class' : 'Who is Bobert?';
     let message;
     if (!this.forSubclass && changing) message = `Pick a new way to fight. It costs ${changePrice} coins, and then you choose a path for your new class (for free). You have ${coins(p.coins)} coins.`;
-    else if (!this.forSubclass) message = `Pick how you want to fight! Changing it later costs ${changePrice} coins, so choose well.`;
+    else if (!this.forSubclass) message = `Pick a fighting style. You can try another class later at the Hall of Paths.`;
     else if (changing) message = `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! Changing your path costs ${changePrice} coins. You have ${coins(p.coins)} coins.`;
     else message = `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! Your first path is free, but changing it later costs ${changePrice} coins.`;
     const cost = this.cost;

@@ -1,0 +1,64 @@
+import { test, expect, openGame, saveAndLoad } from './helpers.js';
+
+test('wait for the night watch, talk to Willa after dark and take a crystal back to the Hall', async ({ page }) => {
+  await openGame(page, { checkpoint: 'dungeons' });
+  const result = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    const w = t.find('Willa');
+    const c = game.savePoints.find(s => s.name.includes('Hollowmere'));
+    const { x, z } = c.object3d.position;
+    t.teleport(x + 2.1, z);
+    t.step(.2);
+    t.press('interact');
+    const menu = game.ui.find(m => m.isOpen && m.items);
+    const dusk = menu?.items().findIndex(i => i.name.includes('dusk')) ?? -1;
+    if (dusk >= 0) t.pressKey('Digit' + (dusk + 1));
+    t.step(5);
+    const night = game.dayNight.isNight;
+    const canTalk = !w.asleep && !!t.talkTo(w);
+    t.closeMenus();
+    t.teleport(x + 2.1, z);
+    t.step(.1);
+    t.press('interact');
+    const hall = menu?.items().findIndex(i => i.name === 'Hall of Paths') ?? -1;
+    const locked = menu?.items().find(i => i.name === 'Maplewood')?.locked;
+    if (hall >= 0) t.pressKey('Digit' + (hall + 1));
+    const p = game.player.object3d.position;
+    const h = game.pathIsle.hall;
+    return { night, canTalk, locked: !!locked, arrived: Math.hypot(p.x - h.x, p.z - h.z) < 15 };
+  });
+  expect(result).toEqual({ night: true, canTalk: true, locked: true, arrived: true });
+  const { before, after } = await saveAndLoad(page);
+  expect(after.world.crystals).toEqual(before.world.crystals);
+  expect(after.world.crystals).toContain('Hollowmere');
+});
+
+test('ride the wind rings to the Hall, bank the first prize once and step off the road to end the boost', async ({ page }) => {
+  await openGame(page, { checkpoint: 'isle' });
+  const r = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    game.player.godMode = true;
+    const road = game.windRoad;
+    const run = () => {
+      const coins = game.player.coins;
+      for (const ring of road.rings) {
+        t.walkTo(ring.x, ring.z + .5, { within: .4, seconds: 8 });
+        t.closeMenus();
+      }
+      return game.player.coins - coins;
+    };
+    const prize = run();
+    const boosted = road.boost > 0;
+    game.pathIsle.travel(game);
+    t.step(.2);
+    const reset = !road.boost;
+    const replay = run();
+    return { prize, boosted, reset, replay, best: road.best };
+  });
+  expect(r.prize).toBeGreaterThan(0);
+  expect(r.replay).toBe(0);
+  expect(r.best).toBeGreaterThan(0);
+  expect(r.boosted && r.reset).toBe(true);
+});

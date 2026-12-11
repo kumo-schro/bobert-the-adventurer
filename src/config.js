@@ -833,7 +833,7 @@ export const LEVEL_PATHS = {
 // and a boss: see AMBERFALL in story.js). Tough monsters guard it all, and bats come out at night.
 export const ISLE = {
   name: 'Amberfall',
-  changePrice: 10000, // coins to change your class, or your subclass once you have one, at the Hall of Paths (the first subclass is free)
+  changePrice: 300, // coins to change your class, or your subclass once you have one, at the Hall of Paths (the first subclass is free)
   trees: 650,
   shrineRing: 80, // how far the shrines are from the Hall
   villageRing: 165, // how far the three villages are from the Hall

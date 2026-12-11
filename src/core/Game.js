@@ -142,6 +142,7 @@ export class Game {
   teleport(x, z, { y = null, facing } = {}) {
     const player = this.player;
     player.resetCombat();
+    if (this.windRoad?.taken) this.windRoad.reset();
     player.object3d.position.set(x, y ?? (this.isWalkable(x, z) ? this.heightAt(x, z) : 0), z);
     player.velocity.set(0, 0, 0);
     player.swimming = false;

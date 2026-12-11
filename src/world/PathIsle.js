@@ -313,7 +313,7 @@ export class PathIsle extends Entity {
     const p = game.player;
     p.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
-    if (!p.visitedIsle) game.questLog?.toast(`${ISLE.name}! Follow the road to the Hall of Paths.`, { seconds: 6, icon: '🧭' });
+    if (!p.visitedIsle) game.questLog?.toast(`${ISLE.name}! Run through the gold rings to reach the Hall of Paths.`, { seconds: 6, icon: '🧭' });
     p.visitedIsle = true;
     this.updateQuest(game);
   }

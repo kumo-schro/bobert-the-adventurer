@@ -19,6 +19,7 @@ import { Gathering } from './world/Gathering.js';
 import { Jungle } from './world/Jungle.js';
 import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
+import { WindRoad } from './world/WindRoad.js';
 import { PathIsle } from './world/PathIsle.js';
 import { DeepWorld, DiveSpot } from './world/Deep.js';
 import { Dungeon, DungeonDoor } from './world/Dungeon.js';
@@ -39,6 +40,7 @@ import { Particles } from './entities/Particles.js';
 import { Player } from './entities/Player.js';
 import { Npc } from './entities/Npc.js';
 import { Grayson } from './entities/Grayson.js';
+import { CrystalMenu } from './ui/CrystalMenu.js';
 import { SavePoint } from './entities/SavePoint.js';
 import { colliderAt } from './core/collision.js';
 import { Shark } from './entities/Shark.js';
@@ -164,6 +166,7 @@ const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
 const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
+game.add(new WindRoad(pathIsle));
 // Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).
 const dungeons = ['mine', 'caves', 'vault'].map((id, i) => {
   const dungeon = game.add(new Dungeon(id));
@@ -601,7 +604,7 @@ const freeSpotNear = (x, z, y = null) => {
 };
 const towerSide = PLACES.towerIsland;
 const villageSave = freeSpotNear(-4, 4);
-for (const [spot, name] of [
+for (const [spot, name, stop] of [
   [villageSave, 'the village save point'],
   [freeSpotNear(towerSide.x - towerSide.radius + 6, towerSide.z), 'the tower island save point'],
   ...smallIslands.map((s) => [freeSpotNear(s.center.x - 2, s.center.z + 2), 'a little island save point']),
@@ -609,13 +612,13 @@ for (const [spot, name] of [
   [freeSpotNear(fireIsland.arrive.x - 5, fireIsland.arrive.z + 3), 'the fire island save point'],
   [freeSpotNear(dream.arrive.x + 3, dream.arrive.z - 2, dream.y), 'the dream save point'],
   [freeSpotNear(tulane.captainSpot.x - 4, tulane.captainSpot.z - 2), 'the Tulane save point'],
-  [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), `the ${ISLE.name} beach save point`],
-  ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`]),
-  [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point'], // on the Hall's floor, north of the Stone (between two roads)
+  [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), `the ${ISLE.name} beach save point`, 'South beach'],
+  ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`, v.name]),
+  [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point', 'Hall of Paths'], // on the Hall's floor, north of the Stone (between two roads)
   [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
   ...dungeons.map((d) => [freeSpotNear(d.saveSpot.x, d.saveSpot.z), `the save point in ${d.name}`]),
 ]) {
-  game.add(new SavePoint(spot, name));
+  game.add(new SavePoint(spot, name, stop));
 }
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 const zachIsland = smallIslands.find((s) => s.center.x < 0 && s.center.z > 0) ?? smallIslands[0];
@@ -732,7 +735,7 @@ const isleQuests = {
     return [slimes, lanterns, king];
   },
   Hollowmere: (q, v) => {
-    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats (they come out at night)', match: (m) => m.isNightBat, reward: 60 });
+    const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats in the meadow', match: (m) => m.isNightBat, near: meadowNear(v), reward: 60 });
     const bells = new IslePuzzleQuest(game, { id: 'bells', story: q.bells, puzzle: pathIsle.puzzles.bells, objective: 'Ring the old bells, from the deepest voice to the smallest', after: bats, reward: 40 });
     const queen = new IsleBossQuest(game, { id: 'batQueen', story: q.batQueen, make: () => new BatQueen(v.bossSpot), objective: 'Defeat Duskwing the Bat Queen past Hollowmere', after: bells, reward: ISLE.batQueen.reward });
     return [bats, bells, queen];
@@ -748,7 +751,7 @@ const isleQuests = {
 for (const v of [mapleVillage, hollowVillage, emberVillage]) {
   const def = v.def;
   const home = { x: v.center.x, z: v.center.z, radius: 6 };
-  game.add(new Npc({ name: def.elder, look: LOOKS[def.look], position: v.elderSpot, facing: v.elderFacing, quests: isleQuests[def.name](def.quests, v), home: v.houses[0].door }));
+  v.elder = game.add(new Npc({ name: def.elder, look: LOOKS[def.look], position: v.elderSpot, facing: v.elderFacing, quests: isleQuests[def.name](def.quests, v), home: def.quests.nightBats ? null : v.houses[0].door }));
   def.neighbours.forEach((n, i) => {
     game.add(new Npc({ name: n.name, look: LOOKS[n.look], lines: n.lines, position: v.chatterSpots[i], wander: home, home: v.houses[i + 1].door }));
   });
@@ -783,6 +786,7 @@ game.add(new Trail());
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
 game.add(new Dialog());
+game.add(new CrystalMenu());
 game.add(forgeShop);
 game.add(weaponRack);
 game.add(weaponBag);

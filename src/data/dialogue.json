@@ -2253,7 +2253,7 @@
     "lines": [
       "Hello, dear. I'm Willa, the oldest person in Hollowmere. If there's anyone older on Amberfall, I'd love to meet them.",
       "Every night the bats come swooping over the meadows. Who can sleep through all that squeaking?",
-      "Would you wait till dark and chase off five of them? They're quick little things. Listen for their wings."
+      "Would you chase off five of them for me? You can rest by our blue crystal until dusk. I'll keep watch here."
     ]
   },
   "quest.nightBats.active": {
@@ -2262,7 +2262,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa while you are still beating night bats.",
     "lines": [
-      "Wait for sunset, dear. Then listen for the flutter of wings over the meadows. Chase off five bats."
+      "Rest by the crystal if it's still light out, dear. Once it gets dark, listen for wings over the meadow."
     ]
   },
   "quest.nightBats.turnIn": {
