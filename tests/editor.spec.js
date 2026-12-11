@@ -3,31 +3,50 @@
 // Ideas tab are saved at once and keep up with changes made from the command line.
 import { test, expect, openGame } from './helpers.js';
 
-test('a changed monster number reaches monsters that are already out, and new ones', async ({ page }) => {
+test('live edits update monster and weapon stats and can be undone', async ({ page }) => {
   await openGame(page);
-  const r = await page.evaluate(async () => {
-    const { DB } = await import('/src/data/db.js');
-    const { Spider } = await import('/src/entities/Spider.js');
-    const spider = game.test.spawn(Spider, { distance: 8 });
-    const before = { health: spider.maxHealth, damage: spider.damage };
-    const stats = DB.monsters.spider.stats;
-    const old = { health: stats.health.value, damage: stats.damage.value };
-    // What saving in the editor does in the game (see the import.meta.hot block in db.js).
-    stats.health.value = old.health * 3;
-    stats.damage.value = old.damage + 2;
-    window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed: ['monsters'] } }));
-    const after = { health: spider.maxHealth, damage: spider.damage };
-    const fresh = game.test.spawn(Spider, { distance: 8 });
-    const newOne = { health: fresh.maxHealth, damage: fresh.damage };
-    stats.health.value = old.health;
-    stats.damage.value = old.damage;
-    window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed: ['monsters'] } }));
-    return { before, after, newOne, back: { health: spider.maxHealth, damage: spider.damage } };
+  await test.step('existing and newly spawned spiders', async () => {
+    const r = await page.evaluate(async () => {
+      const { DB } = await import('/src/data/db.js');
+      const { Spider } = await import('/src/entities/Spider.js');
+      const spider = game.test.spawn(Spider, { distance: 8 });
+      const before = { health: spider.maxHealth, damage: spider.damage };
+      const stats = DB.monsters.spider.stats;
+      const old = { health: stats.health.value, damage: stats.damage.value };
+      // What saving in the editor does in the game (see the import.meta.hot block in db.js).
+      stats.health.value = old.health * 3;
+      stats.damage.value = old.damage + 2;
+      window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed: ['monsters'] } }));
+      const after = { health: spider.maxHealth, damage: spider.damage };
+      const fresh = game.test.spawn(Spider, { distance: 8 });
+      const newOne = { health: fresh.maxHealth, damage: fresh.damage };
+      stats.health.value = old.health;
+      stats.damage.value = old.damage;
+      window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed: ['monsters'] } }));
+      return { before, after, newOne, back: { health: spider.maxHealth, damage: spider.damage } };
+    });
+    expect.soft(r.after.health, 'the spider already out got tougher').toBeGreaterThan(r.before.health);
+    expect.soft(r.after.damage, 'and hits harder').toBeGreaterThan(r.before.damage);
+    expect.soft(r.newOne.health, 'a new spider is tougher too').toBeGreaterThan(r.before.health);
+    expect.soft(r.back, 'and back to normal when changed back').toEqual(r.before);
   });
-  expect(r.after.health, 'the spider already out got tougher').toBeGreaterThan(r.before.health);
-  expect(r.after.damage, 'and hits harder').toBeGreaterThan(r.before.damage);
-  expect(r.newOne.health, 'a new spider is tougher too').toBeGreaterThan(r.before.health);
-  expect(r.back, 'and back to normal when changed back').toEqual(r.before);
+  await test.step('the weapon in hand and arrows', async () => {
+    const r = await page.evaluate(async () => {
+      const { DB } = await import('/src/data/db.js');
+      const p = game.player;
+      p.giveBow();
+      const read = () => ({ weapon: p.attackDamage, arrow: p.arrowDamage });
+      const before = read();
+      const stats = [p.weapon.id, 'bow'].map(id => DB.weapons[id].stats.damage);
+      for (const stat of stats) stat.value++;
+      const after = read();
+      for (const stat of stats) stat.value--;
+      return { before, after, back: read() };
+    });
+    expect.soft(r.after.weapon, 'weapon damage').toBeGreaterThan(r.before.weapon);
+    expect.soft(r.after.arrow, 'arrow damage').toBeGreaterThan(r.before.arrow);
+    expect.soft(r.back).toEqual(r.before);
+  });
 });
 
 test('the debug menu (only when playing locally) links to the editor', async ({ page }) => {

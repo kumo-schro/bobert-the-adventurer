@@ -1,29 +1,34 @@
 # Tests
 
-`npm test` plays the game in a headless browser and checks that its core works: about 30 tests,
-around 2 minutes. They're meant to give confidence that a change didn't break the game, not to
-pin down numbers: they never check a monster's health or a price, so tuning the game doesn't break
-them.
+`npm test` plays the game in headless Chromium. Tests check what the player can do and see.
+For example, a stronger attack should deal more damage, so tuning its damage in the editor
+doesn't require changing the test.
 
 | File | What it checks |
 |---|---|
-| `start.spec.js` | A brand new adventure: title screen, class, look, the intro, then home with the first quest (and everything at home stands on the ground). |
-| `controls.spec.js` | Walking, running, jumping and rolling over hills; every class's attack; blocking; the bow; swimming; the boat; being knocked out; levelling up; the touch controls on a phone. |
-| `abilities.spec.js` | The paths' special abilities (Shield Bash, Sneak Attack, Divine Smite, Sky Strike), and choosing and changing path and class at the Hall of Paths. |
-| `world.spec.js` | On every island (checking you really got there), everything stands on the ground (people on land, nothing sunk into a hill or floating), nothing's position is broken, and you can walk off from where you arrive. Flyers go over hills. |
-| `story.spec.js` | The whole story, in four acts: every checkpoint starts cleanly with somewhere to go, every big chapter is played through to the end (the first boss without god mode), the arrow's way to other places (a cave, a dock, a portal) takes you on, and after each chapter there's something to do next. |
-| `dungeons.spec.js` | Amberfall's three dungeons, each played through from Ida's quest to the treasure with the real controls (fights, pushing blocks, lighting braziers, turning mirrors) following the arrow; saving in one keeps the rooms done; knocked out in a fight starts it over; a brazier goes out if you're slow. |
-| `saves.spec.js` | Saving at a crystal and Continue on the title screen (with a new weapon in hand); saving and loading gives back the same game (in the boat, swimming, mid-quest, mid-duel); saves from older versions still load the same (`tests/saves/`). |
-| `editor.spec.js` | The game database and its editor: a monster number changed in the database reaches monsters already out (and new ones); every page of the editor opens; ideas typed into the Ideas tab are saved at once and keep up with changes from the command line (while testing they go to `test-results/ideas.json`, not the owner's). |
-| `live.spec.js` | The production build (or the real website), with real clicks and keys: it loads, a new adventure starts, and you can walk to the merchant (following the quest arrow) and start his quest. |
+| `start.spec.js` | Start a new adventure as a mage, choose a look, watch the intro to the end and arrive home with the first quest. |
+| `controls.spec.js` | Walk, run, jump, roll, fight, block, charge a bow, swim, sail, recover from a knockout and level up. Switching windows pauses the game and releases input. Phone controls cover movement, dialogue, held attacks, the quest tracker and menus. |
+| `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths. |
+| `moves.spec.js` | Weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. |
+| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. The slime boss changes attacks and shows a hint in the second stage. |
+| `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
+| `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Flyers clear hills, shrines fade out of the way and treasure lands on slopes. |
+| `story.spec.js` | Four acts cover the story checkpoints, major quests, fights, travel and directions to the next objective. The first boss fight runs with normal player damage. Bram offers the Amber Colossus quest first. |
+| `amberfall.spec.js` | Wait until dusk, talk to Willa, travel between unlocked crystals and earn the wind race prize once. Resume lighting the fair lamps after reloading and use the charm to survive a hit. |
+| `dungeons.spec.js` | Follow the arrow through all three dungeons from Ida's quest to the treasure. Save completed rooms, restart a fight after a knockout and check the brazier timer while reading the map. |
+| `trail.spec.js` | Follow songbird clues without changing the tracked quest. Gifts persist after loading, songs can replay and the whole flock sings after the last visit. |
+| `saves.spec.js` | Save at a crystal and use Continue with a new weapon. Reload a levelled knight, a boat trip, a swim, a solved puzzle, a duel and earlier versions' saves. |
+| `editor.spec.js` | Check the debug menu link and open editor tabs. Live edits affect existing and new monsters, the equipped weapon and arrows. Ideas save as you type and reflect changes from the command line. The test uses `test-results/ideas.json` for ideas. |
+| `live.spec.js` | On the production build or real website, start a warrior adventure, skip the intro, follow the arrow and start the merchant's quest with clicks and keys. |
 
 ## Commands
 
-- `npm test`: everything above but the website check, against the game running locally.
-- `npm run check`: build, `npm test`, then `live.spec.js` on the fresh production build. Run it before calling a change done.
-- `npm run ship`: the way to deploy (`scripts/ship.sh`). Only from main, only with everything that goes into the game committed; then `npm run check`, push, deploy, and `npm run check:live` on the real website (rolling back if it fails).
-- `npm run check:live`: `live.spec.js` on the real website.
-- `npx playwright test story -g "act 2"`: just one test.
+- `npm test -- --list` lists the local cases without launching a browser.
+- `npm test -- tests/moves.spec.js -g "combo timing"` runs just the combo test. Omit `-g "combo timing"` to run that file.
+- `npm test` runs the local suite. The production check runs separately.
+- `npm run check` builds, runs the local suite and runs `live.spec.js` on the fresh production build. Run it before calling a change done.
+- `npm run ship` runs `scripts/ship.sh` on main with the game committed. It checks, pushes, deploys and tests the website, rolling back if the website test fails.
+- `npm run check:live` runs `live.spec.js` on the real website.
 
 ## How they drive the game
 

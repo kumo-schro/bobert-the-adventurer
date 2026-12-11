@@ -252,7 +252,7 @@ test('levelling up: the menu opens, a boost is picked, and the game goes on', as
   expect(beyond).toEqual({ grew: true, picked: true, earning: true });
 });
 
-test('on a phone: the stick walks and stops, the Use button talks, a tap reads on', async ({ page }) => {
+test('on a phone: walk, talk, tap through dialogue and lose focus while attacking', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openGame(page, { query: '&touch' });
   const step = (s) => page.evaluate((s) => game.test.step(s), s);
@@ -294,6 +294,16 @@ test('on a phone: the stick walks and stops, the Use button talks, a tap reads o
     await step(0.1);
   }
   expect(await page.evaluate(() => game.dialog.isOpen), 'tapping reads through to the end').toBe(false);
+
+  await test.step('losing focus releases a held touch attack', async () => {
+    const swing = page.locator('.touch-buttons .attack');
+    await swing.hover();
+    await page.mouse.down();
+    await expect(swing).toHaveClass(/down/);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await expect(swing).not.toHaveClass(/down/, { timeout: 1500 });
+    await page.mouse.up();
+  });
 });
 
 test('looking around and switching windows never leave a click or movement queued', async ({ page }) => {

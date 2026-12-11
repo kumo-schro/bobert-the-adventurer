@@ -16,25 +16,7 @@ test('the Weapons tab lists each class and lets us change stats without losing t
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
 });
 
-test('changing a weapon stat reaches the weapon in hand and the arrows we fire', async ({ page }) => {
-  await openGame(page);
-  const r = await page.evaluate(async () => {
-    const { DB } = await import('/src/data/db.js');
-    const p = game.player;
-    p.giveBow();
-    const read = () => [p.attackDamage, p.arrowDamage];
-    const before = read();
-    const stats = [p.weapon.id, 'bow'].map(id => DB.weapons[id].stats.damage);
-    for (const stat of stats) stat.value++;
-    const after = read();
-    for (const stat of stats) stat.value--;
-    return { before, after, back: read() };
-  });
-  expect(r.after.every((n, i) => n > r.before[i])).toBe(true);
-  expect(r.back).toEqual(r.before);
-});
-
-test('tap quickly for a combo or wait for a different move, and switching weapons clears the queue', async ({ page }) => {
+test('combo timing, a missed finisher leaves an opening, and switching weapons clears the queue', async ({ page }) => {
   await openGame(page);
   const r = await page.evaluate(() => {
     const t = game.test;
@@ -45,10 +27,22 @@ test('tap quickly for a combo or wait for a different move, and switching weapon
       t.step(1.5, () => !p.isAttacking);
       return p.move;
     };
+    const hit = () => {
+      const before = p.health;
+      p.takeDamage(game, 1, p.object3d.position.x, p.object3d.position.z + 1);
+      return before - p.health;
+    };
+    // Compare an ordinary hit with one just after the quick combo misses.
+    const normal = hit();
+    t.step(2);
     tap();
     const quick = tap().kind;
     const end = tap().finisher;
+    const exposed = hit();
+    t.step(2);
+    const back = hit();
     t.step(1);
+    // Wait for the follow-up hint instead of tapping quickly.
     tap();
     const hint = t.step(1, () => !!p.followUp);
     const wait = tap().kind;
@@ -60,10 +54,13 @@ test('tap quickly for a combo or wait for a different move, and switching weapon
     const queued = p.queuedSwing;
     p.useWeapon('wooden');
     t.step(0.1);
-    return { quick, end, hint, wait, spear, queued, swinging: p.isAttacking };
+    return { quick, end, normal, exposed, back, hint, wait, spear, queued, swinging: p.isAttacking };
   });
   expect(r.quick).toBe('slash');
   expect(r.end).toBe(true);
+  expect(r.normal).toBeGreaterThan(0);
+  expect(r.exposed, 'missing the finisher leaves an opening').toBeGreaterThan(r.normal);
+  expect(r.back, 'the opening closes').toBe(r.normal);
   expect(r.hint).toBe(true);
   expect(r.wait).toBe('thrust');
   expect(r.spear).toBe('thrust');
@@ -113,32 +110,6 @@ test('storm gear gets progressively stronger in rain and lightning, unlike ordin
   const { before, after } = await saveAndLoad(page);
   expect(after.world.weather).toEqual(before.world.weather);
   expect(await page.evaluate(() => game.weather.kind)).toBe('lightning');
-});
-
-test('a missed melee finisher leaves a brief opening for monsters', async ({ page }) => {
-  await openGame(page);
-  const r = await page.evaluate(() => {
-    const p = game.player;
-    const t = game.test;
-    t.teleport(-20, 30);
-    const hit = () => {
-      const before = p.health;
-      p.takeDamage(game, 1, p.object3d.position.x, p.object3d.position.z + 1);
-      return before - p.health;
-    };
-    const normal = hit();
-    t.step(2);
-    for (let i = 0; i < 3; i++) {
-      t.press('swing');
-      t.step(1, () => !p.isAttacking);
-    }
-    const exposed = hit();
-    t.step(2);
-    return { normal, exposed, back: hit() };
-  });
-  expect(r.normal).toBeGreaterThan(0);
-  expect(r.exposed).toBeGreaterThan(r.normal);
-  expect(r.back).toBe(r.normal);
 });
 
 test('a Ranger follows a sword hit with a volley and a Rogue strikes out of a roll', async ({ page }) => {
@@ -206,17 +177,6 @@ test('all three classes can topple a monster with a combo and strike again befor
     expect(down, cls + ' knocked it over').toBe(true);
     expect(follow, cls + ' hit again').toBe(true);
   }
-});
-
-test('losing focus releases a held touch attack', async ({ page }) => {
-  await openGame(page, { query: '&touch' });
-  const swing = page.locator('.touch-buttons .attack');
-  await swing.hover();
-  await page.mouse.down();
-  await expect(swing).toHaveClass(/down/);
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect(swing).not.toHaveClass(/down/, { timeout: 1500 });
-  await page.mouse.up();
 });
 
 test('frost pierces a line, a delayed cast fans out, and a Turtle counters after guarding', async ({ page }) => {
