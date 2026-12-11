@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readIdeas, change, ideasFile } from './ideas.mjs';
 
-const FILES = ['monsters', 'dialogue', 'characters'];
+const FILES = ['monsters', 'weapons', 'dialogue', 'characters'];
 const DIR = 'src/data';
 
 const format = (data) => JSON.stringify(data, null, 2) + '\n';

@@ -1,0 +1,1169 @@
+{
+  "wooden": {
+    "name": "Wooden-Handled Sword",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 1.1
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      }
+    }
+  },
+  "knight": {
+    "name": "Knight's Sword",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 60
+      }
+    }
+  },
+  "dagger": {
+    "name": "Quick Dagger",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 0.9
+      },
+      "speed": {
+        "value": 1.4
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 20
+      }
+    }
+  },
+  "club": {
+    "name": "Spiked Club",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1
+      },
+      "speed": {
+        "value": 0.8
+      },
+      "knockback": {
+        "value": 2
+      },
+      "price": {
+        "value": 30
+      }
+    }
+  },
+  "spear": {
+    "name": "Long Spear",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 2.2
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 35
+      }
+    }
+  },
+  "axe": {
+    "name": "Battle Axe",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 0.75
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 110
+      }
+    }
+  },
+  "katana": {
+    "name": "Wind Katana",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.7
+      },
+      "speed": {
+        "value": 1.3
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 140
+      }
+    }
+  },
+  "hammer": {
+    "name": "War Hammer",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.2
+      },
+      "speed": {
+        "value": 0.6
+      },
+      "knockback": {
+        "value": 2.5
+      },
+      "price": {
+        "value": 150
+      }
+    }
+  },
+  "thorn": {
+    "name": "Thorn Blade",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "heal": {
+        "value": 3
+      }
+    }
+  },
+  "fang": {
+    "name": "Charibdis's Fang",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "freeze": {
+        "value": 1.5
+      }
+    }
+  },
+  "dragon": {
+    "name": "Dragon Blade",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "burnRadius": {
+        "value": 3
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "dream": {
+    "name": "Dream Blade",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.8
+      },
+      "speed": {
+        "value": 1.15
+      },
+      "knockback": {
+        "value": 1
+      },
+      "chain": {
+        "value": 6
+      }
+    }
+  },
+  "king": {
+    "name": "King's Greatsword",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 2
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      }
+    }
+  },
+  "sunblade": {
+    "name": "Sunforged Blade",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.7
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 220
+      },
+      "burnRadius": {
+        "value": 2.5
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "frostbrand": {
+    "name": "Frostbrand Halberd",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 2.4
+      },
+      "speed": {
+        "value": 1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 240
+      },
+      "freeze": {
+        "value": 1.5
+      }
+    }
+  },
+  "stormhammer": {
+    "name": "Storm Hammer",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 15
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 0.7
+      },
+      "knockback": {
+        "value": 2.5
+      },
+      "price": {
+        "value": 300
+      },
+      "chain": {
+        "value": 6
+      }
+    }
+  },
+  "apprentice": {
+    "name": "Book of Sparks",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 1.1
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      }
+    }
+  },
+  "wizard": {
+    "name": "Wizard's Grimoire",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 60
+      }
+    }
+  },
+  "wand": {
+    "name": "Book of Quick Sparks",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 0.9
+      },
+      "speed": {
+        "value": 1.35
+      },
+      "casts": {
+        "value": 12
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 20
+      }
+    }
+  },
+  "oak": {
+    "name": "Oakroot Tome",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 0.8
+      },
+      "casts": {
+        "value": 6
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 30
+      }
+    }
+  },
+  "far": {
+    "name": "Far-Seer's Book",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 1.2
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 30
+      },
+      "price": {
+        "value": 35
+      }
+    }
+  },
+  "ember": {
+    "name": "Book of Embers",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.4
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 110
+      },
+      "burnRadius": {
+        "value": 2.5
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "gale": {
+    "name": "Book of Gales",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.4
+      },
+      "speed": {
+        "value": 1.3
+      },
+      "casts": {
+        "value": 12
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 140
+      }
+    }
+  },
+  "meteor": {
+    "name": "Book of Meteors",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 0.6
+      },
+      "casts": {
+        "value": 5
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 150
+      }
+    }
+  },
+  "vine": {
+    "name": "Book of Thorns",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "heal": {
+        "value": 3
+      }
+    }
+  },
+  "tide": {
+    "name": "Book of Tides",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "freeze": {
+        "value": 1.5
+      }
+    }
+  },
+  "dragonfire": {
+    "name": "Dragonfire Tome",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "burnRadius": {
+        "value": 3
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "nightmare": {
+    "name": "Nightmare Tome",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "chain": {
+        "value": 7
+      }
+    }
+  },
+  "scepter": {
+    "name": "Royal Spellbook",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.8
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 12
+      },
+      "cooldown": {
+        "value": 3
+      },
+      "range": {
+        "value": 16
+      }
+    }
+  },
+  "sunfire": {
+    "name": "Book of the Sun",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1
+      },
+      "casts": {
+        "value": 9
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 220
+      },
+      "burnRadius": {
+        "value": 3
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "blizzard": {
+    "name": "Book of Blizzards",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1.2
+      },
+      "casts": {
+        "value": 11
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 16
+      },
+      "price": {
+        "value": 240
+      },
+      "freeze": {
+        "value": 2
+      }
+    }
+  },
+  "starfall": {
+    "name": "Book of Starfall",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 15
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 0.8
+      },
+      "casts": {
+        "value": 7
+      },
+      "cooldown": {
+        "value": 4
+      },
+      "range": {
+        "value": 30
+      },
+      "price": {
+        "value": 300
+      },
+      "chain": {
+        "value": 7
+      }
+    }
+  },
+  "fists": {
+    "name": "Open Hand",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 0.9
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      }
+    }
+  },
+  "tiger": {
+    "name": "Tiger Claw",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.2
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 60
+      }
+    }
+  },
+  "palm": {
+    "name": "Swift Palm",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 0.8
+      },
+      "speed": {
+        "value": 1.5
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 20
+      }
+    }
+  },
+  "stone": {
+    "name": "Stone Fist",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 0.9
+      },
+      "speed": {
+        "value": 0.85
+      },
+      "knockback": {
+        "value": 2
+      },
+      "price": {
+        "value": 30
+      }
+    }
+  },
+  "crane": {
+    "name": "Crane Kick",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "reach": {
+        "value": 1.9
+      },
+      "speed": {
+        "value": 1.05
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 35
+      }
+    }
+  },
+  "mountain": {
+    "name": "Mountain Breaker",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.1
+      },
+      "speed": {
+        "value": 0.8
+      },
+      "knockback": {
+        "value": 2
+      },
+      "price": {
+        "value": 110
+      }
+    }
+  },
+  "whirlwind": {
+    "name": "Whirlwind Feet",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1.4
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 140
+      }
+    }
+  },
+  "thunder": {
+    "name": "Thunder Palm",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.1
+      },
+      "speed": {
+        "value": 0.65
+      },
+      "knockback": {
+        "value": 2.5
+      },
+      "price": {
+        "value": 150
+      }
+    }
+  },
+  "thornfist": {
+    "name": "Way of the Vine",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "heal": {
+        "value": 3
+      }
+    }
+  },
+  "tidepalm": {
+    "name": "Tide Palm",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 6
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "freeze": {
+        "value": 1.5
+      }
+    }
+  },
+  "dragonfist": {
+    "name": "Dragon Fist",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 1.05
+      },
+      "knockback": {
+        "value": 1
+      },
+      "burnRadius": {
+        "value": 3
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "dreamstep": {
+    "name": "Dream Step",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 1.5
+      },
+      "speed": {
+        "value": 1.2
+      },
+      "knockback": {
+        "value": 1
+      },
+      "chain": {
+        "value": 6
+      }
+    }
+  },
+  "royalfist": {
+    "name": "King's Strike",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1.05
+      },
+      "knockback": {
+        "value": 1
+      }
+    }
+  },
+  "sunpalm": {
+    "name": "Sun Palm",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 12
+      },
+      "reach": {
+        "value": 1.3
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 220
+      },
+      "burnRadius": {
+        "value": 2.5
+      },
+      "burnDamage": {
+        "value": 3
+      }
+    }
+  },
+  "frostkick": {
+    "name": "Frost Kick",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 9
+      },
+      "reach": {
+        "value": 2
+      },
+      "speed": {
+        "value": 1.1
+      },
+      "knockback": {
+        "value": 1
+      },
+      "price": {
+        "value": 240
+      },
+      "freeze": {
+        "value": 1.5
+      }
+    }
+  },
+  "stormfist": {
+    "name": "Storm Fist",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 15
+      },
+      "reach": {
+        "value": 1.2
+      },
+      "speed": {
+        "value": 0.8
+      },
+      "knockback": {
+        "value": 2.5
+      },
+      "price": {
+        "value": 300
+      },
+      "chain": {
+        "value": 6
+      }
+    }
+  },
+  "bow": {
+    "name": "Bow & Power Bow",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 3
+      },
+      "range": {
+        "value": 30
+      },
+      "drawTime": {
+        "value": 0.45
+      },
+      "arrowSpeed": {
+        "value": 32
+      },
+      "price": {
+        "value": 40
+      },
+      "maxDamage": {
+        "value": 12
+      },
+      "secondsPerDamage": {
+        "value": 0.6
+      },
+      "upgradePrice": {
+        "value": 70
+      }
+    }
+  }
+}

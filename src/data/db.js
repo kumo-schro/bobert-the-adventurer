@@ -2,6 +2,7 @@
 // It lives in the JSON files next to this one. Edit them with the editor (`npm run dev`, then open
 // /editor.html): press Save and the running game picks the changes up straight away.
 //
+//   weapons.json     weapon, spell book, technique and bow stats
 //   monsters.json    every monster's numbers (health, damage, speed...) and notes
 //   dialogue.json    every line a character says, who says it and when
 //   characters.json  every character's personality and backstory (the game doesn't use these:
@@ -20,11 +21,12 @@
 // objects the game already holds (so arrays and objects handed out earlier stay current), and a
 // 'gamedata' event fires on window (main.js uses it to update monsters that are already out).
 
+import weapons from './weapons.json';
 import monsters from './monsters.json';
 import dialogue from './dialogue.json';
 import characters from './characters.json';
 
-export const DB = { monsters, dialogue, characters };
+export const DB = { monsters, weapons, dialogue, characters };
 
 const statProxies = new Map();
 
@@ -54,6 +56,18 @@ export function monsterStats(id) {
     );
   }
   return statProxies.get(id);
+}
+
+/** Combine the model and unlock rules from config.js with numbers the editor can change live.
+ * Keep one object per weapon so the bag can tell which one is equipped by identity. */
+export function weapon(def) {
+  const { name, stats } = DB.weapons[def.id];
+  def.name = name;
+  for (const [key, stat] of Object.entries(stats)) {
+    Object.defineProperty(def, key, { enumerable: true, get: () => stat.value });
+  }
+  if (stats.burnRadius) Object.defineProperty(def, 'burn', { get: () => [def.burnRadius, def.burnDamage] });
+  return def;
 }
 
 function entry(id) {
@@ -104,8 +118,9 @@ function merged(old, value) {
 }
 
 if (import.meta.hot) {
-  import.meta.hot.accept(['./monsters.json', './dialogue.json', './characters.json'], ([m, d, c]) => {
+  import.meta.hot.accept(['./monsters.json', './dialogue.json', './characters.json', './weapons.json'], ([m, d, c, w]) => {
     const changed = [];
+    if (w) syncInPlace(DB.weapons, w.default), changed.push('weapons');
     if (m) syncInPlace(DB.monsters, m.default), changed.push('monsters');
     if (d) syncInPlace(DB.dialogue, d.default), changed.push('dialogue');
     if (c) syncInPlace(DB.characters, c.default), changed.push('characters');

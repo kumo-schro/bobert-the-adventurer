@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { weapon } from './data/db.js';
 
 // Central place for tweakable world settings. Change these to restyle the game.
 // Every monster's numbers (health, damage, speed, attack timings, how many there are...) are in
@@ -122,7 +123,8 @@ export const SHIELD_BASH = {
   cooldown: 0.8, // after a bash, before the next one
 };
 
-// Every weapon in the game. A warrior uses SWORDS (swords, axes, hammers, spears...), a mage uses
+// Weapon looks and unlocks. Live names and stats come from src/data/weapons.json.
+// A warrior uses SWORDS (swords, axes, hammers, spears...), a mage uses
 // STAFFS. The first one in each list is what you start with; the second is the class's classic
 // upgrade (the Knight's Sword, the Wizard's Staff). You own as many as you like and pick which one
 // to use: at the forge's weapon rack, or in your weapons bag (press B, or the pause menu).
@@ -142,184 +144,184 @@ export const SHIELD_BASH = {
 //   colors     (staffs) the bolt's colors
 //   look       how it's drawn: see createSword and createStaff in models/gear.js
 export const SWORDS = [
-  { id: 'wooden', name: 'Wooden-Handled Sword', icon: '🗡️', damage: 3, reach: 1.1, look: { kind: 'sword', length: 0.7 } },
+  { id: 'wooden', icon: '🗡️', look: { kind: 'sword', length: 0.7 } },
   {
-    id: 'knight', name: "Knight's Sword", icon: '⚔️', damage: 6, reach: 1.5, price: 60, forge: true,
+    id: 'knight', icon: '⚔️', forge: true,
     look: { kind: 'sword', length: 0.95, width: 0.13, guard: 0.5, grip: '#2b3a8f', blade: '#cfe6ff', glow: '#7fc4ff', groove: '#5b8fd6', gem: '#3fd0ff' },
   },
   {
-    id: 'dagger', name: 'Quick Dagger', icon: '🔪', damage: 3, reach: 0.9, speed: 1.4, price: 20,
+    id: 'dagger', icon: '🔪',
     look: { kind: 'sword', length: 0.42, width: 0.09, guard: 0.26, grip: '#3a2a1a', blade: '#e6f0f5', glow: '#d6f5ff' },
   },
   {
-    id: 'club', name: 'Spiked Club', icon: '🏏', damage: 6, reach: 1.0, speed: 0.8, knockback: 2, price: 30,
+    id: 'club', icon: '🏏',
     look: { kind: 'club', length: 0.75, wood: '#7a4a25', metal: '#c9ced6', glow: '#ffd9a0' },
   },
   {
-    id: 'spear', name: 'Long Spear', icon: '🔱', damage: 3, reach: 2.2, price: 35,
+    id: 'spear', icon: '🔱',
     look: { kind: 'spear', length: 1.5, wood: '#8a5a35', blade: '#dfe9f2', glow: '#e8fbff', band: '#c0392b' },
   },
   {
-    id: 'axe', name: 'Battle Axe', icon: '🪓', damage: 9, reach: 1.3, speed: 0.75, price: 110, forge: true,
+    id: 'axe', icon: '🪓', forge: true,
     look: { kind: 'axe', length: 0.95, wood: '#5e3b22', blade: '#c9d3dd', glow: '#ffb070' },
   },
   {
-    id: 'katana', name: 'Wind Katana', icon: '🌬️', damage: 6, reach: 1.7, speed: 1.3, price: 140, forge: true,
+    id: 'katana', icon: '🌬️', forge: true,
     look: { kind: 'sword', length: 1.15, width: 0.07, guard: 0.2, grip: '#1d1d2b', blade: '#f4fbff', glow: '#9df0d0', groove: '#bfe9dc' },
   },
   {
-    id: 'hammer', name: 'War Hammer', icon: '🔨', damage: 12, reach: 1.2, speed: 0.6, knockback: 2.5, price: 150, forge: true,
+    id: 'hammer', icon: '🔨', forge: true,
     look: { kind: 'hammer', length: 0.95, wood: '#4a3a2a', metal: '#8f98a3', glow: '#ffd23f' },
   },
   {
-    id: 'thorn', name: 'Thorn Blade', icon: '🌿', damage: 6, reach: 1.6, heal: 3, trophy: 'vine', from: 'Beat the Viniac',
+    id: 'thorn', icon: '🌿', trophy: 'vine', from: 'Beat the Viniac',
     look: { kind: 'sword', length: 1.0, width: 0.12, guard: 0.44, grip: '#3b2a17', blade: '#8fd96a', glow: '#3fbf4a', groove: '#2f8f3a', gem: '#ff5a8a', spikes: '#2f8f3a' },
   },
   {
-    id: 'fang', name: "Charibdis's Fang", icon: '🦷', damage: 6, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    id: 'fang', icon: '🦷', trophy: 'charibdis', from: 'Beat Charibdis',
     look: { kind: 'sword', length: 0.95, width: 0.16, guard: 0.4, grip: '#1f4f6b', blade: '#e8fbff', glow: '#7ad8ff', groove: '#9adfff', gem: '#3fd0ff' },
   },
   {
-    id: 'dragon', name: 'Dragon Blade', icon: '🔥', damage: 9, reach: 1.6, burn: [3, 3], trophy: 'velizar', from: 'Beat Velizar',
+    id: 'dragon', icon: '🔥', trophy: 'velizar', from: 'Beat Velizar',
     look: { kind: 'sword', length: 1.05, width: 0.15, guard: 0.56, grip: '#3a1010', blade: '#ff8a3d', glow: '#ff5a14', groove: '#ffd23f', gem: '#ffd23f', spikes: '#c9302c' },
   },
   {
-    id: 'dream', name: 'Dream Blade', icon: '🌙', damage: 9, reach: 1.8, speed: 1.15, chain: 6, trophy: 'thomage', from: 'Beat Thomage',
+    id: 'dream', icon: '🌙', trophy: 'thomage', from: 'Beat Thomage',
     look: { kind: 'sword', length: 1.15, width: 0.11, guard: 0.5, grip: '#2b1b4f', blade: '#d9c8ff', glow: '#b98cff', groove: '#7af0ff', gem: '#7af0ff' },
   },
   {
-    id: 'king', name: "King's Greatsword", icon: '👑', damage: 12, reach: 2.0, trophy: 'king', from: 'Beat King Stuart',
+    id: 'king', icon: '👑', trophy: 'king', from: 'Beat King Stuart',
     look: { kind: 'sword', length: 1.3, width: 0.18, guard: 0.7, grip: '#6b1020', blade: '#fff3b0', glow: '#ffc93c', groove: '#f0a500', gem: '#e23b4a' },
   },
   // Royal weapons (`royal`): from Tulane's royal armory, for sale once King Stuart is beaten.
   {
-    id: 'sunblade', name: 'Sunforged Blade', icon: '🌞', damage: 12, reach: 1.7, speed: 1.1, burn: [2.5, 3], price: 220, royal: true,
+    id: 'sunblade', icon: '🌞', royal: true,
     look: { kind: 'sword', length: 1.1, width: 0.15, guard: 0.6, grip: '#8a5a12', blade: '#ffe9a8', glow: '#ffb300', groove: '#ff8a1f', gem: '#ff5a14' },
   },
   {
-    id: 'frostbrand', name: 'Frostbrand Halberd', icon: '❄️', damage: 9, reach: 2.4, freeze: 1.5, price: 240, royal: true,
+    id: 'frostbrand', icon: '❄️', royal: true,
     look: { kind: 'spear', length: 1.6, wood: '#2f4f6b', blade: '#e8fbff', glow: '#7ad8ff', band: '#ffc93c' },
   },
   {
-    id: 'stormhammer', name: 'Storm Hammer', icon: '⚡', damage: 15, reach: 1.3, speed: 0.7, knockback: 2.5, chain: 6, price: 300, royal: true,
+    id: 'stormhammer', icon: '⚡', royal: true,
     look: { kind: 'hammer', length: 1.0, wood: '#2f3f8f', metal: '#c9d3dd', glow: '#ffe14a' },
   },
-];
+].map(weapon);
 
 // A mage's spell books: the same idea as SWORDS. A mage always carries a staff; the book they read
 // from changes its magic (and how the staff looks: `look`, see createStaff). `damage` is how hard a
 // magic bolt hits, and `cover` is the color of the book on the mage's belt. (The ids are the old
 // staff names, so saved games keep their books.)
 export const STAFFS = [
-  { id: 'apprentice', name: 'Book of Sparks', icon: '📖', cover: '#8a5a35', damage: 3, reach: 1.1, look: { top: 0.9 } },
+  { id: 'apprentice', icon: '📖', cover: '#8a5a35', look: { top: 0.9 } },
   {
-    id: 'wizard', name: "Wizard's Grimoire", icon: '🔮', cover: '#4a2f5e', damage: 6, reach: 1.5, price: 60, forge: true,
+    id: 'wizard', icon: '🔮', cover: '#4a2f5e', forge: true,
     colors: ['#5fd8ff', '#ffffff', '#b98cff'],
     look: { top: 1.05, wood: '#4a2f5e', gem: '#5fd8ff', size: 0.22, claw: true, goldGrip: true },
   },
   {
-    id: 'wand', name: 'Book of Quick Sparks', icon: '✨', cover: '#c9a15a', damage: 3, reach: 0.9, speed: 1.35, casts: 12, price: 20,
+    id: 'wand', icon: '✨', cover: '#c9a15a',
     colors: ['#ffe66b', '#ffffff', '#ffb3e6'],
     look: { top: 0.5, wood: '#f4ecd8', gem: '#ffe66b', size: 0.14, short: true },
   },
   {
-    id: 'oak', name: 'Oakroot Tome', icon: '🌳', cover: '#6b4a2a', damage: 6, reach: 1.3, speed: 0.8, casts: 6, price: 30,
+    id: 'oak', icon: '🌳', cover: '#6b4a2a',
     colors: ['#8fd96a', '#ffffff', '#c9a15a'],
     look: { top: 1.0, wood: '#6b4a2a', gem: '#8fd96a', size: 0.26, thick: true },
   },
   {
-    id: 'far', name: "Far-Seer's Book", icon: '🔭', cover: '#39507a', damage: 3, reach: 1.2, range: 30, price: 35,
+    id: 'far', icon: '🔭', cover: '#39507a',
     colors: ['#9ad8ff', '#ffffff', '#ffffff'],
     look: { top: 1.2, wood: '#39507a', gem: '#e8fbff', size: 0.16, ring: '#9ad8ff' },
   },
   {
-    id: 'ember', name: 'Book of Embers', icon: '🔥', cover: '#8a2a12', damage: 6, reach: 1.4, burn: [2.5, 3], price: 110, forge: true,
+    id: 'ember', icon: '🔥', cover: '#8a2a12', forge: true,
     colors: ['#ff7a2a', '#ffd23f', '#ffffff'],
     look: { top: 1.05, wood: '#3a1a12', gem: '#ff7a2a', size: 0.22, claw: true },
   },
   {
-    id: 'gale', name: 'Book of Gales', icon: '🌬️', cover: '#5fa89a', damage: 6, reach: 1.4, speed: 1.3, casts: 12, price: 140, forge: true,
+    id: 'gale', icon: '🌬️', cover: '#5fa89a', forge: true,
     colors: ['#9df0d0', '#ffffff', '#d6fff2'],
     look: { top: 1.1, wood: '#dfe9f2', gem: '#9df0d0', size: 0.18, ring: '#ffffff' },
   },
   {
-    id: 'meteor', name: 'Book of Meteors', icon: '☄️', cover: '#2b2b33', damage: 12, reach: 1.3, speed: 0.6, casts: 5, price: 150, forge: true,
+    id: 'meteor', icon: '☄️', cover: '#2b2b33', forge: true,
     colors: ['#ff5a14', '#ffd23f', '#8f98a3'],
     look: { top: 1.05, wood: '#2b2b33', gem: '#ff5a14', size: 0.3, claw: true, thick: true },
   },
   {
-    id: 'vine', name: 'Book of Thorns', icon: '🌿', cover: '#2f6b2a', damage: 6, reach: 1.5, heal: 3, trophy: 'vine', from: 'Beat the Viniac',
+    id: 'vine', icon: '🌿', cover: '#2f6b2a', trophy: 'vine', from: 'Beat the Viniac',
     colors: ['#8fd96a', '#ffffff', '#ff5a8a'],
     look: { top: 1.1, wood: '#2f6b2a', gem: '#ff5a8a', size: 0.2, ring: '#8fd96a' },
   },
   {
-    id: 'tide', name: 'Book of Tides', icon: '🌊', cover: '#1f4f6b', damage: 6, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    id: 'tide', icon: '🌊', cover: '#1f4f6b', trophy: 'charibdis', from: 'Beat Charibdis',
     colors: ['#7ad8ff', '#e8fbff', '#ffffff'],
     look: { top: 1.1, wood: '#1f4f6b', gem: '#7ad8ff', size: 0.22, claw: true, goldGrip: true },
   },
   {
-    id: 'dragonfire', name: 'Dragonfire Tome', icon: '🐉', cover: '#7a1a12', damage: 9, reach: 1.6, burn: [3, 3], trophy: 'velizar', from: 'Beat Velizar',
+    id: 'dragonfire', icon: '🐉', cover: '#7a1a12', trophy: 'velizar', from: 'Beat Velizar',
     colors: ['#ff5a14', '#ffd23f', '#ffffff'],
     look: { top: 1.15, wood: '#3a1010', gem: '#ffd23f', size: 0.24, claw: true, goldGrip: true, ring: '#c9302c' },
   },
   {
-    id: 'nightmare', name: 'Nightmare Tome', icon: '🌙', cover: '#2b1b4f', damage: 9, reach: 1.6, chain: 7, trophy: 'thomage', from: 'Beat Thomage',
+    id: 'nightmare', icon: '🌙', cover: '#2b1b4f', trophy: 'thomage', from: 'Beat Thomage',
     colors: ['#b98cff', '#7af0ff', '#ffffff'],
     look: { top: 1.2, wood: '#2b1b4f', gem: '#b98cff', size: 0.24, claw: true, ring: '#7af0ff' },
   },
   {
-    id: 'scepter', name: 'Royal Spellbook', icon: '👑', cover: '#6b1020', damage: 12, reach: 1.8, casts: 12, cooldown: 3, trophy: 'king', from: 'Beat King Stuart',
+    id: 'scepter', icon: '👑', cover: '#6b1020', trophy: 'king', from: 'Beat King Stuart',
     colors: ['#ffc93c', '#fff3b0', '#e23b4a'],
     look: { top: 1.15, wood: '#6b1020', gem: '#e23b4a', size: 0.26, claw: true, goldGrip: true, ring: '#ffc93c' },
   },
   // Royal spell books (`royal`): from Tulane's royal library, for sale once King Stuart is beaten.
   {
-    id: 'sunfire', name: 'Book of the Sun', icon: '🌞', cover: '#c98a12', damage: 12, reach: 1.6, burn: [3, 3], price: 220, royal: true,
+    id: 'sunfire', icon: '🌞', cover: '#c98a12', royal: true,
     colors: ['#ffd23f', '#ff8a1f', '#ffffff'],
     look: { top: 1.15, wood: '#8a5a12', gem: '#ffd23f', size: 0.26, claw: true, goldGrip: true, ring: '#ff8a1f' },
   },
   {
-    id: 'blizzard', name: 'Book of Blizzards', icon: '❄️', cover: '#5fa8d6', damage: 9, reach: 1.5, speed: 1.2, casts: 11, freeze: 2, price: 240, royal: true,
+    id: 'blizzard', icon: '❄️', cover: '#5fa8d6', royal: true,
     colors: ['#bfe9ff', '#ffffff', '#7ad8ff'],
     look: { top: 1.1, wood: '#dfe9f2', gem: '#7ad8ff', size: 0.22, ring: '#ffffff', goldGrip: true },
   },
   {
-    id: 'starfall', name: 'Book of Starfall', icon: '🌟', cover: '#1d1d4f', damage: 15, reach: 1.6, speed: 0.8, casts: 7, chain: 7, range: 30, price: 300, royal: true,
+    id: 'starfall', icon: '🌟', cover: '#1d1d4f', royal: true,
     colors: ['#fff3b0', '#9ad8ff', '#ffffff'],
     look: { top: 1.25, wood: '#1d1d4f', gem: '#fff3b0', size: 0.28, claw: true, goldGrip: true, ring: '#9ad8ff' },
   },
-];
+].map(weapon);
 
 // A monk's techniques, taught by the Mentor: the same idea as SWORDS, but for fists and kicks.
 // `look` is how the hand wraps look (see createFists in models/gear.js).
 export const TECHNIQUES = [
-  { id: 'fists', name: 'Open Hand', icon: '✊', damage: 3, reach: 0.9, speed: 1.1, look: { wrap: '#f4ecd8', band: '#c0392b', glow: '#fff3c4' } },
+  { id: 'fists', icon: '✊', look: { wrap: '#f4ecd8', band: '#c0392b', glow: '#fff3c4' } },
   {
-    id: 'tiger', name: 'Tiger Claw', icon: '🐯', damage: 6, reach: 1.2, speed: 1.1, price: 60, forge: true,
+    id: 'tiger', icon: '🐯', forge: true,
     look: { wrap: '#ffb347', band: '#2b1d10', glow: '#ffd23f', spikes: '#ffffff' },
   },
-  { id: 'palm', name: 'Swift Palm', icon: '💨', damage: 3, reach: 0.8, speed: 1.5, price: 20, look: { wrap: '#e8fbff', band: '#5fd8ff', glow: '#d6f5ff' } },
-  { id: 'stone', name: 'Stone Fist', icon: '🪨', damage: 6, reach: 0.9, speed: 0.85, knockback: 2, price: 30, look: { wrap: '#a9a39a', band: '#5f6670', glow: '#ffd9a0' } },
-  { id: 'crane', name: 'Crane Kick', icon: '🦩', damage: 3, reach: 1.9, speed: 1.05, price: 35, look: { wrap: '#ffffff', band: '#ff7ac8', glow: '#ffe0f0' } },
+  { id: 'palm', icon: '💨', look: { wrap: '#e8fbff', band: '#5fd8ff', glow: '#d6f5ff' } },
+  { id: 'stone', icon: '🪨', look: { wrap: '#a9a39a', band: '#5f6670', glow: '#ffd9a0' } },
+  { id: 'crane', icon: '🦩', look: { wrap: '#ffffff', band: '#ff7ac8', glow: '#ffe0f0' } },
   {
-    id: 'mountain', name: 'Mountain Breaker', icon: '⛰️', damage: 9, reach: 1.1, speed: 0.8, knockback: 2, price: 110, forge: true,
+    id: 'mountain', icon: '⛰️', forge: true,
     look: { wrap: '#6f7780', band: '#3a3a44', glow: '#ffb070', spikes: '#c9ced6' },
   },
-  { id: 'whirlwind', name: 'Whirlwind Feet', icon: '🌀', damage: 6, reach: 1.6, speed: 1.4, price: 140, forge: true, look: { wrap: '#dfe9f2', band: '#9df0d0', glow: '#9df0d0' } },
+  { id: 'whirlwind', icon: '🌀', forge: true, look: { wrap: '#dfe9f2', band: '#9df0d0', glow: '#9df0d0' } },
   {
-    id: 'thunder', name: 'Thunder Palm', icon: '⚡', damage: 12, reach: 1.1, speed: 0.65, knockback: 2.5, price: 150, forge: true,
+    id: 'thunder', icon: '⚡', forge: true,
     look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' },
   },
-  { id: 'thornfist', name: 'Way of the Vine', icon: '🌿', damage: 6, reach: 1.3, speed: 1.1, heal: 3, trophy: 'vine', from: 'Beat the Viniac', look: { wrap: '#8fd96a', band: '#2f8f3a', glow: '#3fbf4a', spikes: '#ff5a8a' } },
-  { id: 'tidepalm', name: 'Tide Palm', icon: '🌊', damage: 6, reach: 1.3, speed: 1.1, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis', look: { wrap: '#7ad8ff', band: '#1f4f6b', glow: '#9adfff' } },
-  { id: 'dragonfist', name: 'Dragon Fist', icon: '🔥', damage: 9, reach: 1.3, speed: 1.05, burn: [3, 3], trophy: 'velizar', from: 'Beat Velizar', look: { wrap: '#ff8a3d', band: '#3a1010', glow: '#ff5a14', spikes: '#ffd23f' } },
-  { id: 'dreamstep', name: 'Dream Step', icon: '🌙', damage: 9, reach: 1.5, speed: 1.2, chain: 6, trophy: 'thomage', from: 'Beat Thomage', look: { wrap: '#d9c8ff', band: '#2b1b4f', glow: '#7af0ff' } },
-  { id: 'royalfist', name: "King's Strike", icon: '👑', damage: 12, reach: 1.6, speed: 1.05, trophy: 'king', from: 'Beat King Stuart', look: { wrap: '#fff3b0', band: '#6b1020', glow: '#ffc93c', spikes: '#e23b4a' } },
+  { id: 'thornfist', icon: '🌿', trophy: 'vine', from: 'Beat the Viniac', look: { wrap: '#8fd96a', band: '#2f8f3a', glow: '#3fbf4a', spikes: '#ff5a8a' } },
+  { id: 'tidepalm', icon: '🌊', trophy: 'charibdis', from: 'Beat Charibdis', look: { wrap: '#7ad8ff', band: '#1f4f6b', glow: '#9adfff' } },
+  { id: 'dragonfist', icon: '🔥', trophy: 'velizar', from: 'Beat Velizar', look: { wrap: '#ff8a3d', band: '#3a1010', glow: '#ff5a14', spikes: '#ffd23f' } },
+  { id: 'dreamstep', icon: '🌙', trophy: 'thomage', from: 'Beat Thomage', look: { wrap: '#d9c8ff', band: '#2b1b4f', glow: '#7af0ff' } },
+  { id: 'royalfist', icon: '👑', trophy: 'king', from: 'Beat King Stuart', look: { wrap: '#fff3b0', band: '#6b1020', glow: '#ffc93c', spikes: '#e23b4a' } },
   // Royal techniques (`royal`): the old masters of Tulane's court taught them; the Mentor can, once King Stuart is beaten.
-  { id: 'sunpalm', name: 'Sun Palm', icon: '🌞', damage: 12, reach: 1.3, speed: 1.1, burn: [2.5, 3], price: 220, royal: true, look: { wrap: '#ffe9a8', band: '#ff8a1f', glow: '#ffb300', spikes: '#ff5a14' } },
-  { id: 'frostkick', name: 'Frost Kick', icon: '❄️', damage: 9, reach: 2.0, speed: 1.1, freeze: 1.5, price: 240, royal: true, look: { wrap: '#e8fbff', band: '#2f4f6b', glow: '#7ad8ff' } },
-  { id: 'stormfist', name: 'Storm Fist', icon: '⚡', damage: 15, reach: 1.2, speed: 0.8, knockback: 2.5, chain: 6, price: 300, royal: true, look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' } },
-];
+  { id: 'sunpalm', icon: '🌞', royal: true, look: { wrap: '#ffe9a8', band: '#ff8a1f', glow: '#ffb300', spikes: '#ff5a14' } },
+  { id: 'frostkick', icon: '❄️', royal: true, look: { wrap: '#e8fbff', band: '#2f4f6b', glow: '#7ad8ff' } },
+  { id: 'stormfist', icon: '⚡', royal: true, look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' } },
+].map(weapon);
 
 // A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
 // It costs no magic. Every third bolt in a row is a big one that blasts the monster back.
@@ -845,9 +847,9 @@ export const ISLE = {
 
 // What the blacksmith's forge sells. Pay to build a bigger forge to unlock the upgraded things.
 export const FORGE = {
-  prices: { shield: 25, bow: 40 },
+  prices: { shield: 25, get bow() { return BOW.price; } },
   biggerForge: 60,
-  upgrades: { powerBow: 70, ironShield: 60, armor: 90 }, // (weapons have their own prices: see SWORDS and STAFFS)
+  upgrades: { get powerBow() { return BOW.upgradePrice; }, ironShield: 60, armor: 90 }, // (weapons have their own prices: see SWORDS and STAFFS)
   armorHearts: 6, // extra max health from the armor
 };
 
@@ -897,14 +899,7 @@ export const GATHER = {
 };
 
 // The bow never runs out of arrows: it just takes a moment to draw.
-export const BOW = {
-  damage: 3,
-  secondsPerDamage: 0.6, // power bow: +1 heart's worth (3) of damage for every 0.6 seconds you hold the bow key...
-  maxDamage: 12, // ...up to 12 (4 hearts' worth)
-  drawTime: 0.45, // seconds to pull the string back before the arrow flies
-  speed: 32,
-  range: 30, // how far an arrow flies
-};
+export const BOW = weapon({ id: 'bow' });
 
 // The sea around the island. You can swim in it after jumping off the dock.
 export const SEA = {

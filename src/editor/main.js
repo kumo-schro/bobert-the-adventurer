@@ -6,9 +6,10 @@ import { COINS, LEVELING } from '../config.js';
 import { h, put, growingText } from './dom.js';
 import { ideasView, startIdeas, waitingCount } from './ideas.js';
 
-const FILES = ['monsters', 'dialogue', 'characters'];
+const FILES = ['monsters', 'weapons', 'dialogue', 'characters'];
 const TABS = [
   ['monsters', 'Monsters'],
+  ['weapons', 'Weapons'],
   ['dialogue', 'Dialogue'],
   ['characters', 'Characters'],
   ['ideas', 'Ideas'],
@@ -47,10 +48,10 @@ const anyDirty = () => FILES.some(isDirty);
 // ---------------------------------------------------------------- DOM helpers
 
 function numberField(value, onValue, props = {}) {
-  const input = h('input', { type: 'number', step: 'any', value: String(value), ...props });
+  const input = h('input', { type: 'number', step: 'any', required: true, value: String(value), ...props });
   input.addEventListener('input', () => {
     const n = Number(input.value);
-    const ok = input.value.trim() !== '' && Number.isFinite(n);
+    const ok = input.value.trim() !== '' && Number.isFinite(n) && input.validity.valid;
     input.classList.toggle('invalid', !ok);
     if (ok) onValue(n);
   });
@@ -102,6 +103,12 @@ async function load() {
 
 async function save() {
   if (!loaded || saving || !anyDirty()) return;
+  const invalid = root.querySelector('input.invalid');
+  if (invalid) {
+    invalid.focus();
+    invalid.reportValidity();
+    return;
+  }
   saving = true;
   renderHeader();
   try {
@@ -309,7 +316,7 @@ function renderView() {
   const content = document.getElementById('content');
   if (!side) return;
   const r = route();
-  const view = { monsters: monstersView, dialogue: dialogueView, characters: charactersView, ideas: ideasView, changes: changesView }[r.tab];
+  const view = { monsters: monstersView, weapons: weaponsView, dialogue: dialogueView, characters: charactersView, ideas: ideasView, changes: changesView }[r.tab];
   view(r, side, content);
   root.querySelectorAll('nav.tabs a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === link(r.tab)));
 }
@@ -391,11 +398,12 @@ function monstersView({ id }, side, content) {
   monsterOverview(content);
 }
 
-function statCell(id, key) {
-  const m = monsters()[id];
+function statCell(id, key, file = 'monsters') {
+  const { data, saved, committed } = db[file];
+  const m = data[id];
   const stat = m.stats?.[key];
   if (!stat || typeof stat.value !== 'number') return h('td.na', null, '—');
-  const base = baseMonster(id)?.stats?.[key]?.value;
+  const base = committed?.[id]?.stats?.[key]?.value;
   const td = h('td.num');
   const was = h('div.was');
   const refreshWas = () => (was.textContent = base !== undefined && base !== stat.value ? `was ${fmt(base)}` : '');
@@ -404,11 +412,11 @@ function statCell(id, key) {
       stat.value = n;
       refreshWas();
       edited();
-    }),
+    }, file === 'weapons' ? weaponField(key, m) : {}),
     was,
   );
   refreshWas();
-  return watch(td, () => ({ unsaved: stat.value !== savedMonster(id)?.stats?.[key]?.value, differs: base !== undefined && base !== stat.value }));
+  return watch(td, () => ({ unsaved: stat.value !== saved[id]?.stats?.[key]?.value, differs: base !== undefined && base !== stat.value }));
 }
 
 function monsterOverview(content) {
@@ -469,9 +477,38 @@ function monsterDetail(id, content) {
   };
   watch(chips, () => (refreshChips(), { unsaved: false }));
 
+  put(content,
+    h(
+      'div.page-head',
+      null,
+      h('div.eyebrow', null, m.area),
+      h('h1', null, m.name, m.boss ? h('span.badge.big', null, 'boss') : null, m.wild ? h('span.badge.big.soft', null, 'comes back') : null),
+      m.about ? h('p.lede', null, m.about) : null,
+      chips,
+      m.code ? h('div.code', { title: 'Where it lives in the code' }, m.code) : null,
+    ),
+    h(
+      'section.panel',
+      null,
+      h('h2', null, 'Notes'),
+      h('p.hint', null, 'Anything you like: its personality, ideas, things to change. The game doesn’t read this.'),
+      watch(
+        h('div', null, growingText(m.notes ?? '', (v) => ((m.notes = v), edited()), { class: 'notes', placeholder: 'Personality, ideas…' })),
+        () => ({ unsaved: (m.notes ?? '') !== (savedMonster(id)?.notes ?? '') }),
+      ),
+    ),
+    statsPanel('monsters', id, attackSpeed),
+  );
+}
+
+// Both pages use the same comparison, reset button and saved/unsaved markers.
+function statsPanel(file, id, attackSpeed) {
+  const { data, committed, saved } = db[file];
+  const m = data[id];
   const rows = Object.entries(m.stats ?? {}).map(([key, stat]) => {
-    const base = baseMonster(id)?.stats?.[key]?.value;
-    const help = stat.help ?? STAT_HELP[key];
+    const base = committed?.[id]?.stats?.[key]?.value;
+    const help = stat.help ?? (file === 'weapons' ? WEAPON_FIELDS[key]?.[1] : STAT_HELP[key]);
+    const label = stat.label ?? (file === 'weapons' ? WEAPON_FIELDS[key]?.[0] : null) ?? key;
     const realTime = h('div.real');
     const was = h('td.base');
     const reset = h('button.reset', {
@@ -498,39 +535,83 @@ function monsterDetail(id, content) {
     const input =
       typeof stat.value === 'boolean'
         ? h('input', { type: 'checkbox', checked: stat.value, onchange: (e) => onValue(e.target.checked) })
-        : numberField(stat.value, onValue);
+        : numberField(stat.value, onValue, file === 'weapons' ? weaponField(key, m) : {});
     refresh();
     return watch(
-      h('tr', null, h('td.stat', null, h('div.stat-label', null, stat.label ?? key), help ? h('div.help', null, help) : null), h('td.value', null, input, realTime), was, h('td.reset-cell', null, reset)),
-      () => ({ unsaved: !same(stat.value, savedMonster(id)?.stats?.[key]?.value), differs: base !== undefined && base !== stat.value }),
+      h('tr', null, h('td.stat', null, h('div.stat-label', null, label), help ? h('div.help', null, help) : null), h('td.value', null, input, realTime), was, h('td.reset-cell', null, reset)),
+      () => ({ unsaved: !same(stat.value, saved[id]?.stats?.[key]?.value), differs: base !== undefined && base !== stat.value }),
     );
   });
 
+  return h(
+    'section.panel',
+    null,
+    h('h2', null, 'Stats'),
+    h('table.stats', null, h('thead', null, h('tr', null, h('th', null, 'Stat'), h('th', null, 'Value'), h('th', { title: 'The number in the last commit' }, 'Was'), h('th'))), h('tbody', null, rows)),
+  );
+}
+
+// ---------------------------------------------------------------- weapons
+
+// [label, help, minimum, step, maximum]. Damage, counts and coins use whole numbers.
+const WEAPON_FIELDS = {
+  damage: ['Damage', 'Base hit before path, level and weather bonuses. 3 damage takes 1 health.', 1, 1],
+  reach: ['Reach', 'Extra blocks a swing reaches. For spell books this affects the spin.', 0],
+  speed: ['Speed', 'How fast you swing or cast. 1 is normal, 1.5 is 50% faster.', 0.1, 'any', 3],
+  knockback: ['Push', 'How hard you push monsters away. 1 is normal.', 0],
+  casts: ['Bolts', 'Casts before a rest. A spray of bolts counts as one cast.', 1, 1],
+  cooldown: ['Rest', 'Seconds to recover all your casts.', 0],
+  range: ['Range', 'How far a bolt or arrow flies in blocks.', 0.1],
+  price: ['Price', 'Coins at the forge.', 0, 1],
+  heal: ['Healing', 'Health back for beating a monster. 3 gives 1 health.', 0, 1],
+  burnRadius: ['Fire radius', 'Other monsters within this many blocks also get burned.', 0],
+  burnDamage: ['Fire damage', 'Damage to each of those monsters. 3 takes 1 health.', 0, 1],
+  freeze: ['Freeze', 'Seconds an ordinary monster stays frozen.', 0],
+  chain: ['Lightning jump', 'Lightning can jump this many blocks to another monster.', 0],
+  drawTime: ['Draw time', 'Seconds to draw either bow.', 0.01],
+  arrowSpeed: ['Arrow speed', 'Blocks per second.', 1, 'any', 45],
+  maxDamage: ['Power Bow limit', 'Damage when fully charged. Always at least the base damage.', 1, 1, 150],
+  secondsPerDamage: ['Power Bow charge', 'Seconds of holding after drawing for each extra 3 damage.', 0.01],
+  upgradePrice: ['Power Bow price', 'Coins for the upgrade.', 0, 1],
+};
+
+function weaponField(key, m) {
+  const [label, help, min, step = 'any', max] = WEAPON_FIELDS[key];
+  return { 'aria-label': m.name + ' ' + label, title: help, min, step, max };
+}
+
+function weaponsView({ id }, side, content) {
+  const { data, saved, committed } = db.weapons;
+  const groups = groupBy(Object.keys(data), (key) => data[key].area);
+  put(side,
+    h('div.side-title', null, 'Weapons'),
+    h('a.side-link', { href: link('weapons'), class: !id ? 'active' : '' }, '📊 All at a glance'),
+    [...groups].map(([area, ids]) => [
+      h('div.side-group', null, area),
+      ids.map((key) => watch(h('a.side-link', { href: link('weapons', key), class: key === id ? 'active' : '' }, data[key].name), () => ({
+        unsaved: !same(data[key], saved[key]),
+        differs: committed?.[key] && !same(data[key], committed[key]),
+      }))),
+    ]),
+  );
+  if (data[id]) {
+    const w = data[id];
+    put(content, h('div.page-head', null, h('div.eyebrow', null, w.area), h('h1', null, w.name),
+      h('p.lede', null, 'Save to change the weapon in the game, even when Bobert is already using it.')),
+      statsPanel('weapons', id));
+    return;
+  }
+  const keys = ['damage', 'reach', 'speed', 'range', 'price'];
   put(content,
-    h(
-      'div.page-head',
-      null,
-      h('div.eyebrow', null, m.area),
-      h('h1', null, m.name, m.boss ? h('span.badge.big', null, 'boss') : null, m.wild ? h('span.badge.big.soft', null, 'comes back') : null),
-      m.about ? h('p.lede', null, m.about) : null,
-      chips,
-      m.code ? h('div.code', { title: 'Where it lives in the code' }, m.code) : null,
-    ),
-    h(
-      'section.panel',
-      null,
-      h('h2', null, 'Notes'),
-      h('p.hint', null, 'Anything you like: its personality, ideas, things to change. The game doesn’t read this.'),
-      watch(
-        h('div', null, growingText(m.notes ?? '', (v) => ((m.notes = v), edited()), { class: 'notes', placeholder: 'Personality, ideas…' })),
-        () => ({ unsaved: (m.notes ?? '') !== (savedMonster(id)?.notes ?? '') }),
-      ),
-    ),
-    h(
-      'section.panel',
-      null,
-      h('h2', null, 'Stats'),
-      h('table.stats', null, h('thead', null, h('tr', null, h('th', null, 'Stat'), h('th', null, 'Value'), h('th', { title: 'The number in the last commit' }, 'Was'), h('th'))), h('tbody', null, rows)),
+    h('div.page-head', null, h('h1', null, 'Weapons at a glance'),
+      h('p.lede', null, '3 damage takes 1 health. Speed multiplies your attack rate. Open a weapon for special effects, magic, bow upgrades and more.')),
+    h('table.grid', null,
+      h('thead', null, h('tr', null, h('th', null, 'Weapon'), keys.map((k) => h('th.num', { title: WEAPON_FIELDS[k][1] }, WEAPON_FIELDS[k][0])))),
+      [...groups].map(([area, ids]) => h('tbody', null,
+        h('tr.group', null, h('td', { colSpan: keys.length + 1 }, area)),
+        ids.map((key) => h('tr', null,
+          h('td.name', null, h('a', { href: link('weapons', key) }, data[key].name)),
+          keys.map((k) => statCell(key, k, 'weapons')))))),
     ),
   );
 }
@@ -821,24 +902,25 @@ function listChanges() {
   const out = [];
   if (!db.monsters) return out;
   const base = (name) => db[name].committed ?? {};
-  const m = monsters();
-  const mb = base('monsters');
-  if (db.monsters.committed) {
+  for (const file of ['monsters', 'weapons']) {
+    const m = db[file].data;
+    const mb = db[file].committed;
+    if (!mb) continue;
     for (const id of new Set([...Object.keys(m), ...Object.keys(mb)])) {
       const now = m[id];
       const was = mb[id];
       const name = now?.name ?? was?.name ?? id;
       if (!now || !was) {
-        out.push({ file: 'monsters', href: link('monsters', id), what: name, detail: now ? 'new' : 'removed' });
+        out.push({ file, href: link(file, id), what: name, detail: now ? 'new' : 'removed' });
         continue;
       }
       for (const key of new Set([...Object.keys(now.stats ?? {}), ...Object.keys(was.stats ?? {})])) {
         const a = was.stats?.[key]?.value;
         const b = now.stats?.[key]?.value;
-        if (a !== b) out.push({ file: 'monsters', href: link('monsters', id), what: `${name}: ${now.stats?.[key]?.label ?? was.stats?.[key]?.label ?? key}`, detail: `${fmt(a)} → ${fmt(b)}` });
+        if (a !== b) out.push({ file, href: link(file, id), what: `${name}: ${now.stats?.[key]?.label ?? was.stats?.[key]?.label ?? (file === 'weapons' && WEAPON_FIELDS[key] ? WEAPON_FIELDS[key][0] : key)}`, detail: `${fmt(a)} → ${fmt(b)}` });
       }
       for (const key of Object.keys({ ...now, ...was })) {
-        if (key !== 'stats' && !same(now[key], was[key])) out.push({ file: 'monsters', href: link('monsters', id), what: `${name}: ${key}`, detail: 'changed' });
+        if (key !== 'stats' && !same(now[key], was[key])) out.push({ file, href: link(file, id), what: `${name}: ${key}`, detail: 'changed' });
       }
     }
   }
@@ -870,7 +952,7 @@ function listChanges() {
 function changesView(_, side, content) {
   put(side, h('div.side-title', null, 'Changes'), h('p.hint', null, 'Everything that’s different from the last commit, saved or not. To put your changes on the website, ask Claude to commit and deploy them.'));
   const changes = listChanges();
-  const groups = groupBy(changes, (c) => ({ monsters: 'Monsters', dialogue: 'Dialogue', characters: 'Characters' })[c.file]);
+  const groups = groupBy(changes, (c) => ({ monsters: 'Monsters', weapons: 'Weapons', dialogue: 'Dialogue', characters: 'Characters' })[c.file]);
   put(content,
     h('div.page-head', null, h('h1', null, 'Changes since the last commit'), h('p.lede', null, changes.length
           ? `${changes.length} changes. Unsaved ones are in the count by the Save button too.`

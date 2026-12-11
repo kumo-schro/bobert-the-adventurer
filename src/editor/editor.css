@@ -870,11 +870,18 @@ button.add {
   margin-bottom: 10px;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1300px) {
   .header-inner {
     flex-wrap: wrap;
     gap: 10px;
   }
+  .tabs,
+  .actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 820px) {
   .layout {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;

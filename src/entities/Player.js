@@ -566,12 +566,19 @@ export class Player extends Entity {
     return this.dodgeTimer > 0;
   }
 
+  get arrowBonus() {
+    return (this.subclassDef?.bow?.damage ?? 0) + this.fx.arrow;
+  }
+
+  get maxArrowDamage() {
+    return (this.bowTier < 1 ? BOW.damage : Math.max(BOW.damage, BOW.maxDamage)) + this.arrowBonus;
+  }
+
   /** Damage the arrow would do if it flew right now. The power bow hits harder the longer you charge. */
   get arrowDamage() {
-    const bonus = (this.subclassDef?.bow?.damage ?? 0) + this.fx.arrow; // a ranger's arrows hit harder
-    if (this.bowTier < 1) return BOW.damage + bonus;
+    if (this.bowTier < 1) return this.maxArrowDamage;
     const charged = Math.max(0, this.charge - this.drawTime);
-    return THREE.MathUtils.clamp(HEART * (1 + Math.floor(charged / BOW.secondsPerDamage)), HEART, BOW.maxDamage) + bonus;
+    return Math.min(BOW.damage + HEART * Math.floor(charged / BOW.secondsPerDamage) + this.arrowBonus, this.maxArrowDamage);
   }
 
   /** Seconds to pull the bowstring back before the arrow flies (a ranger is quicker). */
@@ -1079,7 +1086,7 @@ export class Player extends Entity {
       this.castBolt(game);
     }
     if (this.drawing) {
-      this.charge = Math.min(this.charge + dt, this.drawTime + (BOW.maxDamage / HEART) * BOW.secondsPerDamage);
+      this.charge = Math.min(this.charge + dt, this.drawTime + Math.ceil(BOW.maxDamage / HEART) * BOW.secondsPerDamage);
       // The plain bow fires as soon as it's drawn; the power bow keeps charging while you hold the key.
       const letGo = this.bowTier < 1 || !input.held('bow') || !controls;
       if (this.charge >= this.drawTime && letGo) this.shoot(game);
@@ -1490,7 +1497,10 @@ export class Player extends Entity {
    * the wait once they've all been used, and resting that long before then tops them up too.
    */
   restCasts(dt, game) {
-    if (this.castsLeft >= this.maxCasts) return;
+    if (this.castsLeft >= this.maxCasts) {
+      this.castsLeft = this.maxCasts; // the editor can change the book you have open
+      return;
+    }
     this.castRest += dt;
     if (this.castRest < this.castRestTime) return;
     const spent = this.castsLeft <= 0;

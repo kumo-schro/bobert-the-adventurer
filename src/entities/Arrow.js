@@ -37,7 +37,7 @@ export class Arrow extends Entity {
     const pos = this.object3d.position;
     this.velocity.y -= ARROW_GRAVITY * dt;
     pos.addScaledVector(this.velocity, dt);
-    this.travelled += BOW.speed * dt;
+    this.travelled += BOW.arrowSpeed * dt;
     this.object3d.lookAt(pos.x + this.velocity.x, pos.y + this.velocity.y, pos.z + this.velocity.z);
 
     for (const monster of game.monsters) {
@@ -66,12 +66,12 @@ export class Arrow extends Entity {
    * or, with no target, straight ahead along `heading` (radians).
    */
   static aim(from, to, heading) {
-    if (!to) return new THREE.Vector3(Math.sin(heading), 0.04, Math.cos(heading)).normalize().multiplyScalar(BOW.speed);
+    if (!to) return new THREE.Vector3(Math.sin(heading), 0.04, Math.cos(heading)).normalize().multiplyScalar(BOW.arrowSpeed);
     const dx = to.x - from.x;
     const dz = to.z - from.z;
     const d = Math.hypot(dx, dz) || 0.001;
-    const t = d / BOW.speed;
+    const t = d / BOW.arrowSpeed;
     const vy = (to.y - from.y) / t + 0.5 * ARROW_GRAVITY * t;
-    return new THREE.Vector3((dx / d) * BOW.speed, vy, (dz / d) * BOW.speed);
+    return new THREE.Vector3((dx / d) * BOW.arrowSpeed, vy, (dz / d) * BOW.arrowSpeed);
   }
 }
