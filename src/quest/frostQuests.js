@@ -295,6 +295,9 @@ export class HushQuest extends IsleBossQuest {
       make: () => new TheHush(game.frost.roost),
       objective: 'Free the notes from The Hush in the northern roost',
     });
+    // The crystal just outside the roost saves the trip. Start the fight
+    // with a fresh owl on Continue, even if Tavi is across the lake.
+    this.restartsWhenLoaded = false;
   }
 
   onFinish() {

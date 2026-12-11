@@ -32,6 +32,56 @@ test('wait for the night watch, talk to Willa after dark and take a crystal back
   const { before, after } = await saveAndLoad(page);
   expect(after.world.crystals).toEqual(before.world.crystals);
   expect(after.world.crystals).toContain('Hollowmere');
+  expect(after.player.spawn).toEqual(before.player.spawn);
+  expect(after.world.weather).toEqual(before.world.weather);
+});
+
+test('Night Watch keeps the fair tracked and the arrow follows the sleeping elder home', async ({ page }) => {
+  await openGame(page, { checkpoint: 'dungeons' });
+  const result = await page.evaluate(() => {
+    const t = game.test;
+    const log = game.questLog;
+    t.closeMenus();
+    for (const npc of [t.find('Willa'), game.fair.giver]) {
+      const { x, z } = npc.object3d.position;
+      t.teleport(x, z - 2);
+      t.talkTo(npc);
+      t.closeDialog();
+    }
+    const rest = (stop, when) => {
+      const { x, z } = game.crystals.stops.find(s => s.stop === stop).object3d.position;
+      t.teleport(x + 2.1, z);
+      t.press('interact');
+      const index = game.crystals.items().findIndex(i => i.name.includes(when));
+      t.pressKey('Digit' + (index + 1));
+      t.step(.2);
+    };
+    const day = game.weather.day;
+    const fair = log.entries.get('fair');
+    const elder = fair.target;
+    rest('Hall of Paths', 'dusk');
+    const tracked = log.tracked;
+    const nightGoal = log.entries.get('nightBats').objective;
+    t.teleport(elder.post.x, elder.post.z);
+    const away = fair.distanceEl.textContent;
+    t.teleport(elder.home.x, elder.home.z);
+    const home = fair.distanceEl.textContent;
+    rest('Maplewood', 'morning');
+    return {
+      tracked, nightGoal, away, home, awake: !elder.asleep, morning: fair.distanceEl.textContent,
+      dayGoal: log.entries.get('nightBats').objective, days: game.weather.day - day,
+    };
+  });
+  expect(result.tracked).toBe('fair');
+  expect(result.nightGoal).toContain('Defeat');
+  expect(result.away).toMatch(/\d+ m/);
+  expect(result.home).toMatch(/asleep here.*morning.*crystal/i);
+  expect(result.awake).toBe(true);
+  expect(result.morning).not.toContain('asleep');
+  expect(result.dayGoal).toContain('dusk');
+  expect(result.days).toBe(1);
+  const { before, after } = await saveAndLoad(page);
+  expect(after.world.weather).toEqual(before.world.weather);
 });
 
 test('ride the wind rings to the Hall, bank the first prize once and step off the road to end the boost', async ({ page }) => {
@@ -97,4 +147,19 @@ test('light the village lamps, save halfway through the fair and keep the charm 
     return { stage: q.stage, released, saved: !p.dead && q.spentDay === game.weather.day };
   });
   expect(result).toEqual({ stage: 'complete', released: true, saved: true });
+  const dawn = await page.evaluate(async () => {
+    const { DAY } = await import('/src/config.js');
+    const { player, weather, test: t } = game;
+    const day = weather.day;
+    const tomorrow = weather.forecast(day + 1);
+    player.godMode = true;
+    t.step(DAY.length, () => !game.dayNight.isNight);
+    player.godMode = false;
+    player.takeDamage(game, player.maxHealth * 2, player.object3d.position.x - 1, player.object3d.position.z);
+    return {
+      days: weather.day - day, forecast: weather.today === tomorrow,
+      saved: !player.dead && game.fair.spentDay === weather.day,
+    };
+  });
+  expect(dawn).toEqual({ days: 1, forecast: true, saved: true });
 });

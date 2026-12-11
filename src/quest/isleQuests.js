@@ -54,16 +54,19 @@ export class IsleHuntQuest extends Quest {
     return best?.m ?? null;
   }
 
-  updateObjective() {
-    if (this.id === 'nightBats' && !this.game.dayNight.isNight) {
-      this.setObjective('Rest until dusk at the Hollowmere crystal', this.game.crystals.stops.find(s => s.stop === 'Hollowmere'));
-    } else this.setObjective(`Defeat ${this.what} (${this.done}/${this.count})`, () => this.nearest() ?? this.near);
+  updateObjective(focus = true) {
+    const wait = this.id === 'nightBats' && !this.game.dayNight.isNight;
+    this.game.questLog.set(this.id, {
+      title: this.title, focus,
+      objective: wait ? 'Rest until dusk at the Hollowmere crystal' : `Defeat ${this.what} (${this.done}/${this.count})`,
+      target: wait ? this.game.crystals.stops.find(s => s.stop === 'Hollowmere') : () => this.nearest() ?? this.near,
+    });
   }
 
   update(_dt, game) {
     if (this.stage !== 'active' || this.id !== 'nightBats' || this.night === game.dayNight.isNight) return;
     this.night = game.dayNight.isNight;
-    this.updateObjective();
+    this.updateObjective(false); // Dawn and dusk shouldn't switch the player's tracked quest.
   }
 }
 

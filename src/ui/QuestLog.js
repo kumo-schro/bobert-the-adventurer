@@ -233,9 +233,14 @@ export class QuestLog extends Entity {
       entry.angle = angle;
       entry.arrow.style.transform = `rotate(${angle}rad)`;
     }
-    if (distance !== entry.distance) {
+    const sleeper = target?.asleep && to === goal ? target.name : null;
+    if (distance !== entry.distance || sleeper !== entry.sleeper) {
       entry.distance = distance;
-      entry.distanceEl.textContent = distance < 4 ? 'Here!' : `${distance} m`;
+      entry.sleeper = sleeper;
+      if (sleeper) {
+        const where = distance < 4 ? `${sleeper} is asleep here.` : `${distance} m · ${sleeper} is asleep.`;
+        entry.distanceEl.textContent = `${where} Rest until morning at a crystal.`;
+      } else entry.distanceEl.textContent = distance < 4 ? 'Here!' : `${distance} m`;
     }
   }
 }

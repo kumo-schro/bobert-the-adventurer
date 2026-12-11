@@ -23,6 +23,7 @@ const NIGHTTIME = {
   hemiGround: '#2b3550',
 };
 const DUSK = '#ff9a6b';
+const NIGHTFALL = 0.555; // a little more day than night
 
 const _a = new THREE.Color();
 const _b = new THREE.Color();
@@ -51,7 +52,7 @@ export class DayNight extends Entity {
   }
 
   get isNight() {
-    return this.daylight < 0.4;
+    return this.time >= NIGHTFALL;
   }
 
   update(dt, game) {
@@ -60,8 +61,12 @@ export class DayNight extends Entity {
       this.time %= 1;
       game.weather?.newDay();
     }
-    const f = Math.sin(this.time * Math.PI * 2) + 0.35; // a bit more day than night
-    this.daylight = THREE.MathUtils.smoothstep(f, -0.25, 0.35);
+    // Fade across the same boundaries as the clock. Sunrise, the new forecast
+    // and the villagers waking up all happen when the clock wraps to zero.
+    const light = this.isNight
+      ? Math.max(NIGHTFALL - this.time, this.time - 1)
+      : Math.min(this.time, NIGHTFALL - this.time);
+    this.daylight = THREE.MathUtils.smoothstep(light, -0.05, 0.05);
     const n = this.nightness;
     const dusk = Math.max(0, 1 - Math.abs(this.daylight - 0.5) * 2.5); // peaks halfway between day and night
 

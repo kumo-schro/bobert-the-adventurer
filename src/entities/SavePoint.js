@@ -42,6 +42,13 @@ export class SavePoint extends Entity {
     game.savePoints = [...(game.savePoints ?? []), this];
   }
 
+  // Loading at a crystal isn't a fresh touch. A traveler can save here
+  // without changing where they'll wake up after being knocked out.
+  resumeAt(p) {
+    const pos = this.object3d.position;
+    if (Math.hypot(p.x - pos.x, p.z - pos.z) < TOUCH && Math.abs(p.y - pos.y) < 2) this.armed = false;
+  }
+
   update(dt, game) {
     const player = game.player;
     const p = player.object3d.position;

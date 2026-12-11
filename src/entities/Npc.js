@@ -155,6 +155,9 @@ export class Npc extends Entity {
   goToSleep() {
     this.asleep = true;
     this.stuckTimer = 0;
+    // The quest arrow follows us home even when we're too far away to watch the walk.
+    const { x, z } = this.home;
+    this.object3d.position.set(x, this.game.heightAt(x, z), z);
     this.object3d.visible = false;
     this.collider.x = this.collider.z = 1e6; // out of the way
   }
@@ -164,7 +167,6 @@ export class Npc extends Entity {
     this.object3d.visible = true;
     this.collider.x = this.home.x;
     this.collider.z = this.home.z;
-    this.object3d.position.set(this.home.x, this.game?.heightAt(this.home.x, this.home.z) ?? 0, this.home.z);
     this.target = null;
     this.pauseTimer = 1 + Math.random() * 2;
   }
@@ -174,7 +176,7 @@ export class Npc extends Entity {
     this.zzzTimer -= dt;
     if (this.zzzTimer > 0) return;
     this.zzzTimer = 1.4;
-    game.particles?.burst(new THREE.Vector3(this.home.x, 2.6, this.home.z), {
+    game.particles?.burst(new THREE.Vector3(this.home.x, this.object3d.position.y + 2.6, this.home.z), {
       count: 1,
       colors: ['#ffffff', '#bfe6ff'],
       speed: 0.3,

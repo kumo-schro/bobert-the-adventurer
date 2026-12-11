@@ -185,6 +185,7 @@ function apply(game, data) {
     applyQuests(game, upgradeQuests(data));
     applyWorld(game, data.world);
     placePlayer(game, data.player);
+    for (const point of game.savePoints) point.resumeAt(game.player.object3d.position);
     game.windRoad.load(data.world.windRoad);
   } finally {
     game.questLog.toast = toast;

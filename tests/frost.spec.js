@@ -87,7 +87,7 @@ test('guide the puffins, finish a bell tune after reloading, defeat The Hush and
   expect(first.strikes).toBeGreaterThan(0);
   const { before, after } = await saveAndLoad(page);
   expect(after.quests.frostBells).toEqual(before.quests.frostBells);
-  const final = await page.evaluate(() => {
+  const roost = await page.evaluate(() => {
     const t = game.test;
     t.closeMenus();
     game.player.godMode = true;
@@ -104,7 +104,30 @@ test('guide the puffins, finish a bell tune after reloading, defeat The Hush and
     if (q.stage !== 'turnIn') return { bells: q.bells.map(b => b.strikes) };
     t.playQuest(q);
     const boss = game.quests.hush;
-    const run = t.playQuest(boss, { talkFirst: boss.giver });
+    t.talkTo(boss.giver);
+    t.closeDialog();
+    const save = game.savePoints.find(s => s.name.includes('owl roost')).object3d.position;
+    t.hopNear(save, 3);
+    t.walkTo(save.x, save.z, { within: 1.4 });
+    t.step(.2);
+    return { active: boss.stage, touched: game.player.spawn.distanceTo(save) < 2 };
+  });
+  expect(roost).toEqual({ active: 'active', touched: true });
+  // Continue from the autosave by the roost. A fresh boss should be waiting.
+  const reload = page.waitForEvent('framenavigated');
+  await page.evaluate(async () => {
+    const { loadSave, listSaves } = await import('/src/saves.js');
+    setTimeout(() => loadSave(listSaves()[0].id));
+  });
+  await reload;
+  await page.waitForFunction(() => window.game?.test);
+  const final = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    game.player.godMode = true;
+    const boss = game.quests.hush;
+    if (!boss.boss || boss.stage !== 'active') return { atRoost: false, stage: boss.stage };
+    const run = t.playQuest(boss);
     t.step(.6);
     t.hold('jump');
     const gliding = t.step(1.4, () => game.player.gliding);
