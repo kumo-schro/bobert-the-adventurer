@@ -3,8 +3,8 @@
     "role": "The storyteller's voice: the intro and the ending, told in the bar at the bottom of the screen, and the big place captions",
     "place": "The intro and the ending",
     "look": "",
-    "personality": "Calm and simple, like reading a bedtime story aloud. Short sentences, a little dramatic at the big moments (\"Because your story starts... NOW.\"). Talks about Bobert as \"Bobert\", and to the player as \"you\".",
-    "backstory": "The intro's narration is the owner's own words, so keep it exactly as written.",
+    "personality": "Calm and simple, like reading a bedtime story aloud. Talks about Bobert by name, then invites the player into the story as \"you\".",
+    "backstory": "Tells how Bobert lost his home and came to Crestview Village, then welcomes him home to Tulane.",
     "notes": "Not a character in the world: nobody in the game can see the narrator."
   },
   "Message": {
@@ -32,11 +32,11 @@
     "notes": "Doesn't speak: no lines."
   },
   "King Stuart": {
-    "role": "The king of Tulane Kingdom, and the last boss of the story",
+    "role": "The king of Tulane Kingdom, whom Bobert returns to face in the throne room",
     "place": "Tulane Kingdom",
     "look": "king",
     "personality": "Proud, stern and grumpy, speaks in short royal commands. Shouts in CAPITALS when he is upset (\"GUARDS!\"). Grumbles \"Hmph!\". Underneath he is a sad father.",
-    "backstory": "King Stuart banished Bobert after the juggling accident with his son, the prince. He wanted Winston's map to Amberfall and locked him in a cage when Winston said no. His townsfolk say he likes very crispy toast, blue and gold flowers, and that he cried at sad songs when he was little.",
+    "backstory": "King Stuart banished Bobert after his son, the prince, died in a juggling accident. He wanted Winston's map to Amberfall and locked him in a cage when Winston said no. His townsfolk say he likes very crispy toast, blue and gold flowers, and that he cried at sad songs when he was little.",
     "notes": ""
   },
   "The Prince": {
@@ -44,8 +44,8 @@
     "place": "The intro",
     "look": "prince",
     "personality": "Never speaks.",
-    "backstory": "He watched Bobert juggle in the throne room when one of the juggled things hit him. The game never says more about him.",
-    "notes": "Doesn't speak: no lines. Keep what happened to him vague and gentle."
+    "backstory": "The prince lost his life in the juggling accident in Tulane's throne room. His father remembers his laugh.",
+    "notes": "Doesn't speak. Keep the scene gentle."
   },
   "Tulane Soldier": {
     "role": "The two soldiers who march Bobert from Tulane to Crestview Village in the intro",
@@ -59,16 +59,16 @@
     "role": "Runs the market stall in Crestview Village; gives the first quest of the game, and later the Deep quest",
     "place": "Crestview Village",
     "look": "merchant",
-    "personality": "Excited and a bit theatrical, loves a good story (\"A true one... probably.\"). Calls Bobert \"hero\". Their very first line is the owner's exact words, odd punctuation and all.",
+    "personality": "Excited and a bit theatrical. Loves a good story (\"A true one... probably.\") and calls Bobert \"hero\". Tells everyone about the people who help Crestview.",
     "backstory": "The merchant wears a purple robe and has a white beard, and travels with a big backpack. They look after the village's precious artifact, and they know all the old sailors' tales, like the one about the Tulane treasure ship that sank into the Deep.",
-    "notes": "Keep the first quest's offer word for word."
+    "notes": ""
   },
   "Hana": {
     "role": "The baker: sells food that heals you",
     "place": "Crestview Village",
     "look": "baker",
     "personality": "Warm and cheerful, proud of her baking (\"Fresh from the oven!\"). Short, helpful lines that remind you how to eat (press F).",
-    "backstory": "Hana bakes bread, apples and berry pie for the whole island; everyone agrees her pie is the best. Rosie in Willowby secretly says her bread is the best on the island too.",
+    "backstory": "Hana sells bread, apples and berry pie for the whole island; everyone agrees her pie is the best. Rosie in Willowby secretly says her bread is the best on the island too.",
     "notes": ""
   },
   "Blacksmith": {
@@ -99,7 +99,7 @@
     "role": "A kid who loses things and collects crystals; later runs the crystal shop",
     "place": "Crestview Village",
     "look": "kid",
-    "personality": "Excitable, talks in bursts, says \"Oh no, oh no!\" and \"Guess what?\". LOVES crystals and shiny things, a bit careless (he juggles gems!). Uses CAPS for excitement (\"SO pretty\", \"a LOT of magic\").",
+    "personality": "Excitable, talks in bursts, says \"Oh no, oh no!\" and \"Guess what?\" Loves crystals and shiny things, and gets a bit carried away with them. Uses CAPS for excitement.",
     "backstory": "Pip is a village kid who collects shiny things: gems, seashells and, most of all, crystals. He knows the grown-ups' rumours about Old Man Keegan under the trapdoor. Once he sees the mystery crystal he opens his own crystal shop at a stall on the plaza.",
     "notes": ""
   },
@@ -115,7 +115,7 @@
     "role": "An old lady who knows the riddles of the rainbow stones",
     "place": "Crestview Village",
     "look": "elder",
-    "personality": "Gentle grandmotherly storyteller. Calls Bobert \"dearie\". Quotes old rhymes in quotation marks and loves a riddle.",
+    "personality": "Gentle, grandmotherly storyteller. Calls Bobert \"dearie\" and recites old rhymes to help with riddles.",
     "backstory": "Elda has an old book of riddles about the ring of rainbow standing stones past the trees. She remembers when the stones last glowed, a hundred years ago (or so she says).",
     "notes": ""
   },
@@ -531,7 +531,7 @@
     "role": "Sells potions in Westgate (Barrett's buffs, for more coins)",
     "place": "Tulane Kingdom",
     "look": "oldMan",
-    "personality": "A rhyming showman (\"Potions! Lotions! Notions!\"), honest that they taste bad.",
+    "personality": "A rhyming showman (\"Hold your nose and down it goes!\") who knows his potions taste awful.",
     "backstory": "Silas brews quick feet, tough scales and lucky tails in Tulane. Each potion lasts five minutes.",
     "notes": ""
   },
@@ -548,7 +548,7 @@
     "place": "Amberfall – Hall of Paths",
     "look": "",
     "personality": "Old and mysterious: speaks in a carved, quoted line, then a plain explanation.",
-    "backstory": "Each of Amberfall's fifteen shrines has a rune stone in front of it, for one path. Touch one of your own class's and you can choose that path.",
+    "backstory": "Each of Amberfall's fifteen shrines has a rune stone in front of it, for one path. Touch a stone for your class to choose that path.",
     "notes": "Not a person."
   },
   "Rowan": {
@@ -643,7 +643,7 @@
     "role": "The explorer at the Hall of Paths on Amberfall; sends Bobert down the three dungeons, one after another",
     "place": "Amberfall – the Hall of Paths",
     "look": "explorer",
-    "personality": "Cheerful and curious. Writes everything down in her book, and puts Bobert in it. A bit of a show-off (\"Well, after me.\"), and gets tired easily (\"I think I need a nap. A long one.\"). Says \"Push, fight, think!\".",
+    "personality": "Cheerful and curious. She writes everything down in her book, including Bobert’s adventures. Proud of her own discoveries, quick to tire, and delighted when a new explorer outdoes her. Says \"Push, fight, think!\"",
     "backstory": "Ida explores the old places under the ground, and Amberfall is full of them: the Old Amber Mine, the Echo Caves and the Sunstone Vault. She wears a wide hat, carries a backpack with a rolled-up map and a lantern, and waits at the Hall of Paths for a hero to go down for her.",
     "notes": ""
   },

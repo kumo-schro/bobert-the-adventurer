@@ -102,7 +102,7 @@ export const SIDE_QUESTS = {
   wood: quest('wood', { giver: 'Jonah' }),
   reverse: quest('reverse', { giver: 'Elda' }),
   stone: quest('stone', { giver: 'Julian' }),
-  jungle: quest('jungle', { giver: 'Captain Finn' }),
+  jungle: quest('jungle', { giver: 'Captain Finn' }, { get locked() { return lines('quest.crystal.complete'); } }),
   // The jungle and the dream dimension.
   oak: quest('oak', { giver: 'Master Oak' }),
   vine: quest('vine', { giver: 'Master Oak' }),

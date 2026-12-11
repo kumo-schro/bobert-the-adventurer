@@ -12,20 +12,20 @@
     "place": "The intro",
     "when": "In the intro, right after the juggling accident hits the prince.",
     "lines": [
-      "My son! MY SON!",
-      "GUARDS! Seize that juggler! You are BANISHED from Tulane Kingdom, forever!"
+      "My son! Please, my boy, look at me...",
+      "GUARDS! Get that juggler out of my sight! Bobert, I banish you from Tulane Kingdom. FOREVER!"
     ]
   },
   "intro.narration": {
     "speaker": "Narrator",
     "kind": "narration",
     "place": "The intro",
-    "when": "In the intro, told in the bar at the bottom of the screen while the soldiers march Bobert to Crestview Village. The owner's own words.",
+    "when": "In the intro, in the bar at the bottom of the screen while the soldiers march Bobert to Crestview Village.",
     "lines": [
-      "After being banished from the Tulane Kingdom, Bobert is taken to Crestview Village as punishment for killing King Stuart's son in a {weapon} juggling accident.",
-      "You must work your way to fame again through acts of kindness and helping others in the village.",
-      "Once more powerful, you must come and do your duty by killing the king of Tulane Kingdom.",
-      "So, are you ready? Because your story starts... NOW."
+      "A {weapon} slipped as Bobert juggled. The prince lost his life, and Bobert lost his home.",
+      "The king's guards took Bobert far across the sea to Crestview Village.",
+      "There, you can make a name for yourself again. Help the people you meet. Grow strong enough to go home and defeat King Stuart.",
+      "See that little village up ahead? That's where your story begins."
     ],
     "placeholders": {
       "weapon": "What Bobert juggled, by class: sword (warrior), fireball (mage) or stone (monk)."
@@ -37,8 +37,8 @@
     "place": "The intro",
     "when": "At the end of the intro, when the soldiers have marched Bobert into Crestview Village.",
     "lines": [
-      "This is Crestview Village. Your new home, juggler.",
-      "And keep your {weapon}s to yourself!"
+      "End of the road, juggler. You live in Crestview Village now.",
+      "And keep those {weapon}s out of the air!"
     ],
     "placeholders": {
       "weapon": "What Bobert juggled, by class: sword (warrior), fireball (mage) or stone (monk)."
@@ -62,9 +62,10 @@
     "speaker": "Merchant",
     "kind": "speech",
     "place": "Crestview Village",
-    "when": "Talking to the merchant at the market stall at the start of the game. The owner's exact words (keep the punctuation). The quest starts when the dialog closes.",
+    "when": "Talking to the merchant at the market stall at the start of the game. The quest starts when the dialog closes.",
     "lines": [
-      "The village as we know it is in imminent danger you must slay a Gelationus Slime to retrieve our villages precious artifact. you will be rewarded handsomely"
+      "Help! A Gelationus Slime swallowed our village's most precious artifact. I saw it wobble all the way up to the mountain cave!",
+      "Crestview's in danger. Can you defeat that slime and bring back the artifact? I'll pay you handsomely!"
     ]
   },
   "quest.main.active": {
@@ -73,9 +74,9 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant after taking the quest, before you have picked up the precious artifact.",
     "lines": [
-      "The slime crawled away into the dark, where the mountain keeps its secrets.",
-      "Others lurk in there too. The shop at the forge may have something to help, if you have the coins.",
-      "And Hana the baker makes food that mends a hero. Press F to eat it."
+      "Look southeast, toward the mountain. The slime slipped right into the cave.",
+      "There are other monsters in there, too. If you've got a few coins, stop by the forge for supplies.",
+      "And do try Hana's baking. Press F to eat when you're hurt. Her pie's saved me more than once!"
     ]
   },
   "quest.main.turnIn": {
@@ -84,8 +85,8 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant with the precious artifact (after slaying the Gelationus Slime). You get 100 coins when the dialog closes.",
     "lines": [
-      "You did it! Our precious artifact is safe once more.",
-      "As promised, you will be rewarded handsomely. Here are 100 gold coins!"
+      "You found it! The artifact's a little sticky, but Crestview is safe.",
+      "Now, what did I promise you? A handsome reward! Here you go, hero. All 100 gold coins."
     ]
   },
   "quest.main.complete": {
@@ -94,7 +95,7 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant after the artifact quest, until Velizar the dragon is beaten (then the merchant has the Deep quest for you).",
     "lines": [
-      "Thank you, hero! The whole village is safe because of you."
+      "There goes the hero of Crestview! I tell everyone how you saved our village."
     ]
   },
   "quest.main.objective.meet": {
@@ -109,21 +110,21 @@
     "kind": "message",
     "place": "Crestview Village",
     "when": "The quest panel after taking the merchant's quest (the arrow points at the Gelationus Slime in the mountain cave).",
-    "text": "Slay the Gelationus Slime in the mountain cave"
+    "text": "Defeat the Gelationus Slime in the mountain cave"
   },
   "quest.main.toast.slimeAppeared": {
     "speaker": "Message",
     "kind": "message",
     "place": "Crestview Village",
     "when": "Pops up when you take the merchant's quest.",
-    "text": "A Gelationus Slime is lurking in the mountain cave!"
+    "text": "The Gelationus Slime is hiding in the mountain cave!"
   },
   "quest.main.toast.slimeDefeated": {
     "speaker": "Message",
     "kind": "message",
     "place": "The mountain cave",
     "when": "Pops up when you slay the Gelationus Slime.",
-    "text": "You slew the Gelationus Slime!"
+    "text": "You beat the Gelationus Slime!"
   },
   "quest.main.objective.pickup": {
     "speaker": "Message",
@@ -137,7 +138,7 @@
     "kind": "message",
     "place": "The mountain cave",
     "when": "Pops up when you pick up the precious artifact.",
-    "text": "You got the precious artifact!"
+    "text": "You've got the precious artifact!"
   },
   "villager.questLocked": {
     "speaker": "Any villager",
@@ -145,8 +146,8 @@
     "place": "Crestview Village",
     "when": "What Pip, Jonah, Elda, Julian and Captain Finn say before you have helped the merchant (they get a ! over their heads once you have). Captain Finn also says it after his crystal quest, until you have slain Charibdis for Old Man Keegan. (King Stuart would say it before the Deep quest is done, but you can't reach him then.)",
     "lines": [
-      "Oh, hello there! I could really use some help...",
-      "But the merchant at the market stall needs you more right now. Go talk to them first, then come back!"
+      "Oh, I could use a hand, but my troubles can wait.",
+      "The merchant at the market stall needs you right away. Come back when you've helped them!"
     ]
   },
   "villager.comeBackLater": {
@@ -155,7 +156,7 @@
     "place": "Crestview Village",
     "when": "Pip, Jonah or Elda, for about a minute after you finish one of their quests, before they have the next one. It comes after the finished quest's \"complete\" lines.",
     "lines": [
-      "Come back a little later. I might need your help again!"
+      "Stop by again in a little while. I might have another job for you!"
     ]
   },
   "shop.hana.greeting": {
@@ -163,91 +164,91 @@
     "kind": "shop",
     "place": "Crestview Village",
     "when": "At the top of Hana's bakery menu, when you open it.",
-    "text": "Fresh from the oven! Food makes you feel better when you are hurt. Press F to eat. You can carry 5 things."
+    "text": "My bread's still warm! You can pack 5 things for the road. Press F to eat when you're hurt."
   },
   "shop.hana.bought": {
     "speaker": "Hana",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy food at Hana's bakery.",
-    "text": "Enjoy! Press F to eat it when you are hurt."
+    "text": "There you go, all wrapped up! Press F to eat when you're hurt."
   },
   "shop.forge.warrior.greeting": {
     "speaker": "Blacksmith",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "At the top of the forge menu when you play a warrior (the blacksmith runs the forge then).",
-    "text": "Welcome to my forge! Take a look at my wares."
+    "text": "Come on in! Every piece here came straight off my anvil."
   },
   "shop.forge.warrior.bigger": {
     "speaker": "Blacksmith",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "When a warrior pays for the Bigger Forge at the forge.",
-    "text": "Look at this beauty! With a forge this big, I can make anything. Have a look at the upgrades!"
+    "text": "Listen to that fire roar! With a forge this big, I can make you my finest gear."
   },
   "shop.forge.mage.greeting": {
     "speaker": "Bookseller",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "At the top of the forge menu when you play a mage (the bookseller runs the forge then).",
-    "text": "Ah, a young mage! Every spell you could want is in one of these books. Read one, and your staff learns its magic."
+    "text": "Ah, a mage! Pick a spell book and start reading. Your staff will learn the spell right along with you."
   },
   "shop.forge.mage.bigger": {
     "speaker": "Bookseller",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "When a mage pays for the Bigger Library at the forge.",
-    "text": "More shelves, more books! Now I can sell you the really powerful spells. Have a look!"
+    "text": "At last, room for my most powerful spell books! Mind your fingers. A few of them spark."
   },
   "shop.forge.monk.greeting": {
     "speaker": "Mentor",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "At the top of the forge menu when you play a monk (the mentor runs the forge then).",
-    "text": "A strong body starts with a calm mind. What shall I teach you today?"
+    "text": "Take a breath. Let your shoulders drop. What shall we practice today?"
   },
   "shop.forge.monk.bigger": {
     "speaker": "Mentor",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "When a monk pays for the Training Hall at the forge.",
-    "text": "A fine hall for training! Now I can teach you the hardest techniques. Have a look!"
+    "text": "There's room to stretch out in this hall. Now we can try the hardest techniques."
   },
   "shop.forge.royalGreeting": {
     "speaker": "Any villager",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "Added after the forge keeper's greeting (Blacksmith, Bookseller or Mentor, for your class) once King Stuart is beaten and the royal treasures have arrived.",
-    "text": "And look: treasures from Tulane's royal treasury!"
+    "text": "And look what's arrived from Tulane's royal treasury!"
   },
   "shop.forge.royalLocked": {
     "speaker": "Any villager",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "The forge keeper (Blacksmith, Bookseller or Mentor, for your class), when you try to buy a royal treasure or royal weapon before King Stuart is beaten. (Greta and Godfrey say it too.)",
-    "text": "Those come from the royal treasury of Tulane. Beat King Stuart, and they are yours to buy!"
+    "text": "Once you defeat King Stuart, you can buy Tulane's royal treasures here."
   },
   "shop.forge.royalBought": {
     "speaker": "Any villager",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "The forge keeper (Blacksmith, Bookseller or Mentor, for your class), after you buy a royal treasure.",
-    "text": "Fit for a king! It is yours for good."
+    "text": "A royal treasure, and it's yours to keep!"
   },
   "shop.forge.upgradeBought": {
     "speaker": "Any villager",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "The forge keeper (Blacksmith, Bookseller or Mentor, for your class), after you buy something that needs the bigger forge (the Power Bow, the better shield, the armor).",
-    "text": "Use it well!"
+    "text": "A fine choice. Put it to good use!"
   },
   "shop.forge.bowFirst": {
     "speaker": "Blacksmith",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "When a warrior tries to buy the Power Bow before the Bow.",
-    "text": "I can only upgrade a bow you already have. Buy the Bow first!"
+    "text": "Buy the Bow first. Then I can turn it into a Power Bow."
   },
   "quest.gems.title": {
     "speaker": "Pip",
@@ -262,8 +263,8 @@
     "place": "Crestview Village",
     "when": "Talking to Pip once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
     "lines": [
-      "Oh no, oh no! I was juggling my shiny gems and they flew all over the island!",
-      "There were six. They glow when the light catches them... and some flew really, REALLY far."
+      "Oh no, oh no! I tried juggling six gems. I got the throwing part right...",
+      "I missed the catching part. They're ALL OVER the island! Can you find them? They glow in the light."
     ]
   },
   "quest.gems.active": {
@@ -272,7 +273,7 @@
     "place": "Crestview Village",
     "when": "Talking to Pip while you are still finding his gems.",
     "lines": [
-      "Six gems, all glowing somewhere out there. Keep your eyes open!"
+      "Keep an eye out for six shiny gems. You can see them glow from way off!"
     ]
   },
   "quest.gems.turnIn": {
@@ -281,7 +282,7 @@
     "place": "Crestview Village",
     "when": "Talking to Pip after finding all 6 gems.",
     "lines": [
-      "My gems! All of them! You are the best gem finder ever. Here, take some coins!"
+      "One, two, three... SIX! You found every last one! These coins are for you."
     ]
   },
   "quest.gems.complete": {
@@ -290,7 +291,7 @@
     "place": "Crestview Village",
     "when": "Talking to Pip for about a minute after the gems quest (before he has the seashell quest), followed by \"Come back a little later\".",
     "lines": [
-      "I am never juggling gems again. Probably."
+      "I'm practicing with socks now."
     ]
   },
   "quest.shells.title": {
@@ -306,8 +307,8 @@
     "place": "Crestview Village",
     "when": "Talking to Pip about a minute after you found his gems (a ! over his head).",
     "lines": [
-      "Guess what? I am starting a seashell collection! But the waves keep washing them away.",
-      "Can you find five pretty ones for me? They wash up where the sand meets the waves."
+      "Guess what I'm collecting now? Seashells! Only, every time I reach for one, a wave snatches it back.",
+      "Will you find me five pretty shells? Look right where the waves wash up on the sand."
     ]
   },
   "quest.shells.active": {
@@ -316,7 +317,7 @@
     "place": "Crestview Village",
     "when": "Talking to Pip while you are still finding seashells.",
     "lines": [
-      "Where the sand meets the waves. Five of them!"
+      "I need five shells. Check the wet sand at the edge of the sea!"
     ]
   },
   "quest.shells.turnIn": {
@@ -325,7 +326,7 @@
     "place": "Crestview Village",
     "when": "Talking to Pip after finding all 5 seashells.",
     "lines": [
-      "Ooh, they are SO pretty! This one sounds like the sea. Thank you, here are some coins!"
+      "Ooh, these are SO pretty! Listen to this one. The whole ocean fits inside! Here, take these coins."
     ]
   },
   "quest.shells.complete": {
@@ -334,7 +335,7 @@
     "place": "Crestview Village",
     "when": "Talking to Pip after the seashell quest, for good (once he has seen the mystery crystal, he opens his crystal shop instead).",
     "lines": [
-      "My seashell collection is the best in the whole village."
+      "My collection's the best in the village! I know because I went round and checked."
     ]
   },
   "pip.crystal": {
@@ -343,10 +344,10 @@
     "place": "Crestview Village",
     "when": "The first time you talk to Pip after Captain Finn lets you keep the mystery crystal. His crystal shop opens when the dialog closes, and the quest log points at the trapdoor.",
     "lines": [
-      "Whoa! Is that... a MYSTERY CRYSTAL? I collect crystals, and I have never seen one that glows like that!",
-      "You know who would love to see it? Old Man Keegan. Nobody ever sees him. They say he lives UNDER the ground, below an old trapdoor near a road.",
-      "Grown-ups say he knows all about the monsters out at sea. And I bet his trapdoor has a crystal-shaped lock...",
-      "Hey, since you like crystals too: I am opening a crystal shop! You will find me at my stall on the plaza from now on."
+      "WHOA. Is that a MYSTERY CRYSTAL? I collect crystals, and I've never seen one glow like that!",
+      "I bet Old Man Keegan knows what it's for. He lives UNDERGROUND! There's an old trapdoor by the road outside town.",
+      "The grown-ups say he knows all about sea monsters. Hey, doesn't that crystal look like it might fit the lock?",
+      "Oh, and I'm opening a crystal shop! Come see me at my stall on the plaza. You can be my first customer!"
     ]
   },
   "shop.pip.title": {
@@ -361,63 +362,63 @@
     "kind": "shop",
     "place": "Crestview Village",
     "when": "At the top of Pip's crystal shop, when you open it.",
-    "text": "Crystals from all over the island! Some are even magic."
+    "text": "I found these all over the island! Want to see which ones are magic?"
   },
   "shop.pip.bought.heart": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy a Heart Crystal from Pip.",
-    "text": "It glows right into you! You feel tougher already."
+    "text": "See how it glows? Now you can take more hits!"
   },
   "shop.pip.bought.magic": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy a Magic Crystal from Pip.",
-    "text": "WHOOSH! That is a LOT of magic."
+    "text": "WHOOSH! That's a whole lot of magic!"
   },
   "shop.pip.needsConduit": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "When you try to buy a Magic Crystal from Pip without a magic conduit (Aleli sells them in the dream dimension).",
-    "text": "Ooh, this one is magic! You need a magic conduit to hold it. They say they sell them in the dream dimension..."
+    "text": "This one's full of magic! You'll need a magic conduit to hold it. Try the shrine in the dream dimension."
   },
   "shop.pip.magicFull": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "When you try to buy a Magic Crystal from Pip while your magic is full.",
-    "text": "Your magic is already full!"
+    "text": "You're already full of magic. Another drop and you'd spill!"
   },
   "shop.pip.bought.frost": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy a Frost Crystal from Pip.",
-    "text": "Brrr! Your feet are frosty. Go and stomp on some lava!"
+    "text": "Brrr! You've got Frosty Feet! Even lava can't burn you while it lasts."
   },
   "shop.pip.bought.swift": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy a Swift Crystal from Pip.",
-    "text": "Zoom! Your feet feel lighter already."
+    "text": "Race you to the... Hey, you're faster already!"
   },
   "shop.pip.bought.sea": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy a Sea Crystal from Pip.",
-    "text": "Now you swim like a fish! Well, almost."
+    "text": "Now you can swim WAY faster! Think you could beat a fish?"
   },
   "shop.pip.bought.lucky": {
     "speaker": "Pip",
     "kind": "shop",
     "place": "Crestview Village",
     "when": "After you buy a Lucky Crystal from Pip.",
-    "text": "Lucky you! Coins will just love you now."
+    "text": "Lucky you! Monsters will drop extra coins now."
   },
   "quest.hunt.title": {
     "speaker": "Jonah",
@@ -432,8 +433,8 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
     "lines": [
-      "Howdy! Somethin' blue and bouncy keeps squishin' my cabbages, out where the flowers grow thick.",
-      "A whole gang of 'em, and they're tougher than they look. Could you shoo them off for good?"
+      "Howdy, partner! See that meadow thick with flowers? I've got five blue slimes out there squishin' my cabbages.",
+      "Think you could run 'em off? They're tougher than they look, and I'm down to my last good row."
     ]
   },
   "quest.hunt.active": {
@@ -442,7 +443,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah while the blue slimes are still out there.",
     "lines": [
-      "Out where the flowers grow thick. Listen for the squish-squish!"
+      "Head for the thickest patch of flowers. Hear that squishin'? Those are my cabbages."
     ]
   },
   "quest.hunt.turnIn": {
@@ -451,7 +452,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah after defeating all the blue slimes.",
     "lines": [
-      "My cabbages are saved! Thank you kindly. Here is a little something for your trouble."
+      "You saved my crop! Take these coins, partner. I figured you'd like 'em better than a sack of cabbages."
     ]
   },
   "quest.hunt.complete": {
@@ -460,7 +461,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah for about a minute after the slime quest (before he has the fence quest), followed by \"Come back a little later\".",
     "lines": [
-      "The cabbages are growing big and happy now."
+      "My cabbages are gettin' so big I can barely see over 'em!"
     ]
   },
   "quest.wood.title": {
@@ -476,8 +477,8 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah about a minute after the slime quest (a ! over his head).",
     "lines": [
-      "Those slimes squashed my fence flat, and the wind blew the planks all over the island!",
-      "Could you find my 5 fence planks? Look out in the meadows. They're hard to miss: bright red paint!"
+      "Those slimes flattened my fence. Then along came a gust of wind and blew the planks all over the island!",
+      "Could you round up all five? Look out in the meadows. Good thing I painted 'em bright red."
     ]
   },
   "quest.wood.active": {
@@ -486,7 +487,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah while you are still finding fence planks.",
     "lines": [
-      "5 red fence planks, out in the meadows somewhere. That wind sure was strong!"
+      "Five red planks, somewhere out in the meadows. Some wind, huh?"
     ]
   },
   "quest.wood.turnIn": {
@@ -495,7 +496,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah after finding all 5 planks.",
     "lines": [
-      "All five planks! My fence will be stronger than ever. Thank you, partner!"
+      "There's all five! I'll nail 'em down good and tight this time. Much obliged, partner."
     ]
   },
   "quest.wood.complete": {
@@ -504,7 +505,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah after the fence quest, for good.",
     "lines": [
-      "Not a single slime has gotten through my new fence."
+      "Haven't seen a slime on this side of my fence since you helped me fix it."
     ]
   },
   "quest.puzzle.title": {
@@ -520,9 +521,9 @@
     "place": "Crestview Village",
     "when": "Talking to Elda once you have helped the merchant (a ! over her head). The quest starts when the dialog closes.",
     "lines": [
-      "Hello, dearie. Out past the trees there is a ring of old standing stones.",
-      "Each stone is a different color. Step on them in the right order and a treasure appears!",
-      "The old rhyme says: \"After the storm, follow the bow that bends across the sky.\" Step wrong, and you start again."
+      "Come closer, dearie. Do you know the ring of old stones out past the trees?",
+      "Step on the colors in order and a treasure chest will appear. One wrong step and you start again.",
+      "Here's a little rhyme to guide you. \"When rain has passed and sun is high, follow the bow across the sky.\""
     ]
   },
   "quest.puzzle.active": {
@@ -531,7 +532,7 @@
     "place": "Crestview Village",
     "when": "Talking to Elda before you have solved the rainbow stones and opened the chest.",
     "lines": [
-      "\"After the storm, follow the bow that bends across the sky.\" That is all the rhyme says, dearie."
+      "\"When rain has passed and sun is high, follow the bow across the sky.\" Which color comes first, dearie?"
     ]
   },
   "quest.puzzle.turnIn": {
@@ -540,7 +541,7 @@
     "place": "Crestview Village",
     "when": "Talking to Elda after opening the chest at the rainbow stones.",
     "lines": [
-      "You solved the riddle of the stones! I knew you could do it. Keep the treasure, dearie."
+      "You worked it out! The treasure's yours, dearie. I just wanted to see those colors again."
     ]
   },
   "quest.puzzle.complete": {
@@ -549,7 +550,7 @@
     "place": "Crestview Village",
     "when": "Talking to Elda for about a minute after the rainbow stones (before she has the backwards riddle), followed by \"Come back a little later\".",
     "lines": [
-      "Those old stones have not glowed like that in a hundred years."
+      "A hundred years since those stones last lit up. I remember it like yesterday."
     ]
   },
   "quest.reverse.title": {
@@ -565,9 +566,9 @@
     "place": "Crestview Village",
     "when": "Talking to Elda about a minute after the first rainbow stones quest (a ! over her head).",
     "lines": [
-      "The stones are humming again, dearie. I found another riddle in my old book.",
-      "This time it says: \"Walk the bow home, from its end back to its start.\"",
-      "Solve it and the stones will give you another treasure!"
+      "Hear that humming, dearie? It's the stones again! I found another verse in my old book.",
+      "\"The sun sinks low, the day is done. Walk the bow back, one by one.\"",
+      "There's a second treasure waiting if you can make sense of that!"
     ]
   },
   "quest.reverse.active": {
@@ -576,7 +577,7 @@
     "place": "Crestview Village",
     "when": "Talking to Elda before you have solved the stones backwards and opened the chest.",
     "lines": [
-      "\"Walk the bow home, from its end back to its start.\""
+      "\"The sun sinks low, the day is done. Walk the bow back, one by one.\" Try the colors in reverse, dearie."
     ]
   },
   "quest.reverse.turnIn": {
@@ -585,7 +586,7 @@
     "place": "Crestview Village",
     "when": "Talking to Elda after opening the chest at the rainbow stones (backwards).",
     "lines": [
-      "Backwards and all! You are cleverer than I was at your age. Keep the treasure, dearie."
+      "Backwards, too! I got as far as blue and forgot which way I was going. Keep the treasure, dearie."
     ]
   },
   "quest.reverse.complete": {
@@ -594,7 +595,7 @@
     "place": "Crestview Village",
     "when": "Talking to Elda after the backwards rainbow, for good.",
     "lines": [
-      "I wonder what other secrets those old stones are hiding..."
+      "I think I'll read that old book again. I wonder what else I've missed."
     ]
   },
   "quest.stone.title": {
@@ -610,9 +611,9 @@
     "place": "Crestview Village",
     "when": "Talking to Julian once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
     "lines": [
-      "Lovely day! Say, the old well is getting a bit wobbly.",
-      "Some of its old blue stones rolled away down the hills. Could you find 5 of them for me?",
-      "And a tip: press Tab to see all your quests, and Esc for the menu!"
+      "Lovely day! I'd offer you a drink from the well, but it's leaning a bit.",
+      "Five of its blue stones came loose and rolled down the hills. Could you find them for me?",
+      "If you lose track of a job, press Tab to see your quests. Esc opens the menu."
     ]
   },
   "quest.stone.active": {
@@ -621,7 +622,7 @@
     "place": "Crestview Village",
     "when": "Talking to Julian while you are still finding well stones.",
     "lines": [
-      "5 blue well stones, rolled off across the island. They glow a little, like the well water."
+      "The five blue stones rolled off across the island. Look for a little glow, just like the water in the well."
     ]
   },
   "quest.stone.turnIn": {
@@ -630,7 +631,7 @@
     "place": "Crestview Village",
     "when": "Talking to Julian after finding all 5 well stones.",
     "lines": [
-      "Wonderful! The well will be good as new. Here, take these coins."
+      "Ah, a nice straight well again! Thanks for tracking down those stones. These coins are yours."
     ]
   },
   "quest.stone.complete": {
@@ -639,8 +640,8 @@
     "place": "Crestview Village",
     "when": "Talking to Julian after the well stones quest, for good.",
     "lines": [
-      "Lovely day for a walk! Drag the mouse, or press Q and E to turn the camera. C puts it right behind you.",
-      "I heard an old sailor down by the water is looking for a brave swimmer."
+      "Lovely day for a walk! Drag the mouse or use Q and E to look around. Press C to put the camera behind you.",
+      "Heard the news? Captain Finn's looking for a brave swimmer. Try the dock on the east beach."
     ]
   },
   "chat.julian": {
@@ -649,9 +650,9 @@
     "place": "Crestview Village",
     "when": "Not shown at the moment: Julian always talks about his well stones quest instead. (Kept in case he becomes an ordinary chatty villager again.)",
     "lines": [
-      "Lovely day for a walk! If you want to look around, drag with the mouse, or press Q and E to turn the camera.",
-      "Press C to put the camera right behind you. Handy when you get turned around!",
-      "Captain Finn at the dock on the east beach is looking for a brave swimmer."
+      "Lovely day for a walk! Drag the mouse or use Q and E to turn the camera.",
+      "Lost your bearings? Press C to put the camera back behind you.",
+      "Oh, and Captain Finn needs a good swimmer. He's at the dock on the east beach."
     ]
   },
   "chat.clara": {
@@ -660,8 +661,8 @@
     "place": "Crestview Village",
     "when": "Talking to Clara the gardener, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
-      "Hello! I grow all the flowers you see around the island.",
-      "My secret? Talk to them every morning. And keep the slimes away!"
+      "Oh, hello! I was just saying good morning to the daisies. I grow the flowers all over the island.",
+      "A little chat every morning works wonders. So does keeping the slimes out of the flower beds!"
     ]
   },
   "chat.emi": {
@@ -670,8 +671,8 @@
     "place": "Crestview Village",
     "when": "Talking to Emi, who wants to be a fisherman, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
-      "I am going to be a famous fisherman one day!",
-      "Have you seen the sharks out there? Captain Finn says the water is safe if you keep swimming. I am not so sure."
+      "One day I'll be the most famous fisherman on the whole island!",
+      "Captain Finn says I'll be fine if I keep swimming. Has he seen the size of those sharks?"
     ]
   },
   "chat.hatty": {
@@ -680,8 +681,8 @@
     "place": "Crestview Village",
     "when": "Talking to Hatty the grandma, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
-      "Back in my day we did not have fancy iron shields. We had a stick! And we liked it!",
-      "If you are hungry, Hana bakes the best berry pie on the island."
+      "Back in my day we had one stick between us instead of fancy iron shields. And we liked it!",
+      "Now go get yourself a slice of Hana's berry pie. Best on the island. Tell her Hatty sent you."
     ]
   },
   "chat.eve": {
@@ -690,8 +691,8 @@
     "place": "Crestview Village",
     "when": "Talking to Eve the guard, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
-      "I keep watch over the village, day and night. Well... mostly day.",
-      "Be careful after dark. Monsters get stronger at night."
+      "I keep watch over Crestview day and night. Well... mostly day.",
+      "Monsters get stronger after dark. Keep your eyes open if you're out late."
     ]
   },
   "chat.evie": {
@@ -700,8 +701,8 @@
     "place": "Crestview Village",
     "when": "Talking to Evie the painter, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
-      "I am painting the sea tower! It is so tall I need a very long brush.",
-      "Have you been all the way to the top? I hear there are gargoyles."
+      "I'm painting the sea tower! I've already run out of sky twice.",
+      "Have you been to the top? I hear there are gargoyles. I wonder if they'd sit still for a portrait."
     ]
   },
   "chat.ollie": {
@@ -710,9 +711,9 @@
     "place": "Crestview Village",
     "when": "Talking to Ollie, who stands next to the save crystal in Crestview Village. Any time.",
     "lines": [
-      "Hi! I'm Ollie. I look after the save stones. Well... I polish them.",
-      "See the glowing crystal? Walk up to it, and it remembers your whole adventure. Every time!",
-      "There's one on every island. Even the far-away ones. Even the ones up in the clouds, I heard."
+      "I'm Ollie, keeper of the save stones! Well, I polish them. That's important, too.",
+      "Walk up to that glowing crystal and it'll save your adventure. The first time, you get to give it a name!",
+      "There's one on every island. I heard there's even one up in the clouds! Wonder who polishes that one."
     ]
   },
   "chat.ward": {
@@ -721,9 +722,9 @@
     "place": "Crestview Village",
     "when": "Talking to Ward the woodcutter, on the way from the village to the mountain cave. Any time.",
     "lines": [
-      "Hello there! I am Ward. I chop the wood for every fireplace in Crestview.",
-      "See the mountain to the south-east? There is a cave in it. I hear skittering in there... spiders. Big ones.",
-      "If you go in, take something to block with. They sell that sort of thing at the forge."
+      "Ward's the name. I cut firewood for every hearth in Crestview.",
+      "See that mountain to the southeast? I heard skittering in the cave. Spiders. Big enough to hear over my axe.",
+      "Heading in? Get something to block with at the forge first."
     ]
   },
   "chat.mabel": {
@@ -732,8 +733,8 @@
     "place": "Willowby",
     "when": "Talking to Mabel, who stands by the well in Willowby (the little village up the lane north of the road to the dock). Any time, except at night.",
     "lines": [
-      "Welcome to Willowby! Only six houses, but the friendliest village on the island.",
-      "Crestview is down the lane and along the road. Say hello to Hana for me!"
+      "Welcome to Willowby! We've only got six houses, but you'll get a warm welcome at every door.",
+      "Taking the lane back to the road? Follow it to Crestview and give Hana my love."
     ]
   },
   "chat.tobias": {
@@ -742,8 +743,8 @@
     "place": "Willowby",
     "when": "Talking to Tobias, who strolls round the square in Willowby (the little village up the lane north of the road to the dock). Any time, except at night.",
     "lines": [
-      "This island is bigger than people think. I walked all the way round it once. It took me all day!",
-      "Monsters like the far side of the island. Keep your sword handy out there."
+      "Walked all the way around this island once. Set off at breakfast and got home just in time for supper.",
+      "Plenty of monsters on the far side. Be ready for a fight out there."
     ]
   },
   "chat.wren": {
@@ -752,8 +753,8 @@
     "place": "Willowby",
     "when": "Talking to Wren, who strolls round the square in Willowby (the little village up the lane north of the road to the dock). Any time, except at night.",
     "lines": [
-      "I am going to be an adventurer like you one day!",
-      "I found a shell on the beach that sounds like the sea. Want to hear? ...Shhh!"
+      "I'm going to be an adventurer like you! Look what I found on my first trip to the beach.",
+      "Hold this shell up to your ear. Shhh... Can you hear the sea?"
     ]
   },
   "chat.felix": {
@@ -762,8 +763,8 @@
     "place": "Willowby",
     "when": "Talking to Felix, who strolls round the square in Willowby (the little village up the lane north of the road to the dock). Any time, except at night.",
     "lines": [
-      "I used to sail with Captain Finn. Now I watch the boats from up here.",
-      "See that tower out at sea? I have never dared to climb it."
+      "I used to sail with Captain Finn. Still like to come up here and watch the boats go by.",
+      "See that tower out at sea? Never had the nerve to climb it. Give me a rolling deck any day."
     ]
   },
   "chat.daisy": {
@@ -772,8 +773,8 @@
     "place": "Willowby",
     "when": "Talking to Daisy, who strolls round the square in Willowby (the little village up the lane north of the road to the dock). Any time, except at night.",
     "lines": [
-      "I planted a willow by every house. That is how Willowby got its name!",
-      "Well, they are very small willows. Give them a few years."
+      "I planted a willow at every house. That's how Willowby got its name!",
+      "You might have to crouch down to see them. Give it a few years."
     ]
   },
   "chat.rosie": {
@@ -782,8 +783,8 @@
     "place": "Willowby",
     "when": "Talking to Rosie, who strolls round the square in Willowby (the little village up the lane north of the road to the dock). Any time, except at night.",
     "lines": [
-      "Hana makes the best bread on the island. Do not tell her I said so!",
-      "At night we all go inside. You should too, when the monsters get stronger."
+      "Between us, Hana bakes the best bread on the island. Don't you dare tell her I said so!",
+      "We all head indoors at night. Monsters get stronger after dark, you know."
     ]
   },
   "quest.crystal.title": {
@@ -799,9 +800,9 @@
     "place": "The dock",
     "when": "Talking to Captain Finn at the dock once you have helped the merchant (a ! over his head). The quest starts when the dialog closes. (The first time you talk to Finn, he also shows you how to swim from any beach.)",
     "lines": [
-      "Ahoy there! Ever looked out to sea, toward the sunrise? There is an old tower out there.",
-      "Folks say something glows at the very top. I would fetch it myself, but my knees are too creaky for all those stairs.",
-      "There is no bridge, matey. My dock is as good a place as any to start a swim. And the sea has teeth!"
+      "Ahoy, matey! See that old tower out to the east, where the sun comes up?",
+      "Something glints at the very top. Will you fetch it for me? My knees creak just looking at those stairs.",
+      "There's no bridge. Jump off my dock and swim for it. Keep moving, though. This sea's got teeth!"
     ]
   },
   "quest.crystal.active": {
@@ -810,8 +811,8 @@
     "place": "The dock",
     "when": "Talking to Captain Finn before you have the mystery crystal from the top of the tower.",
     "lines": [
-      "The tower stands toward the sunrise. Whatever glows up there is waiting at the very top.",
-      "Sharks bite, and something by the rocks zaps. Keep moving, and keep some food handy."
+      "Swim toward the sunrise, matey. Climb the tower and see what's shining at the very top.",
+      "Mind the sharks and steer clear of the rocks. Something there gives a nasty zap! Keep swimming and pack some food."
     ]
   },
   "quest.crystal.turnIn": {
@@ -820,18 +821,18 @@
     "place": "The dock",
     "when": "Talking to Captain Finn with the mystery crystal. He lets you keep it.",
     "lines": [
-      "Shiver me timbers, you found it! Look how it sparkles...",
-      "Hmm. I have seen a lock that shape somewhere... I just cannot remember where. Somebody who collects crystals might know!",
-      "Keep it, matey, and take these coins too."
+      "Shiver me timbers! All that light from one little crystal!",
+      "Now, where have I seen a lock that shape? Hmm. Try Pip in the village. That kid knows crystals.",
+      "Keep it, matey. And here's a little something for the climb."
     ]
   },
   "quest.crystal.complete": {
     "speaker": "Captain Finn",
     "kind": "speech",
     "place": "The dock",
-    "when": "Meant for talking to Captain Finn after the crystal quest, until you have slain Charibdis. (Not shown at the moment: the game shows villager.questLocked there instead.)",
+    "when": "Talking to Captain Finn after returning the crystal, until you tell Keegan you have defeated Charibdis.",
     "lines": [
-      "Found where that crystal belongs yet? A crystal collector would know. They always do."
+      "Show that crystal to Pip, matey. And if you meet old Keegan, ask him about Charibdis. I won't sail till those waters are safe."
     ]
   },
   "chat.max": {
@@ -840,9 +841,9 @@
     "place": "The dock",
     "when": "Talking to Max, Captain Finn's deckhand, who fishes on the beach beside the dock. Any time.",
     "lines": [
-      "Ahoy! I am Max. Captain Finn is teaching me to be a sailor. So far I mostly scrub the dock.",
-      "I fish here every day. Sharks swim out past the dock. If you see a fin, swim for the shore!",
-      "Sailors say a giant Kraken lives far to the south, and a sea serpent far to the west. I am NOT fishing there."
+      "Ahoy! I'm Max. Captain Finn's teaching me to sail. My first lesson was scrubbing the dock. Guess what my second lesson was.",
+      "I fish here every day. Sharks love it out past the dock. See a fin? Swim for shore!",
+      "They say there's a giant Kraken far to the south and a sea serpent way out west. I'll stick to fishing here."
     ]
   },
   "quest.jungle.title": {
@@ -858,10 +859,10 @@
     "place": "The dock",
     "when": "Talking to Captain Finn at the dock after you have slain Charibdis for Old Man Keegan (a ! over his head). When the dialog closes he takes you to the jungle island.",
     "lines": [
-      "Ahoy, hero! Old Keegan told me you slew Charibdis! Now the sea is safe, I can show you something.",
-      "Far away there is a wild jungle island. I know a secret way there through the sea currents.",
-      "But beware: some of the plants there BITE. They are slow, but you do not want to find out how hard.",
-      "Hold on tight... here we go!"
+      "Ahoy, hero! Keegan tells me you beat Charibdis. That means we can sail again!",
+      "There's a jungle island far out at sea. I know a secret current that'll take us straight there.",
+      "I've got a job for you. Clear out the giant fly traps. They're slow, but one bit my best oar clean in half!",
+      "Hold on tight, matey. Here comes the current!"
     ]
   },
   "quest.jungle.active": {
@@ -870,8 +871,8 @@
     "place": "The dock",
     "when": "Not shown at the moment: while this quest is going, Finn at the dock says the \"back\" lines instead.",
     "lines": [
-      "The biting plants have to go. Watch their mouths!",
-      "Talk to me on the jungle beach when you want to go home."
+      "Watch those fly traps, matey. Get out of the way before their jaws snap shut!",
+      "When you're ready to go home, come find me on the jungle beach."
     ]
   },
   "quest.jungle.back": {
@@ -880,7 +881,7 @@
     "place": "The dock",
     "when": "Talking to Captain Finn at the dock if you came home before all the fly traps were gone. When the dialog closes he takes you back to the jungle.",
     "lines": [
-      "Those biting plants are still out there! Back to the jungle, matey? Hold on tight!"
+      "Still got fly traps to deal with, eh? Back to the jungle we go. Hold tight!"
     ]
   },
   "quest.jungle.turnIn": {
@@ -889,7 +890,7 @@
     "place": "The dock",
     "when": "Talking to Captain Finn at the dock after defeating all the giant fly traps.",
     "lines": [
-      "You cleared out the fly traps! You are the bravest explorer on the seven seas. Here is your reward!"
+      "Every last fly trap? Ha! I'd sail the seven seas with you, matey. Here's your reward."
     ]
   },
   "quest.jungle.complete": {
@@ -898,7 +899,7 @@
     "place": "The dock",
     "when": "Talking to Captain Finn at the dock after the jungle quest, every time. When the dialog closes he takes you to the jungle.",
     "lines": [
-      "Back to the jungle, matey? Hold on tight! (Talk to me on the jungle beach to come home.)"
+      "Next stop, the jungle! Come find me on the beach when you're ready to sail home."
     ]
   },
   "quest.charibdis.title": {
@@ -914,12 +915,12 @@
     "place": "Keegan's cellar",
     "when": "The first time you talk to Old Man Keegan, down the trapdoor (it opens with the mystery crystal). The quest starts when the dialog closes.",
     "lines": [
-      "Well, well! A visitor! Nobody has opened that trapdoor in fifty years.",
-      "Listen close. Far out at sea there is a rocky cave full of water, and in it lives Charibdis: a fish with a huge mouth, covered in eyes!",
-      "Its whirlpool sinks ships. But even a whirlpool has to rest sometimes...",
-      "The cave is locked tight. Its key was swallowed long ago by one of the two great beasts of the deep: one with many arms, and one long and quick.",
-      "Watch the water around them. It will warn you before they strike.",
-      "Go now, and slay Charibdis!"
+      "Well, well... Fifty years since that trapdoor last opened. Come in and listen close.",
+      "Far out at sea, in a flooded cave, lives a fish called Charibdis. All those eyes... and one great gaping mouth.",
+      "Its whirlpool can swallow a ship whole. But even a whirlpool needs to rest.",
+      "The cave is locked. Two great beasts hunt those waters. One has many arms. One is long and swift. One of them swallowed the key.",
+      "Watch the water around them. You'll see a warning there before they strike.",
+      "Find the key. Open the gate. And put an end to Charibdis!"
     ]
   },
   "quest.charibdis.active": {
@@ -928,8 +929,8 @@
     "place": "Keegan's cellar",
     "when": "Talking to Keegan before you have slain Charibdis.",
     "lines": [
-      "One of the two great beasts of the deep has the key. The cave waits beyond.",
-      "And remember: even a whirlpool must rest."
+      "Either of those beasts could have the key to the flooded cave.",
+      "Once you're inside, wait for the water to go still. Even a whirlpool needs to rest."
     ]
   },
   "quest.charibdis.turnIn": {
@@ -938,7 +939,7 @@
     "place": "Keegan's cellar",
     "when": "Talking to Keegan after slaying Charibdis. You get his treasure when the dialog closes.",
     "lines": [
-      "You... you slew Charibdis?! The seas are safe at last! Take my treasure, hero. You have earned every coin."
+      "Listen... The sea's gone quiet. You really did beat Charibdis! Take my treasure, hero. You've earned every coin."
     ]
   },
   "quest.charibdis.complete": {
@@ -947,7 +948,7 @@
     "place": "Keegan's cellar",
     "when": "Talking to Keegan after the Charibdis quest, for good.",
     "lines": [
-      "Ahh, I can finally sleep without hearing that whirlpool. Thank you, hero."
+      "First good night's sleep I've had in years. I'd forgotten what the sea sounds like without that whirlpool."
     ]
   },
   "grayson.present": {
@@ -956,8 +957,8 @@
     "place": "The sea",
     "when": "Talking to Grayson the fish, who turns up in different places underwater. He gives you a random buff, then swims off somewhere else.",
     "lines": [
-      "Blub blub! Hello, friend! Here, have a present: {icon} {buff}!",
-      "{description} It lasts five minutes. Look for me again somewhere else in the sea. Bye now!"
+      "Blub blub! Look what I found for you, friend! {icon} {buff}!",
+      "{description} It lasts five minutes. Bet you can't guess where I'll pop up next! Bye now!"
     ],
     "placeholders": {
       "icon": "The buff's icon (an emoji)",
@@ -978,11 +979,11 @@
     "place": "The jungle",
     "when": "The first time you talk to Master Oak in his jungle clearing. The duel starts when the dialog closes (and again if he knocked you out and you talk to him).",
     "lines": [
-      "Hmm. A young adventurer, deep in my jungle. I am Master Oak.",
-      "I know a secret move: the SPIN ATTACK. But I only teach those who can beat me in battle.",
-      "Be warned: my own spin attack hurts a LOT.",
-      "Watch my staff. It will tell you when to strike, and when to run. I may be old, but I do not flinch!",
-      "Are you ready? Then let us begin!"
+      "Hmm. You've come a long way into the jungle, young one. I am Master Oak.",
+      "I teach the SPIN ATTACK. To earn the lesson, you must defeat me in a duel.",
+      "My spin can knock you flat. Watch my staff.",
+      "When it glows, roll away. Once I stop spinning, it's your turn to strike.",
+      "Ready? Let us begin."
     ]
   },
   "quest.oak.active": {
@@ -991,7 +992,7 @@
     "place": "The jungle",
     "when": "Talking to Master Oak during the duel (he is busy fighting you then, so this hardly ever shows).",
     "lines": [
-      "Defeat Master Oak in battle! Watch his staff closely."
+      "Eyes on my staff, young one. Roll away when it glows!"
     ]
   },
   "quest.oak.turnIn": {
@@ -1000,8 +1001,8 @@
     "place": "The jungle",
     "when": "Talking to Master Oak after beating him in the duel. You learn the spin attack when the dialog closes.",
     "lines": [
-      "Ha! You have beaten me, fair and square. Now, the spin attack:",
-      "Hold down your attack button until your weapon sparkles. Then let go, and spin round to hit everything near you!"
+      "Ha! Fairly won. Now it's your turn to spin.",
+      "Hold the attack button until you see sparks. Let go and you'll spin, striking everyone within reach."
     ]
   },
   "quest.oak.complete": {
@@ -1010,7 +1011,7 @@
     "place": "The jungle",
     "when": "Not shown at the moment: as soon as this quest is done, Master Oak goes straight on to the next one.",
     "lines": [
-      "Practice your spin, young one. You will need it."
+      "Practice until you can spin without getting dizzy. Then practice a little more."
     ]
   },
   "quest.skyStrike.title": {
@@ -1026,9 +1027,9 @@
     "place": "The jungle",
     "when": "Talking to Master Oak right after he has taught you the spin attack.",
     "lines": [
-      "You have the spin. Now my second secret: the SKY STRIKE. Jump high, then attack while you are in the air.",
-      "You will dive straight down and SLAM the ground, hitting everything around you!",
-      "Show me you can do it: smash my three training posts. Only a Sky Strike can break them!"
+      "You've learned to spin. Now for the SKY STRIKE. Jump, then attack while you're in the air.",
+      "You'll dive straight down. When you land, the impact will hit everything around you.",
+      "See my three training posts? Break them. Only a Sky Strike will do."
     ]
   },
   "quest.skyStrike.active": {
@@ -1037,7 +1038,7 @@
     "place": "The jungle",
     "when": "Talking to Master Oak while some of his training posts are still standing.",
     "lines": [
-      "Jump, then swing in the air to Sky Strike! Smash all three of Master Oak's training posts."
+      "Jump, then attack in midair. Use your Sky Strike to smash all three posts!"
     ]
   },
   "quest.skyStrike.turnIn": {
@@ -1046,7 +1047,7 @@
     "place": "The jungle",
     "when": "Talking to Master Oak after smashing all three training posts.",
     "lines": [
-      "Ha! Look at those splinters! You have mastered the Sky Strike. Here, take these coins."
+      "Ha! A fine Sky Strike. Take these coins, young one. I'll see to the splinters."
     ]
   },
   "quest.skyStrike.complete": {
@@ -1055,7 +1056,7 @@
     "place": "The jungle",
     "when": "Not shown at the moment: as soon as this quest is done, Master Oak goes straight on to the next one.",
     "lines": [
-      "Jump high and swing to Sky Strike. Bounce mushrooms and double jumps make it even stronger... or at least more fun!"
+      "Try a Sky Strike from a bounce mushroom, or after a double jump. Even an old man enjoys a little flying."
     ]
   },
   "quest.vine.title": {
@@ -1071,9 +1072,9 @@
     "place": "The jungle",
     "when": "Talking to Master Oak right after the Sky Strike quest.",
     "lines": [
-      "Now hear me. Where the morning sun first touches this jungle, something huge has taken root: the Viniac.",
-      "Its arms fall like trees. When the ground beneath you turns red, do not stand there admiring it!",
-      "Defeat the Viniac and the jungle will be free. Use everything you have learned."
+      "Now listen, young one. At the eastern edge of the jungle, where the morning light falls first, the Viniac has taken root.",
+      "Its arms come crashing down like falling trees. If the ground turns red beneath you, move!",
+      "Free the jungle from the Viniac. Remember your training."
     ]
   },
   "quest.vine.active": {
@@ -1082,7 +1083,7 @@
     "place": "The jungle",
     "when": "Talking to Master Oak before the Viniac is beaten.",
     "lines": [
-      "The Viniac grows where the morning sun first touches the jungle. Mind the red."
+      "Look east, where the morning sun first reaches the jungle. Stay clear of the red marks when the Viniac strikes."
     ]
   },
   "quest.vine.turnIn": {
@@ -1091,9 +1092,9 @@
     "place": "The jungle",
     "when": "Talking to Master Oak after beating the Viniac (its portal to the dream dimension is open, and the fire island has woken up).",
     "lines": [
-      "You did it! The Viniac is gone, and look... where it grew, a portal has opened!",
-      "They say it leads to the dream dimension, where the Dream Keeper teaches amazing dream powers to those who help her.",
-      "And listen... do you feel the ground rumble? Somewhere across the sea, an old volcano has woken up. Sailors always know the way."
+      "The Viniac is gone. Look where it stood, young one. A portal has opened!",
+      "Beyond it lies the dream dimension. Help the Dream Keeper there and she'll teach you to use the power of dreams.",
+      "Feel that rumble? An old volcano has woken across the sea. Captain Finn can take you there from the jungle beach."
     ]
   },
   "quest.vine.complete": {
@@ -1102,7 +1103,7 @@
     "place": "The jungle",
     "when": "Not shown at the moment: as soon as this quest is done, Master Oak goes straight on to the next one.",
     "lines": [
-      "The portal shimmers where the Viniac used to grow."
+      "You'll find the portal to the dream right where the Viniac grew."
     ]
   },
   "quest.findJackson.title": {
@@ -1118,9 +1119,9 @@
     "place": "The jungle",
     "when": "Talking to Master Oak right after the Viniac quest.",
     "lines": [
-      "You beat me, and you beat the Viniac. There is nothing left for me to teach you.",
-      "But I have an old friend: Master Jackson. We trained together when we were young. Nobody has ever landed a hit on him!",
-      "He lives alone on a speck of sand, far beyond the old tower, toward the sunrise. Find him, and tell him Oak sent you."
+      "First you beat me. Then the Viniac. You've learned all I can teach you.",
+      "I trained with Master Jackson when we were boys. In all those years, nobody ever landed a hit on him. Believe me, I tried.",
+      "Sail east, past the old tower. He lives alone on a speck of sand out there. Tell him Oak sent you."
     ]
   },
   "quest.findJackson.active": {
@@ -1129,7 +1130,7 @@
     "place": "The jungle",
     "when": "Talking to Master Oak before you have found Master Jackson.",
     "lines": [
-      "Beyond the old tower, toward the sunrise. A speck of sand with a stubborn man on it."
+      "Sail past the tower toward the sunrise. Look for a speck of sand with a very stubborn man on it."
     ]
   },
   "quest.findJackson.complete": {
@@ -1138,8 +1139,8 @@
     "place": "The jungle",
     "when": "Talking to Master Oak after you have found Master Jackson, for good. (There is no hand-in: talking to Jackson finishes the quest.)",
     "lines": [
-      "Did you find Jackson? Ha! I bet he is still doing push-ups on that beach.",
-      "We both learned from the same teacher, long ago: Master Zach. He lives out where the sun sets over the sea... north of it, I think."
+      "Ha! Was Jackson still doing push-ups on the beach when you found him?",
+      "Our teacher, Master Zach, lives on an island to the northwest. Just a little north of where the sun sets."
     ]
   },
   "shop.barrett.greeting": {
@@ -1147,14 +1148,14 @@
     "kind": "shop",
     "place": "The jungle",
     "when": "At the top of Barrett the gecko's buff shop, near the jungle beach.",
-    "text": "Coins! Shiny, shiny coins! Give me some and I'll give you a little boost. Each one lasts five minutes!"
+    "text": "Is that the jingle of coins I hear? Trade me a few shiny ones for a boost! Each one lasts five minutes."
   },
   "shop.barrett.bought": {
     "speaker": "Barrett",
     "kind": "shop",
     "place": "The jungle",
     "when": "After you buy a buff from Barrett.",
-    "text": "{buff}! Ooh, thank you for the coins! Hee hee!",
+    "text": "{buff} for you, shiny coins for me! Hee hee!",
     "placeholders": {
       "buff": "The name of the buff you bought: Quick Feet, Tough Scales or Lucky Tail"
     }
@@ -1164,14 +1165,14 @@
     "kind": "shop",
     "place": "The jungle",
     "when": "At the top of Captain Finn's trips menu, when you talk to him on the jungle beach, on the fire island or at the pier in Tulane.",
-    "text": "Where to, adventurer?"
+    "text": "All aboard, matey! Where are we headed?"
   },
   "shop.finn.fireLocked": {
     "speaker": "Captain Finn",
     "kind": "shop",
     "place": "The jungle",
     "when": "When you pick the fire island in Captain Finn's trips menu before the Viniac is beaten.",
-    "text": "The fire island? Nobody goes there! Not while the Viniac still rules this jungle, anyway."
+    "text": "The fire island? We can't sail there till you've beaten the Viniac, matey."
   },
   "quest.jackson.title": {
     "speaker": "Master Jackson",
@@ -1186,7 +1187,7 @@
     "place": "Master Jackson's island",
     "when": "Talking to Master Jackson on his little island far east of the village before Master Oak has sent you to find him (Oak does that after the Viniac).",
     "lines": [
-      "Hm? Who are you? I only train the students of my old friend, Master Oak."
+      "Looking for a lesson? I only train students of my old friend Master Oak. You'll find him in the jungle."
     ]
   },
   "quest.jackson.offer": {
@@ -1195,9 +1196,9 @@
     "place": "Master Jackson's island",
     "when": "Talking to Master Jackson once Master Oak has sent you (finding him finishes Oak's quest, then he says this straight away). The duel starts when the dialog closes (and again if he knocked you out and you talk to him).",
     "lines": [
-      "Oak sent you? That old tree! Welcome, welcome. I am Master Jackson.",
-      "I teach the art of the PERFECT DODGE. But first, you must land a hit on me... and nobody has ever hit Master Jackson!",
-      "Swing, shoot, slam: I will dodge them all. Well... almost all. Let us see what Oak taught you. Begin!"
+      "Oak sent you? How's that old tree? I'm Master Jackson. Bet you can't catch me!",
+      "Want to learn the PERFECT DODGE? Beat me in a duel first. Nobody's ever landed a hit on Master Jackson!",
+      "Swing, shoot, leap out of the sky! I'll dodge the lot. Let's see what Oak taught you!"
     ]
   },
   "quest.jackson.active": {
@@ -1206,7 +1207,7 @@
     "place": "Master Jackson's island",
     "when": "Talking to Master Jackson during the duel (he is busy fighting you then, so this hardly ever shows).",
     "lines": [
-      "Land hits on Master Jackson! He dodges almost everything... what did Master Oak teach you?"
+      "Too slow! Try coming at me from every direction at once. Did Oak teach you that one?"
     ]
   },
   "quest.jackson.turnIn": {
@@ -1215,9 +1216,9 @@
     "place": "Master Jackson's island",
     "when": "Talking to Master Jackson after beating him in the duel. You learn the Perfect Dodge when the dialog closes.",
     "lines": [
-      "Oof! A spin attack! Nobody can dodge something that comes from every side at once. Well fought!",
-      "Now my secret: the PERFECT DODGE. When a blow is about to land, roll right through it.",
-      "Time slows down for you, and your very next swing is a mighty counter-attack!"
+      "Oof! A spin attack! How am I supposed to dodge every direction at once? Well fought!",
+      "You've earned my secret. For a PERFECT DODGE, roll right through a blow just as it's about to land.",
+      "Time slows down. Strike back right away and your next hit packs an extra punch!"
     ]
   },
   "quest.jackson.complete": {
@@ -1226,8 +1227,8 @@
     "place": "Master Jackson's island",
     "when": "Talking to Master Jackson after his duel, for good.",
     "lines": [
-      "Remember: roll through the blow just as it lands, then strike back!",
-      "Oak and I learned everything from old Master Zach. They say he could dodge raindrops. He went to live on an island toward the sunset."
+      "Wait till the very last moment, roll through the blow, then strike back!",
+      "Master Zach taught Oak and me. That man could dodge raindrops! He's out on an island toward the sunset."
     ]
   },
   "chat.zach": {
@@ -1236,10 +1237,10 @@
     "place": "Master Zach's island",
     "when": "Talking to Master Zach on the little island toward the sunset (north-west of the village). Any time.",
     "lines": [
-      "Oh! A visitor. Not many people find this island. I am Zach.",
-      "Long ago, two young students came to me: a quiet one who loved trees, and one who could not stand still for a single second.",
-      "Oak and Jackson! Ha! I taught them everything they know. Well... almost everything.",
-      "If you have learned from both of them, then you are my student too. Keep practicing: spin, strike from the sky, and dodge."
+      "Oh! Come sit with me a while. I'm Zach. It's been a long time since anyone found this little island.",
+      "I once had two young students. One would sit under a tree for hours. The other couldn't sit still long enough to eat his lunch.",
+      "Oak and Jackson! Ha! I taught them everything they know. Kept a trick or two for myself, of course.",
+      "If you've learned from them both, you're my student too. Keep practicing your spin, your Sky Strike and your dodge."
     ]
   },
   "quest.stars.title": {
@@ -1255,9 +1256,9 @@
     "place": "The dream dimension",
     "when": "The first time you talk to the Dream Keeper, in the dream dimension (through the portal where the Viniac grew).",
     "lines": [
-      "Welcome, dreamer. I am the Dream Keeper. This is where dreams are made.",
-      "Some of my stars have fallen onto the dream islands. Catch them all and I will teach you a dream power.",
-      "And visit Aleli at the shrine. Her magic conduit lets you call down the STAR BURST."
+      "Welcome, dreamer. I'm the Dream Keeper. Here on these islands, we make dreams.",
+      "Some of my stars have fallen. Will you catch them for me? I can teach you a little dream magic in return.",
+      "Visit Aleli at the shrine, too. With her magic conduit, you can call down a STAR BURST."
     ]
   },
   "quest.stars.active": {
@@ -1266,7 +1267,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper while some fallen stars are still out there.",
     "lines": [
-      "My stars fell wherever the rainbows lead."
+      "Follow the rainbow bridges, dreamer. Some stars fell right here on the middle island, too."
     ]
   },
   "quest.stars.turnIn": {
@@ -1275,7 +1276,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper after catching all the stars. You learn Double Jump.",
     "lines": [
-      "My stars! They shine so brightly again. Now you can DOUBLE JUMP: jump again in the air!"
+      "There they are, bright as ever! Now you can DOUBLE JUMP. Jump once, then jump again in midair."
     ]
   },
   "quest.stars.complete": {
@@ -1284,7 +1285,7 @@
     "place": "The dream dimension",
     "when": "Not shown at the moment: as soon as this quest is done, the Dream Keeper goes straight on to the next one.",
     "lines": [
-      "Every star you saved is a happy dream for someone."
+      "Somewhere, a child is having a lovely dream because you caught a star."
     ]
   },
   "quest.wisps.title": {
@@ -1300,8 +1301,8 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper right after the fallen stars quest.",
     "lines": [
-      "Oh dear. Nightmare wisps are floating around the islands, giving everyone bad dreams.",
-      "Chase them away! They sting a little, but two good hits will pop them."
+      "Oh, dreamer. Nightmare wisps are drifting across the islands. They're giving everyone bad dreams.",
+      "Will you chase them away? Mind their sting. A couple of good hits will pop them like bubbles."
     ]
   },
   "quest.wisps.active": {
@@ -1310,7 +1311,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper while some nightmare wisps are still about.",
     "lines": [
-      "Chase away the nightmare wisps on the floating islands."
+      "Look for the nightmare wisps on the floating islands. Chase them away so everyone can sleep."
     ]
   },
   "quest.wisps.turnIn": {
@@ -1319,7 +1320,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper after chasing away all the wisps. You learn Dream Dash.",
     "lines": [
-      "Sweet dreams have returned! Thank you. Now your roll becomes a DREAM DASH: long and fast, and it hurts any monster in your way!"
+      "Sweet dreams again! Your roll is now a DREAM DASH. You'll dash farther and faster, hurting monsters you pass through."
     ]
   },
   "quest.wisps.complete": {
@@ -1328,7 +1329,7 @@
     "place": "The dream dimension",
     "when": "Not shown at the moment: as soon as this quest is done, the Dream Keeper goes straight on to the next one.",
     "lines": [
-      "No more nightmares. Well... not today."
+      "Listen to that. Just the soft sound of sleeping."
     ]
   },
   "quest.hop.title": {
@@ -1344,8 +1345,8 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper right after the nightmare wisps quest.",
     "lines": [
-      "One last thing. A staircase of clouds climbs to the very top of the dream.",
-      "A star waits at the very top, for anyone brave enough to jump that high."
+      "See those clouds rising like steps? They reach all the way to the top of the dream.",
+      "There's a single star up there. Do you think you can jump high enough to catch it?"
     ]
   },
   "quest.hop.active": {
@@ -1354,7 +1355,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper before you have reached the star at the top of the clouds.",
     "lines": [
-      "Up, up, up the clouds. The star is waiting at the top."
+      "Jump from cloud to cloud, dreamer. You'll find the star on the highest one."
     ]
   },
   "quest.hop.turnIn": {
@@ -1363,7 +1364,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper after reaching the top of the clouds. You learn Dream Heal.",
     "lines": [
-      "You reached the top of the dream! You are a true dreamer. Now your Star Burst heals you too: that is DREAM HEAL."
+      "You touched the very top of the dream! You've earned DREAM HEAL. Now your Star Burst restores health, too."
     ]
   },
   "quest.hop.complete": {
@@ -1372,7 +1373,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper in the 20 seconds after the cloud quest, before she has the Thomage quest (followed by her \"later\" lines).",
     "lines": [
-      "Come back whenever you like, dreamer. The dream is always here."
+      "Take a moment to enjoy the view, dreamer. You can always come back here."
     ]
   },
   "quest.thomage.title": {
@@ -1388,10 +1389,10 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper 20 seconds or more after the cloud quest (a ! over her head).",
     "lines": [
-      "Dreamer... I have not told you everything. Someone else lives in the dream.",
-      "Thomage. Once he was a dream wizard, but now he only makes nightmares, and he wants the whole dream for himself.",
-      "He floats where swords cannot reach, and his staff glows before every spell. Watch it!",
-      "But even a great mage gets tired. When he sinks down to rest... that is your moment."
+      "Dreamer, there's someone I haven't told you about. He used to make dreams with me.",
+      "His name is Thomage. Once he was a dream wizard. Now he weaves nothing but nightmares, and he wants the whole dream for himself.",
+      "He floats too high for a sword to reach. Watch his staff. It glows just before he casts a spell.",
+      "Even Thomage must rest. When he sinks down, that's your chance to strike."
     ]
   },
   "quest.thomage.active": {
@@ -1400,7 +1401,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper before Thomage is beaten.",
     "lines": [
-      "His staff glows before every spell. When he gets tired and sinks down, strike!"
+      "Watch for the glow of his staff. Dodge his spells, then strike when he sinks down to rest."
     ]
   },
   "quest.thomage.turnIn": {
@@ -1409,7 +1410,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper after beating Thomage.",
     "lines": [
-      "The nightmares are gone, and the dream is peaceful again. You are the greatest dreamer I have ever known. Take this treasure!"
+      "The dream is ours to share again. Tonight, everyone can sleep. Please, take this treasure."
     ]
   },
   "quest.thomage.complete": {
@@ -1418,7 +1419,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper after the Thomage quest, for good.",
     "lines": [
-      "Sweet dreams, hero. Sweet dreams."
+      "Sleep well, brave dreamer. May your dreams be sweet."
     ]
   },
   "quest.thomage.later": {
@@ -1427,7 +1428,7 @@
     "place": "The dream dimension",
     "when": "Talking to the Dream Keeper in the 20 seconds after the cloud quest (after her \"complete\" lines for that quest).",
     "lines": [
-      "Rest a while, dreamer. There is something else I must tell you, when you are ready."
+      "Rest a little, dreamer. Soon I'll need to tell you something."
     ]
   },
   "shop.aleli.greeting": {
@@ -1435,21 +1436,21 @@
     "kind": "shop",
     "place": "The dream dimension",
     "when": "At the top of Aleli's dream shrine menu.",
-    "text": "Dream magic, dreamer! A conduit holds it, and every monster you defeat fills it up."
+    "text": "Psst, dreamer! Keep your dream magic in a conduit. Every monster you beat adds a little more!"
   },
   "shop.aleli.bought": {
     "speaker": "Aleli",
     "kind": "shop",
     "place": "The dream dimension",
     "when": "After you buy the magic conduit from Aleli.",
-    "text": "Feel it hum? Press L to let the stars out! Every monster you defeat gives you more magic."
+    "text": "Feel that hum? Press L for a Star Burst! Beat more monsters to fill your conduit again."
   },
   "shop.aleli.dreamKeeperTeaches": {
     "speaker": "Aleli",
     "kind": "shop",
     "place": "The dream dimension",
     "when": "When you click a dream ability you don't have yet in Aleli's shrine menu.",
-    "text": "The Dream Keeper teaches this one. Do her quest \"{quest}\".",
+    "text": "You'll learn that one from the Dream Keeper! Finish her quest, \"{quest}\".",
     "placeholders": {
       "quest": "The name of the Dream Keeper's quest that teaches it (Fallen Stars, Nightmare Wisps or Above the Clouds)"
     }
@@ -1467,11 +1468,11 @@
     "place": "The fire island",
     "when": "The first time you talk to Ani on the fire island (Captain Finn sails there once the Viniac is beaten).",
     "lines": [
-      "An adventurer! On the fire island! I am Ani. I study volcanoes... from a safe distance.",
-      "When the Viniac fell, the volcano woke up, and so did VELIZAR, the dragon who sleeps in the lair beside it.",
-      "He breathes fire! Watch the ground: it always knows where the fire is going before he does. And even dragons get out of breath.",
-      "Oh, and do not walk on the lava. It burns! Some say crystals can keep your feet cool...",
-      "Will you defeat Velizar? He sleeps in the volcano's shadow, inside a ring of black stones."
+      "A visitor! On the fire island! I'm Ani. I study volcanoes, preferably from a very long way away.",
+      "When the Viniac fell, this volcano woke up. So did Velizar, the dragon in the lair beside it!",
+      "I've timed his fire breath! First the ground glows red. Get clear, then strike while he catches his breath.",
+      "Mind the lava, too. It burns! Pip's Frost Crystal can keep your feet cool for a while.",
+      "Will you take on Velizar? Look for a ring of black stones in the volcano's shadow."
     ]
   },
   "quest.velizar.active": {
@@ -1480,7 +1481,7 @@
     "place": "The fire island",
     "when": "Talking to Ani before Velizar is beaten.",
     "lines": [
-      "A ring of black stones, in the volcano's shadow. When the ground glows, MOVE!"
+      "See the ring of black stones in the volcano's shadow? That's his lair. When the ground glows red, MOVE!"
     ]
   },
   "quest.velizar.turnIn": {
@@ -1489,8 +1490,8 @@
     "place": "The fire island",
     "when": "Talking to Ani after beating Velizar. Then the merchant in Crestview has the Deep quest for you.",
     "lines": [
-      "You did it! Velizar is beaten, and the island is safe again. You are the bravest adventurer I have ever met! Take this treasure.",
-      "Oh! A sailor told me the merchant in Crestview has been asking about you. Something about a sunken ship..."
+      "You beat Velizar! Now I can study the volcano up close! A little closer, anyway. Here, you've earned this treasure.",
+      "Oh! A sailor said the merchant in Crestview was asking for you. Something about a sunken ship..."
     ]
   },
   "quest.velizar.complete": {
@@ -1499,7 +1500,7 @@
     "place": "The fire island",
     "when": "Talking to Ani after the Velizar quest, for good.",
     "lines": [
-      "Lava monsters still climb out of the lava now and then. Be careful out there!"
+      "Every so often a monster climbs right out of the lava! Fascinating. Best to watch from back here."
     ]
   },
   "quest.deep.title": {
@@ -1515,11 +1516,11 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant once Velizar is beaten (a ! over the merchant's head). Before that, the merchant says quest.main.complete.",
     "lines": [
-      "Ah, the hero of Crestview! A dragon, now? There is no stopping you. Then let me tell you a story. A true one... probably.",
-      "Long ago, a Tulane treasure ship sank far out at sea, into a place the sailors call the Deep. Down, down, where the sunlight gets lost.",
-      "It carried the Star of Tulane: the royal jewel of the kingdom! Nobody has ever brought it back up.",
-      "Sailors say the way down is where the bubbles rise, south of our island. And they say something with VERY big claws sleeps by the wreck...",
-      "Bring the Star back, and the tale will cross the sea all the way to Tulane. Then they will HAVE to listen to you."
+      "First a slime, now a dragon! I've got a story for you, hero. A true one... probably.",
+      "Long ago, a treasure ship from Tulane sank so far down that even the sunlight couldn't follow. Sailors call that place the Deep.",
+      "In the hold was the Star of Tulane, the kingdom's royal jewel. It's still down there.",
+      "Swim south of our island and dive where the bubbles rise. I'm told something with VERY big claws sleeps by the wreck.",
+      "Bring that jewel back to me and every sailor will tell your tale. Even the king of Tulane will have to listen!"
     ]
   },
   "quest.deep.active": {
@@ -1528,8 +1529,8 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant before you have found the Star of Tulane.",
     "lines": [
-      "Where the bubbles rise, south of the island. Down, down, down...",
-      "And mind the claws!"
+      "Swim south of our island. When you see bubbles rising, dive down to the Deep.",
+      "Look for the wreck. And keep an eye out for those claws!"
     ]
   },
   "quest.deep.turnIn": {
@@ -1538,8 +1539,8 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant with the Star of Tulane. When the dialog closes, the tale crosses the sea and Tulane's herald comes to Crestview.",
     "lines": [
-      "The Star of Tulane! I never thought I would see it with my own eyes!",
-      "Sailors will tell this tale in every port... and Tulane will hear it. Here, take this, hero!"
+      "The Star of Tulane! All these years I've been telling that story, and here it is in my hands!",
+      "Wait till the sailors hear who found it. Your name will reach Tulane before the tide turns! Here's your reward, hero."
     ]
   },
   "quest.deep.complete": {
@@ -1548,7 +1549,7 @@
     "place": "Crestview Village",
     "when": "Talking to the merchant after the Deep quest, for good.",
     "lines": [
-      "The Star of Tulane... what a tale! The sailors sing about you in every port now."
+      "They're singing about you in every port! The bit about the claws gets longer every time."
     ]
   },
   "herald.tale": {
@@ -1557,9 +1558,9 @@
     "place": "Crestview Village",
     "when": "Talking to Tulane's herald, who waits in Crestview Village once you have brought back the Star of Tulane. When the dialog closes he sails you to Tulane Kingdom.",
     "lines": [
-      "Hear ye, hear ye! The tale of Bobert and the Star of Tulane has reached Tulane Kingdom!",
-      "Songs are sung of your kindness and your courage. They say you are not the boy who was banished... but a hero.",
-      "It is time to face King Stuart. My ship is ready. Shall we sail?"
+      "Hear ye, hear ye! Word has reached Tulane Kingdom that Bobert has recovered the Star of Tulane!",
+      "The people sing of your courage and kindness. They ask that the boy we banished return home as a hero.",
+      "My ship awaits you, Bobert. Let us sail to Tulane and face King Stuart."
     ]
   },
   "chat.tulaneGuard": {
@@ -1568,8 +1569,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to one of the guards in the courtyard of Tulane castle.",
     "lines": [
-      "Long live... um. Whoever is in charge.",
-      "Welcome to Tulane Kingdom."
+      "Long live... er...",
+      "Welcome to Tulane Kingdom! I know I've got that part right."
     ]
   },
   "quest.king.title": {
@@ -1585,9 +1586,9 @@
     "place": "Tulane Kingdom",
     "when": "Talking to King Stuart on his throne in Tulane (after the herald brings you there). The fight starts when the dialog closes (and again if he knocked you out and you talk to him).",
     "lines": [
-      "So. The {weapon} juggler returns.",
-      "I hear the people of Crestview sing your name now. Hmph! Fame will not bring back my son.",
-      "You came to do your duty? Then {draw}. Let us end this!"
+      "I told you never to return. Do you think I've forgotten that {weapon} slipping from your hand?",
+      "Hmph. I hear them singing your name in the streets. I'd trade every song in Tulane to hear my boy laugh again.",
+      "You've come to face me? Then {draw}. Let us finish this!"
     ],
     "placeholders": {
       "weapon": "What Bobert juggled, by class: sword (warrior), fireball (mage) or stone (monk).",
@@ -1600,7 +1601,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to King Stuart during the fight (he is busy fighting you then, so this hardly ever shows).",
     "lines": [
-      "Defeat King Stuart. His shield guards his front... but not every side at once."
+      "You'll never get past my shield from the front, juggler!"
     ]
   },
   "quest.king.turnIn": {
@@ -1627,10 +1628,10 @@
     "place": "The ending",
     "when": "The ending, told over Tulane's courtyard right after King Stuart is beaten.",
     "lines": [
-      "King Stuart is defeated!",
-      "The people of Tulane gather in the courtyard. They remember the Bobert they knew, before the banishment.",
-      "Tulane Kingdom is yours to protect now. Welcome home, Bobert!",
-      "THE END... but the adventure goes on!"
+      "King Stuart is defeated. For a moment, the courtyard is still.",
+      "Then someone calls out, \"Bobert!\" The people of Tulane remember the boy who used to make them laugh.",
+      "Now the kingdom is yours to protect. Welcome home, Bobert.",
+      "And somewhere close by, someone still needs your help..."
     ]
   },
   "winston.caged": {
@@ -1639,9 +1640,9 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Winston in his cage in the courtyard of Tulane castle, before King Stuart is beaten.",
     "lines": [
-      "Psst! You there! I am Winston the wayfinder. I have sailed to every island on the map... and a few that are not.",
-      "King Stuart wanted my map to Amberfall. I said no. So he locked me in this cage!",
-      "Only the king can open it. Beat King Stuart, and you could let me out. I would be ever so grateful."
+      "Psst! Winston the wayfinder, at your service. I've sailed to every island on the map and a few I had to draw in myself.",
+      "King Stuart wanted my map to Amberfall. I wouldn't hand it over. You can see how well that went.",
+      "This cage stays locked as long as Stuart rules Tulane. If you defeat him, my friend, will you come back and let me out?"
     ]
   },
   "winston.freed": {
@@ -1650,10 +1651,10 @@
     "place": "Tulane Kingdom",
     "when": "When you open Winston's cage, after King Stuart is beaten. After this, talking to him opens his boat menu.",
     "lines": [
-      "The door is open! Oh, my poor legs. Thank you, thank you!",
-      "You beat King Stuart AND you set me free. You are a true hero. Let me pay you back.",
-      "Far across the sea is a huge island: Amberfall. In the middle is the Hall of Paths. Every hero who goes there chooses a path, and comes back stronger.",
-      "My boat is ready. Talk to me whenever you want to sail!"
+      "Oh, to stretch both legs at once! Thank you, thank you!",
+      "You beat the king and you came back for me. My friend, I know just how to repay you.",
+      "Far across the sea lies Amberfall. At its center stands the Hall of Paths, where heroes choose a path and grow stronger.",
+      "I'll take you there myself. Talk to me again when you're ready to sail!"
     ]
   },
   "chat.agnes": {
@@ -1662,8 +1663,8 @@
     "place": "Tulane Kingdom",
     "when": "Not shown at the moment: Agnes has quests, and always talks about those instead (or says tulane.questLocked). (Kept in case of becoming an ordinary chatty villager again.)",
     "lines": [
-      "Welcome to Tulane, the finest kingdom across the sea!",
-      "The castle is up the road. You cannot miss it: it is the big white thing."
+      "Welcome to Tulane, dear! Finest kingdom across the sea.",
+      "The castle? Straight up the road. Big white place, terribly drafty."
     ]
   },
   "chat.bertram": {
@@ -1672,8 +1673,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Bertram, who strolls round the square in Westgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "I grow the turnips for the king's soup.",
-      "He says they are too lumpy. I say he should chew more."
+      "I grow the turnips for His Majesty's soup. He says they're too lumpy.",
+      "I say His Majesty could try chewing."
     ]
   },
   "chat.lottie": {
@@ -1682,8 +1683,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Lottie, who strolls round the square in Westgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "When I grow up I want to juggle swords!",
-      "Mum says no. Mum always says no."
+      "When I grow up, I'm going to juggle swords!",
+      "Mum said no. I didn't even get to the swords. She said no at \"juggle.\""
     ]
   },
   "chat.percy": {
@@ -1692,8 +1693,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Percy, who strolls round the square in Westgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "The currents round Tulane are far too strong to swim.",
-      "Only ships come and go. Ships from all over the sea!"
+      "You can see how fast the water moves around Tulane. Even the best swimmers can't fight that current.",
+      "If you're leaving, take a ship. They sail in from all over."
     ]
   },
   "chat.ivy": {
@@ -1702,8 +1703,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Ivy, who strolls round the square in Westgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "I painted the king once. He said I made his nose too big.",
-      "So I painted it bigger. I am a very honest painter."
+      "I painted the king once. He took one look and said, \"My nose isn't that big!\"",
+      "I checked. He was right. I had to make it bigger."
     ]
   },
   "chat.cedric": {
@@ -1712,8 +1713,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Cedric, who strolls round the square in Westgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "Have you seen the old man in the cage, up at the castle? Winston, they call him.",
-      "They say he knows the way to a faraway island. The king wants his map."
+      "Did you hear about Winston, the old fellow they put in a cage up at the castle?",
+      "I heard the king wanted his map. Supposed to show the way to some faraway island."
     ]
   },
   "chat.hazel": {
@@ -1722,8 +1723,8 @@
     "place": "Tulane Kingdom",
     "when": "Not shown at the moment: Hazel has quests, and always talks about those instead (or says tulane.questLocked). (Kept in case of becoming an ordinary chatty villager again.)",
     "lines": [
-      "I keep the castle's flowers blue and gold, just how the king likes them.",
-      "He notices if even one is the wrong color!"
+      "Blue and gold flowers all around the castle. Just the way the king likes them.",
+      "One pink petal sneaks in and I hear about it before breakfast!"
     ]
   },
   "chat.gideon": {
@@ -1732,8 +1733,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Gideon, who strolls round the square in Eastgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "I am off duty today. That means I am allowed to smile.",
-      "Smiling is hard work. My face is not used to it."
+      "I'm off duty. By royal decree, I may smile.",
+      "Am I doing it? I can't feel my cheeks."
     ]
   },
   "chat.millie": {
@@ -1742,8 +1743,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Millie, who strolls round the square in Eastgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "Fresh bread for the castle every morning!",
-      "The king likes his toast very, very crispy. Almost black."
+      "Fresh bread for the castle every morning! I'm very proud of that lovely golden crust.",
+      "Then the king has it toasted till it's nearly black."
     ]
   },
   "chat.rupert": {
@@ -1752,8 +1753,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Rupert, who strolls round the square in Eastgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "When I was a boy, Tulane was a little fishing village.",
-      "Look at it now: a castle, two squares and a pier! Whatever next?"
+      "When I was a lad, Tulane was a few fishing boats and a handful of houses.",
+      "Now we've got a castle, two town squares and a pier! Whatever next?"
     ]
   },
   "chat.tilly": {
@@ -1762,8 +1763,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Tilly, who strolls round the square in Eastgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "Race you to the castle gate!",
-      "...Hey! Wait for me!"
+      "Race you to the castle gate! Ready, set, GO!",
+      "Wait! I forgot to start!"
     ]
   },
   "chat.oswin": {
@@ -1772,8 +1773,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Oswin, who strolls round the square in Eastgate, one of the two squares of houses on the road up to Tulane castle. Any time, except at night.",
     "lines": [
-      "Ships come into Tulane's pier from all over the sea.",
-      "Even Captain Finn, now and then. He always brings fish."
+      "Ships tie up at our pier from every corner of the sea.",
+      "Even Captain Finn drops anchor here now and then. You can smell the fish before you see his ship."
     ]
   },
   "chat.barnaby": {
@@ -1782,8 +1783,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Barnaby, who strolls up and down the road between Westgate and Eastgate in Tulane. Any time, except at night.",
     "lines": [
-      "Hear ye, hear ye! Nothing has happened today!",
-      "I shout it anyway. It is my job."
+      "Hear ye, hear ye! By order of the crown, I hereby announce that absolutely nothing has happened today!",
+      "Same time tomorrow, folks."
     ]
   },
   "chat.clementine": {
@@ -1792,8 +1793,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Clementine, who strolls up and down the road between Westgate and Eastgate in Tulane. Any time, except at night.",
     "lines": [
-      "The king was not always so grumpy, you know.",
-      "When he was little he cried at sad songs. Do not tell him I said so!"
+      "I knew Stuart when he was a little boy. One sad song and he'd be in tears.",
+      "He'd always ask me to sing it again. That's between us, mind."
     ]
   },
   "chat.pippa": {
@@ -1802,7 +1803,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Pippa, who strolls up and down the road between Westgate and Eastgate in Tulane. Any time, except at night.",
     "lines": [
-      "Did you see the man in the cage? He has the biggest moustache in the world!"
+      "I saw a man in a cage at the castle once. His moustache stuck out through the bars on BOTH sides!"
     ]
   },
   "chat.ambrose": {
@@ -1811,8 +1812,8 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Ambrose, who strolls up and down the road between Westgate and Eastgate in Tulane. Any time, except at night.",
     "lines": [
-      "Tulane's shops are the finest across the sea.",
-      "And the dearest! Bring plenty of coins."
+      "Finest shops across the sea, right here in Tulane!",
+      "Bring a full purse. You'll have a nice light walk home."
     ]
   },
   "tulane.questLocked": {
@@ -1821,7 +1822,7 @@
     "place": "Tulane Kingdom",
     "when": "Agnes (Westgate) and Hazel (Eastgate), before you have sailed to Tulane with the herald. (That hardly ever happens: you can't get there before.)",
     "lines": [
-      "Hello, dear! Welcome to Tulane."
+      "Welcome to Tulane, dear! It's good to see a friendly face."
     ]
   },
   "quest.scrolls.title": {
@@ -1837,9 +1838,9 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes by the well in Westgate, once you have sailed to Tulane with the herald (a ! over the head).",
     "lines": [
-      "Oh, thank goodness, a hero! I look after the royal library, and I left the window open.",
-      "A great gust of wind blew six old scrolls right out of it! They are all over the fields round Westgate.",
-      "Could you find them for me? If the king finds out, I will be cleaning the moat for a year."
+      "Oh, thank goodness! I look after the royal library, dear, and I left a window open.",
+      "One gust of wind and six old scrolls went sailing out over the fields around Westgate!",
+      "Could you find them for me? If the king hears about this, I'll be scrubbing the moat for a year."
     ]
   },
   "quest.scrolls.active": {
@@ -1848,7 +1849,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes while you are still finding scrolls.",
     "lines": [
-      "Six scrolls, tied with blue ribbons. The wind took them out past the houses."
+      "Look in the fields past the houses in Westgate, dear. All six scrolls have blue ribbons tied around them."
     ]
   },
   "quest.scrolls.turnIn": {
@@ -1857,7 +1858,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes after finding all 6 scrolls.",
     "lines": [
-      "All six! Not even a little bit muddy. You are a treasure. Here, take these coins."
+      "All six, and barely a speck of mud! You're a treasure, dear. These coins are for you."
     ]
   },
   "quest.scrolls.complete": {
@@ -1866,7 +1867,7 @@
     "place": "Tulane Kingdom",
     "when": "Not shown at the moment: as soon as this quest is done, Agnes goes straight on to the next one.",
     "lines": [
-      "I keep the window shut now. Mostly."
+      "That window stays shut now. Except when I need a little air."
     ]
   },
   "quest.royalSlimes.title": {
@@ -1882,9 +1883,9 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes right after the scrolls quest.",
     "lines": [
-      "Now there is another problem. Slimes have got into the king's gardens. Blue ones, with gold insides!",
-      "They eat the flowers and then they wobble about looking pleased with themselves.",
-      "Send five of them packing, would you? They live out past the town."
+      "Oh, dear. Royal slimes in the gardens! Blue on the outside, gold on the inside.",
+      "They gobble up the flowers and wobble away looking ever so pleased with themselves.",
+      "Would you chase off five of them? They live just outside town."
     ]
   },
   "quest.royalSlimes.active": {
@@ -1893,7 +1894,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes while you are still beating royal slimes.",
     "lines": [
-      "Five royal slimes. Blue and gold, and very pleased with themselves. Out past the town."
+      "Five royal slimes, dear. Look for the blue and gold ones beyond the houses."
     ]
   },
   "quest.royalSlimes.turnIn": {
@@ -1902,7 +1903,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes after beating 5 royal slimes.",
     "lines": [
-      "Five! The gardeners will be dancing in the streets. Well, in the gardens. Here you are."
+      "Five fewer slimes! The gardeners will be dancing in the flower beds. Oh, I do hope they mind the tulips. Here you are!"
     ]
   },
   "quest.royalSlimes.complete": {
@@ -1911,7 +1912,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Agnes after both her quests, for good.",
     "lines": [
-      "The gardens are safe. Until the slimes come back, anyway. They always do."
+      "The gardens are safe for now. I'm keeping an eye out for anything that wobbles."
     ]
   },
   "quest.goldFlowers.title": {
@@ -1927,9 +1928,9 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel by the well in Eastgate, once you have sailed to Tulane with the herald (a ! over the head).",
     "lines": [
-      "The king wants golden flowers in the throne room. Golden ones! As if blue ones were not enough.",
-      "They only grow out in the wild grass round Eastgate, and my knees are not what they were.",
-      "Could you find six for me? They glow a little, so you will spot them."
+      "Now the king wants golden flowers for the throne room. And what am I supposed to do with all this blue?",
+      "They only grow in the tall grass around Eastgate. My knees ache just thinking about all that bending.",
+      "Would you pick six for me? They give off a little golden glow."
     ]
   },
   "quest.goldFlowers.active": {
@@ -1938,7 +1939,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel while you are still finding golden flowers.",
     "lines": [
-      "Six golden flowers, out in the grass round Eastgate. They glow!"
+      "Look for a glow in the grass around Eastgate. Six golden flowers should do it."
     ]
   },
   "quest.goldFlowers.turnIn": {
@@ -1947,7 +1948,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel after finding all 6 golden flowers.",
     "lines": [
-      "Six golden flowers! The king will be so pleased he might even smile. Here are some coins."
+      "Six perfect blooms! These might even get a smile out of the king. Here, you've earned a few coins."
     ]
   },
   "quest.goldFlowers.complete": {
@@ -1956,7 +1957,7 @@
     "place": "Tulane Kingdom",
     "when": "Not shown at the moment: as soon as this quest is done, Hazel goes straight on to the next one.",
     "lines": [
-      "He did not smile. But his moustache twitched. That is nearly the same."
+      "No smile. I did see his moustache twitch, though. I'll take it."
     ]
   },
   "quest.panthers.title": {
@@ -1972,9 +1973,9 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel right after the golden flowers quest.",
     "lines": [
-      "At night I see yellow eyes in the woods past the town. Panthers! Big black ones.",
-      "Nobody dares go out to pick the berries any more.",
-      "You are brave. Could you chase off four of them?"
+      "I keep seeing pairs of yellow eyes in the woods beyond town at night. Big black panthers!",
+      "Nobody dares go picking berries anymore. The bushes are loaded.",
+      "Would you drive off four panthers so we can get back out there?"
     ]
   },
   "quest.panthers.active": {
@@ -1983,7 +1984,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel while you are still beating panthers.",
     "lines": [
-      "Four panthers, in the woods past the town. Look for the glowing yellow eyes."
+      "Four panthers, out in the woods past town. Watch for glowing yellow eyes."
     ]
   },
   "quest.panthers.turnIn": {
@@ -1992,7 +1993,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel after beating 4 panthers.",
     "lines": [
-      "Four panthers! You are as brave as they say. Take these coins, and some berries if you like."
+      "You drove off all four! Thanks to you, we can pick berries again. Here's your pay."
     ]
   },
   "quest.panthers.complete": {
@@ -2001,7 +2002,7 @@
     "place": "Tulane Kingdom",
     "when": "Talking to Hazel after both her quests, for good.",
     "lines": [
-      "We are picking berries again. Would you like some? They are a bit squashed."
+      "We've got berries by the basketful again! Care for a few? I'll find you some I haven't sat on."
     ]
   },
   "shop.martha.greeting": {
@@ -2009,42 +2010,42 @@
     "kind": "shop",
     "place": "Tulane Kingdom",
     "when": "At the top of Martha's market stall in Westgate (Hana's food, for more coins).",
-    "text": "Bread, apples and pie, fit for a king! And priced for one, too. You can carry 5 things."
+    "text": "Bread, apples and pie, all fit for a king! Royal prices, too. You can pack 5 for the road."
   },
   "shop.martha.bought": {
     "speaker": "Martha",
     "kind": "shop",
     "place": "Tulane Kingdom",
     "when": "After you buy something from Martha.",
-    "text": "A fine choice! Press F to eat it when you are hurt."
+    "text": "Excellent taste! Press F to eat when you're hurt."
   },
   "shop.silas.greeting": {
     "speaker": "Silas",
     "kind": "shop",
     "place": "Tulane Kingdom",
     "when": "At the top of Silas's potion shop in Westgate (Barrett's buffs, for more coins).",
-    "text": "Potions! Lotions! Notions! Quick feet, tough scales and a lucky tail, all brewed in Tulane. Each one lasts five minutes."
+    "text": "Quick Feet, Tough Scales or a Lucky Tail! Five minutes of magic in every bottle. Brewed in Tulane!"
   },
   "shop.silas.bought": {
     "speaker": "Silas",
     "kind": "shop",
     "place": "Tulane Kingdom",
     "when": "After you buy something from Silas.",
-    "text": "Drink it down! No, it is not supposed to taste nice."
+    "text": "Hold your nose and down it goes!"
   },
   "shop.godfrey.greeting": {
     "speaker": "Godfrey",
     "kind": "shop",
     "place": "Tulane Kingdom",
     "when": "At the top of Godfrey's forge in Eastgate (the royal smith).",
-    "text": "The royal smith, at your service! Anything the forge in Crestview has, I have too. Royal prices, mind."
+    "text": "Godfrey, royal smith of Tulane, at your service! I stock everything Crestview's forge offers, at royal prices."
   },
   "shop.godfrey.bought": {
     "speaker": "Godfrey",
     "kind": "shop",
     "place": "Tulane Kingdom",
     "when": "After you buy something from Godfrey.",
-    "text": "Forged in Tulane! There is none finer."
+    "text": "A fine piece of Tulane craftsmanship. Carry it with pride!"
   },
   "winston.isle": {
     "speaker": "Winston",
@@ -2052,10 +2053,10 @@
     "place": "Amberfall – the beach",
     "when": "The first time you talk to Winston on Amberfall's beach, before you have chosen a path. After that, talking to him opens his boat menu.",
     "lines": [
-      "Here we are: Amberfall! Bigger than you thought, eh? Much, much bigger.",
-      "Follow the road north to the Hall of Paths, in the middle of the island, and touch the Stone of Paths.",
-      "Past the Hall, three roads lead to three villages: Maplewood, Hollowmere and Emberbrook. I hear they could use a hero.",
-      "Careful! The monsters out here are tough, and bats come out at night. Stay on the roads if you want a quiet walk."
+      "Welcome to Amberfall! I had to join two maps together just to fit the whole island.",
+      "Follow the road north to the Hall of Paths in the middle of the island. Touch the Stone of Paths there.",
+      "Three roads from the Hall lead to Maplewood, Hollowmere and Emberbrook. All three villages could use a hero.",
+      "Stick to the roads, my friend. The monsters here are tough, and the bats come out at night."
     ]
   },
   "shop.winston.greeting": {
@@ -2063,7 +2064,7 @@
     "kind": "shop",
     "place": "Amberfall – the beach",
     "when": "At the top of Winston's boat menu (in Tulane once he is out of his cage, and on Amberfall's beach).",
-    "text": "Where shall we sail, my friend?"
+    "text": "Pick a port, my friend. Where shall we sail?"
   },
   "runeStone.otherPath": {
     "speaker": "A rune stone",
@@ -2071,8 +2072,8 @@
     "place": "Amberfall – Hall of Paths",
     "when": "Touching the rune stone in front of a shrine on Amberfall that belongs to another class's path. (Your own class's stones let you choose that path instead.)",
     "lines": [
-      "\"The path of the {path}. {tagline}\"",
-      "Only a {owner} can walk this path. You are a {mine}: your paths are in the {side} of the island."
+      "\"Here begins the path of the {path}. {tagline}\"",
+      "Only a {owner} can follow this path. As a {mine}, you'll find your shrines on the {side} side of the island."
     ],
     "placeholders": {
       "path": "The path's name, like Knight or Fire Mage",
@@ -2095,9 +2096,9 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan the first time you talk to Rowan, the elder of Maplewood.",
     "lines": [
-      "Welcome to Maplewood, traveller! I am Rowan. I would shake your hand, but mine are sticky.",
-      "Amber slimes keep rolling out of the meadows and gumming up our paths. Big ones, tough as old boots.",
-      "Could you send four of them back to where they came from? You will find them out in the open grass."
+      "Welcome to Maplewood, traveller! I'm Rowan. I'd shake your hand, but we'd be stuck together till supper.",
+      "Amber slimes keep rolling in from the meadows and leaving goo all over our paths. Tough as old boots, too.",
+      "Would you clear out four of them? Look in the open grass, away from the roads."
     ]
   },
   "quest.amberSlimes.active": {
@@ -2106,7 +2107,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan while you are still beating amber slimes.",
     "lines": [
-      "Four amber slimes. They like the open grass, away from the roads. You will hear them before you see them."
+      "You want four amber slimes. Head into the open meadow and listen for the splat!"
     ]
   },
   "quest.amberSlimes.turnIn": {
@@ -2115,7 +2116,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan after beating 4 amber slimes.",
     "lines": [
-      "Four! And not even sticky. Well, a little sticky. Take these coins, friend."
+      "Four down! Here, friend, take these coins. You might have to peel them apart."
     ]
   },
   "quest.amberSlimes.complete": {
@@ -2124,7 +2125,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Not shown at the moment: as soon as this quest is done, Rowan goes straight on to the next one.",
     "lines": [
-      "The paths are clear. For now, anyway. Slimes always come back."
+      "I walked all the way home without losing a boot! Let's enjoy the clear paths while they last."
     ]
   },
   "quest.lanterns.title": {
@@ -2140,9 +2141,9 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan right after the amber slimes quest.",
     "lines": [
-      "There is an old ring of lanterns out past the houses. When all five burn at once, they say the ring gives a gift.",
-      "But they are stubborn things. Touch one, and its neighbours change their minds too.",
-      "Light all five, if you can. I never could."
+      "There's a ring of five old lanterns past the houses. Light them all at once and you'll get a gift, so the story goes.",
+      "Touch one and it switches on or off. Trouble is, the lantern on either side switches too.",
+      "Will you give it a try? I've spent whole evenings going round in circles."
     ]
   },
   "quest.lanterns.active": {
@@ -2151,7 +2152,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan before you have lit all five lanterns and opened the chest.",
     "lines": [
-      "Every lantern you touch flips the ones beside it, too. Think before you touch!"
+      "Touch a lantern and both its neighbors switch on or off with it. You need all five lit at once."
     ]
   },
   "quest.lanterns.turnIn": {
@@ -2160,7 +2161,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan after opening the chest at the lantern ring.",
     "lines": [
-      "I saw the glow from my window! All five at once. You are a clever one."
+      "I saw all five lanterns shining from my window! How'd you manage that, friend?"
     ]
   },
   "quest.lanterns.complete": {
@@ -2169,7 +2170,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Not shown at the moment: as soon as this quest is done, Rowan goes straight on to the next one.",
     "lines": [
-      "The lanterns still glow at night. It makes the whole village feel warmer."
+      "You should see the lanterns after dark. Makes me feel warm just looking at them."
     ]
   },
   "quest.slimeKing.title": {
@@ -2185,9 +2186,9 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan right after the lantern quest (and again if Gloopus knocked you out).",
     "lines": [
-      "Now I know why the slimes keep coming. They have a king! Gloopus, they call him. He wears a crown, and he is as big as a house.",
-      "He sits in a clearing beyond the village, making more slimes. Every time you hit him, bits of him break off.",
-      "Will you face him? Be careful, friend."
+      "Turns out the slimes have a king! Gloopus, they call him. Big as a house, with a crown to match.",
+      "He's in the clearing beyond the village, making more slimes. Hit him hard enough and little ones break right off.",
+      "Will you take on Gloopus? Watch your back in there, friend."
     ]
   },
   "quest.slimeKing.active": {
@@ -2196,7 +2197,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan while Gloopus is still out there.",
     "lines": [
-      "Gloopus waits in the clearing past the houses. When little slimes splat off him, deal with them too!"
+      "Look for Gloopus in the clearing past the houses. Don't let the little slimes that break off him pile up!"
     ]
   },
   "quest.slimeKing.turnIn": {
@@ -2205,7 +2206,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan after beating Gloopus.",
     "lines": [
-      "The Slime King is gone! Maplewood owes you everything. Here, it is all I have saved."
+      "You beat the Slime King! Here's my whole rainy-day fund. Maplewood owes you more than that, friend."
     ]
   },
   "quest.slimeKing.complete": {
@@ -2214,7 +2215,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan after all three of Maplewood's quests, for good.",
     "lines": [
-      "No more slimes on our doorsteps. Well, fewer. Thank you, hero."
+      "Just one little slime on my doorstep this morning. Best morning I've had in ages. Thanks, friend."
     ]
   },
   "chat.fern": {
@@ -2223,8 +2224,8 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Fern, who strolls round the square in Maplewood. Any time, except at night.",
     "lines": [
-      "The leaves here are always orange. Always! Even in spring. Nobody knows why.",
-      "Watch out for the big orange slimes in the meadows. They hop like jelly and hit like a door."
+      "Our leaves come out orange in spring and stay that way all year. I've asked every gardener I know. Nobody can tell me why!",
+      "Those big orange slimes in the meadow look soft as jelly, but one bounce can knock you flat."
     ]
   },
   "chat.tobin": {
@@ -2233,8 +2234,8 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Tobin, who strolls round the square in Maplewood. Any time, except at night.",
     "lines": [
-      "I saw a slime wearing a CROWN once. Nobody believes me.",
-      "It lives somewhere past the houses, where the grass gets squishy."
+      "I saw a slime wearing a CROWN! Everyone laughs when I tell them. Why would I make up the crown?",
+      "I saw it past the houses, right where the grass gets squishy."
     ]
   },
   "quest.nightBats.title": {
@@ -2250,9 +2251,9 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa the first time you talk to Willa, the elder of Hollowmere.",
     "lines": [
-      "Good day. I am Willa, the oldest person in Hollowmere. Probably the oldest on the whole island.",
-      "When night falls, bats pour out of the dark and flap round the meadows. Nobody can sleep for the squeaking!",
-      "Wait for the dark, then chase five of them off. They are quick, but one good hit will do."
+      "Hello, dear. I'm Willa, the oldest person in Hollowmere. If there's anyone older on Amberfall, I'd love to meet them.",
+      "Every night the bats come swooping over the meadows. Who can sleep through all that squeaking?",
+      "Would you wait till dark and chase off five of them? They're quick little things. Listen for their wings."
     ]
   },
   "quest.nightBats.active": {
@@ -2261,7 +2262,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa while you are still beating night bats.",
     "lines": [
-      "The bats only come out at night. Wait for the sun to set, then listen for the flapping."
+      "Wait for sunset, dear. Then listen for the flutter of wings over the meadows. Chase off five bats."
     ]
   },
   "quest.nightBats.turnIn": {
@@ -2270,7 +2271,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa after beating 5 night bats.",
     "lines": [
-      "It was so quiet last night, I slept like a baby. Thank you, dear."
+      "Oh, that's much quieter. I might just close my eyes for a minute. Thank you, dear."
     ]
   },
   "quest.nightBats.complete": {
@@ -2279,7 +2280,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Not shown at the moment: as soon as this quest is done, Willa goes straight on to the next one.",
     "lines": [
-      "A few bats still come, but they keep their distance now."
+      "A few bats still visit, but they keep well away from my window."
     ]
   },
   "quest.bells.title": {
@@ -2295,9 +2296,9 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa right after the night bats quest.",
     "lines": [
-      "Out in the meadow there is a frame with four old bells. Long ago they rang every evening, in just the right order.",
-      "The rhyme went: \"From the deepest voice to the smallest squeak.\" Ring them wrong, and they go quiet again.",
-      "Will you make them sing?"
+      "When I was a girl, four bells called us home every evening. They're still out in the meadow on their wooden frame.",
+      "We learned the order by saying, \"From the deepest voice to the smallest squeak.\" One wrong note and you have to start again.",
+      "Will you ring them for me, dear? I'd love to hear that sound again."
     ]
   },
   "quest.bells.active": {
@@ -2306,7 +2307,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa before you have rung the bells and opened the chest.",
     "lines": [
-      "\"From the deepest voice to the smallest squeak.\" The big bells have the deep voices."
+      "\"From the deepest voice to the smallest squeak.\" The biggest bell has the deepest voice, dear."
     ]
   },
   "quest.bells.turnIn": {
@@ -2315,7 +2316,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa after opening the chest at the bells.",
     "lines": [
-      "I heard them! After all these years! You have made an old woman very happy."
+      "I heard every note! For a moment I was running home to supper again. Thank you, dear."
     ]
   },
   "quest.bells.complete": {
@@ -2324,7 +2325,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Not shown at the moment: as soon as this quest is done, Willa goes straight on to the next one.",
     "lines": [
-      "The bells ring every evening again, just like when I was a girl."
+      "There's nothing quite like the sound of those bells at dusk. I'm glad you got to hear them."
     ]
   },
   "quest.batQueen.title": {
@@ -2340,9 +2341,9 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa right after the bells quest (and again if Duskwing knocked you out).",
     "lines": [
-      "The bats have a queen: Duskwing. Her wings are wider than a cart, and she has a silver crown.",
-      "She roosts in the meadow beyond the houses. When she is angry, she calls her bats to help her.",
-      "If she is gone, the bats will give up. Will you do it?"
+      "Have you heard of Duskwing, the Bat Queen? She wears a silver crown, and her wings stretch wider than a cart.",
+      "She roosts in the meadow beyond the houses. When she's angry, she calls the other bats to her side.",
+      "If you defeat her, perhaps we'll all sleep a little easier. Will you try, dear?"
     ]
   },
   "quest.batQueen.active": {
@@ -2351,7 +2352,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa while Duskwing is still out there.",
     "lines": [
-      "Duskwing roosts beyond the houses. Keep moving when her bats come!"
+      "Duskwing's in the meadow past the houses. Keep moving when she calls her bats!"
     ]
   },
   "quest.batQueen.turnIn": {
@@ -2360,7 +2361,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa after beating Duskwing.",
     "lines": [
-      "Duskwing is beaten! Hollowmere can sleep in peace. Take this, with all our thanks."
+      "You've beaten Duskwing. All of Hollowmere can sleep in peace tonight. This is from all of us, dear."
     ]
   },
   "quest.batQueen.complete": {
@@ -2369,7 +2370,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa after all three of Hollowmere's quests, for good.",
     "lines": [
-      "The nights are peaceful now. Well, peaceful-ish."
+      "Such quiet nights now. I can even hear my neighbor snoring."
     ]
   },
   "chat.nell": {
@@ -2378,8 +2379,8 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Nell, who strolls round the square in Hollowmere. Any time, except at night.",
     "lines": [
-      "We lock our doors when the sun goes down. The bats come out, you see.",
-      "Little ones, mostly. But there is one that is not little at all."
+      "We lock our doors at sundown. That's when the bats come out.",
+      "Most are small enough to fit in your hand. One can block out the moon."
     ]
   },
   "chat.otis": {
@@ -2388,8 +2389,8 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Otis, who strolls round the square in Hollowmere. Any time, except at night.",
     "lines": [
-      "Our old bells used to ring every evening. Now they just hang there.",
-      "Low to high, my grandpa used to say. Low to high."
+      "Grandpa and I used to sit out here and listen to the bells every evening.",
+      "\"Low to high,\" he'd whisper, just before the first one rang. \"Low to high.\""
     ]
   },
   "quest.goldenAcorns.title": {
@@ -2405,9 +2406,9 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram right after you have beaten the Amber Colossus (\"Now that the ground has stopped shaking...\").",
     "lines": [
-      "Now that the ground has stopped shaking, I can get back to my acorns. Golden ones, to be exact.",
-      "The Colossus shook six of them out of the old trees. They are lying in the grass all round the village.",
-      "Bring them back and I will make it worth your while."
+      "Now that the ground's stopped shaking, I can get back to my favorite subject. Golden acorns!",
+      "The Colossus shook six of them out of the old trees. They landed in the grass all around Emberbrook.",
+      "Gather them up for me? I've got something shiny for you, too."
     ]
   },
   "quest.goldenAcorns.active": {
@@ -2416,7 +2417,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram while you are still finding acorns.",
     "lines": [
-      "Six golden acorns, scattered round Emberbrook. They shine in the grass."
+      "Look for six little glints of gold in the grass around Emberbrook. Those'll be my acorns!"
     ]
   },
   "quest.goldenAcorns.turnIn": {
@@ -2425,7 +2426,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram after finding all 6 golden acorns.",
     "lines": [
-      "All six! Look at them shine. Here are some coins, as promised."
+      "Six golden acorns for me, a handful of shiny coins for you. A fair trade!"
     ]
   },
   "quest.goldenAcorns.complete": {
@@ -2434,7 +2435,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Not shown at the moment: as soon as this quest is done, Bram goes straight on to the next one.",
     "lines": [
-      "I have planted one. In a hundred years it will be a very lucky tree."
+      "I planted one of those acorns. Drop by in a hundred years and we'll sit in the shade!"
     ]
   },
   "quest.chimes.title": {
@@ -2450,9 +2451,9 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram right after the golden acorns quest.",
     "lines": [
-      "There are four colored stones out in the meadow, round an old pillar. They sing, if you know how.",
-      "Touch the pillar, and the stones play a little tune. Then step on them and play it back.",
-      "I can never remember the tune past the second note. Maybe you can."
+      "Hear that tune I'm humming? I learned it from four colored stones around an old pillar in the meadow.",
+      "Touch the pillar. The stones light up and play a tune. Then step on them in the same order to play it back.",
+      "I get two notes in and start making up the rest. Think you can get the whole tune?"
     ]
   },
   "quest.chimes.active": {
@@ -2461,7 +2462,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram before you have played the tune and opened the chest.",
     "lines": [
-      "Touch the pillar, watch the stones light up, then step on them in the same order."
+      "Touch the pillar first. Watch which stones light up, then step on them in that order."
     ]
   },
   "quest.chimes.turnIn": {
@@ -2470,7 +2471,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram after opening the chest at the chime stones.",
     "lines": [
-      "I heard the whole tune from here! What a memory you have."
+      "That's how it goes! I heard every note from here. You've got quite a memory!"
     ]
   },
   "quest.chimes.complete": {
@@ -2479,7 +2480,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram after all three of Emberbrook's quests, for good.",
     "lines": [
-      "I hum that tune all day now. Everyone is getting quite tired of it."
+      "I've been humming that tune all day. The neighbors are starting to request a different one."
     ]
   },
   "quest.colossus.title": {
@@ -2495,9 +2496,9 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram the first time you talk to Bram, the elder of Emberbrook (and again if the Colossus knocked you out).",
     "lines": [
-      "Ho there! Bram is the name. Do you feel the ground shaking? That is the Amber Colossus: an old stone giant, older than the village. It has woken up!",
-      "When it raises its fists, a big red circle glows on the ground. Get out of that circle, quick!",
-      "It sleeps in the meadow past the houses. Please, stop it before it walks into Emberbrook."
+      "Ho there! Bram's the name. Feel that shaking? The Amber Colossus has woken up! It's a stone giant older than Emberbrook itself.",
+      "When it raises its fists, a red circle lights up on the ground. Get out of that circle fast!",
+      "You'll find it in the meadow past the houses. Please stop it before it reaches the village!"
     ]
   },
   "quest.colossus.active": {
@@ -2506,7 +2507,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram while the Colossus is still out there.",
     "lines": [
-      "The Colossus is past the houses. When the ground glows red, run!"
+      "Head past the houses into the meadow. See a red circle under your feet? Run!"
     ]
   },
   "quest.colossus.turnIn": {
@@ -2515,7 +2516,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram after beating the Amber Colossus.",
     "lines": [
-      "The ground has stopped shaking! You beat a giant made of stone! Take this, and our thanks."
+      "Feel that? Nothing! You beat the Colossus, and the ground's finally still! Here's a little thank-you from Emberbrook."
     ]
   },
   "quest.colossus.complete": {
@@ -2524,7 +2525,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Not shown at the moment: as soon as this quest is done, Bram goes straight on to the next one.",
     "lines": [
-      "Emberbrook is safe, thanks to you. We have named a street after you. Well, a path."
+      "We named a street after you for saving Emberbrook! Well, a path. A very nice path."
     ]
   },
   "chat.poppy": {
@@ -2533,8 +2534,8 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Poppy, who strolls round the square in Emberbrook. Any time, except at night.",
     "lines": [
-      "Golden acorns! They fall from the old trees round here. They are lucky, you know.",
-      "Or maybe they just look lucky. Same thing."
+      "The old trees here drop golden acorns. They're lucky! I keep one in my paint box.",
+      "Haven't spilled a drop of paint since I got it. Oh. Except that one."
     ]
   },
   "chat.hugo": {
@@ -2543,8 +2544,8 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Hugo, who strolls round the square in Emberbrook. Any time, except at night.",
     "lines": [
-      "There is something big and made of stone sleeping past the houses. I do not go that way.",
-      "Sometimes the ground shakes. I do not like it when the ground shakes."
+      "My orders are to stand guard here. Right here. Nowhere near that stone giant past the houses.",
+      "Was that the ground shaking or just my knees?"
     ]
   },
   "shop.greta.greeting": {
@@ -2552,28 +2553,28 @@
     "kind": "shop",
     "place": "Amberfall – Emberbrook",
     "when": "At the top of Greta's forge in Emberbrook.",
-    "text": "Everything the forge in Crestview has, I have too! But I carried every bit of it across the sea, so it costs double."
+    "text": "Same stock as Crestview's forge. Twice the price. I hauled it all across the sea myself, anvil and all!"
   },
   "shop.greta.bought": {
     "speaker": "Greta",
     "kind": "shop",
     "place": "Amberfall – Emberbrook",
     "when": "After you buy something from Greta.",
-    "text": "Hauled all the way across the sea, just for you. Use it well!"
+    "text": "Glad that's going home with you. I've carried it far enough!"
   },
   "shop.isleMarket.greeting": {
     "speaker": "Any villager",
     "kind": "shop",
     "place": "Amberfall",
     "when": "At the top of the market stalls on Amberfall: Tamsin's in Maplewood, Corwin's in Hollowmere and Juniper's in Emberbrook.",
-    "text": "Apples, bread and berry pie! It all came a long way across the sea, so it costs more than back home. You can carry 5 things."
+    "text": "Apples, bread and berry pie! They cost a bit more after the long sea voyage. You've got room for up to 5."
   },
   "shop.isleMarket.bought": {
     "speaker": "Any villager",
     "kind": "shop",
     "place": "Amberfall",
     "when": "After you buy food from Tamsin, Corwin or Juniper (the market stalls on Amberfall).",
-    "text": "Enjoy! Press F to eat it when you are hurt."
+    "text": "Packed and ready for the road! Press F to eat when you're hurt."
   },
   "dungeon.ida.locked": {
     "speaker": "Ida",
@@ -2581,8 +2582,8 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida at the Hall of Paths before you've chosen a path at the Stone of Paths.",
     "lines": [
-      "Oh, hello! I am Ida. I explore the old places under the ground, and Amberfall is full of them!",
-      "Choose your path at the Stone of Paths first. Then come back and talk to me: I could use a hero."
+      "Hello! I'm Ida. I explore the old places under Amberfall. You'd be amazed what's down there!",
+      "Choose a path at the Stone of Paths first. Then come see me. I've got a job for an explorer."
     ]
   },
   "dungeon.hint.fight": {
@@ -2590,28 +2591,28 @@
     "kind": "message",
     "place": "Amberfall – the dungeons",
     "when": "A hint that pops up the first time you step into a fight room in any dungeon (also shown when its doors slam shut).",
-    "text": "The doors slam shut! Defeat every monster to open them."
+    "text": "The doors slammed shut! Beat every monster in the room to open them."
   },
   "dungeon.hint.blocks": {
     "speaker": "Message",
     "kind": "message",
     "place": "Amberfall – the dungeons",
     "when": "A hint that pops up the first time you step into a block-pushing room.",
-    "text": "Push the stone blocks onto the glowing plates: stand next to a block and press T. Stuck? Pull the lever by the door."
+    "text": "Stand beside a block and press T to push it onto a glowing plate. Stuck? Pull the lever by the door to reset the blocks."
   },
   "dungeon.hint.braziers": {
     "speaker": "Message",
     "kind": "message",
     "place": "Amberfall – the dungeons",
     "when": "A hint that pops up the first time you step into a brazier room.",
-    "text": "Light every brazier with T, quick! Each one only burns for a little while."
+    "text": "Press T to light each brazier. Get them all burning before the first one goes out!"
   },
   "dungeon.hint.beams": {
     "speaker": "Message",
     "kind": "message",
     "place": "Amberfall – the dungeons",
     "when": "A hint that pops up the first time you step into a mirror and sunstone room.",
-    "text": "Turn the mirrors with T to bend the beam of light onto the sunstone."
+    "text": "Press T to turn a mirror. Aim the beam at the sunstone."
   },
   "dungeon.mine.name": {
     "speaker": "Message",
@@ -2625,7 +2626,7 @@
     "kind": "message",
     "place": "Amberfall – the Old Amber Mine",
     "when": "The prompt when you stand at the stone doorway down into the Old Amber Mine.",
-    "text": "Press T to go down into the Old Amber Mine"
+    "text": "Press T to enter the Old Amber Mine"
   },
   "dungeon.mine.quest.title": {
     "speaker": "Ida",
@@ -2639,7 +2640,7 @@
     "kind": "message",
     "place": "Amberfall – the Old Amber Mine",
     "when": "The quest panel while you explore the Old Amber Mine (the arrow points at its door, then at each room).",
-    "text": "Explore the Old Amber Mine, out past Maplewood, and find the treasure at the bottom"
+    "text": "Find the treasure at the bottom of the Old Amber Mine, west of Maplewood"
   },
   "dungeon.mine.quest.offer": {
     "speaker": "Ida",
@@ -2647,9 +2648,9 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida at the Hall of Paths after you have chosen a path at the Stone of Paths.",
     "lines": [
-      "Oh, hello! I am Ida. I explore the old places under the ground, and Amberfall is full of them!",
-      "Out past Maplewood, in the west, there is an old amber mine. The miners left in a hurry, long ago. Something big scared them away.",
-      "Go down and find what they left at the very bottom. Push, fight, think! I will wait right here."
+      "I'm Ida! I explore the old places under Amberfall. See this book? It's full of maps, and I've still got pages to fill.",
+      "Head west past Maplewood to the Old Amber Mine. Years ago, something big scared the miners away. They left in quite a hurry.",
+      "Find the treasure they left at the bottom. Remember, push, fight, think! I'll stay here and take notes."
     ]
   },
   "dungeon.mine.quest.active": {
@@ -2658,7 +2659,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida while you have not yet found the treasure in the Old Amber Mine.",
     "lines": [
-      "The Old Amber Mine is out past Maplewood, in the west. Look for the stone doorway in the rocks."
+      "Go west past Maplewood. Look for a stone doorway in the rocks. That's the Old Amber Mine."
     ]
   },
   "dungeon.mine.quest.turnIn": {
@@ -2667,7 +2668,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Old Amber Mine.",
     "lines": [
-      "You found the miners' treasure! And you met Old Rumble?! Ha! Here, you have earned this."
+      "You found the treasure AND met Old Rumble? Hold on, I need to write this down! Here's your reward."
     ]
   },
   "dungeon.mine.quest.complete": {
@@ -2676,7 +2677,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Not shown at the moment: as soon as this quest is done, Ida goes straight on to the next dungeon.",
     "lines": [
-      "I am writing all about the mine in my book. You are in it, of course."
+      "I'm writing up our adventure in the mine. How do you spell your name? I want to get it right."
     ]
   },
   "dungeon.caves.name": {
@@ -2691,7 +2692,7 @@
     "kind": "message",
     "place": "Amberfall – the Echo Caves",
     "when": "The prompt when you stand at the stone doorway down into the Echo Caves.",
-    "text": "Press T to go down into the Echo Caves"
+    "text": "Press T to enter the Echo Caves"
   },
   "dungeon.caves.quest.title": {
     "speaker": "Ida",
@@ -2705,7 +2706,7 @@
     "kind": "message",
     "place": "Amberfall – the Echo Caves",
     "when": "The quest panel while you explore the Echo Caves (the arrow points at its door, then at each room).",
-    "text": "Explore the Echo Caves, out past Hollowmere, and find the treasure at the bottom"
+    "text": "Find the treasure at the bottom of the Echo Caves, north of Hollowmere"
   },
   "dungeon.caves.quest.offer": {
     "speaker": "Ida",
@@ -2713,9 +2714,9 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Old Amber Mine.",
     "lines": [
-      "Next: the Echo Caves, out past Hollowmere in the north. Shout in there and the caves shout back!",
-      "They say a spider queen lives at the very bottom, sitting on a pile of treasure. Spiders do love shiny things.",
-      "Bring a light. Well, light the braziers. You will see."
+      "Next stop, the Echo Caves! Head north past Hollowmere. Shout your name in there and the caves shout it right back.",
+      "A spider queen guards the treasure at the bottom. Spiders do love shiny things.",
+      "Light those braziers as fast as you can. You need them all burning at once!"
     ]
   },
   "dungeon.caves.quest.active": {
@@ -2724,7 +2725,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida while you have not yet found the treasure in the Echo Caves.",
     "lines": [
-      "The Echo Caves are out past Hollowmere, in the north."
+      "Go north past Hollowmere to find the Echo Caves. Keep an eye out for a stone doorway."
     ]
   },
   "dungeon.caves.quest.turnIn": {
@@ -2733,7 +2734,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Echo Caves.",
     "lines": [
-      "Queen Skitter, beaten! And all that treasure! You are braver than I am. Here."
+      "You got past Queen Skitter and found the treasure! You're braver than I am. Here, you've earned this."
     ]
   },
   "dungeon.caves.quest.complete": {
@@ -2742,7 +2743,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Not shown at the moment: as soon as this quest is done, Ida goes straight on to the next dungeon.",
     "lines": [
-      "I still hear echoes when I close my eyes. Echoes... echoes..."
+      "Even with my eyes shut I can hear those echoes... echoes... echoes..."
     ]
   },
   "dungeon.vault.name": {
@@ -2757,7 +2758,7 @@
     "kind": "message",
     "place": "Amberfall – the Sunstone Vault",
     "when": "The prompt when you stand at the stone doorway down into the Sunstone Vault.",
-    "text": "Press T to go down into the Sunstone Vault"
+    "text": "Press T to enter the Sunstone Vault"
   },
   "dungeon.vault.quest.title": {
     "speaker": "Ida",
@@ -2771,7 +2772,7 @@
     "kind": "message",
     "place": "Amberfall – the Sunstone Vault",
     "when": "The quest panel while you explore the Sunstone Vault (the arrow points at its door, then at each room).",
-    "text": "Explore the Sunstone Vault, out past Emberbrook, and find the treasure at the bottom"
+    "text": "Find the treasure at the bottom of the Sunstone Vault, east of Emberbrook"
   },
   "dungeon.vault.quest.offer": {
     "speaker": "Ida",
@@ -2779,9 +2780,9 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Echo Caves.",
     "lines": [
-      "The last one is the oldest place on Amberfall: the Sunstone Vault, out past Emberbrook in the east.",
-      "The first people of Amberfall kept their sunstones there. Bend the light onto a sunstone, and the doors open.",
-      "And a great golden panther guards the treasure, they say. Be careful!"
+      "One last place for my book! The Sunstone Vault, east of Emberbrook. It's the oldest place on Amberfall.",
+      "Amberfall's first settlers kept their sunstones there. Turn the mirrors to shine light on a sunstone and the doors will open.",
+      "A great golden panther guards the treasure at the bottom. Watch out for those paws!"
     ]
   },
   "dungeon.vault.quest.active": {
@@ -2790,7 +2791,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida while you have not yet found the treasure in the Sunstone Vault.",
     "lines": [
-      "The Sunstone Vault is out past Emberbrook, in the east."
+      "Head east past Emberbrook. The stone doorway leads down to the Sunstone Vault."
     ]
   },
   "dungeon.vault.quest.turnIn": {
@@ -2799,7 +2800,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Sunstone Vault.",
     "lines": [
-      "Goldfang, beaten! And the treasure of the sunstones! You are the greatest explorer Amberfall has ever seen. Well, after me."
+      "You beat Goldfang and found the treasure! I'm putting you down as Amberfall's greatest explorer. Move over, Ida!"
     ]
   },
   "dungeon.vault.quest.complete": {
@@ -2808,7 +2809,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida after you have handed in the treasure from the Sunstone Vault (the last one, so for good).",
     "lines": [
-      "Three dungeons! I think I need a nap. A long one."
+      "Three dungeons and a whole book of adventures! I think we could both use a nap. A long one."
     ]
   }
 }

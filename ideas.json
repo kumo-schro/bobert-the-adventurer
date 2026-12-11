@@ -3,25 +3,31 @@
     {
       "id": 1,
       "text": "can you add a weapon stats section to the database",
-      "status": "new",
-      "added": "2026-12-11"
+      "status": "done",
+      "added": "2026-12-11",
+      "note": "Weapons in the editor 0 → 49. Change any sword, book, technique or bow and see its stats change in the game.",
+      "done": "2026-12-11"
     },
     {
       "id": 2,
       "text": "can you get rid of the max level of ten",
-      "status": "new",
-      "added": "2026-12-11"
+      "status": "done",
+      "added": "2026-12-11",
+      "note": "Top level 10 → no limit. Keep earning xp and pick a permanent boost at every level past 10.",
+      "done": "2026-12-11"
     },
     {
       "id": 3,
       "text": "The combat is kind of boring so can you add different attacks and combos that can knock enemys over for easy attacking and weaknesses to certain attacks that monsters and maybe you have in certain scenarios etc",
-      "status": "new",
-      "added": "2026-12-11"
+      "status": "done",
+      "added": "2026-12-11",
+      "note": "Added 48 weapon combos and special moves for all 15 paths. Big hits can knock monsters down. Matching a weakness adds 2 damage and hitting during an opening adds 3. Bosses change moves halfway through the fight.",
+      "done": "2026-12-11"
     },
     {
       "id": 4,
       "text": "Can you make lightning storm weapons do 1 less damage until a storm where they  do three more damage for rain and five for lightning ( there is a 1 in four chance a day will have rain  1/8 chance for lightning",
-      "status": "new",
+      "status": "building",
       "added": "2026-12-11"
     }
   ]

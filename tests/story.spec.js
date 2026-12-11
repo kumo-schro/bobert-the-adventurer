@@ -71,6 +71,17 @@ ACTS.forEach((act, n) => {
       expect(r.broken, at).toEqual([]);
       expect(r.next.lines.length + r.next.offers.length, `${at}: nothing to do!`).toBeGreaterThan(0);
       for (const line of r.next.lines) expect(line.target, `${at}: "${line.objective}" has no arrow`).toBe(true);
+      if (id === 'crystal-done') {
+        const route = await page.evaluate(() => {
+          const t = game.test;
+          const finn = game.quests.crystal.giver;
+          t.hopNear(finn.object3d.position);
+          const heard = t.talkTo(finn);
+          t.closeDialog();
+          return { heard, directions: game.quests.crystal.text.complete };
+        });
+        expect(route.heard, 'Finn points to the next step while the jungle trip is locked').toEqual(route.directions);
+      }
       if (!chapter) continue;
 
       // Play the chapter through.

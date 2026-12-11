@@ -156,3 +156,6 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - An Ideas tab in the editor (asked in chat): type ideas any time, even while Claude is busy, then ask Claude to build them. It replaces typing requests into theme.md.
 - A link to the game database editor in the debug menu (asked in chat).
 - Hearts split into thirds (asked in chat): every health and damage number is 3 times bigger, so a 1-damage hit takes a third of a heart. The game plays the same as before.
+- can you add a weapon stats section to the database
+- can you get rid of the max level of ten
+- The combat is kind of boring so can you add different attacks and combos that can knock enemys over for easy attacking and weaknesses to certain attacks that monsters and maybe you have in certain scenarios etc
