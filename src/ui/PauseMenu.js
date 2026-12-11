@@ -2,6 +2,7 @@ import { Entity } from '../core/Entity.js';
 import { moveHint, weaponHint } from '../entities/combat.js';
 import { keyName } from '../controls.js';
 import { levelKind, pickedBoost } from '../leveling.js';
+import { bindMenuKeys } from './menuKeys.js';
 
 /**
  * Esc: the pause menu (it also opens by itself when you switch to another window). The world
@@ -18,16 +19,7 @@ export class PauseMenu extends Entity {
     this.el.className = 'pause hidden';
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-label', 'Paused');
-    // Tab is a game control during play. Here it walks the menu instead.
-    window.addEventListener('keydown', (event) => {
-      if (!this.isOpen || event.code !== 'Tab') return;
-      event.preventDefault();
-      event.stopPropagation();
-      const buttons = [...this.el.querySelectorAll('button')];
-      const index = buttons.indexOf(document.activeElement);
-      const next = event.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
-      buttons[next].focus();
-    }, true);
+    bindMenuKeys(this);
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (button?.dataset.choice) this.pending = button.dataset.choice;
@@ -62,6 +54,7 @@ export class PauseMenu extends Entity {
 
   /** Open another menu on top; when it closes, the pause menu comes back. */
   openChild(menu) {
+    this.returnChoice = this.el.querySelector(':focus')?.dataset.choice;
     this.isOpen = false;
     this.el.classList.add('hidden');
     this.child = menu;
@@ -182,6 +175,7 @@ export class PauseMenu extends Entity {
     if (this.child && !this.child.isOpen) {
       this.child = null;
       this.open();
+      if (this.returnChoice) this.el.querySelector(`[data-choice="${this.returnChoice}"]`)?.focus();
       return;
     }
     if (this.isOpen) {

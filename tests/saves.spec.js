@@ -145,11 +145,39 @@ test('saving at a crystal, then Continue on the title screen, with a new sword i
     const { describeSave } = await import('/src/testing/describeSave.js');
     return describeSave(game);
   });
+  // With just the keyboard, get past the name and Save button, then confirm Load.
+  const press = async (key) => {
+    await page.keyboard.press(key);
+    await page.evaluate(() => game.test.frame());
+  };
+  await press('Escape');
+  await press('Tab'); // Resume
+  await press('Tab'); // Save & load
+  await press('Enter');
+  await expect(page.locator('.save-name')).toBeFocused();
+  await press('Tab'); // Save
+  await press('Tab'); // Load
+  const load = page.locator('.save-menu [data-load]');
+  await expect(load).toBeFocused();
+  await press('Enter');
+  await expect(load).toHaveText('Sure? Load');
+  await expect(load).toBeFocused();
+  await Promise.all([page.waitForURL(/\?test$/), page.keyboard.press('Enter')]);
+  await page.waitForFunction(() => window.game?.test, null, { timeout: 60_000 });
+  expect(await page.evaluate(() => game.saveName)).toBe('Crystal test');
   // Come back later: the title screen's Continue carries on from the save.
   await page.goto('/?test');
   await page.waitForFunction(() => window.game?.test, null, { timeout: 60_000 });
   await page.evaluate(() => game.test.step(0.5));
   await expect(page.locator('[data-choice="continue"]')).toContainText('Crystal test');
+  await press('Shift+Tab'); // Load a saved game
+  await press('Space');
+  await expect(load).toBeFocused();
+  await press('Tab');
+  await expect(page.locator('.save-menu [data-delete]')).toBeFocused();
+  await page.locator('.save-menu [data-close]').click(); // the title mustn't cover the list
+  await page.evaluate(() => game.test.frame());
+  await expect(page.locator('.title [data-choice="load"]')).toBeFocused();
   await page.locator('[data-choice="continue"]').click();
   await Promise.all([page.waitForEvent('load'), page.evaluate(() => setTimeout(() => game.test.step(0.2)))]); // (the page reloads into the save)
   await page.waitForFunction(() => window.game?.test, null, { timeout: 60_000 });

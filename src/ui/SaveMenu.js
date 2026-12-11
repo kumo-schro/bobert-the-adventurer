@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { listSaves, saveGame, deleteSave, loadSave, canLoad, applyPendingLoad } from '../saves.js';
+import { bindMenuKeys } from './menuKeys.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -24,11 +25,14 @@ export class SaveMenu extends Entity {
 
     this.el = document.createElement('div');
     this.el.className = 'modal save-menu hidden';
+    this.el.setAttribute('role', 'dialog');
+    this.el.setAttribute('aria-label', 'Saved games');
+    bindMenuKeys(this);
     this.el.innerHTML = `
       <div class="modal-header"><div class="modal-title">Saved games</div></div>
-      <p class="modal-message save-message"></p>
+      <p class="modal-message save-message" role="status"></p>
       <form class="save-new">
-        <input class="save-name" maxlength="30" placeholder="Name your save (like: Bobert's big adventure)" />
+        <input class="save-name" aria-label="Save name" maxlength="30" placeholder="Name your save (like: Bobert's big adventure)" />
         <button type="submit" class="primary">Save</button>
       </form>
       <div class="save-list"></div>
@@ -41,7 +45,10 @@ export class SaveMenu extends Entity {
       this.save();
     });
     this.el.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.close();
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        this.close();
+      }
     });
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
@@ -76,10 +83,15 @@ export class SaveMenu extends Entity {
     if (loadOnly) this.show('Pick an adventure to carry on with.');
     else this.show(this.game.player.dead ? "You can save once you're back on your feet." : 'Type a name and press Save. Using the same name again saves over it.');
     this.el.classList.remove('hidden');
-    if (!loadOnly) {
+    if (loadOnly) this.focusLoad();
+    else {
       this.nameEl.focus();
       this.nameEl.select();
     }
+  }
+
+  focusLoad() {
+    this.el.querySelector('[data-load], [data-close]').focus();
   }
 
   close() {
@@ -117,13 +129,16 @@ export class SaveMenu extends Entity {
   confirm(id, action) {
     if (this.confirming?.id !== id || this.confirming.action !== action) {
       this.confirming = { id, action };
-      return this.renderList();
+      this.renderList();
+      this.listEl.querySelector(`[data-${action}="${CSS.escape(id)}"]`)?.focus();
+      return;
     }
     this.confirming = null;
     if (action === 'load') loadSave(id); // the page reloads
     else {
       deleteSave(id);
       this.show('Deleted.');
+      this.focusLoad();
     }
   }
 
@@ -135,16 +150,17 @@ export class SaveMenu extends Entity {
     }
     const sure = (id, action) => this.confirming?.id === id && this.confirming.action === action;
     this.listEl.innerHTML = saves
-      .map((s) => {
+      .map((s, index) => {
         const ok = canLoad(s);
+        const details = `save-details-${index}`;
         return `
         <div class="shop-item save-row${ok ? '' : ' obsolete'}">
-          <div class="shop-info">
+          <div class="shop-info" id="${details}">
             <div class="shop-name">${esc(s.name)}</div>
             <div class="shop-desc">${ok ? `${esc(s.summary)} · ${when(s.savedAt)}` : 'Made with an older version of the game, so it can’t be loaded.'}</div>
           </div>
-          ${ok ? `<button data-load="${s.id}">${sure(s.id, 'load') ? 'Sure? Load' : 'Load'}</button>` : ''}
-          <button class="save-delete" data-delete="${s.id}">${sure(s.id, 'delete') ? 'Sure? Delete' : 'Delete'}</button>
+          ${ok ? `<button data-load="${esc(s.id)}" aria-describedby="${details}">${sure(s.id, 'load') ? 'Sure? Load' : 'Load'}</button>` : ''}
+          <button class="save-delete" data-delete="${esc(s.id)}" aria-describedby="${details}">${sure(s.id, 'delete') ? 'Sure? Delete' : 'Delete'}</button>
         </div>`;
       })
       .join('');

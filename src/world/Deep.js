@@ -17,7 +17,8 @@ const MOSS = ['#2f6b5a', '#3a7a5f', '#2a5f55'];
 const KELP = ['#4f7a32', '#5f8a36', '#46702f', '#6b8a3a'];
 const GLOW = ['#ff6bd5', '#7af0ff', '#b98cff', '#ffd23f', '#7dffb0'];
 const WOOD = ['#8a6545', '#7d5b3d', '#967050', '#735438']; // (lighter than it looks: it's dark down here)
-const rockMaterial = texturedVoxelMaterial(stoneTexture);
+// The cliff is many layers thick. Clear a sight line through all of them, even at full zoom.
+const rockMaterial = texturedVoxelMaterial(stoneTexture, { fadeNearCamera: true });
 const kelpMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // kelp gets out of the camera's way
 const glowMaterial = new THREE.MeshBasicMaterial(); // coral tips, anemones and mushroom caps glow in the dark
 const RANGE = 2.8; // how close to stand to the bubble lift
@@ -77,6 +78,9 @@ export class DeepWorld extends Entity {
     this.blocked = [this.arrive, this.liftSpot, this.saveSpot, this.crabSpot, this.starSpot, this.chestSpot].map((s) => ({ ...s, r: 5 }));
     this.blocked.push({ ...this.wreckSpot, r: 11 }, { ...this.crabSpot, r: 9 });
     this.terrain = [];
+    this.blockers = new THREE.Group();
+    this.object3d.add(this.blockers);
+    game.cameraBlockers.push(this.blockers);
     this.buildGround();
     this.buildWalls();
     this.buildWreck(game);
@@ -88,9 +92,9 @@ export class DeepWorld extends Entity {
     this.spawnMonsters(game);
   }
 
-  addTerrain(group) {
+  addTerrain(group, parent = this.object3d) {
     this.terrain.push(...group.children);
-    this.object3d.add(group);
+    parent.add(group);
   }
 
   /** Is this spot kept clear (paths, the wreck, where you arrive)? */
@@ -159,7 +163,7 @@ export class DeepWorld extends Entity {
         else if (d < edge + 3 && rng.chance(0.05)) glow.box(x, h + 0.3, z, 0.4, 0.6, 0.4, rng.pick(GLOW));
       }
     }
-    this.addTerrain(rock.build({ merge: true, chunk: 48, cullBottom: true, castShadow: false, material: rockMaterial }));
+    this.addTerrain(rock.build({ merge: true, chunk: 48, cullBottom: true, castShadow: false, material: rockMaterial }), this.blockers);
     this.object3d.add(glow.build({ merge: true, castShadow: false, receiveShadow: false, material: glowMaterial }));
   }
 
@@ -210,7 +214,7 @@ export class DeepWorld extends Entity {
     const W = this.wreckSpot;
     ship.position.set(W.x, -0.6, W.z);
     ship.rotation.set(0, 0.35, 0.2); // turned, and leaning over on its side
-    this.object3d.add(ship);
+    this.blockers.add(ship);
     // The top half of the mast, lying in the sand.
     const mast = new VoxelBuilder();
     mast.box(W.x - 7, 0.3, W.z - 6, 6, 0.6, 0.6, '#4c3b2b', new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, 0)));
@@ -479,6 +483,7 @@ export class DeepWorld extends Entity {
     const p = player.object3d.position;
     const near = Math.hypot(p.x - this.center.x, p.z - this.center.z) < this.radius + 40;
     this.object3d.visible = near || Math.hypot(game.camera.position.x - this.center.x, game.camera.position.z - this.center.z) < this.radius + 60;
+    this.blockers.visible = this.object3d.visible; // skip the camera's ray tests outside the Deep
     if (!this.object3d.visible) return;
     // These chunks have world-space vertices. Skip whole walls beyond the haze.
     const range = (game.scene.fog?.far ?? Infinity) + 4;

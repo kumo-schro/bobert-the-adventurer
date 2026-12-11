@@ -64,10 +64,12 @@ export class Underwater extends Entity {
     const water = game.water;
     const surface = water ? water.mesh.position.y : SEA.level;
     const cam = game.camera.position;
+    const p = game.player.object3d.position;
     // 'under' the sea, down in the 'deep', up in the 'dream' dimension, down a 'dungeon', or 'normal'.
     let mode = 'normal';
     if (game.dream?.contains(cam.x, cam.y, cam.z)) mode = 'dream';
-    else if (game.deep?.contains(cam.x, cam.z)) mode = 'deep';
+    // Zooming all the way out can put the camera beyond the cliffs while Bobert is still below.
+    else if (game.deep?.contains(cam.x, cam.z) || game.deep?.contains(p.x, p.z)) mode = 'deep';
     else if (game.dungeons?.some((d) => d.contains(cam.x, cam.z))) mode = 'dungeon';
     else if (cam.y < surface) mode = 'under';
     const fog = game.scene.fog;

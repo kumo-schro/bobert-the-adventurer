@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { listSaves, canLoad, loadSave } from '../saves.js';
+import { bindMenuKeys } from './menuKeys.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -14,6 +15,7 @@ export class TitleScreen extends Entity {
     this.isOpen = false;
     this.el = document.createElement('div');
     this.el.className = 'title hidden';
+    bindMenuKeys(this);
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (button?.dataset.choice) this.pending = button.dataset.choice;
@@ -54,6 +56,7 @@ export class TitleScreen extends Entity {
 
   close() {
     this.isOpen = false;
+    this.el.inert = true;
     this.el.classList.add('leaving');
     document.body.classList.remove('title-open');
     setTimeout(() => this.el.classList.add('hidden'), 600);
@@ -69,8 +72,9 @@ export class TitleScreen extends Entity {
       this.close();
       this.onNew?.();
     } else if (choice === 'load') {
-      // The saved games list, on top of the title; Back comes back here.
+      // Hide the title so it can't cover the list or intercept taps.
       this.isOpen = false;
+      this.el.classList.add('hidden');
       this.waitingForSaveMenu = true;
       game.saveMenu.open({ loadOnly: true });
     }
@@ -79,6 +83,7 @@ export class TitleScreen extends Entity {
   update(_dt, game) {
     if (this.waitingForSaveMenu && !game.saveMenu.isOpen) {
       this.open({ onNew: this.onNew }); // back from the saved games (maybe one was deleted: Continue is the newest one left)
+      this.el.querySelector(this.latest ? '[data-choice="load"]' : '[data-choice="new"]').focus();
     }
     if (!this.isOpen) return;
     if (this.pending) this.choose(this.pending);

@@ -107,6 +107,22 @@ for (const [tour, places] of Object.entries(TOURS)) {
       expect(r.back.arrived, `${name}, walking back: ${JSON.stringify(r.back)}`).toBe(true);
       expect(r.feet.below, `${name}: sank into the ground at ${JSON.stringify(r.feet.at)}`).toBeLessThan(0.15);
       expect(r.feet.above, `${name}: floated while standing`).toBeLessThan(0.15);
+      if (name === 'the Deep') {
+        const view = await page.evaluate(() => {
+          const { deep, test: t, cameraRig, camera } = game;
+          const through = () => [...cameraRig.faded.keys()].some(mesh => mesh.material.opacity < 1);
+          // Look back through the ship from alongside the hull.
+          t.teleport(deep.wreckSpot.x, deep.wreckSpot.z - 5, { facing: Math.PI });
+          t.step(0.4);
+          const ship = through();
+          // Zoom out through the south cliff until the camera is outside the trench.
+          t.teleport(deep.center.x, deep.center.z - deep.edgeRadius(0, -1) + 3, { facing: 0 });
+          t.press('zoomOut', 120);
+          t.render();
+          return { ship, cliff: through(), outside: !deep.contains(camera.position.x, camera.position.z), mode: game.underwater.mode };
+        });
+        expect(view).toEqual({ ship: true, cliff: true, outside: true, mode: 'deep' });
+      }
     }
   });
 }
