@@ -281,24 +281,23 @@ export class Frog extends Monster {
  * (Amberfall's are much tougher: amberPanther).
  */
 export class Panther extends Monster {
-  constructor({ x, z }, stats = monsterStats('panther')) {
+  constructor({ x, z }, stats = monsterStats('panther'), fur = '#202028') {
     super({ x, z, stats, radius: 0.7, barHeight: 1.6, colors: ['#1d1d1d', '#3b3b3b', '#ffd23f'] });
     this.weakTo = ['thrust', 'storm'];
     this.walkPhase = 0;
-    const black = '#202028';
-    part(this.body, [0.6, 0.6, 1.5], black, [0, 0.75, 0]); // body
-    part(this.body, [0.5, 0.45, 0.5], black, [0, 0.95, 0.9]); // head
+    part(this.body, [0.6, 0.6, 1.5], fur, [0, 0.75, 0]); // body
+    part(this.body, [0.5, 0.45, 0.5], fur, [0, 0.95, 0.9]); // head
     for (const s of [-1, 1]) {
       part(this.body, [0.1, 0.06, 0.04], '#ffd23f', [s * 0.12, 1.02, 1.16], { emissive: '#ffd23f' }); // glowing eyes
-      part(this.body, [0.12, 0.14, 0.08], black, [s * 0.16, 1.24, 0.85]); // ears
+      part(this.body, [0.12, 0.14, 0.08], fur, [s * 0.16, 1.24, 0.85]); // ears
     }
-    part(this.body, [0.12, 0.12, 0.9], black, [0, 0.95, -1.1]).rotation.x = -0.5; // tail
+    part(this.body, [0.12, 0.12, 0.9], fur, [0, 0.95, -1.1]).rotation.x = -0.5; // tail
     this.legs = [];
     for (const [x, z] of [[-0.22, 0.55], [0.22, 0.55], [-0.22, -0.55], [0.22, -0.55]]) {
       const leg = new THREE.Group();
       leg.position.set(x, 0.55, z);
       this.body.add(leg);
-      part(leg, [0.18, 0.55, 0.2], black, [0, -0.27, 0]);
+      part(leg, [0.18, 0.55, 0.2], fur, [0, -0.27, 0]);
       this.legs.push(leg);
     }
     this.batchBody();

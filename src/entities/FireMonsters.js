@@ -120,19 +120,17 @@ export class MagmaSlime extends Monster {
  * in src/data/monsters.json (Amberfall's are much tougher: amberGolem; the Amber Colossus is one too).
  */
 export class ObsidianGolem extends Monster {
-  constructor({ x, z }, stats = monsterStats('obsidianGolem')) {
+  constructor({ x, z }, stats = monsterStats('obsidianGolem'), { rock = '#1d1a24', edge = '#4a4258', amber = false } = {}) {
     super({ x, z, stats, radius: 0.9, barHeight: 3, colors: ['#1d1a24', '#ff5a1f', '#4a4258'], hitSound: 'stone', touchDamage: false });
     this.weakTo = ['smash', 'slam', 'ice'];
     this.walkPhase = 0;
     this.poundTimer = 0;
     this.cooldown = attackTime(stats.firstPoundDelay);
-    const rock = '#1d1a24';
-    const edge = '#4a4258';
     part(this.body, [1.5, 1.4, 1.0], rock, [0, 1.8, 0]);
     part(this.body, [1.55, 0.15, 1.05], edge, [0, 2.5, 0]);
     part(this.body, [0.8, 0.7, 0.7], edge, [0, 2.85, 0.1]); // head
-    for (const s of [-1, 1]) shine(part(this.body, [0.16, 0.1, 0.04], '#ff7a1f', [s * 0.18, 2.9, 0.46], { emissive: '#ff5a1f' }), 1.5);
-    shine(part(this.body, [0.5, 0.5, 0.04], '#ff6a1f', [0, 1.9, 0.51], { emissive: '#ff4a12' }), 0.9); // a glowing heart
+    for (const s of [-1, 1]) shine(part(this.body, [0.16, 0.1, 0.04], amber ? '#ffb347' : '#ff7a1f', [s * 0.18, 2.9, 0.46], { emissive: amber ? '#ff9a1f' : '#ff5a1f' }), 1.5);
+    shine(part(this.body, [0.5, 0.5, 0.04], amber ? '#ffb347' : '#ff6a1f', [0, 1.9, 0.51], { emissive: amber ? '#ff9a1f' : '#ff4a12' }), 0.9); // a glowing heart
     this.arms = [-1, 1].map((s) => {
       const arm = new THREE.Group();
       arm.position.set(s * 1.0, 2.3, 0);

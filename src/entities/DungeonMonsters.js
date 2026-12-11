@@ -24,20 +24,9 @@ function amberCrystals(golem, crystals) {
  */
 export class AmberGolem extends ObsidianGolem {
   constructor(spot, stats = monsterStats('dungeonGolem')) {
-    super(spot, stats);
+    super(spot, stats, { rock: '#6b4a2e', edge: '#8a6440', amber: true });
     this.colors = ['#6b4a2e', '#ffb347', '#ffe08a'];
     this.isAmberGolem = true;
-    // Brown stone instead of black, with an amber heart and eyes.
-    this.body.traverse((m) => {
-      if (!m.isMesh) return;
-      const c = m.material.color.getHexString();
-      if (c === '1d1a24') m.material.color.set('#6b4a2e');
-      else if (c === '4a4258') m.material.color.set('#8a6440');
-      else if (m.material.emissiveIntensity > 0) {
-        m.material.color.set('#ffb347');
-        m.material.emissive.set('#ff9a1f');
-      }
-    });
     amberCrystals(this, [[-0.85, 2.75, -0.1, 0.5], [0.8, 2.7, 0, 0.4], [0, 2.3, -0.55, 0.6]]);
   }
 }
@@ -105,16 +94,13 @@ export class Goldfang extends Panther {
 
   constructor(spot) {
     const stats = monsterStats('goldfang');
-    super(spot, stats);
+    super(spot, stats, '#d9a63a');
     this.radius = 0.7 * stats.size;
     this.collider.radius = this.radius;
     this.body.scale.setScalar(stats.size);
     this.boss = 'Goldfang';
     this.healthBar.position.y *= stats.size;
     this.colors = ['#ffcf3f', '#c9912a', '#ffffff'];
-    this.body.traverse((m) => {
-      if (m.isMesh && m.material.color.getHexString() === '202028') m.material.color.set('#d9a63a');
-    });
   }
 }
 

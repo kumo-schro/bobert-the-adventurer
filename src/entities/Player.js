@@ -109,6 +109,7 @@ export class Player extends Entity {
     this.bow.visible = false;
     this.wearBowOnBack();
     this.armor = false;
+    this.armorParts = [];
     this.treasures = []; // royal treasures bought at the forge after King Stuart (ids from ROYAL in config.js; they add to this.fx)
     this.food = []; // ids from FOOD.menu, at most FOOD.carry
 
@@ -348,6 +349,7 @@ export class Player extends Entity {
     this.maxHealth += CLASSES[id].health - this.classDef.health;
     this.health = Math.max(Math.min(HEART, this.health), this.maxHealth - missing); // (never knocked out by it, never healed by it)
     this.class = id;
+    this.showArmor();
     this.refreshLevelStats(); // (a royal treasure only works for the class it was made for)
     this.resetCombat();
     this.castsLeft = this.maxCasts;
@@ -774,7 +776,15 @@ export class Player extends Entity {
     this.armor = true;
     this.maxHealth += FORGE.armorHearts;
     this.health = this.maxHealth;
-    if (this.classDef.attack === 'sword') addArmor({ ...this.model, root: this.pose }); // (a mage's stoneskin and a monk's inner strength don't show)
+    this.showArmor();
+  }
+
+  // The health bonus stays with Bobert. Only warriors wear the steel plates.
+  showArmor() {
+    if (!this.armor) return;
+    const steel = this.classDef.attack === 'sword';
+    if (steel && !this.armorParts.length) this.armorParts = addArmor({ ...this.model, root: this.pose });
+    for (const plate of this.armorParts) plate.visible = steel;
   }
 
   /** A royal treasure from the forge (after King Stuart): it adds its numbers to ours for good. */

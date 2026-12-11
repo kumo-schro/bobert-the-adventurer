@@ -50,6 +50,7 @@ export class SandCrab extends Monster {
         this.legs.push({ hip, side: s, phase: i * 2 });
       }
     }
+    this.batchBody();
   }
 
   think(dt, game, toPlayer) {
@@ -119,6 +120,7 @@ export class Anglerfish extends Monster {
     part(this.body, [0.06, 0.06, 0.4], skin, [0, 0.86, 0.4]);
     this.lure = shine(part(this.body, [0.2, 0.2, 0.2], '#e6ff8a', [0, 0.75, 0.62], { emissive: '#d9ff6b' }), 1.6);
     this.lure.castShadow = false;
+    this.batchBody(); // The glowing eyes and pulsing lure stay separate.
   }
 
   /** (For monsterXp) a lunge, then it backs off. */
@@ -197,7 +199,6 @@ export class Anglerfish extends Monster {
 const SHELL = '#c9452f';
 const SHELL_DARK = '#8f2d1f';
 const SHELL_LIGHT = '#e8704a';
-const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.35, depthWrite: false });
 
 /**
  * Clawdia, the giant crab who guards the sunken Tulane ship in the Deep: the boss of the Deep
@@ -219,6 +220,8 @@ export class GiantCrab extends Monster {
     this.walkPhase = 0;
     this.slamAt = new THREE.Vector3();
     this.buildModel();
+    this.batchBody();
+    const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.35, depthWrite: false });
     this.warning = new THREE.Mesh(new THREE.CircleGeometry(1, 28), warningMaterial); // (scaled to the slam's size)
     this.warning.rotation.x = -Math.PI / 2;
     this.warning.visible = false;
@@ -249,15 +252,14 @@ export class GiantCrab extends Monster {
       const arm = new THREE.Group();
       arm.position.set(s * 1.5, 1.4, 0.9);
       b.add(arm);
-      part(arm, [0.45, 0.45, 1.3], SHELL_DARK, [0, 0, 0.6]);
-      const claw = new THREE.Group();
-      claw.position.set(0, 0, 1.3);
-      arm.add(claw);
-      part(claw, [1.0, 0.8, 1.2], SHELL, [0, 0, 0.5]);
-      part(claw, [0.8, 0.2, 0.2], SHELL_LIGHT, [0, 0.42, 0.4]);
+      // The claw moves with the arm. Only its lower pincer needs a separate pivot.
+      const reach = 1.3;
+      part(arm, [0.45, 0.45, reach], SHELL_DARK, [0, 0, 0.6]);
+      part(arm, [1.0, 0.8, 1.2], SHELL, [0, 0, reach + 0.5]);
+      part(arm, [0.8, 0.2, 0.2], SHELL_LIGHT, [0, 0.42, reach + 0.4]);
       const pincer = new THREE.Group();
-      pincer.position.set(0, -0.25, 1.05);
-      claw.add(pincer);
+      pincer.position.set(0, -0.25, reach + 1.05);
+      arm.add(pincer);
       part(pincer, [0.8, 0.25, 0.8], SHELL_DARK, [0, 0, 0.35]);
       return { arm, pincer };
     });
@@ -309,7 +311,10 @@ export class GiantCrab extends Monster {
       if (toPlayer.dist < CLAWDIA.notice && !toPlayer.playerDown) this.wake(game);
       return;
     }
-    if (toPlayer.playerDown) this.state = 'walk';
+    if (toPlayer.playerDown) {
+      if (this.state !== 'walk') this.interrupt();
+      return;
+    }
     this.timer -= dt;
     switch (this.state) {
       case 'slamWind':
@@ -323,7 +328,6 @@ export class GiantCrab extends Monster {
       default:
         break;
     }
-    if (toPlayer.playerDown) return;
     this.facing = Math.atan2(toPlayer.x, toPlayer.z);
     if (this.enraged && this.cooldown <= 0 && this.sand && this.tryMove(toPlayer, { shape: 'ring', hint: 'Sand wave! Get close' })) {
       this.sand = false;

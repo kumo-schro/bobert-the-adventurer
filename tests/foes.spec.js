@@ -30,7 +30,7 @@ test('a spider aims at the old spot, leaves time to escape, then rests', async (
   expect(result).toEqual({ warning: true, weakness: true, opening: true, rested: true, escaped: true, cleared: true, hit: true });
 });
 
-test('the slime boss changes attacks in stage two and shows how to dodge them', async ({ page }) => {
+test('boss warnings change with the stage and clear on defeat or knockout', async ({ page }) => {
   await openGame(page);
   const result = await page.evaluate(async () => {
     const { Slime } = await import('/src/entities/Slime.js');
@@ -58,6 +58,21 @@ test('the slime boss changes attacks in stage two and shows how to dodge them', 
     return { warning, changed, stage, cleared: !!mark && !mark.parent };
   });
   expect(result).toEqual({ warning: true, changed: true, stage: 'Stage 2', cleared: true });
+  const canceled = await page.evaluate(async () => {
+    const { GiantCrab } = await import('/src/entities/DeepMonsters.js');
+    const p = game.player, t = game.test;
+    game.deep.travel(game);
+    t.closeMenus();
+    const crab = t.spawn(GiantCrab, { distance: 7 });
+    const marked = t.step(12, () => crab.warning.visible);
+    if (!marked) return { marked };
+    p.godMode = false;
+    const pos = p.object3d.position;
+    p.takeDamage(game, p.maxHealth * 2, pos.x - 1, pos.z);
+    t.step(.2);
+    return { marked, down: p.dead, canceled: !crab.warning.visible };
+  });
+  expect(canceled).toEqual({ marked: true, down: true, canceled: true });
 });
 
 test('a slash hits a spider harder, and waiting for it to rest adds another bonus', async ({ page }) => {

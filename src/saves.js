@@ -16,7 +16,7 @@ import { SAVES, CLASSES, DEFAULT_CLASS, CRYSTALS, HEART } from './config.js';
 const STORAGE_KEY = 'bobert-saves';
 const LOAD_KEY = 'bobert-load-save'; // the save to load after the page reloads
 
-/** Everything that's saved: [{ id, name, version, savedAt, summary, data }], newest first. */
+/** Everything that's saved: [{ id, name, version, savedAt, summary, tracked, data }], newest first. */
 export function listSaves() {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
@@ -63,6 +63,7 @@ export function saveGame(game, name) {
     version: SAVES.version,
     savedAt: new Date().toISOString(),
     summary: summarize(game),
+    tracked: game.questLog.tracked,
     data: saveData(game),
   };
   writeSaves([save, ...saves.filter((s) => s !== old)]);

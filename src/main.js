@@ -908,6 +908,9 @@ game.onStoryStep = () => {
   else game.questLog.remove('next');
 };
 game.onStoryStep();
+// Restore the player's choice after all offers have been registered. Older
+// saves and duels that restart on load can use the normal story suggestion.
+if (loaded?.tracked && game.questLog.entries.has(loaded.tracked)) game.questLog.track(loaded.tracked);
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.
 if (!loaded && !checkpoint) {

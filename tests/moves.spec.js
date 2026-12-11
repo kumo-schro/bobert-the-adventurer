@@ -381,7 +381,21 @@ test('learn a combo on the cave path, come back for the late beat and earn one r
       t.step(2, () => !p.isAttacking);
     }
     const replay = late();
-    return { resume, won, paid: paid > coins, replay, once: p.coins === paid };
+    const once = p.coins === paid;
+    // A Crane's roll attack is a finisher on its own, not a complete combo.
+    p.setClass('monk');
+    p.setSubclass('crane');
+    t.teleport(yard.pad.x, yard.pad.z + 1, { facing: Math.PI });
+    t.step(.2);
+    t.press('interact');
+    t.hold('forward');
+    t.press('dodge');
+    t.release('forward');
+    t.press('swing');
+    t.step(1, () => p.isAttacking);
+    t.step(1);
+    const kick = p.move.name === 'Flying kick';
+    return { resume, won, paid: paid > coins, replay, once, kick, needsCombo: yard.progress === 0 };
   });
-  expect(end).toEqual({ resume: 1, won: true, paid: true, replay: true, once: true });
+  expect(end).toEqual({ resume: 1, won: true, paid: true, replay: true, once: true, kick: true, needsCombo: true });
 });

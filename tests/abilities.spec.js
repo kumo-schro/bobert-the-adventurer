@@ -150,6 +150,8 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
     out.opened = touchStone();
     out.picked = t.pick('knight');
     out.knight = { subclass: p.subclass, bashes: bash() };
+    const wearingSteel = () => p.armorParts?.some(m => m.visible && m.parent) ?? false;
+    out.armored = p.armor && wearingSteel();
     // Sky Strike (Master Oak taught it): jump, swing in the air, and slam down on a slime.
     t.walkTo(p.object3d.position.x + 6, p.object3d.position.z, { seconds: 3 });
     t.closeMenus(); // (a save crystal asks for a name)
@@ -192,6 +194,7 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
     t.step(0.5);
     mage.cast = p.castsLeft < bolts;
     out.mage = mage;
+    out.stoneskin = p.armor && !wearingSteel();
     return out;
   });
   expect(r.opened, 'touching the Stone of Paths opens the picker').toBe(true);
@@ -209,6 +212,7 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
   expect(r.rogue.bashes, 'a rogue has no Shield Bash').toBe(false);
   expect(r.pathPickerAgain, 'a new class picks a new path').toBe(true);
   expect(r.mage.class).toBe('mage');
+  expect(r.armored && r.stoneskin, 'steel armor changes to stoneskin with the class').toBe(true);
   expect(r.mage.subclass).toBeTruthy();
   expect(r.mage.cast, 'the mage casts a bolt').toBe(true);
 });

@@ -80,8 +80,18 @@ test('Night Watch keeps the fair tracked and the arrow follows the sleeping elde
   expect(result.morning).not.toContain('asleep');
   expect(result.dayGoal).toContain('dusk');
   expect(result.days).toBe(1);
+  // Explicitly choose the other quest. Recreating Pella's quest last must not
+  // override a player's choice when they continue.
+  const picked = await page.evaluate(() => {
+    game.test.press('quests');
+    game.questLog.entries.get('nightBats').el.click();
+    game.test.step(.2);
+    return game.questLog.tracked;
+  });
+  expect(picked).toBe('nightBats');
   const { before, after } = await saveAndLoad(page);
   expect(after.world.weather).toEqual(before.world.weather);
+  expect(await page.evaluate(() => game.questLog.tracked)).toBe(picked);
 });
 
 test('ride the wind rings to the Hall, bank the first prize once and step off the road to end the boost', async ({ page }) => {

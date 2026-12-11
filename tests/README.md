@@ -8,14 +8,14 @@ doesn't require changing the test.
 |---|---|
 | `start.spec.js` | Start a new adventure as a mage, choose a look, watch the intro to the end and arrive home with the first quest. |
 | `controls.spec.js` | Walk, run, jump, roll, fight, block, charge a bow, swim, sail, recover from a knockout and level up. Switching windows pauses the game and releases input. Phone controls cover movement, dialogue, held attacks, the quest tracker and menus. |
-| `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths. |
+| `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths, keeping the right gear. |
 | `moves.spec.js` | The guided path to the cave, a windmill lesson across a reload, weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. Fast shots hit nearby targets, walls stop shots and splash damage leaves piercing and fan attacks intact. |
-| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. The slime boss changes attacks and shows a hint in the second stage. |
+| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. The slime boss changes attacks and shows a hint in the second stage. A knockout clears Clawdia’s warning. |
 | `frost.spec.js` | Sail both ways, skate, check local snowfall, guide Mira’s flock, save midway through a bell, resume from the roost crystal, fight the owl and glide. |
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
 | `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Flyers clear hills, shrines fade out of the way and treasure lands on slopes. |
 | `story.spec.js` | Four acts cover the story checkpoints, major quests, fights, travel and directions to the next objective. The first boss fight runs with normal player damage. Bram offers the Amber Colossus quest first. |
-| `amberfall.spec.js` | Wait until dusk, find a sleeping elder and keep a tracked quest through Night Watch. Check the wind race prize, crystal travel, respawn, fair lamps and Lantern Charm at dawn. |
+| `amberfall.spec.js` | Wait until dusk, find a sleeping elder and keep a tracked quest through Night Watch and Continue. Check the wind race prize, crystal travel, respawn, fair lamps and Lantern Charm at dawn. |
 | `dungeons.spec.js` | Follow the arrow through all three dungeons from Ida's quest to the treasure. Save completed rooms, restart a fight after a knockout and check the brazier timer while reading the map. |
 | `trail.spec.js` | Follow songbird clues without changing the tracked quest. Gifts persist after loading, songs can replay and the whole flock sings after the last visit. |
 | `saves.spec.js` | Save at a crystal and use Continue with a new weapon. Reload a levelled knight, a boat trip, a swim, a solved puzzle, a duel and earlier versions' saves. |

@@ -135,7 +135,7 @@ export class CavePath extends Entity {
     game.sound.play('note', { pitch: 1 + p.comboStep * .25 });
     game.particles.burst(this.hub, { count: 6, speed: 3, size: .13, life: .48, gravity: -1, colors: ['#ffd96a', '#f3fff3'] });
     if (this.stage === 0) {
-      if (!p.move.finisher) return;
+      if (!p.move.finisher || p.comboStep !== p.moves.length - 1) return;
       this.scores[p.class] = Math.max(1, this.progress);
       this.stage = 1;
       this.step = 0;
@@ -173,7 +173,7 @@ export class CavePath extends Entity {
     this.coach.classList.toggle('hidden', hidden);
     if (hidden) return;
     const key = game.touchControls ? p.classDef.attackLabel : keyName(game.input.bindings.swing[0]);
-    const follow = this.stage === 1 && this.step === 1 && p.followUp;
+    const follow = this.stage === 1 && this.step === 1 && p.followUp === alternate(p).name;
     const lap = this.stage === 0 ? 'Combo' : 'Late beat';
     const cue = p.casts && !p.castsLeft ? 'Let your magic recharge'
       : this.stage === 0 ? `Tap ${key} ${p.moves.length} times · ${game.elapsed - this.last < 1.25 ? this.step : 0}/${p.moves.length}`
