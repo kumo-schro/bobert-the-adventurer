@@ -62,3 +62,39 @@ test('ride the wind rings to the Hall, bank the first prize once and step off th
   expect(r.best).toBeGreaterThan(0);
   expect(r.boosted && r.reset).toBe(true);
 });
+
+test('light the village lamps, save halfway through the fair and keep the charm between adventures', async ({ page }) => {
+  await openGame(page, { checkpoint: 'fair' });
+  const first = await page.evaluate(() => {
+    const t = game.test;
+    const q = game.fair;
+    t.closeMenus();
+    if (!q || !t.talkTo(q.giver)) return false;
+    t.closeDialog();
+    const lamp = q.lamps[0].questPosition;
+    t.walkAround(lamp.x, lamp.z, { within: 1.55 });
+    t.press('interact');
+    return q.lit.has(0);
+  });
+  expect(first, 'Pella gave us a light and we lit one lamp').toBe(true);
+  const { before, after } = await saveAndLoad(page);
+  expect(after.quests.fair).toEqual(before.quests.fair);
+  const result = await page.evaluate(() => {
+    const t = game.test;
+    const q = game.fair;
+    t.closeMenus();
+    for (const { questPosition: p } of q.lamps.slice(1)) {
+      t.walkAround(p.x, p.z, { within: 1.55 });
+      t.press('interact');
+    }
+    t.step(.5);
+    const released = q.sky.visible && game.dayNight.isNight;
+    t.talkTo(q.giver);
+    t.closeDialog();
+    const p = game.player;
+    t.step(2);
+    p.takeDamage(game, p.maxHealth * 2, p.object3d.position.x - 1, p.object3d.position.z);
+    return { stage: q.stage, released, saved: !p.dead && q.spentDay === game.weather.day };
+  });
+  expect(result).toEqual({ stage: 'complete', released: true, saved: true });
+});

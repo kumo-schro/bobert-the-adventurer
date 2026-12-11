@@ -49,7 +49,7 @@ export class QuestLog extends Entity {
     game.questLog = this;
   }
 
-  set(id, { title, objective, target = null }) {
+  set(id, { title, objective, target = null, focus = true }) {
     let entry = this.entries.get(id);
     if (!entry) {
       const el = document.createElement('div');
@@ -80,7 +80,8 @@ export class QuestLog extends Entity {
     Object.assign(entry, { title, objective, target, done: false });
     if (changed) {
       entry.el.classList.remove('done');
-      this.track(id);
+      if (focus || !this.tracked) this.track(id);
+      else this.dirty = true;
     }
   }
 

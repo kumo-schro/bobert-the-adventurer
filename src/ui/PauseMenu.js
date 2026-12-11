@@ -89,10 +89,13 @@ export class PauseMenu extends Entity {
     }
     const chips = [...earned.values()].map(({ thing, kind, count }) =>
       `<span class="${kind === 'ability' ? 'ability' : ''}" title="${thing.about}">${thing.icon} ${thing.name}${count > 1 ? ` ×${count}` : ''}</span>`);
+    const charm = game.fair.stage === 'complete'
+      ? `<span class="ability">🏮 Lantern charm · ${game.fair.spentDay === game.weather.day ? 'Recharges at dawn' : 'Ready to catch you'}</span>`
+      : '';
     const levelBlock = `
         <div class="pause-level">
           <div class="xp"><span class="xp-level">Level ${p.level} · ${p.xp} / ${p.xpToNext} xp</span><div class="xp-bar"><div class="xp-fill" style="width:${(p.xp / p.xpToNext) * 100}%"></div></div></div>
-          ${chips.length ? `<div class="pause-chips">${chips.join('')}</div>` : ''}
+          ${chips.length || charm ? `<div class="pause-chips">${charm}${chips.join('')}</div>` : ''}
         </div>`;
     const moveKeys = ['forward', 'left', 'back', 'right'].map((a) => keyName(game.input.bindings[a]?.[0] ?? '?')).join(' ');
     const help = [

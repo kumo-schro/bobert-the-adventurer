@@ -2053,10 +2053,9 @@
     "place": "Amberfall – the beach",
     "when": "The first time you talk to Winston on Amberfall's beach, before you have chosen a path. After that, talking to him opens his boat menu.",
     "lines": [
-      "Welcome to Amberfall! I had to join two maps together just to fit the whole island.",
-      "Follow the road north to the Hall of Paths in the middle of the island. Touch the Stone of Paths there.",
-      "Three roads from the Hall lead to Maplewood, Hollowmere and Emberbrook. All three villages could use a hero.",
-      "Stick to the roads, my friend. The monsters here are tough, and the bats come out at night."
+      "Welcome to Amberfall! I had to stitch two maps together just to fit the whole island.",
+      "See those gold rings? Run straight through the first one and hang on to your hat. They'll carry you up to the Hall of Paths.",
+      "Choose your path at the stone in the middle. Then look for Pella, the lamplighter. She could use a hand."
     ]
   },
   "shop.winston.greeting": {
@@ -2206,7 +2205,7 @@
     "place": "Amberfall – Maplewood",
     "when": "Talking to Rowan after beating Gloopus.",
     "lines": [
-      "You beat the Slime King! Here's my whole rainy-day fund. Maplewood owes you more than that, friend."
+      "Gloopus is gone! Take this, friend. I'll send our red flame up to Pella. Maplewood's going to the fair!"
     ]
   },
   "quest.slimeKing.complete": {
@@ -2361,7 +2360,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa after beating Duskwing.",
     "lines": [
-      "You've beaten Duskwing. All of Hollowmere can sleep in peace tonight. This is from all of us, dear."
+      "Listen to that, dear. Perfect quiet. I'll send our violet flame to the Hall before I put my feet up."
     ]
   },
   "quest.batQueen.complete": {
@@ -2471,7 +2470,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram after opening the chest at the chime stones.",
     "lines": [
-      "That's how it goes! I heard every note from here. You've got quite a memory!"
+      "That's the tune! I could hear every note from here. I'll get our green flame up to Pella. It's high time we had a fair."
     ]
   },
   "quest.chimes.complete": {
@@ -2668,7 +2667,7 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Old Amber Mine.",
     "lines": [
-      "You found the treasure AND met Old Rumble? Hold on, I need to write this down! Here's your reward."
+      "You found the treasure AND met Old Rumble? Hold still, I'm drawing you both. There's a piece of sun glass in here for Pella, too!"
     ]
   },
   "dungeon.mine.quest.complete": {
@@ -2810,6 +2809,70 @@
     "when": "Talking to Ida after you have handed in the treasure from the Sunstone Vault (the last one, so for good).",
     "lines": [
       "Three dungeons and a whole book of adventures! I think we could both use a nap. A long one."
+    ]
+  },
+  "quest.fair.title": {
+    "speaker": "Pella",
+    "kind": "title",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "The name of Pella's quest in the log.",
+    "text": "The Lantern Fair"
+  },
+  "quest.fair.locked": {
+    "speaker": "Pella",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Pella before choosing a path on Amberfall.",
+    "lines": [
+      "See that stone in the middle? Go on, give it a tap. I want to see which path you pick."
+    ]
+  },
+  "quest.fair.offer": {
+    "speaker": "Pella",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Pella after choosing a path, before taking her job.",
+    "lines": [
+      "When I was little, Dad used to lift me onto his shoulders for the Lantern Fair. We'd watch the lanterns float up until we couldn't tell them from the stars.",
+      "I've folded every last one. All we need now are the lights. Rowan, Willa and Bram each look after a flame. Give them a hand and they'll send it here.",
+      "And Ida knows where to find three pieces of sun glass. Once we've got the flames and the glass, you can light the lamps around the Hall. Will you help?"
+    ]
+  },
+  "quest.fair.active": {
+    "speaker": "Pella",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Pella before the three villages and Ida have sent all six pieces.",
+    "lines": [
+      "Three flames from the village elders, three pieces of sun glass from Ida's expeditions. See the lamps around the Hall? One little window lights up for each piece."
+    ]
+  },
+  "quest.fair.ready": {
+    "speaker": "Pella",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Pella with six pieces, before the fair has begun.",
+    "lines": [
+      "Here, cup your hands around this little flame. Now take it to the three lamps at the Hall. I'll get the paper lanterns ready!"
+    ]
+  },
+  "quest.fair.turnIn": {
+    "speaker": "Pella",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Returning to Pella after lighting the last lamp.",
+    "lines": [
+      "Look up! That crooked one with the long tail? I made it on my very first try. I was sure it wouldn't fly.",
+      "I've saved the smallest one for you. Carry it with you. If you take a hit that would knock you out, it'll catch you. The sun lights it again each morning."
+    ]
+  },
+  "quest.fair.complete": {
+    "speaker": "Pella",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Pella again after the fair.",
+    "lines": [
+      "Dad folded the corners twice, like this. That's why those little paper lanterns can ride the wind all night."
     ]
   }
 }

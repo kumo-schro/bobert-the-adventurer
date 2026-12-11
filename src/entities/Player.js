@@ -904,6 +904,7 @@ export class Player extends Entity {
     game.cameraRig?.shake(0.35);
     game.statusBar?.hurt();
     game.sound?.play('hurt');
+    if (this.health === 0) game.fair.rescue();
     if (this.health === 0) this.knockOut(game);
     return 'hurt';
   }

@@ -12,6 +12,7 @@ import { amberSlime } from '../entities/IsleBosses.js';
 import { addWild } from '../entities/Monster.js';
 import { Gorilla, Panther } from '../entities/JungleMonsters.js';
 import { ObsidianGolem } from '../entities/FireMonsters.js';
+import { dressHall } from '../quest/LanternFair.js';
 import { IsleVillage } from './IsleVillage.js';
 import { LanternRing, BellFrame, ChimeStones } from './IslePuzzles.js';
 import { SEED, PLACES, SEA, ISLE, CLASSES } from '../config.js';
@@ -323,6 +324,7 @@ export class PathIsle extends Entity {
     const p = game.player;
     const log = game.questLog;
     if (!log) return;
+    game.onStoryStep?.();
     const title = `The Hall of Paths`;
     if (p.subclass) {
       if (log.entries.has('isle') && !log.entries.get('isle').done) log.complete('isle');
@@ -438,6 +440,7 @@ export class PathIsle extends Entity {
     // A ring of pillars round the edge of the floor. So many roads come in that they can't all
     // miss them, so each pillar shuffles a little to stand as far from the roads' middles as it can.
     const RING = 10;
+    const tops = [];
     for (let i = 0; i < RING; i++) {
       let best = null;
       for (let k = -4; k <= 4; k++) {
@@ -448,6 +451,7 @@ export class PathIsle extends Entity {
       }
       if (best.clear < 1) continue;
       const { x, z } = best;
+      tops.push(best);
       b.box(x, 0.25, z, 1.6, 0.5, 1.6, vary(MARBLE[3], rng, 0.03));
       b.box(x, 3.5, z, 1, 6, 1, vary(rng.pick(MARBLE), rng, 0.03));
       b.box(x, 6.75, z, 1.6, 0.5, 1.6, vary(MARBLE[3], rng, 0.03));
@@ -455,7 +459,7 @@ export class PathIsle extends Entity {
       game.colliders.push({ x, z, radius: 0.8, sound: 'stone' });
     }
     const pillars = b.build({ merge: true, material: stoneMaterial });
-    this.object3d.add(pillars, gold.build({ merge: true, castShadow: false, material: goldGlow }));
+    this.object3d.add(dressHall(this.hall, tops), pillars, gold.build({ merge: true, castShadow: false, material: goldGlow }));
     game.cameraBlockers.push(pillars);
     this.hallStone = game.add(new PathStone(this.hall, { prompt: 'Press T to touch the Stone of Paths', onUse: (g) => this.choose(g), big: true }));
   }

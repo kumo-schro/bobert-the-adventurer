@@ -151,6 +151,7 @@ export function saveData(game) {
       weather: game.weather.save(),
       crystals: [...game.crystals.visited],
       windRoad: game.windRoad.save(),
+      lanternDay: game.fair.spentDay,
       trail: game.trail.save(),
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
@@ -251,6 +252,7 @@ function applyQuests(game, saved) {
 function applyWorld(game, world) {
   game.dayNight.time = world.time;
   game.weather.load(world.weather);
+  game.fair.spentDay = world.lanternDay ?? null;
   game.crystals.visited = new Set(world.crystals ?? []);
   game.trail.load(world.trail);
   if (world.forgeBuilt && !FORGE_SHOP.forgeBuilt) {

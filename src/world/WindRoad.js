@@ -78,6 +78,8 @@ export class WindRoad extends Entity {
     const p = game.player.object3d.position;
     if (game.player.dead || p.z < this.start.z + 4 || p.z > this.rings.at(-1).z + 10 || Math.abs(p.x - this.start.x) > 7) {
       if (this.taken) this.reset();
+      const last = this.rings.at(-1);
+      last.mesh.visible = p.z < last.z + 1 || game.camera.position.z > last.z;
       return;
     }
     if (game.isUiOpen()) return;
@@ -85,11 +87,15 @@ export class WindRoad extends Entity {
     if (this.taken) this.time += dt;
     for (let i = 0; i < this.rings.length; i++) {
       const r = this.rings[i];
-      if (!r.mesh.visible || Math.abs(p.z - r.z) > .8 || Math.abs(p.x - r.x) > 1.04 || p.y > 2.4) continue;
+      const spent = (this.taken & (1 << i)) !== 0;
+      // Don't put a huge hoop between Bobert and the camera after running by.
+      const behind = (p.z - r.z) * (game.camera.position.z - r.z) < 0 && Math.abs(p.z - r.z) > 1;
+      r.mesh.visible = !spent && !behind;
+      if (spent || Math.abs(p.z - r.z) > .8 || Math.abs(p.x - r.x) > 1.04 || p.y > 2.4) continue;
       r.mesh.visible = false;
       this.taken |= 1 << i;
       this.boost = 3.5;
-      const count = this.rings.filter(r => !r.mesh.visible).length;
+      const count = this.rings.filter((_, n) => this.taken & (1 << n)).length;
       game.sound.play('pickup', { pitch: .85 * 2 ** (count / 8) });
       game.particles.burst(r.mesh.position, { colors: [BRASS, '#ffef9f', '#60d8c7'], count: 15, size: .13, speed: 4, life: .6 });
       if (count < this.rings.length) {

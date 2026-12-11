@@ -19,6 +19,7 @@ import { Gathering } from './world/Gathering.js';
 import { Jungle } from './world/Jungle.js';
 import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
+import { LanternFair } from './quest/LanternFair.js';
 import { WindRoad } from './world/WindRoad.js';
 import { PathIsle } from './world/PathIsle.js';
 import { DeepWorld, DiveSpot } from './world/Deep.js';
@@ -780,6 +781,10 @@ dungeons.forEach((dungeon, i) => {
 });
 game.ida = game.add(new Npc({ name: DUNGEON_TEXT.ida.name, look: LOOKS.explorer, position: freeSpotNear(pathIsle.hall.x - 8, pathIsle.hall.z - 4), facing: Math.PI, quests: dungeonQuests }));
 
+// Pella keeps track of all three villages and Ida's finds, in any order.
+game.fair = new LanternFair(game, dungeonQuests);
+game.add(new Npc({ name: 'Pella', look: LOOKS.lamplighter, position: freeSpotNear(pathIsle.hall.x + 7, pathIsle.hall.z - 5), facing: Math.PI, quest: game.fair }));
+
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
 game.add(new Trail());
@@ -834,6 +839,7 @@ game.quests.jacksonDuel = jacksonDuel;
 game.quests.velizar = velizarQuest;
 game.quests.king = kingQuest;
 game.quests.deep = deepQuest;
+game.quests.fair = game.fair;
 game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
 dungeonQuests.forEach((q) => (game.quests[q.id] = q));
@@ -854,12 +860,14 @@ updateHerald();
 updateWinston();
 // Between the big story quests, the quest log says who to see next (until their quest starts).
 const NEXT_STEPS = [
+  { ready: () => player.visitedIsle && !!player.subclass, quest: game.fair, objective: 'Find Pella with her little lantern at the Hall of Paths', who: game.fair.giver },
   { ready: () => mainQuest.stage === 'complete', quest: crystalQuest, objective: 'Captain Finn at the dock is looking for a brave swimmer', who: dockFinn },
   { ready: () => keeganQuest.stage === 'complete', quest: jungleQuest, objective: 'Captain Finn at the dock has something to show you', who: dockFinn },
   { ready: () => jungleQuest.stage === 'complete', quest: oakDuel, objective: 'Master Oak waits in his clearing in the jungle', who: oakNpc },
   { ready: () => velizarQuest.stage === 'complete', quest: deepQuest, objective: 'The merchant in Crestview has heard of your adventures. Go and see him!', who: merchant },
 ];
 game.onStoryStep = () => {
+  game.fair.refresh();
   const step = NEXT_STEPS.find((s) => s.ready() && s.quest.stage === 'offer' && s.quest.available);
   if (step) game.questLog.set('next', { title: 'Next', objective: step.objective, target: step.who });
   else game.questLog.remove('next');

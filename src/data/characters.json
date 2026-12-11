@@ -686,5 +686,13 @@
     "personality": "Never speaks.",
     "backstory": "The Amber Colossus is older than the village. It has woken up in the meadow past Emberbrook, and the ground shakes when it moves.",
     "notes": "Doesn't speak: no lines."
+  },
+  "Pella": {
+    "role": "Lamplighter and keeper of the Lantern Fair",
+    "place": "Amberfall – the Hall of Paths",
+    "look": "lamplighter",
+    "personality": "She talks with her hands, tells little stories about her father and lets people figure things out for themselves. She thinks a good lantern deserves a name.",
+    "backstory": "When Pella was little she thought stars came from the Lantern Fair. Her father made the paper lights. He taught her to fold the corners twice so they hold together in the wind.",
+    "notes": ""
   }
 }

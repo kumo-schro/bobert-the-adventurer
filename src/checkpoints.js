@@ -382,6 +382,28 @@ export const CHECKPOINTS = [
       go(game, ida.x, ida.z - 3, { facing: 0 });
     },
   },
+  {
+    id: 'fair',
+    label: '29. Amberfall · the Lantern Fair',
+    setup(game) {
+      for (const village of game.pathIsle.villages) {
+        for (const quest of village.elder.quests) skipQuest(game, quest);
+      }
+      for (const quest of game.ida.quests) {
+        skipQuest(game, quest);
+        const d = quest.dungeon;
+        d.restore(game, d.rooms.filter(r => r.savable).map(r => r.index));
+        d.chest.opened = true;
+      }
+      for (const stop of game.crystals.stops) game.crystals.visited.add(stop.stop);
+      game.fair.refresh();
+    },
+    place(game) {
+      game.pathIsle.travel(game);
+      const p = game.fair.giver.object3d.position;
+      go(game, p.x, p.z - 3, { facing: 0 });
+    },
+  },
 ];
 
 /** Set the game up as it would be at checkpoint `id` (on a freshly loaded game). */

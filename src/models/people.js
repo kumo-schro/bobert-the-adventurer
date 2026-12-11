@@ -265,6 +265,19 @@ export const LOOKS = {
     },
   },
 
+  lamplighter: {
+    colors: { skin: '#8f5034', shirt: '#128886', pants: '#512749', shoes: '#613129', hair: '#352433' },
+    decorate({ head, root, handL }) {
+      part(head, [.78, .26, .78], '#c34735', [0, .62, 0]);
+      part(head, [.8, .08, .8], '#ffc755', [0, .58, 0]);
+      part(head, [.32, .32, .32], '#352433', [.16, .87, -.12]);
+      part(root, [.68, .22, .44], '#ec6637', [0, 1.38, 0]);
+      part(root, [.17, .5, .08], '#ffb83f', [.15, 1.12, .23]);
+      part(handL, [.35, .5, .35], '#ffb044', [0, -.24, .12], { emissive: '#ff7e16' });
+      for (const y of [-.5, .04]) part(handL, [.42, .06, .42], '#613129', [0, y, .12]);
+    },
+  },
+
   // Ida the explorer, at the Hall of Paths on Amberfall: a wide hat, a backpack with a map, and a lantern.
   explorer: {
     colors: { skin: '#c68e5b', shirt: '#c9a86a', pants: '#5e4a32', shoes: '#3b2a1a', hair: '#3b2416' },

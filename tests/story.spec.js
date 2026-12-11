@@ -29,7 +29,7 @@ const ACTS = [
   { cls: 'warrior', checkpoints: ['start', 'merchant-done', 'geared-up', 'crystal-quest', 'crystal-done', 'keegan', 'kraken', 'charibdis-done'] },
   { cls: 'mage', checkpoints: ['jungle', 'boat', 'oak', 'sky-strike', 'vine', 'dream', 'dream-powers', 'thomage'] },
   { cls: 'monk', checkpoints: ['jackson', 'fire-island', 'velizar', 'deep', 'tulane', 'winston'] },
-  { cls: 'warrior', checkpoints: ['isle', 'dungeons'] },
+  { cls: 'warrior', checkpoints: ['isle', 'dungeons', 'fair'] },
 ];
 
 // Checkpoints that aren't in an act: the intro (start.spec.js), and ones a chapter plays through.

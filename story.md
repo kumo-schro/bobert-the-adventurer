@@ -295,5 +295,12 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
   - Every village has a **market stall** that sells Hana's food: **Tamsin** in Maplewood, **Corwin** in Hollowmere and **Juniper** in Emberbrook.
   - **Greta the blacksmith** in Emberbrook sells everything the forge in Crestview sells for your class (the weapon rack, the gear and the royal treasures), except building the bigger forge and the boss trophies. What the bigger forge unlocks still needs the one in Crestview built. Knocked out by a boss? It goes away until you talk to the elder again.
 
+## Amberfall’s Lantern Fair
+*Checkpoint `fair` jumps ahead to lighting the lamps.*
+
+- Pella, the lamplighter at the Hall of Paths, has a stack of paper lanterns ready for the fair. Choose a path to help her. Finish the three jobs in each village to bring one flame back to the Hall. For every expedition you finish with Ida, she brings back a piece of sun glass. Things you did before meeting Pella count too.
+- Each of the three lamps around the Stone has a window for the flame and another for the sun glass. When all six windows glow, light the lamps in any order. Night falls and the paper lanterns float up into the sky. They come back every night.
+- Pella gives you the **Lantern Charm**. Once each day it catches you when you’d be knocked out, leaving you with 1 health. It comes back at sunrise. You can check it in the pause menu.
+
 ## What happens next?
 

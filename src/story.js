@@ -266,6 +266,7 @@ export const ISLE_SHOPS = {
 // Amberfall's three villages (see PathIsle.js and quest/isleQuests.js). Each has an elder with three
 // quests, one after another: a job, a puzzle, then a boss. And a couple of neighbours to chat with.
 export const AMBERFALL = {
+  fair: quest('fair'),
   villages: [
     {
       name: 'Maplewood',
