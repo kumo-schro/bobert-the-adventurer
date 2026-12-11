@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { keyName } from '../controls.js';
+import { alternate, moveHint } from '../entities/combat.js';
 import { HEART } from '../config.js';
 
 const STORAGE_KEY = 'bobert-tips-seen';
@@ -25,6 +26,26 @@ const TIPS = [
       if (touch) return `A monster! Tap the ${how[0]}, and the swirl to roll out of the way.`;
       return `A monster! ${k('swing')} (or click) ${how[1]}. ${k('dodge')} rolls out of the way.`;
     },
+  },
+  {
+    id: 'combo',
+    when: (g) => g.player.swingId > 0 && g.monsters.some((m) => m.aggro),
+    text: (k, touch, g) => `Tap ${touch ? 'attack' : k('swing')} ${g.player.moves.length} times for a combo! Knock a monster over, then hit again while it’s down.`,
+  },
+  {
+    id: 'timing',
+    when: (g) => g.player.swingId >= 4,
+    text: (_k, _touch, g) => `Try a different combo! Tap once, wait for “${alternate(g.player).name}”, then tap again.`,
+  },
+  {
+    id: 'balance',
+    when: (g) => g.player.exposedTime > 0,
+    text: () => 'Missed the last hit? You’re off balance for a moment. Roll away or block!',
+  },
+  {
+    id: 'path',
+    when: (g) => !!g.player.subclass && g.monsters.some((m) => m.aggro),
+    text: (_k, _touch, g) => moveHint(g.player),
   },
   {
     id: 'swim',

@@ -66,8 +66,11 @@ test("rogue's Sneak Attack: double damage on a monster that hasn't noticed you (
     const unaware = !slime.aggro;
     const sneak = hit(slime);
     t.step(1);
+    // Walk back into reach after the knockback, and use the same opener each time.
+    t.walkTo(slime.object3d.position.x, slime.object3d.position.z, { within: slime.radius + 1.6 });
     const normal = hit(slime); // (it's noticed us now)
     game.remove(slime);
+    t.step(1); // let the thrust follow-up window close
     // A boss is never caught off guard.
     const boss = t.spawn(SlimeKing, { distance: 3 });
     const bossHit = hit(boss);
@@ -85,19 +88,18 @@ test("paladin's Divine Smite: every 10th attack that lands (arrows too) does ext
   const r = await page.evaluate(async () => {
     const { Slime } = await import('/src/entities/Slime.js');
     const t = game.test;
-    const slime = t.spawn(Slime, { distance: 2.5, health: 600 });
-    slime.chaseRange = 0;
     const hits = [];
-    const p = game.player.object3d.position;
     const land = (attack) => {
+      // Fresh targets so a jelly splash can't interrupt a bow shot, and there's
+      // no knockdown bonus competing with Divine Smite.
+      const slime = t.spawn(Slime, { distance: 2, health: 600 });
       const h = slime.health;
       const m = slime.object3d.position;
-      m.set(p.x, m.y, p.z + slime.radius + 1); // (back in front of us: hits knock it away)
-      slime.velocity.set(0, 0, 0);
       t.face(m.x, m.z);
       t.press(attack);
       t.step(attack === 'bow' ? 1.2 : 0.6);
       hits.push(h - slime.health);
+      game.remove(slime);
     };
     for (let i = 0; i < 5; i++) land('swing');
     for (let i = 0; i < 4; i++) land('bow');

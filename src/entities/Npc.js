@@ -95,7 +95,7 @@ export class Npc extends Entity {
     this.target = null;
     this.walkPhase = 0;
     this.stuckTimer = 0;
-    this.collider = { x: position.x, z: position.z, radius: RADIUS, sound: false };
+    this.collider = { moving: true, x: position.x, z: position.z, radius: RADIUS, sound: false };
   }
 
   /** The quest this person is on right now (the first one not finished yet), or null. */
@@ -162,6 +162,8 @@ export class Npc extends Entity {
   wakeUp() {
     this.asleep = false;
     this.object3d.visible = true;
+    this.collider.x = this.home.x;
+    this.collider.z = this.home.z;
     this.object3d.position.set(this.home.x, this.game?.heightAt(this.home.x, this.home.z) ?? 0, this.home.z);
     this.target = null;
     this.pauseTimer = 1 + Math.random() * 2;
@@ -226,9 +228,21 @@ export class Npc extends Entity {
 
     // Bedtime: villagers with a home walk back to their front door and go inside at night.
     const bedtime = this.home && game.dayNight?.isNight;
+    const distant = dist > RENDER.npcDrawDistance + 30;
     if (this.asleep) {
-      if (bedtime) this.snore(dt, game);
-      else this.wakeUp();
+      if (!bedtime) this.wakeUp();
+      else if (!distant) this.snore(dt, game);
+      return;
+    }
+
+    // Quests, bedtime and errands still advance on other islands. Skip invisible strolls.
+    if (distant && this.state !== 'talking' && !this.errand && (!this.post || Math.hypot(this.post.x - pos.x, this.post.z - pos.z) < 0.3)) {
+      if (bedtime) this.goToSleep();
+      this.pauseTimer = Math.max(0, this.pauseTimer - dt);
+      if (this.model.root.visible) {
+        this.model.root.visible = false;
+        for (const marker of Object.values(this.markers)) marker.visible = false;
+      }
       return;
     }
 
@@ -252,7 +266,7 @@ export class Npc extends Entity {
         const left = this.walkToward(this.post.x, this.post.z, WALK_SPEED, dt, game);
         this.returnTimer += dt;
         if (left < 0.3 || this.stuckTimer > 2 || this.returnTimer > 15) {
-          if (left >= 0.3) pos.set(this.post.x, pos.y, this.post.z);
+          if (left >= 0.3) pos.set(this.post.x, this.onGround ? game.heightAt(this.post.x, this.post.z) : pos.y, this.post.z);
           this.errand = false;
           this.returnTimer = 0;
         }
@@ -263,7 +277,7 @@ export class Npc extends Entity {
         this.walkToward(this.post.x, this.post.z, WALK_SPEED, dt, game); // back to work!
         this.returnTimer = (this.returnTimer ?? 0) + dt;
         // Can't find the way round a house? Just turn up at work (nobody's looking).
-        if (this.stuckTimer > 2 || this.returnTimer > 15) pos.set(this.post.x, pos.y, this.post.z);
+        if (this.stuckTimer > 2 || this.returnTimer > 15) pos.set(this.post.x, this.onGround ? game.heightAt(this.post.x, this.post.z) : pos.y, this.post.z);
       } else if (this.post) {
         this.returnTimer = 0;
         turnToward(this.model, this.post.facing, dt, 4);

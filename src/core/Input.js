@@ -32,11 +32,17 @@ export class Input {
       this.keys.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.drag.active = false;
+      this.endFrame();
+    });
 
     // Right-click drag looks around too, so don't pop up the browser menu.
     element.addEventListener('contextmenu', (e) => e.preventDefault());
     element.addEventListener('pointerdown', (e) => {
+      if (this.drag.active) return;
+      this.drag.pointer = e.pointerId;
       this.drag.active = true;
       this.drag.button = e.button;
       this.downAt = performance.now();
@@ -46,25 +52,29 @@ export class Input {
       element.setPointerCapture(e.pointerId);
     });
     element.addEventListener('pointermove', (e) => {
-      if (!this.drag.active) return;
+      if (!this.drag.active || e.pointerId !== this.drag.pointer) return;
       if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 6) this.holdBroken = true;
       this.drag.dx += e.clientX - lastX;
       this.drag.dy += e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
     });
-    const endDrag = () => (this.drag.active = false);
+    const endDrag = (e) => {
+      if (e.pointerId === this.drag.pointer) this.drag.active = false;
+    };
     element.addEventListener('pointerup', (e) => {
       // Only a left click counts as a click (it swings the sword); other buttons just look around.
-      if (this.drag.active && this.drag.button === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+      if (!this.drag.active || e.pointerId !== this.drag.pointer) return;
+      if (!this.holdBroken && this.drag.button === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
         this.clicked = true;
         this.clickHeld = performance.now() - this.downAt > HOLD_MS; // a long press (it can let go of a spin attack)
         this.clickX = e.clientX; // where on the screen (for picking things to suggest changes to)
         this.clickY = e.clientY;
       }
-      endDrag();
+      endDrag(e);
     });
     element.addEventListener('pointercancel', endDrag);
+    element.addEventListener('lostpointercapture', endDrag);
     element.addEventListener(
       'wheel',
       (e) => {

@@ -29,6 +29,7 @@ export class Eel extends Monster {
       colors: [k.green, '#ffe94a', '#ffffff'],
       aquatic: true,
     });
+    this.weakTo = ['thrust', 'ice'];
     this.kind = k;
     this.scale = scale;
     if (kind === 'serpent') this.boss = 'The Sea Serpent';
@@ -71,6 +72,20 @@ export class Eel extends Monster {
     }
   }
 
+  get battleHint() {
+    return this.windTimer > 0 || this.lungeTimer > 0 ? 'Zap! Swim sideways' : 'Try a thrust or ice';
+  }
+
+  get opening() {
+    return this.retreatTimer > 0 && 'Hit its tail!';
+  }
+
+  interrupt() {
+    this.touchDamage = false;
+    this.lungeTimer = this.windTimer = 0;
+    this.lungeCooldown = attackTime(this.stats.lungeCooldown);
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const hx = this.home.x - pos.x;
@@ -86,12 +101,14 @@ export class Eel extends Monster {
     const S = this.stats;
     let speed = S.speed;
     const hunting = this.chasing(toPlayer, S.notice, player.swimming);
+    if (hunting && this.enraged && this.windTimer <= 0 && this.lungeTimer <= 0 && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'ring', hint: 'Spark ring! Swim close' })) return;
     if (this.retreatTimer > 0 || (!hunting && fromHome > 4)) {
       dirX = hx / (fromHome || 1);
       dirZ = hz / (fromHome || 1);
     } else if (hunting) {
-      dirX = toPlayer.x;
-      dirZ = toPlayer.z;
+      const aim = this.lungeTimer > 0 ? this.aim : toPlayer;
+      dirX = aim.x;
+      dirZ = aim.z;
       if (this.windTimer > 0) {
         // Rearing up, crackling: the lunge is coming!
         this.windTimer -= dt;
@@ -100,6 +117,7 @@ export class Eel extends Monster {
       } else {
         if (this.lungeTimer <= 0 && this.lungeCooldown <= 0 && toPlayer.dist < S.lungeRange) {
           this.windTimer = S.lungeWindup;
+          this.aim = toPlayer;
           this.lungeCooldown = attackTime(S.lungeCooldown);
           this.sparkTimer = 0;
         }

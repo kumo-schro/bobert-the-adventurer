@@ -12,6 +12,7 @@ const S = monsterStats('wisp'); // its numbers: src/data/monsters.json
 export class Wisp extends Monster {
   constructor({ x, y, z }) {
     super({ x, y, z, stats: S, radius: 0.5, barHeight: 1.3, colors: ['#b47dff', '#ffffff', '#3b1d6e'], flying: true });
+    this.weakTo = ['bolt', 'spirit'];
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
     const glow = part(this.body, [0.7, 0.8, 0.7], '#c8a8ff', [0, 0.5, 0], { emissive: '#b47dff' });
@@ -29,6 +30,7 @@ export class Wisp extends Monster {
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, S.notice);
+    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'ring' })) return;
     let goal;
     if (!chasing) goal = this.home.clone().add(new THREE.Vector3(Math.sin(game.elapsed + this.phase) * 2, Math.sin(game.elapsed * 1.3) * 0.5, Math.cos(game.elapsed + this.phase) * 2));
     else if (this.retreatTimer > 0) goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 1.5, -toPlayer.z * 3));

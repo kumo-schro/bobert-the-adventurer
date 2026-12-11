@@ -95,25 +95,72 @@
         "label": "Doesn't come back while you're within",
         "value": 12,
         "help": "blocks of where it lives (it waits a little longer)."
+      },
+      "phaseAt": {
+        "label": "Boss stage two",
+        "value": 0.5,
+        "help": "Share of health left when bosses switch moves. Half is 0.5."
+      },
+      "weakBonus": {
+        "label": "Extra damage from a weakness",
+        "value": 2,
+        "help": "Added once, even when the weapon and the element both match."
+      },
+      "openingBonus": {
+        "label": "Extra damage during an opening",
+        "value": 3,
+        "help": "When down, tired or open after a special move. Adds to the weakness bonus."
+      },
+      "downTime": {
+        "label": "Knocked down for",
+        "value": 1.65,
+        "help": "Seconds on the floor. Finishers and counters can knock monsters over."
+      },
+      "bossDownTime": {
+        "label": "Boss knocked down for",
+        "value": 1.2,
+        "help": "Seconds on the floor. Counter or land a heavy hit during an opening."
+      },
+      "standTime": {
+        "label": "Steady feet",
+        "value": 4,
+        "help": "Seconds after standing up when another hit cannot knock the monster over again."
+      },
+      "specialRest": {
+        "label": "Rest after a special move",
+        "value": 1.5,
+        "help": "Seconds to hit back for extra damage.",
+        "timer": true
+      },
+      "rushTime": {
+        "label": "Time to rush",
+        "value": 0.4,
+        "help": "Seconds a charging monster takes to travel the marked path.",
+        "timer": true
+      },
+      "jumpClearance": {
+        "label": "Jump over ground attacks",
+        "value": 0.85,
+        "help": "Height above ground to clear a marked special move."
       }
     }
   },
   "gelationusSlime": {
     "name": "Gelationus Slime",
     "area": "The village and the cave",
-    "about": "The merchant's quest boss, in the cave, with the stolen artifact stuck inside it. It hops after you and hurts by touching. Beating it gives the merchant's 100 coins too.",
+    "about": "The merchant's quest boss, in the cave, with the stolen artifact stuck inside it. It hops after you and hurts by touching. Beating it gives the merchant's 100 coins too. Its belly flop marks one spot. In stage two watch for a jelly rush down a straight strip.",
     "code": "src/entities/Slime.js (Slime.boss)",
     "boss": true,
     "notes": "Personality: greedy and wobbly; it swallowed the artifact and won't give it back, glaring at you from under angry eyebrows.",
     "stats": {
       "health": {
         "label": "Health",
-        "value": 30,
-        "help": "Sword hits to beat it: the starting sword does 3 damage per hit, so 30 health is 10 hits."
+        "value": 21,
+        "help": "Seven basic hits with the starting sword, fewer if you hit while it rests."
       },
       "damage": {
         "label": "Damage",
-        "value": 3
+        "value": 2
       },
       "speed": {
         "label": "Hop speed",
@@ -133,25 +180,47 @@
         "label": "Size",
         "value": 0.7,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.55,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.35,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "spider": {
     "name": "Spider",
     "area": "The village and the cave",
-    "about": "Lives in the cave. It moseys round its corner and scuttles toward you when you get close.",
+    "about": "Lives in the cave. It moseys round its corner and scuttles toward you when you get close. A web hits the place where you stood.",
     "code": "src/entities/Spider.js",
     "wild": true,
     "notes": "Personality: skittish and sneaky; it lurks in the dark corners of the cave and scuttles out the moment you come near.",
     "stats": {
       "health": {
         "label": "Health",
-        "value": 6,
-        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+        "value": 5,
+        "help": "One slash with the starting sword if you catch its weakness, or two ordinary hits."
       },
       "damage": {
         "label": "Damage",
-        "value": 3
+        "value": 1
       },
       "speed": {
         "label": "Speed",
@@ -164,14 +233,36 @@
       },
       "notice": {
         "label": "Notices you at",
-        "value": 8
+        "value": 6
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.25,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.15,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.7,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "blueSlime": {
     "name": "Blue slime",
     "area": "The village and the cave",
-    "about": "The farmer's slime hunt: little blue slimes bothering the fields. They hop after you and hurt by touching.",
+    "about": "The farmer's slime hunt: little blue slimes bothering the fields. They hop after you and hurt by touching. After hopping close it swells up for a jelly splash.",
     "code": "src/entities/Slime.js (Slime.blue), src/quest/sideQuests.js (SlimeHuntQuest)",
     "notes": "Personality: bouncy little pests who think the farmer's fields are their playground.",
     "stats": {
@@ -202,13 +293,35 @@
         "label": "Size",
         "value": 0.38,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 2,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.65,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "shark": {
     "name": "Shark",
     "area": "The sea",
-    "about": "Circles its patch of sea with its fin out of the water. It chases swimmers, bites, then swims off for a moment.",
+    "about": "Circles its patch of sea with its fin out of the water. It chases swimmers, bites, then swims off for a moment. It charges in a straight line, then stops to catch its breath.",
     "code": "src/entities/Shark.js",
     "wild": true,
     "attack": {
@@ -250,6 +363,28 @@
         "label": "How many",
         "value": 18,
         "help": "Up to 18 (there are 18 spots for them in SEA.sharks in config.js). Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.1,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.3,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
@@ -325,7 +460,7 @@
   "seaSerpent": {
     "name": "Sea Serpent",
     "area": "The sea",
-    "about": "A huge, fast eel out west. Beat it or the Kraken for the key to the sea cave.",
+    "about": "A huge, fast eel out west. Beat it or the Kraken for the key to the sea cave. In stage two it sends out a ring of sparks between lunges. Swim closer to dodge.",
     "code": "src/entities/Eel.js (kind: serpent)",
     "boss": true,
     "attack": {
@@ -388,13 +523,35 @@
         "label": "Size",
         "value": 2,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.4,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "kraken": {
     "name": "Kraken",
     "area": "The sea",
-    "about": "A huge purple squid far out at sea. It doesn't hurt by touching you: it slams a tentacle down where you are (a red circle shows where).",
+    "about": "A huge purple squid far out at sea. It doesn't hurt by touching you: it slams a tentacle down where you are (a red circle shows where). In stage two it sweeps two tentacles across the water in a cross between slams.",
     "code": "src/entities/Kraken.js",
     "boss": true,
     "attack": {
@@ -441,13 +598,35 @@
         "value": 2.2,
         "help": "seconds",
         "timer": true
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.6,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.6,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "gargoyle": {
     "name": "Gargoyle",
     "area": "The sea",
-    "about": "A little stone gargoyle perched on the sea tower. It sits still like a statue until you come close, then flaps after you, nips and flies back. Very weak, but there are several.",
+    "about": "A little stone gargoyle perched on the sea tower. It sits still like a statue until you come close, then flaps after you, nips and flies back. Very weak, but there are several. It calls down a falling stone just before it swoops.",
     "code": "src/entities/Gargoyle.js",
     "wild": true,
     "attack": {
@@ -478,13 +657,35 @@
         "value": 1.2,
         "help": "seconds",
         "timer": true
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4.6,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.45,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.25,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "charibdis": {
     "name": "Charibdis",
     "area": "The sea",
-    "about": "A giant fish covered in eyes, in the flooded sea cave. It spins a whirlpool that drags you in and hurts every few seconds, spits water balls while it spins, and bites when the whirlpool stops.",
+    "about": "A giant fish covered in eyes, in the flooded sea cave. It spins a whirlpool that drags you in and hurts every few seconds, spits water balls while it spins, and bites when the whirlpool stops. In stage two its shots split into a fan and it spits between bites.",
     "code": "src/entities/Charibdis.js",
     "boss": true,
     "attack": {
@@ -587,6 +788,11 @@
         "label": "Everything waits once you're farther than",
         "value": 45,
         "help": "blocks (no whirlpool, no spitting)."
+      },
+      "spread": {
+        "label": "Water ball spread",
+        "value": 0.45,
+        "help": "Angle in radians to either side of the middle water ball in stage two."
       }
     }
   },
@@ -642,7 +848,7 @@
   "snake": {
     "name": "Snake",
     "area": "The jungle",
-    "about": "A jungle snake. It slithers after you and bites by touching.",
+    "about": "A jungle snake. It slithers after you and bites by touching. It coils, then strikes in a narrow strip.",
     "code": "src/entities/JungleMonsters.js (Snake)",
     "wild": true,
     "notes": "Personality: sly and quick; it slithers through the jungle grass flicking its tongue.",
@@ -673,13 +879,35 @@
         "label": "How many",
         "value": 12,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 3.8,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.7,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 0.95,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "gorilla": {
     "name": "Gorilla",
     "area": "The jungle",
-    "about": "A big grumpy gorilla. It pounds its chest, lumbers after you and swats by touching.",
+    "about": "A big grumpy gorilla. It pounds its chest, lumbers after you and swats by touching. It beats its chest, then slaps a wide fan in front.",
     "code": "src/entities/JungleMonsters.js (Gorilla)",
     "wild": true,
     "notes": "Personality: a grumpy show-off; it pounds its chest when you're near and lumbers after you if you don't leave.",
@@ -705,13 +933,35 @@
         "label": "How many",
         "value": 4,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 3.4,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.6,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.25,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.8,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "frog": {
     "name": "Poison Dart Frog",
     "area": "The jungle",
-    "about": "A bright little frog. It hops after you like a little slime and nips by touching.",
+    "about": "A bright little frog. It hops after you like a little slime and nips by touching. Its long tongue whips straight out between hops.",
     "code": "src/entities/JungleMonsters.js (Frog)",
     "wild": true,
     "notes": "Personality: tiny, bright and cheeky; it hops right at you as if it were much bigger.",
@@ -742,13 +992,35 @@
         "label": "How many",
         "value": 7,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.6,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "panther": {
     "name": "Panther",
     "area": "The jungle",
-    "about": "A sleek black panther, in the jungle and in the woods round Tulane. It prowls fast and swipes by touching.",
+    "about": "A sleek black panther, in the jungle and in the woods round Tulane. It prowls fast and swipes by touching. It crouches, then pounces in a straight line.",
     "code": "src/entities/JungleMonsters.js (Panther)",
     "wild": true,
     "notes": "Personality: silent and sleek; it watches with glowing eyes, then pounces fast.",
@@ -779,13 +1051,35 @@
         "label": "How many in the woods round Tulane",
         "value": 6,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5.5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.95,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.05,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "masterOak": {
     "name": "Master Oak (in the duel)",
     "area": "The jungle",
-    "about": "Master Oak in his duel. Very strong but slow. He charges up every spin (even the first), then spins the moment you're close. He doesn't flinch or get knocked back, but every second hit he leaps back out of reach. A master, not a monster: no XP or coins.",
+    "about": "Master Oak in his duel. Very strong but slow. He charges up every spin (even the first), then spins the moment you're close. He doesn't flinch or get knocked back, but every second hit he leaps back out of reach. A master, not a monster: no XP or coins. In stage two he adds a staff shockwave that misses anyone close.",
     "code": "src/entities/JungleMonsters.js (OakFighter)",
     "boss": true,
     "attack": {
@@ -834,13 +1128,35 @@
         "label": "Leaps back after every second hit",
         "value": 9,
         "help": "How hard he leaps (his staff also gets 40% of a charge)."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 6,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.45,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.45,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "viniac": {
     "name": "The Viniac",
     "area": "The jungle",
-    "about": "The jungle boss: a giant carnivorous plant rooted in place. Its thorny arms rise up and slam down where you are (a red circle shows where), several at once.",
+    "about": "The jungle boss: a giant carnivorous plant rooted in place. Its thorny arms rise up and slam down where you are (a red circle shows where), several at once. After a volley the flower wilts. In stage two thorny roots cross the clearing.",
     "code": "src/entities/JungleMonsters.js (Vine)",
     "boss": true,
     "attack": {
@@ -887,13 +1203,35 @@
       "slams": {
         "label": "Most slams at once",
         "value": 3
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 12,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.5,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.45,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.8,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "masterJackson": {
     "name": "Master Jackson (in the duel)",
     "area": "The jungle",
-    "about": "Master Jackson in his duel, on his little island. He dodges every sword swing, arrow and Sky Strike: only a spin attack hits him. He doesn't flinch, and keeps out of reach while your spin is charged, so let it go as he darts in to jab. A master, not a monster: no XP or coins.",
+    "about": "Master Jackson in his duel, on his little island. He dodges every sword swing, arrow and Sky Strike: only a spin attack hits him. He doesn't flinch, and keeps out of reach while your spin is charged, so let it go as he darts in to jab. A master, not a monster: no XP or coins. In stage two he adds a running thrust between jabs. Catch him with a spin.",
     "code": "src/entities/JacksonFighter.js",
     "boss": true,
     "attack": {
@@ -950,13 +1288,35 @@
       "dodgeSpeed": {
         "label": "Dodge leap speed",
         "value": 9
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 6.3,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.85,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.1,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "lavaMonster": {
     "name": "Lava Monster",
     "area": "The fire island",
-    "about": "Rare: it climbs slowly out of a lava flow when you're near one, then stomps after you and burns by touching. It doesn't come back once it's beaten (more just climb out now and then).",
+    "about": "Rare: it climbs slowly out of a lava flow when you're near one, then stomps after you and burns by touching. It doesn't come back once it's beaten (more just climb out now and then). A lava vent erupts where you stood.",
     "code": "src/entities/LavaMonster.js, src/world/FireIsland.js",
     "notes": "Personality: slow and smouldering; it hauls itself out of the lava and stomps after you, glowing with anger.",
     "stats": {
@@ -995,13 +1355,35 @@
         "label": "Climbs out every (longest)",
         "value": 28,
         "help": "...to this many seconds."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5.2,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.55,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.3,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "emberBat": {
     "name": "Ember Bat",
     "area": "The fire island",
-    "about": "A little dark bat with glowing orange wings. It flutters round its roost, swoops at you, nips, then flies off.",
+    "about": "A little dark bat with glowing orange wings. It flutters round its roost, swoops at you, nips, then flies off. It drops a pair of embers. Keep to the gap between them.",
     "code": "src/entities/FireMonsters.js (EmberBat)",
     "wild": true,
     "attack": {
@@ -1037,13 +1419,35 @@
         "label": "How many",
         "value": 7,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5.5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.25,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.15,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "magmaSlime": {
     "name": "Magma Slime",
     "area": "The fire island",
-    "about": "A hopping blob of molten rock with a dark crust. It hops after you and burns by touching.",
+    "about": "A hopping blob of molten rock with a dark crust. It hops after you and burns by touching. Its crust bursts into a hot ring. Stand close or jump.",
     "code": "src/entities/FireMonsters.js (MagmaSlime)",
     "wild": true,
     "notes": "Personality: hot-headed; a bouncing blob of molten rock that hops straight at you.",
@@ -1074,6 +1478,28 @@
         "label": "How many",
         "value": 8,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 3.4,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.25,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
@@ -1134,7 +1560,7 @@
   "velizar": {
     "name": "Velizar the Dragon",
     "area": "The fire island",
-    "about": "The dragon boss, asleep in his lair by the volcano (he never goes far from it). He breathes fire in a cone after rearing up (the ground in front glows red), and bites when you're close in front of him. The first hit while he's asleep just wakes him.",
+    "about": "The dragon boss, asleep in his lair by the volcano (he never goes far from it). He breathes fire in a cone after rearing up (the ground in front glows red), and bites when you're close in front of him. The first hit while he's asleep just wakes him. In stage two he calls down two fireballs after breathing fire. Stand between them.",
     "code": "src/entities/Velizar.js",
     "boss": true,
     "attack": {
@@ -1223,13 +1649,35 @@
         "label": "Stays within this far of his lair",
         "value": 30,
         "help": "blocks"
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 10,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.5,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "sandCrab": {
     "name": "Sand Crab",
     "area": "The Deep",
-    "about": "Scuttles sideways round its spot on the floor of the Deep, and comes after you to pinch (by touching).",
+    "about": "Scuttles sideways round its spot on the floor of the Deep, and comes after you to pinch (by touching). Both pincers snap at once. Stay in the gap between them.",
     "code": "src/entities/DeepMonsters.js (SandCrab), src/world/Deep.js",
     "wild": true,
     "notes": "Personality: busy and snappy; it scuttles sideways round its spot and pinches anyone who comes too close.",
@@ -1260,13 +1708,35 @@
         "label": "How many",
         "value": 8,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 3.3,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.35,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "anglerfish": {
     "name": "Anglerfish",
     "area": "The Deep",
-    "about": "Floats in the dark of the Deep with a glowing lure. It swims up to you, lunges to bite, then backs off. It never leaves the Deep.",
+    "about": "Floats in the dark of the Deep with a glowing lure. It swims up to you, lunges to bite, then backs off. It never leaves the Deep. Its lure lights up before a lunge. Sidestep when it flashes.",
     "code": "src/entities/DeepMonsters.js (Anglerfish), src/world/Deep.js",
     "wild": true,
     "attack": {
@@ -1316,13 +1786,19 @@
         "label": "How many",
         "value": 6,
         "help": "Takes effect the next time the game starts."
+      },
+      "lureTime": {
+        "label": "Lure flashes for",
+        "value": 0.9,
+        "help": "Seconds before it rushes straight ahead.",
+        "timer": true
       }
     }
   },
   "clawdia": {
     "name": "Clawdia the Giant Crab",
     "area": "The Deep",
-    "about": "The boss of the Deep. She sleeps half-buried in front of the sunken Tulane ship and never goes far from it (the first hit while she's asleep just wakes her). Her claw slam comes down on a red circle where you stood; get too close to her face and she snaps. At half health she gets faster.",
+    "about": "The boss of the Deep. She sleeps half-buried in front of the sunken Tulane ship and never goes far from it (the first hit while she's asleep just wakes her). Her claw slam comes down on a red circle where you stood; get too close to her face and she snaps. At half health she gets faster. In stage two she sweeps a wave of sand in a ring between snaps and slams.",
     "code": "src/entities/DeepMonsters.js (GiantCrab)",
     "boss": true,
     "attack": {
@@ -1422,13 +1898,35 @@
         "label": "Stays within this far of her spot",
         "value": 30,
         "help": "blocks"
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 8,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.1,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.5,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.8,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "kingStuart": {
     "name": "King Stuart",
     "area": "Tulane Kingdom",
-    "about": "The last boss. He marches at you behind a big shield that blocks hits from the front (spin attacks and Sky Strikes get round it, or hit him from behind). When he's close he raises his sword, the ground in front glows red, and he sweeps. At half health he calls his guards.",
+    "about": "The last boss. He marches at you behind a big shield that blocks hits from the front (spin attacks and Sky Strikes get round it, or hit him from behind). When he's close he raises his sword, the ground in front glows red, and he sweeps. At half health he calls his guards. In stage two he mixes shield charges into his sword sweeps.",
     "code": "src/entities/KingStuart.js",
     "boss": true,
     "attack": {
@@ -1481,13 +1979,35 @@
       "guards": {
         "label": "Guards he calls at half health",
         "value": 2
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 6.2,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.3,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.25,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "tulaneGuard": {
     "name": "Tulane Guard",
     "area": "Tulane Kingdom",
-    "about": "A soldier with a spear. King Stuart calls them at half health; they chase you and hurt by touching, and run off when he's beaten.",
+    "about": "A soldier with a spear. King Stuart calls them at half health; they chase you and hurt by touching, and run off when he's beaten. A narrow spear thrust reaches past the king.",
     "code": "src/entities/KingStuart.js (TulaneGuard)",
     "notes": "Personality: loyal and dutiful; they rush to protect their king, but run off as soon as he's beaten.",
     "stats": {
@@ -1507,13 +2027,35 @@
       "notice": {
         "label": "Notices you at",
         "value": 18
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4.1,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.65,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "royalSlime": {
     "name": "Royal Slime",
     "area": "Tulane Kingdom",
-    "about": "Blue and gold slimes from the king's gardens, out past Tulane's town. Agnes in Westgate asks you to beat five of them.",
+    "about": "Blue and gold slimes from the king's gardens, out past Tulane's town. Agnes in Westgate asks you to beat five of them. It sends two blobs to either side. Stay in the gap.",
     "code": "src/entities/IsleBosses.js (royalSlime), src/world/Tulane.js",
     "wild": true,
     "notes": "Personality: posh and pampered; slimes from the king's gardens who think they're royalty too.",
@@ -1550,13 +2092,35 @@
         "label": "How many",
         "value": 10,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4.5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.1,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "amberGargoyle": {
     "name": "Gargoyle (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's gargoyles, asleep on the tops of the tall pillars: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same. No wild monster starts near the beach or a village.",
+    "about": "Amberfall's gargoyles, asleep on the tops of the tall pillars: far tougher than anywhere else (about 3 times the health and twice the damage). No wild monster starts near the beach or a village. It calls down a falling stone just before it swoops.",
     "code": "src/entities/Gargoyle.js, src/world/PathIsle.js",
     "wild": true,
     "attack": {
@@ -1592,13 +2156,35 @@
         "label": "How many",
         "value": 14,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4.6,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.45,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.25,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "amberPanther": {
     "name": "Panther (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's panthers, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same.",
+    "about": "Amberfall's panthers, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). It crouches, then pounces in a straight line.",
     "code": "src/entities/JungleMonsters.js (Panther), src/world/PathIsle.js",
     "wild": true,
     "notes": "Personality: silent and sleek, and bigger-headed than its jungle cousins.",
@@ -1624,13 +2210,35 @@
         "label": "How many",
         "value": 14,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5.5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.95,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.05,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "amberGorilla": {
     "name": "Gorilla (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's gorillas, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same.",
+    "about": "Amberfall's gorillas, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). It beats its chest, then slaps a wide fan in front.",
     "code": "src/entities/JungleMonsters.js (Gorilla), src/world/PathIsle.js",
     "wild": true,
     "notes": "Personality: an even grumpier show-off than the jungle gorillas.",
@@ -1656,6 +2264,28 @@
         "label": "How many",
         "value": 10,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 3.4,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.6,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.25,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.8,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
@@ -1716,7 +2346,7 @@
   "amberSlime": {
     "name": "Amber Slime",
     "area": "Amberfall",
-    "about": "Orange slimes in Amberfall's meadows: as big as the Gelationus Slime, but wild and far tougher.",
+    "about": "Orange slimes in Amberfall's meadows: as big as the Gelationus Slime, but wild and far tougher. It flings a blob of amber jelly at your feet.",
     "code": "src/entities/IsleBosses.js (amberSlime), src/world/PathIsle.js",
     "wild": true,
     "notes": "Personality: lazy sunbathers who wobble angrily after anyone who disturbs their meadow.",
@@ -1753,13 +2383,35 @@
         "label": "How many",
         "value": 16,
         "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4.8,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.55,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "nightBat": {
     "name": "Night Bat",
     "area": "Amberfall",
-    "about": "Bats only come out at night, near you (never in a village), and fly away at dawn. They flutter about from the moment they appear, nip, and fly back. They don't come back once beaten: more just keep coming while it's dark.",
+    "about": "Bats only come out at night, near you (never in a village), and fly away at dawn. They flutter about from the moment they appear, nip, and fly back. They don't come back once beaten: more just keep coming while it's dark. It sends a short cone of sound out of its mouth.",
     "code": "src/entities/NightBat.js, src/world/PathIsle.js (updateBats)",
     "attack": {
       "damage": "damage",
@@ -1813,13 +2465,35 @@
         "label": "Appears at most this far from you",
         "value": 32,
         "help": "blocks"
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4.4,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.55,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.05,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "slimeKing": {
     "name": "Gloopus the Slime King",
     "area": "Amberfall",
-    "about": "Maplewood's boss: a huge orange slime with a crown, in a clearing past Maplewood. It hops after you and hurts by touching, and little slimes splat off it as it gets hurt.",
+    "about": "Maplewood's boss: a huge orange slime with a crown, in a clearing past Maplewood. It hops after you and hurts by touching, and little slimes splat off it as it gets hurt. His crown makes a ring with a safe center. In stage two he adds a cross of jelly.",
     "code": "src/entities/IsleBosses.js (SlimeKing)",
     "boss": true,
     "notes": "Personality: pompous and greedy; Gloopus wears a crown and splats little slimes everywhere when he's hit.",
@@ -1860,13 +2534,35 @@
       "splitCount": {
         "label": "...this many each time",
         "value": 2
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.4,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.45,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.2,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "slimeKingSlime": {
     "name": "Little amber slime",
     "area": "Amberfall",
-    "about": "The little slimes that splat off Gloopus the Slime King when he gets hurt.",
+    "about": "The little slimes that splat off Gloopus the Slime King when he gets hurt. After hopping close it swells up for a jelly splash.",
     "code": "src/entities/IsleBosses.js (SlimeKing.hit)",
     "notes": "Personality: tiny and furious; bits of the Slime King that bounce straight back at you.",
     "stats": {
@@ -1897,13 +2593,35 @@
         "label": "Size",
         "value": 0.38,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 2,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.65,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "batQueen": {
     "name": "Duskwing the Bat Queen",
     "area": "Amberfall",
-    "about": "Hollowmere's boss: a huge night bat who roosts past Hollowmere, day or night (dawn doesn't send her away). She nips and flies back, and calls night bats while she's after you.",
+    "about": "Hollowmere's boss: a huge night bat who roosts past Hollowmere, day or night (dawn doesn't send her away). She nips and flies back, and calls night bats while she's after you. She screeches in a cone. In stage two she dives and sends out sonic rings.",
     "code": "src/entities/IsleBosses.js (BatQueen), src/entities/NightBat.js",
     "boss": true,
     "attack": {
@@ -1953,13 +2671,35 @@
       "callMost": {
         "label": "Most of her bats at once",
         "value": 4
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.3,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.25,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 2.8,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "amberColossus": {
     "name": "The Amber Colossus",
     "area": "Amberfall",
-    "about": "Emberbrook's boss: an ancient golem with amber crystals, almost twice as big as an obsidian golem. It walks and pounds just like one, but its pound covers a much bigger circle.",
+    "about": "Emberbrook's boss: an ancient golem with amber crystals, almost twice as big as an obsidian golem. It walks and pounds just like one, but its pound covers a much bigger circle. He alternates pounds and falling crystals. In stage two he cracks the ground in a cross.",
     "code": "src/entities/IsleBosses.js (AmberColossus), src/entities/FireMonsters.js",
     "boss": true,
     "attack": {
@@ -2007,6 +2747,28 @@
         "label": "Size",
         "value": 2.8,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 10,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.65,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.55,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
@@ -2061,7 +2823,7 @@
   "amberSpider": {
     "name": "Spider (Amberfall)",
     "area": "Amberfall's dungeons",
-    "about": "The spiders in Amberfall's dungeons: far tougher than cave spiders (about 3 times the health and twice the damage). Everything else works the same. Queen Skitter calls them too.",
+    "about": "The spiders in Amberfall's dungeons: far tougher than cave spiders (about 3 times the health and twice the damage). Queen Skitter calls them too. A web hits the place where you stood.",
     "code": "src/entities/Spider.js, src/world/Dungeon.js",
     "notes": "Personality: skittish and sneaky, but bolder than their cave cousins.",
     "stats": {
@@ -2086,13 +2848,35 @@
       "notice": {
         "label": "Notices you at",
         "value": 8
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.25,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.15,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.7,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "oldRumble": {
     "name": "Old Rumble",
     "area": "Amberfall's dungeons",
-    "about": "The huge amber golem who guards the treasure at the bottom of the Old Amber Mine. Walks and pounds like an obsidian golem, but over a big circle.",
+    "about": "The huge amber golem who guards the treasure at the bottom of the Old Amber Mine. Walks and pounds like an obsidian golem, but over a big circle. He alternates pounds and a fault line. In stage two he adds a shock ring with a safe center.",
     "code": "src/entities/DungeonMonsters.js (OldRumble)",
     "boss": true,
     "attack": {
@@ -2140,13 +2924,35 @@
         "label": "Size",
         "value": 1.45,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.5,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.4,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.2,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "queenSkitter": {
     "name": "Queen Skitter",
     "area": "Amberfall's dungeons",
-    "about": "A giant cave spider with a silver crown, at the bottom of the Echo Caves. While she's after you, little spiders scuttle out of the walls. They scatter when she's beaten.",
+    "about": "A giant cave spider with a silver crown, at the bottom of the Echo Caves. While she's after you, little spiders scuttle out of the walls. They scatter when she's beaten. She marks a web at your feet. In stage two she weaves crossed strands and twin traps.",
     "code": "src/entities/DungeonMonsters.js (QueenSkitter), src/world/Dungeon.js (GuardianRoom)",
     "boss": true,
     "notes": "Personality: regal and creepy; she thinks the whole cave is her palace.",
@@ -2191,13 +2997,35 @@
       "callMost": {
         "label": "Most spiders about at once",
         "value": 4
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.5,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 2.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "goldfang": {
     "name": "Goldfang",
     "area": "Amberfall's dungeons",
-    "about": "A great golden panther who guards the Sunstone Vault. Big, and fast. It prowls and swipes by touching, like a panther.",
+    "about": "A great golden panther who guards the Sunstone Vault. Big, and fast. It prowls and swipes by touching, like a panther. He pounces in a straight line. In stage two he mixes in wide claw sweeps.",
     "code": "src/entities/DungeonMonsters.js (Goldfang)",
     "boss": true,
     "notes": "Personality: proud and shiny; he polishes his fur and hates anyone who touches his treasure.",
@@ -2223,13 +3051,35 @@
         "label": "Size",
         "value": 1.7,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.35,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.15,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 2.6,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },
   "wisp": {
     "name": "Wisp",
     "area": "The dream dimension",
-    "about": "A little glowing nightmare ghost in the dream dimension. It drifts after you and stings by touching. Wandering wisps float back a while after they're popped (the Dream Keeper's quest ones don't).",
+    "about": "A little glowing nightmare ghost in the dream dimension. It drifts after you and stings by touching. Wandering wisps float back a while after they're popped (the Dream Keeper's quest ones don't). It flashes a ring of nightmare light. Get close to dodge it.",
     "code": "src/entities/Wisp.js",
     "notes": "Personality: a mischievous little nightmare; it giggles, stings, and floats back after it's popped.",
     "stats": {
@@ -2259,6 +3109,28 @@
         "label": "Floats back after it's popped",
         "value": 30,
         "help": "seconds (wandering wisps only)."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 4,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.15,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.2,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
       }
     }
   },

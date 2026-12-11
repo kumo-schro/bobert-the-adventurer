@@ -4,6 +4,7 @@ import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
 import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART } from '../config.js';
 import { monsterStats } from '../data/db.js';
+import { MonsterMove, clearPath } from './MonsterMove.js';
 import { Pickup } from './Pickup.js';
 
 // What every monster shares (night speed, knockback, how far they chase...): "all" in src/data/monsters.json.
@@ -140,6 +141,13 @@ export class Monster extends Entity {
     this.velocity = new THREE.Vector3();
     this.onGround = true;
     this.stunTimer = 0;
+    this.weakTo = [];
+    this.downTimer = 0;
+    this.steadyTimer = 0;
+    this.special = null;
+    this.specialCooldown = 0;
+    this.rest = 0;
+    this.stageTwoMoves = 0;
     this.flashTimer = 0;
     this.contactCooldown = 0;
     this.lastSwing = -1;
@@ -147,7 +155,10 @@ export class Monster extends Entity {
     this.collider = { x, z, radius, isMonster: true };
 
     this.body = new THREE.Group();
-    this.object3d.add(this.body);
+    // Keep the topple separate from a monster's own posing and from its health bar.
+    this.pose = new THREE.Group();
+    this.pose.add(this.body);
+    this.object3d.add(this.pose);
     this.buildHealthBar(barHeight);
   }
 
@@ -198,6 +209,7 @@ export class Monster extends Entity {
   }
 
   onRemove(game) {
+    this.finishMove(false);
     const i = game.colliders.indexOf(this.collider);
     if (i !== -1) game.colliders.splice(i, 1);
     const m = game.monsters.indexOf(this);
@@ -238,6 +250,51 @@ export class Monster extends Entity {
     return this.aggro;
   }
 
+  get enraged() {
+    return !!this.boss && this.health <= this.maxHealth * ALL.phaseAt;
+  }
+
+  /** A cue also used by the boss bar. Extra damage here works for every class. */
+  get opportunity() {
+    if (this.downTimer > 0) return 'Down! Hit now!';
+    if (this.rest > 0) return 'Tired! Hit now!';
+    return this.opening;
+  }
+
+  /** Call during think() when a special move can replace pursuit. Aim once, never track. */
+  tryMove(toPlayer, move) {
+    const p = this.game.player;
+    if (this.specialCooldown > 0 || toPlayer.playerDown || p.boat || toPlayer.dist > this.stats.specialRange) return false;
+    if (!this.flying && !this.aquatic && (!this.onGround || p.swimming)) return false;
+    if (this.aquatic && !p.swimming) return false;
+    if (this.stats.specialRange <= 0 || this.stats.specialRadius <= 0 || !clearPath(this, toPlayer)) return false;
+    this.velocity.set(0, 0, 0);
+    this.moving = 0;
+    this.special = new MonsterMove(this, toPlayer, move, attackTime(this.stats.specialWindup), attackTime(ALL.rushTime));
+    if (this.enraged) this.stageTwoMoves++;
+    return true;
+  }
+
+  finishMove(completed = true) {
+    if (!this.special) return;
+    this.special.dispose();
+    this.special = null;
+    this.velocity.set(0, 0, 0);
+    this.specialCooldown = attackTime(this.stats.specialCooldown);
+    if (completed) this.rest = attackTime(ALL.specialRest);
+  }
+
+  /** Downed foes stay in reach, then get a few seconds of steady footing. */
+  knockDown() {
+    this.finishMove(false);
+    this.interrupt?.();
+    this.downTimer = this.boss ? ALL.bossDownTime : ALL.downTime;
+    this.steadyTimer = this.downTimer + ALL.standTime;
+    this.rest = 0;
+    this.velocity.set(0, 0, 0);
+    this.game.sound?.play('thump');
+  }
+
   think(_dt, _game, _toPlayer) {}
 
   animate(_dt, _game) {}
@@ -255,13 +312,29 @@ export class Monster extends Entity {
     this.object3d.visible = dist < ALL.drawDistance || !!this.boss; // (too far to see anyway: skip drawing it)
     // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
     if (dist > ALL.asleepDistance) {
+      this.finishMove(false);
       this.whileFarAway?.(game); // (a boss can settle down while you're gone)
       return;
     }
     const toPlayer = { x: dx / dist, z: dz / dist, dist, playerDown: player.dead };
 
     this.stunTimer -= dt;
-    if (this.stunTimer <= 0) this.think(dt, game, toPlayer);
+    if (this.steadyTimer > 0) this.steadyTimer -= dt;
+    if (this.specialCooldown > 0) this.specialCooldown -= dt;
+    if (this.rest > 0) this.rest -= dt;
+    if (this.downTimer > 0) this.downTimer = Math.max(0, this.downTimer - dt);
+    if (this.special && (player.dead || player.boat || player.swimming !== this.special.swimming || dist > ALL.giveUpDistance)) this.finishMove(false);
+    if (this.downTimer > 0) {
+      this.velocity.x = this.velocity.z = 0;
+      if (this.flying) {
+        const ground = game.isWalkable(pos.x, pos.z) ? game.heightAt(pos.x, pos.z) : SEA.level;
+        this.velocity.y = Math.min(0, (ground - pos.y) * 5);
+      }
+    } else if (this.special) {
+      // Freezing a normal monster freezes its wind-up too. Bosses stay committed.
+      if (this.stunTimer <= 0 || this.boss) this.special.update(dt);
+    } else if (this.rest <= 0 && this.stunTimer <= 0) this.think(dt, game, toPlayer);
+    else if (this.rest > 0) this.velocity.set(0, 0, 0);
 
     // Physics
     if (this.flying) this.fly(dt);
@@ -270,6 +343,7 @@ export class Monster extends Entity {
       else this.walk(dt, game);
       pushOut(pos, this.radius, game.colliders, this.collider);
     }
+    this.special?.align();
     this.collider.x = pos.x;
     this.collider.z = pos.z;
 
@@ -281,7 +355,7 @@ export class Monster extends Entity {
       else {
         player.swordHit?.(game, this);
         const extra = (player.useSmite?.(game, this) ?? 0) + (player.sneakBonus?.(game, this, strike.damage) ?? 0); // a paladin's Divine Smite, a rogue's Sneak Attack
-        this.hit(game, toPlayer, strike.damage + extra, { knockback: strike.knockback });
+        this.hit(game, toPlayer, strike.damage + extra, strike);
         player.weaponStruck?.(game, this); // what the weapon does besides damage: fire, ice, lightning
         if (this.health <= 0) return;
       }
@@ -295,7 +369,7 @@ export class Monster extends Entity {
     else if (this.aquatic) reachable = player.swimming;
     else reachable = !player.swimming && pos.y - game.heightAt(pos.x, pos.z) < 1 && p.y - pos.y < 1.5 && pos.y - p.y < 1.5;
     // (Not while it's reeling from a hit: hitting a monster stops it hurting you for a moment.)
-    if (this.touchDamage && !player.dead && reachable && dist < this.radius + 0.6 && this.contactCooldown <= 0 && this.stunTimer <= 0) {
+    if (this.touchDamage && !this.special && this.rest <= 0 && this.downTimer <= 0 && !player.dead && reachable && dist < this.radius + 0.6 && this.contactCooldown <= 0 && this.stunTimer <= 0) {
       const result = player.takeDamage(game, this.power, pos.x, pos.z);
       this.contactCooldown = contactCooldown();
       if (result === 'blocked' && player.shieldTier >= 1) this.bounce(toPlayer); // the Iron Shield pushes back
@@ -307,6 +381,14 @@ export class Monster extends Entity {
     this.setFlash(this.flashTimer > 0);
 
     this.animate(dt, game);
+    // Crouch before releasing a move. Fall sideways when the player knocks us over.
+    if (!this.special && this.downTimer <= 0 && !this.pose.rotation.z && this.pose.scale.y === 1) return;
+    const fall = this.downTimer > 0 ? 1 : 0;
+    this.pose.rotation.z += (fall * 1.35 - this.pose.rotation.z) * (1 - Math.exp(-16 * dt));
+    if (!fall && this.pose.rotation.z < 0.001) this.pose.rotation.z = 0;
+    this.pose.position.y = Math.sin(this.pose.rotation.z) * this.radius * 0.6;
+    const crouch = this.special && !this.special.released ? 1 - this.special.time / this.special.windup : 0;
+    this.pose.scale.y = 1 - crouch * 0.38;
   }
 
   walk(dt, game) {
@@ -373,15 +455,26 @@ export class Monster extends Entity {
    * `how.knockback` is how hard it's pushed away (the "all" monsters' otherKnockback if not given).
    */
   hit(game, toPlayer, damage = HEART, how = {}) {
+    if (this.health <= 0) return;
+    const weak = this.weakTo.includes(how.kind) || this.weakTo.includes(how.element);
+    const open = !!this.opportunity;
+    if (weak) damage += ALL.weakBonus;
+    if (open) damage += ALL.openingBonus;
+    const heavy = how.finisher || how.kind === 'bash' || how.kind === 'slam' || (open && how.kind === 'kick');
+    const topple = this.steadyTimer <= 0 && (how.counter || (heavy && (!this.boss || open)));
+
     // Bosses stand their ground: a hit only makes them flinch, so you can't keep them stuck.
     const knockback = (how.knockback ?? ALL.otherKnockback) * (this.boss ? ALL.bossKnockback : 1);
     this.health -= damage;
     this.lastHitAt = game.elapsed;
-    game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), `${damage}`, damage >= 3 * HEART ? 'big' : 'damage');
+    const cue = topple && this.health > 0 ? 'Down! ' : weak ? 'Weak spot! ' : open ? 'Open! ' : '';
+    game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + damage, cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
     this.flashTimer = 0.15;
     this.stunTimer = this.boss ? ALL.bossStunTime : ALL.stunTime;
     this.velocity.set(-toPlayer.x * knockback, this.aquatic ? 0 : this.flying ? 2 : knockback > 5 ? 5 : 2.5, -toPlayer.z * knockback); // knocked back
     this.onGround = false;
+    if (topple && this.health > 0) this.knockDown();
+    if (this.downTimer > 0 || this.special || this.rest > 0) this.velocity.set(0, 0, 0);
 
     this.healthBar.visible = !this.boss; // bosses get the big bar at the top of the screen instead
     this.showHealth();

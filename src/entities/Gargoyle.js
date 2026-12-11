@@ -25,6 +25,7 @@ export class Gargoyle extends Monster {
       colors: [STONE, DARK, '#ff4d4d'],
       flying: true,
     });
+    this.weakTo = ['smash', 'bolt'];
     this.awake = false;
     this.retreatTimer = 0;
     this.flap = Math.random() * 10;
@@ -67,6 +68,7 @@ export class Gargoyle extends Monster {
     const dist3 = toTarget.length();
     this.retreatTimer -= dt;
     this.awake = this.chasing({ ...toPlayer, dist: dist3 }, this.stats.notice);
+    if (this.awake && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'target' })) return;
 
     let goal;
     if (!this.awake) goal = this.home;

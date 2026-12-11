@@ -44,6 +44,11 @@ export class AmberGolem extends ObsidianGolem {
 
 /** Old Rumble: the huge amber golem who guards the treasure at the bottom of the Old Amber Mine. */
 export class OldRumble extends AmberGolem {
+  get quake() {
+    if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'ring', hint: 'Shock wave! Get close' };
+    return { shape: 'line', hint: 'Crack! Step sideways' };
+  }
+
   constructor(spot) {
     const stats = monsterStats('oldRumble');
     super(spot, stats);
@@ -62,6 +67,16 @@ export class OldRumble extends AmberGolem {
  * GuardianRoom in world/Dungeon.js; callEvery, callCount and callMost are in her numbers).
  */
 export class QueenSkitter extends Spider {
+  get web() {
+    if (!this.enraged) return super.web;
+    if (this.stageTwoMoves % 2 === 0) return { shape: 'twins', hint: 'Two webs! Stay in the gap' };
+    return { shape: 'cross', hint: 'Web cross! Move diagonally' };
+  }
+
+  get battleHint() {
+    return 'Try slashes or fire';
+  }
+
   constructor(spot) {
     const stats = monsterStats('queenSkitter');
     super(spot, stats);
@@ -79,6 +94,15 @@ export class QueenSkitter extends Spider {
 
 /** Goldfang: a great golden panther who guards the Sunstone Vault. Big, and fast. */
 export class Goldfang extends Panther {
+  get pounce() {
+    if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'fan', hint: 'Claws! Dart past him' };
+    return super.pounce;
+  }
+
+  get battleHint() {
+    return 'Try a thrust after a pounce';
+  }
+
   constructor(spot) {
     const stats = monsterStats('goldfang');
     super(spot, stats);

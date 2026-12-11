@@ -45,6 +45,7 @@ export class Kraken extends Monster {
       aquatic: true,
       touchDamage: false,
     });
+    this.weakTo = ['slash', 'storm'];
     this.boss = 'The Kraken';
     this.slam = null; // { x, z, timer } while a slam is coming
     this.slamCooldown = 2;
@@ -87,6 +88,19 @@ export class Kraken extends Monster {
     this.object3d.add(this.warning);
   }
 
+  get battleHint() {
+    return this.slam ? 'Tentacle! Leave the circle' : 'Try slashes or lightning';
+  }
+
+  get opening() {
+    return this.slam?.landed && 'Arm down! Attack!';
+  }
+
+  interrupt() {
+    this.slam = null;
+    this.slamCooldown = attackTime(S.slamCooldown);
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const player = game.player;
@@ -106,9 +120,14 @@ export class Kraken extends Monster {
     this.velocity.z = dirZ * S.speed;
 
     this.slamCooldown -= dt;
+    if (this.enraged && hunting && !this.slam && this.slamCooldown <= 0 && this.crossNext && this.tryMove(toPlayer, { shape: 'cross', hint: 'Tentacles! Swim diagonally' })) {
+      this.crossNext = false;
+      return;
+    }
     if (hunting && !this.slam && this.slamCooldown <= 0 && toPlayer.dist < S.slamRange) {
       const p = player.object3d.position;
       this.slam = { x: p.x, z: p.z, timer: S.slamWindup, warning: S.slamWindup };
+      this.crossNext = true;
     }
   }
 

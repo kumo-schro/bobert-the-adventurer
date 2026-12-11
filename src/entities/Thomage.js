@@ -109,6 +109,7 @@ class RuneCircle extends Entity {
 export class Thomage extends Monster {
   constructor({ x, y, z }) {
     super({ x, z, y, stats: S, radius: 0.8, barHeight: 3.4, flying: true, touchDamage: false, colors: ['#7b4dff', '#ff8fe0', '#ffffff'] });
+    this.weakTo = ['spirit', 'arrow'];
     this.boss = 'Thomage, the Nightmare Mage';
     this.ground = y; // the floor of the arena
     this.arena = { x, z };
@@ -122,7 +123,7 @@ export class Thomage extends Monster {
   }
 
   get angry() {
-    return this.health <= this.maxHealth / 2;
+    return this.enraged;
   }
 
   /** (For monsterXp) a spell. */
@@ -176,6 +177,22 @@ export class Thomage extends Monster {
     if (this.awake) this.settleDown();
   }
 
+  get opening() {
+    return this.state === 'tired' && 'Tired! Hit now!';
+  }
+
+  get battleHint() {
+    if (this.state === 'cast') return this.spell === 'bolts' ? 'Star fan! Roll through' : 'Runes! Leave the circles';
+    return this.state === 'descend' ? 'He’s landing! Get close' : 'Use arrows or wait for him to land';
+  }
+
+  interrupt() {
+    this.orb.material.emissiveIntensity = 0.6;
+    this.orb.scale.setScalar(1);
+    this.state = 'tired';
+    this.timer = S.tiredTime;
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
@@ -216,7 +233,7 @@ export class Thomage extends Monster {
           this.timer = 0.7;
         } else {
           this.state = 'cast';
-          this.spell = this.spells % 2 === 0 ? 'bolts' : 'runes';
+          this.spell = (this.spells % 2 === 0) !== this.angry ? 'bolts' : 'runes';
           this.timer = this.castTime = S.castWindup / speed;
         }
       }

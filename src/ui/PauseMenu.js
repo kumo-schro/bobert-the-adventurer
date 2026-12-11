@@ -1,4 +1,5 @@
 import { Entity } from '../core/Entity.js';
+import { moveHint, weaponHint } from '../entities/combat.js';
 import { keyName } from '../controls.js';
 import { levelKind, pickedBoost } from '../leveling.js';
 
@@ -57,15 +58,20 @@ export class PauseMenu extends Entity {
     const key = (action) => `<kbd>${keyName(game.input.bindings[action]?.[0] ?? '?')}</kbd>`;
     const p = game.player;
     // Level, xp, and everything levelling up has given Bobert so far: boosts, and abilities (in gold).
-    const chips = [];
+    const earned = new Map();
     for (let l = 2; l <= p.level; l++) {
       const kind = levelKind(p, l);
       const thing = kind?.kind === 'ability' ? kind.ability : pickedBoost(p, l);
-      if (thing) chips.push(`<span class="${kind.kind === 'ability' ? 'ability' : ''}" title="${thing.about}">${thing.icon} ${thing.name}</span>`);
+      if (!thing) continue;
+      const chip = earned.get(thing.name);
+      if (chip) chip.count++;
+      else earned.set(thing.name, { thing, kind: kind.kind, count: 1 });
     }
+    const chips = [...earned.values()].map(({ thing, kind, count }) =>
+      `<span class="${kind === 'ability' ? 'ability' : ''}" title="${thing.about}">${thing.icon} ${thing.name}${count > 1 ? ` ×${count}` : ''}</span>`);
     const levelBlock = `
         <div class="pause-level">
-          <div class="xp"><span class="xp-level">Level ${p.level}${p.xpToNext ? ` · ${p.xp} / ${p.xpToNext} xp` : ' · top level!'}</span><div class="xp-bar"><div class="xp-fill" style="width:${p.xpToNext ? (p.xp / p.xpToNext) * 100 : 100}%"></div></div></div>
+          <div class="xp"><span class="xp-level">Level ${p.level} · ${p.xp} / ${p.xpToNext} xp</span><div class="xp-bar"><div class="xp-fill" style="width:${(p.xp / p.xpToNext) * 100}%"></div></div></div>
           ${chips.length ? `<div class="pause-chips">${chips.join('')}</div>` : ''}
         </div>`;
     const moveKeys = ['forward', 'left', 'back', 'right'].map((a) => keyName(game.input.bindings[a]?.[0] ?? '?')).join(' ');
@@ -74,7 +80,7 @@ export class PauseMenu extends Entity {
       [key('jump'), p.hasDoubleJump ? 'Jump (again in the air!)' : 'Jump'],
       [key('dodge'), p.hasDreamDash ? 'Dream Dash · hold to run' : 'Roll · hold to run'],
       p.knowsPerfectDodge && [key('dodge'), 'Roll through a hit: Perfect Dodge!'],
-      [`${key('swing')} <kbd>Click</kbd>`, p.casts ? 'Magic bolt · every third one is big' : p.classDef.attack === 'fists' ? 'Punch · tap again for a combo (the third is a kick)' : 'Sword · tap again for a combo'],
+      [`${key('swing')} <kbd>Click</kbd>`, 'Tap for a combo'],
       p.knowsSpin && [key('swing'), 'Hold, then let go: spin attack'],
       p.knowsSkyStrike && [key('swing'), 'In the air: Sky Strike'],
       p.hasShield && [key('shield'), 'Hold to block'],
@@ -92,6 +98,11 @@ export class PauseMenu extends Entity {
       <div class="pause-card">
         <div class="pause-title">Paused</div>
         <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>${levelBlock}
+        <div class="pause-technique">
+          <strong>${p.weapon.name}</strong>
+          <span>${weaponHint(p.weapon, p)}</span>
+          ${moveHint(p)}
+        </div>
         <div class="pause-buttons">
           <button class="primary" data-choice="resume">Resume</button>
           <button data-choice="map">Map</button>

@@ -21,6 +21,7 @@ const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transpar
 export class KingStuart extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: S, radius: 0.7, barHeight: 2.9, colors: ['#ffcf3f', '#c0392b', '#ffffff'], touchDamage: false });
+    this.weakTo = ['spin', 'slam'];
     this.boss = 'King Stuart';
     this.model = createCharacter(LOOKS.king.colors);
     LOOKS.king.decorate(this.model);
@@ -57,7 +58,7 @@ export class KingStuart extends Monster {
 
   /** A normal sword swing from the front just bounces off his shield. */
   dodges(game) {
-    return !game.player.spinning && this.state === 'walk' && this.inFront(game);
+    return !this.opportunity && !this.special && !game.player.spinning && this.state === 'walk' && this.inFront(game);
   }
 
   /** CLANG! (It's a block, not a dodge, but it works the same way.) */
@@ -75,10 +76,10 @@ export class KingStuart extends Monster {
       this.dodge(game);
       return;
     }
-    super.hit(game, toPlayer, damage);
+    super.hit(game, toPlayer, damage, how);
     this.stunTimer = 0; // a king doesn't get knocked about
     this.velocity.set(0, 0, 0);
-    if (!this.calledGuards && this.health > 0 && this.health <= this.maxHealth / 2) this.callGuards(game);
+    if (!this.calledGuards && this.health > 0 && this.enraged) this.callGuards(game);
   }
 
   /** The guards he called (KingQuest sends them away if the fight starts over). */
@@ -95,12 +96,31 @@ export class KingStuart extends Monster {
     }
   }
 
+  get opening() {
+    return this.state === 'rest' && 'Shield down! Hit now!';
+  }
+
+  get battleHint() {
+    if (this.state === 'walk') return 'Spin or get behind his shield';
+    return 'Sweep! Dodge behind him';
+  }
+
+  interrupt() {
+    this.warning.visible = false;
+    this.state = 'rest';
+    this.timer = attackTime(S.rest);
+  }
+
   think(dt, game, toPlayer) {
     const want = Math.atan2(toPlayer.x, toPlayer.z);
     const turn = Math.atan2(Math.sin(want - this.facing), Math.cos(want - this.facing));
     this.timer -= dt;
     this.moving = 0;
     if (this.state === 'walk') {
+      if (this.enraged && this.chargeNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Shield charge! Step aside' })) {
+        this.chargeNext = false;
+        return;
+      }
       this.facing += turn * (1 - Math.exp(-4 * dt));
       const speed = toPlayer.dist > 2 && !toPlayer.playerDown ? S.speed : 0;
       this.velocity.x = Math.sin(this.facing) * speed;
@@ -130,6 +150,7 @@ export class KingStuart extends Monster {
       }
       if (this.timer <= 0) {
         this.state = 'rest';
+        this.chargeNext = true;
         this.timer = attackTime(S.rest);
         this.warning.visible = false;
       }
@@ -184,6 +205,7 @@ export class KingStuart extends Monster {
 export class TulaneGuard extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: GUARD, radius: 0.5, barHeight: 2.3, colors: ['#2f5fb8', '#b0b6bd', '#ffcf3f'] });
+    this.weakTo = ['kick', 'bash', 'storm'];
     this.model = createCharacter(LOOKS.soldier.colors);
     LOOKS.soldier.decorate(this.model);
     this.body.add(this.model.root);
@@ -192,6 +214,7 @@ export class TulaneGuard extends Monster {
 
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, GUARD.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, { shape: 'line' })) return;
     const speed = chasing ? GUARD.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;

@@ -1,5 +1,9 @@
+import './BossBar.css';
+import { Vector3 } from 'three';
+import { monsterStats } from '../data/db.js';
 import { Entity } from '../core/Entity.js';
 
+const ALL = monsterStats('all');
 const SHOW_DISTANCE = 30;
 
 /**
@@ -12,11 +16,24 @@ export class BossBar extends Entity {
     super();
     this.el = document.createElement('div');
     this.el.className = 'boss-bar hidden';
-    this.el.innerHTML = '<div class="boss-name"></div><div class="boss-track"><div class="boss-trail"></div><div class="boss-fill"></div></div>';
+    this.el.innerHTML = `
+      <div class="boss-name"></div>
+      <div class="boss-track">
+        <div class="boss-trail"></div>
+        <div class="boss-fill"></div>
+        <div class="boss-mark"></div>
+      </div>
+      <div class="boss-message"><span class="boss-stage"></span><span class="boss-hint"></span></div>`;
+    this.markEl = this.el.querySelector('.boss-mark');
+    this.stageEl = this.el.querySelector('.boss-stage');
+    this.hintEl = this.el.querySelector('.boss-hint');
     this.nameEl = this.el.querySelector('.boss-name');
     this.fillEl = this.el.querySelector('.boss-fill');
     this.trailEl = this.el.querySelector('.boss-trail');
-    document.body.append(this.el);
+    this.tip = document.createElement('div');
+    this.tip.className = 'foe-tip hidden';
+    this.screen = new Vector3();
+    document.body.append(this.el, this.tip);
     this.boss = null;
     this.trail = 1;
   }
@@ -26,8 +43,19 @@ export class BossBar extends Entity {
     const p = game.player.object3d.position;
     let best = null;
     let bestDist = SHOW_DISTANCE;
+    let near = null;
+    let nearDist = SHOW_DISTANCE / 2;
     for (const m of game.monsters) {
-      if (!m.boss || m.health <= 0 || !m.object3d.visible) continue;
+      if (m.health <= 0 || m.hidden || !m.object3d.visible) continue;
+      if (!m.boss) {
+        if (!(m.aggro || m.special || m.opportunity || m.healthBar.visible) || !m.weakTo.length) continue;
+        const d = m.object3d.position.distanceTo(p);
+        if (d < nearDist) {
+          near = m;
+          nearDist = d;
+        }
+        continue;
+      }
       const d = m.object3d.position.distanceTo(p);
       const engaged = m.aggro || m.awake || (m.lastHitAt !== undefined && game.elapsed - m.lastHitAt < 15) || d < 16;
       if (engaged && d < bestDist) {
@@ -35,7 +63,21 @@ export class BossBar extends Entity {
         bestDist = d;
       }
     }
+    if (!best && near && !game.isUiOpen()) this.showWeakness(game, near);
+    else this.tip.classList.add('hidden');
     return best;
+  }
+
+  /** One cue over the nearest foe keeps a swarm from filling the screen. */
+  showWeakness(game, monster) {
+    const v = this.screen.copy(monster.object3d.position);
+    v.y += monster.healthBar.position.y + 0.3;
+    v.project(game.camera);
+    this.tip.classList.toggle('hidden', v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1);
+    const hint = monster.opportunity || ('Try ' + monster.weakTo.join(' or '));
+    if (this.tip.textContent !== hint) this.tip.textContent = hint;
+    this.tip.classList.toggle('opening', !!monster.opportunity);
+    this.tip.style.transform = `translate(${(v.x + 1) * 50}vw, ${(1 - v.y) * 50}vh) translate(-50%, -100%)`;
   }
 
   onAdd(game) {
@@ -43,6 +85,7 @@ export class BossBar extends Entity {
   }
 
   update(dt, game) {
+    if (game.player.dead) this.tip.classList.add('hidden');
     const boss = game.player.dead ? null : this.findBoss(game);
     if (boss !== this.boss) {
       this.boss = boss;
@@ -54,9 +97,18 @@ export class BossBar extends Entity {
         this.el.classList.add('enter');
       } else this.el.classList.add('hidden');
     }
-    if (document.body.classList.contains('in-cutscene')) this.el.classList.add('hidden');
+    this.el.classList.toggle('hidden', !boss || document.body.classList.contains('in-cutscene'));
     document.body.classList.toggle('boss-fight', !!boss);
     if (!boss) return;
+    const stage = boss.enraged ? 'Stage 2' : 'Stage 1';
+    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || ('Try ' + boss.weakTo.join(' or '));
+    if (stage !== this.stageEl.textContent) {
+      this.stageEl.textContent = stage;
+      this.el.classList.toggle('enraged', boss.enraged);
+    }
+    if (hint !== this.hintEl.textContent) this.hintEl.textContent = hint;
+    this.el.classList.toggle('opening', !!boss.opportunity && !boss.special);
+    this.markEl.style.left = `${ALL.phaseAt * 100}%`;
     const fraction = Math.max(0, boss.health / boss.maxHealth);
     // The trail waits a moment, then drains down to the real health.
     if (fraction < this.trail) {

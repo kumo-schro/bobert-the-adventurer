@@ -1,5 +1,5 @@
 import { Entity } from '../core/Entity.js';
-import { HEART, FOOD, BUFFS, MAGIC, DREAM, BOW } from '../config.js';
+import { HEART, FOOD, BUFFS, MAGIC, DREAM, healthText } from '../config.js';
 import { keyName } from '../controls.js';
 import { icon } from './icons.js';
 
@@ -40,6 +40,8 @@ export class StatusBar extends Entity {
     this.actionsEl = document.createElement('div');
     this.actionsEl.className = 'actions';
 
+    this.follow = document.createElement('div');
+    this.follow.className = 'follow-up hidden';
     this.chargeEl = document.createElement('div');
     this.chargeEl.className = 'charge hidden';
     this.chargeEl.innerHTML = '<div class="charge-pips"></div>';
@@ -54,7 +56,7 @@ export class StatusBar extends Entity {
     this.defeatEl.className = 'defeated hidden';
     this.defeatEl.innerHTML = '<div class="defeated-title">Knocked out!</div><div class="defeated-sub">Getting back up...</div>';
 
-    document.body.append(this.vignetteEl, this.el, this.actionsEl, this.fadeEl, this.defeatEl, this.chargeEl);
+    document.body.append(this.vignetteEl, this.el, this.actionsEl, this.fadeEl, this.defeatEl, this.chargeEl, this.follow);
     this.shown = {};
   }
 
@@ -103,7 +105,9 @@ export class StatusBar extends Entity {
     // Health: a heart for every three points; each heart shows how many thirds of it are left.
     if (p.health !== this.shown.health || p.maxHealth !== this.shown.maxHealth) {
       if (this.shown.health !== undefined && p.health > this.shown.health) this.healed();
-      this.heartsEl.innerHTML = Array.from({ length: Math.ceil(p.maxHealth / HEART) }, (_, i) => {
+      this.heartsEl.innerHTML = p.maxHealth > 20 * HEART
+        ? `<b>♥ ${healthText(p.health)} / ${healthText(p.maxHealth)} health</b>`
+        : Array.from({ length: Math.ceil(p.maxHealth / HEART) }, (_, i) => {
         const thirds = Math.max(0, Math.min(HEART, p.health - i * HEART));
         const base = HEART_SVG.replace('<svg', '<svg class="heart-base"');
         return `<span class="heart${thirds ? '' : ' empty'}">${base}<span class="heart-fill" style="width: ${(thirds / HEART) * 100}%">${HEART_SVG}</span></span>`;
@@ -127,9 +131,8 @@ export class StatusBar extends Entity {
 
     // Level: a number, and a bar that fills up as monsters give xp.
     if (p.level !== this.shown.level || p.xp !== this.shown.xp) {
-      const top = !p.xpToNext;
-      this.xpLevel.textContent = top ? `Level ${p.level} · top level!` : `Level ${p.level}`;
-      this.xpFill.style.width = `${top ? 100 : (p.xp / p.xpToNext) * 100}%`;
+      this.xpLevel.textContent = `Level ${p.level}`;
+      this.xpFill.style.width = `${(p.xp / p.xpToNext) * 100}%`;
     }
 
     // A paladin's Divine Smite: how many monsters until it's ready, then "ready!" until it's used.
@@ -152,6 +155,17 @@ export class StatusBar extends Entity {
 
     this.updateActions(game);
     this.updateCharge(game);
+    const next = hidden || game.isUiOpen() ? '' : p.followUp;
+    if (this.shownFollow !== next) {
+      this.shownFollow = next;
+      this.follow.classList.toggle('hidden', !next);
+      if (next) {
+        const bow = next === 'Volley';
+        const key = keyName(game.input.bindings[bow ? 'bow' : 'swing'][0]);
+        const action = document.body.classList.contains('touch') ? (bow ? 'Bow' : 'Attack') : key;
+        this.follow.textContent = `${action}  ·  ${next}`;
+      }
+    }
     this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, buffs, level: p.level, xp: p.xp, smite };
   }
 
@@ -200,12 +214,16 @@ export class StatusBar extends Entity {
   /** The power bow's charge: one pip per heart's worth of damage (HEART points). */
   updateCharge(game) {
     const p = game.player;
-    const charging = p.drawing && p.bowTier >= 1;
+    const charging = p.drawing && p.bowTier >= 1 && !game.isUiOpen();
     this.chargeEl.classList.toggle('hidden', !charging);
     if (!charging) return;
-    const dmg = p.charge >= BOW.drawTime ? p.arrowDamage : 0;
-    if (dmg === this.shownCharge) return;
+    const dmg = p.charge >= p.drawTime ? p.arrowDamage : 0;
+    const full = p.maxArrowDamage;
+    if (dmg === this.shownCharge && this.shownMax === full) return;
     this.shownCharge = dmg;
-    this.chargeEl.querySelector('.charge-pips').innerHTML = Array.from({ length: Math.ceil(BOW.maxDamage / HEART) }, (_, i) => `<span class="${i < dmg / HEART ? 'on' : ''}"></span>`).join('');
+    this.shownMax = full;
+    const count = Math.min(12, Math.ceil(full / HEART));
+    const charged = dmg === full ? count : Math.min(count - 1, Math.ceil(dmg / full * count));
+    this.chargeEl.querySelector('.charge-pips').innerHTML = Array.from({ length: count }, (_, i) => `<span class="${i < charged ? 'on' : ''}"></span>`).join('');
   }
 }

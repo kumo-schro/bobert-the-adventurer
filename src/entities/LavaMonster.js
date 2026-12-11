@@ -13,6 +13,7 @@ const S = monsterStats('lavaMonster'); // its numbers (and how often they climb 
 export class LavaMonster extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: S, radius: 0.7, barHeight: 2, colors: ['#ff5a1f', '#ffd23f', '#3b2a2a'], hitSound: 'stone' });
+    this.weakTo = ['smash', 'ice'];
     this.isLavaMonster = true;
     this.rising = this.riseTime = S.riseTime;
     this.walkPhase = 0;
@@ -61,6 +62,7 @@ export class LavaMonster extends Monster {
       return;
     }
     const chasing = this.chasing(toPlayer, S.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, { shape: 'target' })) return;
     const speed = chasing ? S.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;

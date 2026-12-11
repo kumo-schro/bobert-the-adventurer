@@ -19,6 +19,7 @@ const shine = (mesh, intensity) => {
 export class EmberBat extends Monster {
   constructor({ x, z }) {
     super({ x, z, y: 3, stats: BAT, radius: 0.45, barHeight: 1, colors: ['#ff7a1f', '#2b1d1d', '#ffd23f'], flying: true, hitSound: 'squish' });
+    this.weakTo = ['arrow', 'ice'];
     this.overGround = true; // (3 above the hills too)
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
@@ -48,6 +49,7 @@ export class EmberBat extends Monster {
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, BAT.notice);
+    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'twins' })) return;
     let goal;
     if (!chasing) {
       // Flutter in circles around the roost.
@@ -76,6 +78,7 @@ export class EmberBat extends Monster {
 export class MagmaSlime extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: MAGMA, radius: 0.6, barHeight: 1.4, colors: ['#ff5a1f', '#ffd23f', '#2b2422'], hitSound: 'squish' });
+    this.weakTo = ['smash', 'ice'];
     this.hopTimer = Math.random() * 2;
     this.shape = new THREE.Group();
     this.body.add(this.shape);
@@ -89,6 +92,7 @@ export class MagmaSlime extends Monster {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
     const chasing = this.chasing(toPlayer, MAGMA.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, { shape: 'ring' })) return;
     const a = Math.random() * Math.PI * 2;
     const dirX = chasing ? toPlayer.x : Math.cos(a) * 0.4;
     const dirZ = chasing ? toPlayer.z : Math.sin(a) * 0.4;
@@ -116,6 +120,7 @@ export class MagmaSlime extends Monster {
 export class ObsidianGolem extends Monster {
   constructor({ x, z }, stats = monsterStats('obsidianGolem')) {
     super({ x, z, stats, radius: 0.9, barHeight: 3, colors: ['#1d1a24', '#ff5a1f', '#4a4258'], hitSound: 'stone', touchDamage: false });
+    this.weakTo = ['smash', 'slam', 'ice'];
     this.walkPhase = 0;
     this.poundTimer = 0;
     this.cooldown = 1;
@@ -161,6 +166,16 @@ export class ObsidianGolem extends Monster {
     return { damage: this.damage, cooldown: attackTime(this.stats.poundCooldown), windup: this.stats.poundWindup };
   }
 
+  get battleHint() {
+    return this.poundTimer > 0 ? 'Pound! Jump or roll' : 'Smash the stone';
+  }
+
+  interrupt() {
+    this.poundTimer = 0;
+    this.warning.visible = false;
+    this.cooldown = attackTime(this.stats.poundCooldown);
+  }
+
   think(dt, game, toPlayer) {
     this.cooldown -= dt;
     this.moving = 0;
@@ -171,6 +186,10 @@ export class ObsidianGolem extends Monster {
       return;
     }
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
+    if (chasing && this.quake && this.cooldown <= 0 && (this.quakeNext || toPlayer.dist > this.poundRadius) && this.tryMove(toPlayer, this.quake)) {
+      this.quakeNext = false;
+      return;
+    }
     if (chasing && toPlayer.dist < this.poundRadius && this.cooldown <= 0) {
       this.poundTimer = this.stats.poundWindup;
       this.warning.scale.setScalar(this.poundRadius);
@@ -184,12 +203,14 @@ export class ObsidianGolem extends Monster {
   }
 
   pound(game) {
+    this.quakeNext = !!this.quake;
+    this.rest = attackTime(this.stats.poundCooldown) / 2;
     this.warning.visible = false;
     this.cooldown = attackTime(this.stats.poundCooldown);
     const pos = this.object3d.position;
     const player = game.player;
     const p = player.object3d.position;
-    game.particles?.burst(new THREE.Vector3(pos.x, 0.2, pos.z), { count: 30, colors: ['#4a4258', '#ff7a1f', '#1d1a24'], speed: 6, size: 0.2, up: 0.5 });
+    game.particles?.burst(new THREE.Vector3(pos.x, pos.y + 0.2, pos.z), { count: 30, colors: ['#4a4258', '#ff7a1f', '#1d1a24'], speed: 6, size: 0.2, up: 0.5 });
     game.cameraRig?.shake(0.3);
     game.sound?.play('thump', { volume: 1.5 });
     if (!player.dead && !player.swimming && Math.hypot(p.x - pos.x, p.z - pos.z) < this.poundRadius && p.y - game.heightAt(p.x, p.z) < 1) player.takeDamage(game, this.power, pos.x, pos.z);

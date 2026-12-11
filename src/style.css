@@ -690,6 +690,10 @@ body.picking #app canvas {
 }
 
 .pause-card {
+  max-width: calc(100vw - 36px);
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -716,6 +720,23 @@ body.picking #app canvas {
   color: var(--ink-soft);
   font-size: 14px;
   text-align: center;
+}
+
+.pause-technique {
+  display: grid;
+  gap: 4px;
+  width: 240px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--ink-soft);
+  background: #eae3cc;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.pause-technique strong,
+.pause-technique span {
+  color: var(--ink);
 }
 
 .pause-buttons {
@@ -1324,6 +1345,22 @@ body.talking .charge {
   border-radius: 999px;
   background: var(--glass);
   transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.follow-up {
+  position: fixed;
+  left: 50%;
+  top: 64%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border: 1px solid #ffde80;
+  border-radius: 16px;
+  background: #262236df;
+  color: #ffe79e;
+  font-weight: bold;
+  font-size: 14px;
+  z-index: 10;
   pointer-events: none;
 }
 
@@ -2211,6 +2248,17 @@ body.touch .prompt {
   aspect-ratio: 1;
   border-radius: 16px;
   box-shadow: inset 0 0 0 2px rgba(31, 39, 66, 0.2);
+}
+
+.map-trail {
+  max-width: min(560px, calc(100vw - 72px), max(280px, 100vh - 170px));
+  text-align: center;
+  color: #365e55;
+  font-size: 13px;
+}
+
+.map-trail:empty {
+  display: none;
 }
 
 .map-legend {

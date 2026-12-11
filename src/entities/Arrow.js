@@ -13,9 +13,12 @@ export const ARROW_GRAVITY = 3;
  */
 export class Arrow extends Entity {
   /** `velocity` is a Vector3; aim with Arrow.aim() to hit a target. */
-  constructor(position, velocity, damage = BOW.damage) {
+  constructor(position, velocity, damage = BOW.damage, hit = new Set(), charged = false) {
     super();
     this.damage = damage;
+    this.hit = hit;
+    this.charged = charged;
+    this.speed = BOW.arrowSpeed;
     this.object3d.position.copy(position);
     this.velocity = velocity.clone();
     this.object3d.add(createArrow(damage > BOW.damage));
@@ -37,16 +40,18 @@ export class Arrow extends Entity {
     const pos = this.object3d.position;
     this.velocity.y -= ARROW_GRAVITY * dt;
     pos.addScaledVector(this.velocity, dt);
-    this.travelled += BOW.arrowSpeed * dt;
+    this.travelled += this.speed * dt;
     this.object3d.lookAt(pos.x + this.velocity.x, pos.y + this.velocity.y, pos.z + this.velocity.z);
 
     for (const monster of game.monsters) {
+      if (monster.hidden || monster.health <= 0 || this.hit.has(monster)) continue;
       const m = monster.object3d.position;
-      if (Math.hypot(m.x - pos.x, m.z - pos.z) < monster.radius + 0.35 && pos.y < m.y + monster.radius * 2 + 1) {
+      if (Math.hypot(m.x - pos.x, m.z - pos.z) < monster.radius + 0.35 && pos.y < m.y + monster.radius * 2 + 1 && pos.y >= m.y - 1) {
+        this.hit.add(monster);
         const speed = Math.hypot(this.velocity.x, this.velocity.z);
         const p = game.player;
         const extra = (p.useSmite?.(game, monster, this) ?? 0) + (p.sneakBonus?.(game, monster, this.damage) ?? 0); // a paladin's Divine Smite, a rogue's Sneak Attack
-        monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage + extra);
+        monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage + extra, { kind: 'arrow', finisher: this.charged });
         game.remove(this);
         return;
       }

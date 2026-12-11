@@ -14,15 +14,16 @@ export function freezeMonster(game, monster, seconds) {
 }
 
 /** A burst at `pos`: every monster within `radius` (except `struck`, the one that was hit) takes `damage`. */
-export function burnNearby(game, pos, struck, radius, damage, colors = ['#ff7a2a', '#ffd23f', '#ff4a12']) {
+export function burnNearby(game, pos, struck, radius, damage, colors = ['#ff7a2a', '#ffd23f', '#ff4a12'], hit, kind = 'fire') {
   for (const m of [...game.monsters]) {
-    if (m === struck || m.health <= 0 || m.hidden) continue;
+    if (m === struck || hit?.has(m) || m.health <= 0 || m.hidden) continue;
     const mp = m.object3d.position;
     const dx = mp.x - pos.x;
     const dz = mp.z - pos.z;
     const d = Math.hypot(dx, dz);
     if (d - m.radius > radius || Math.abs(mp.y - pos.y) > 3 + m.radius) continue;
-    m.hit(game, { x: -dx / (d || 1), z: -dz / (d || 1) }, damage, { knockback: 5, bolt: true, splash: true });
+    hit?.add(m);
+    m.hit(game, { x: -dx / (d || 1), z: -dz / (d || 1) }, damage, { knockback: 5, bolt: true, splash: true, kind });
   }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
@@ -33,12 +34,12 @@ export function burnNearby(game, pos, struck, radius, damage, colors = ['#ff7a2a
 }
 
 /** Lightning jumps from `struck` to the nearest other monster within `range`, for `damage`. */
-export function chainLightning(game, struck, range, damage, colors = ['#ffe14a', '#ffffff', '#9ad8ff'], knockback = 3) {
+export function chainLightning(game, struck, range, damage, colors = ['#ffe14a', '#ffffff', '#9ad8ff'], knockback = 3, hit) {
   const from = struck.object3d.position;
   let next = null;
   let best = range;
   for (const m of game.monsters) {
-    if (m === struck || m.health <= 0 || m.hidden) continue;
+    if (m === struck || hit?.has(m) || m.health <= 0 || m.hidden) continue;
     const mp = m.object3d.position;
     const d = Math.hypot(mp.x - from.x, mp.z - from.z) - m.radius;
     if (d < best && Math.abs(mp.y - from.y) < 5 + m.radius) {
@@ -60,6 +61,8 @@ export function chainLightning(game, struck, range, damage, colors = ['#ffe14a',
     game.particles?.burst(p, { count: 1, colors, speed: 0.4, size: 0.14, life: 0.3, gravity: 0 });
   }
   const d = Math.hypot(to.x - from.x, to.z - from.z) || 1;
-  next.hit(game, { x: (from.x - to.x) / d, z: (from.z - to.z) / d }, damage, { knockback, bolt: true, chain: true });
+  hit?.add(next);
+  next.hit(game, { x: (from.x - to.x) / d, z: (from.z - to.z) / d }, damage, { knockback, bolt: true, chain: true, kind: 'storm' });
   game.sound?.play('charged', { volume: 0.8 });
+  return next;
 }

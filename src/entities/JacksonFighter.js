@@ -25,6 +25,7 @@ export class JacksonFighter extends Monster {
       colors: ['#ff8a1f', '#d9293f', '#ffffff'],
       touchDamage: false,
     });
+    this.weakTo = ['spin'];
     this.boss = 'Master Jackson';
     this.model = model;
     this.body.add(model.root);
@@ -48,6 +49,7 @@ export class JacksonFighter extends Monster {
 
   /** Leap sideways out of the way. */
   dodge(game, toPlayer) {
+    this.finishMove(false);
     const side = Math.random() < 0.5 ? 1 : -1;
     this.velocity.set(-toPlayer.z * side * S.dodgeSpeed, 4, toPlayer.x * side * S.dodgeSpeed);
     this.onGround = false;
@@ -68,10 +70,21 @@ export class JacksonFighter extends Monster {
       return;
     }
     super.hit(game, toPlayer, damage, how);
+    this.finishMove(false);
+    this.runNext = true;
     this.stunTimer = 0;
     this.velocity.set(0, 0, 0);
     this.state = 'circle';
     this.timer = 1;
+  }
+
+  get battleHint() {
+    if (this.state === 'windup' || this.state === 'jab') return 'Jab! Release your spin';
+    return 'Hold attack for a spin';
+  }
+
+  get opening() {
+    return this.state === 'recover' && 'Spin now!';
   }
 
   think(dt, game, toPlayer) {
@@ -83,6 +96,10 @@ export class JacksonFighter extends Monster {
       return;
     }
     if (this.state === 'circle') {
+      if (this.enraged && this.runNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Running thrust! Spin!' })) {
+        this.runNext = false;
+        return;
+      }
       // Circle round you, keeping his distance (more of it if your spin is charged).
       // He can tell when you're holding back a spin (and he won't walk into one).
       const wary = (game.player.spinCharge ?? 0) > 0.15 || game.player.spinning;
@@ -120,6 +137,7 @@ export class JacksonFighter extends Monster {
       }
       if (this.timer <= 0) {
         this.state = 'recover';
+        this.runNext = true;
         this.timer = attackTime(S.recover);
       }
     } else {

@@ -21,9 +21,13 @@ const _step = new THREE.Vector3();
  */
 export class MagicBolt extends Entity {
   /** `velocity` is a Vector3; aim with MagicBolt.aim(). */
-  constructor(position, velocity, damage = HEART, { big = false, counter = false, colors = null, shape = null, splash = 0, bigSplash = 0, splashDamage = HEART, freeze = 0, chain = 0, heal = 0, healEvery = 5, range = BOLT.range } = {}) {
+  constructor(position, velocity, damage = HEART, { big = false, counter = false, element, pierce = false, hit = new Set(), doubleChain = false, colors = null, shape = null, splash = 0, bigSplash = 0, splashDamage = HEART, freeze = 0, chain = 0, heal = 0, healEvery = 5, range = BOLT.range } = {}) {
     super();
     this.damage = damage;
+    this.hit = hit;
+    this.element = element;
+    this.doubleChain = doubleChain;
+    this.pierce = pierce;
     this.big = big;
     this.counter = counter; // a Perfect Dodge's counter-attack
     this.customColors = colors;
@@ -70,16 +74,19 @@ export class MagicBolt extends Entity {
 
     const reach = this.big ? 0.5 : 0.35;
     for (const monster of game.monsters) {
-      if (monster.health <= 0 || monster.hidden) continue;
+      if (monster.health <= 0 || monster.hidden || this.hit.has(monster)) continue;
       const m = monster.object3d.position;
       if (Math.hypot(m.x - pos.x, m.z - pos.z) > monster.radius + reach) continue;
       if (pos.y > m.y + monster.radius * 2 + 1 || pos.y < m.y - 1) continue;
       const speed = Math.hypot(this.velocity.x, this.velocity.z) || 1;
       const before = monster.health;
+      this.hit.add(monster);
       const knockback = this.freeze ? 0 : this.big || this.counter ? BOLT.bigKnockback : BOLT.knockback; // a frozen monster stays put
-      monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage, { knockback, bolt: true });
-      if (this.splash) this.explode(game, monster);
+      monster.hit(game, { x: -this.velocity.x / speed, z: -this.velocity.z / speed }, this.damage, {
+        knockback, bolt: true, kind: 'bolt', element: this.element, finisher: this.big, counter: this.counter,
+      });
       if (monster.health < before) {
+        if (this.splash) this.explode(game, monster);
         if (this.chain) this.jump(game, monster);
         if (this.heal) this.sing(game);
         if (this.freeze && monster.health > 0 && !monster.boss) this.freezeMonster(game, monster);
@@ -92,6 +99,8 @@ export class MagicBolt extends Entity {
           game.floatText?.(m.clone().setY(m.y + monster.radius * 2 + 1.4), 'Counter!', 'perfect');
         }
       }
+      // Keep flying after landing one clean hit. A block still stops the spell.
+      if (this.pierce && monster.health < before) continue;
       this.pop(game);
       return;
     }
@@ -103,12 +112,13 @@ export class MagicBolt extends Entity {
 
   /** A fire mage's bolt bursts: every other monster close by gets burned too. */
   explode(game, struck) {
-    burnNearby(game, this.object3d.position, struck, this.splash, this.splashDamage, this.splashColors ?? undefined);
+    burnNearby(game, this.object3d.position, struck, this.splash, this.splashDamage, this.splashColors ?? undefined, this.hit, this.shape === 'note' ? 'spirit' : 'fire');
   }
 
   /** A storm mage's bolt: lightning jumps from the monster it hit to the nearest other one close by. */
   jump(game, struck) {
-    chainLightning(game, struck, this.chain, this.damage, this.colors, BOLT.knockback);
+    const next = chainLightning(game, struck, this.chain, this.damage, this.colors, BOLT.knockback, this.hit);
+    if (next && this.doubleChain) chainLightning(game, next, this.chain, this.damage, this.colors, BOLT.knockback, this.hit);
   }
 
   /** A musician's chord: when it hits a monster, the music heals the player a little (not too often). */

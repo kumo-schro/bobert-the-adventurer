@@ -48,13 +48,19 @@ export class Familiar extends Entity {
     return best;
   }
 
+  /** A Summoner's third cast calls the whole group to the marked foe. */
+  command(target) {
+    this.cooldown = 0;
+    this.target = target;
+  }
+
   update(dt, game) {
     const def = this.owner.summon;
     const pos = this.object3d.position;
     const o = this.owner.object3d.position;
     this.cooldown = Math.max(0, this.cooldown - dt);
 
-    const fighting = def && !game.isUiOpen() && !this.owner.dead;
+    const fighting = def && !game.isUiOpen() && !this.owner.dead && !this.owner.boat;
     if (fighting && this.cooldown === 0 && (!this.target || this.target.health <= 0 || !game.monsters.includes(this.target))) {
       this.target = this.findTarget(game, def.range);
     }
@@ -85,7 +91,7 @@ export class Familiar extends Entity {
     const mp = m.object3d.position;
     const d = Math.hypot(pos.x - mp.x, pos.z - mp.z) || 1;
     const before = m.health;
-    m.hit(game, { x: (pos.x - mp.x) / d, z: (pos.z - mp.z) / d }, def.damage, { knockback: 2, bolt: true, summon: true });
+    m.hit(game, { x: (pos.x - mp.x) / d, z: (pos.z - mp.z) / d }, def.damage, { knockback: 2, bolt: true, summon: true, kind: 'spirit' });
     if (m.health < before) game.sound?.play(m.hitSound ?? 'thwack', { volume: 0.5 });
     const color = this.owner.subclassDef?.color ?? '#7dffb0';
     game.particles?.burst(pos.clone(), { count: 8, colors: [color, '#ffffff'], speed: 3, size: 0.1, life: 0.3, gravity: 0 });

@@ -92,7 +92,7 @@ export class PushBlocks extends Puzzle {
       part(mesh, [1.86, 0.6, 0.6], style.blockMark ?? '#ffcf3f', [0, 0.9, 0], { emissive: '#ffb300' });
       mesh.position.set(w.x, 0, w.z);
       this.object3d.add(mesh);
-      const collider = { x: w.x, z: w.z, halfX: 0.9, halfZ: 0.9, sound: 'stone' };
+      const collider = { moving: true, x: w.x, z: w.z, halfX: 0.9, halfZ: 0.9, sound: 'stone' };
       this.colliders.push(collider);
       return { x, z, mesh, collider, slide: 1 };
     });

@@ -44,11 +44,14 @@ export class LevelUp extends Entity {
 
   /** The level to show next: a choice not made yet, or an ability not shown yet. Null if there's nothing to show. */
   nextLevel(player) {
+    // The effects object is replaced when levels, picks or paths change. No scan on quiet frames.
+    if (this.checked === player.fx) return null;
     const choice = pendingChoice(player);
-    if (choice) return choice;
-    for (let l = player.shownLevel + 1; l <= player.level; l++) {
+    for (let l = player.shownLevel + 1; l <= (choice ?? player.level); l++) {
       if (levelKind(player, l)?.kind === 'ability') return l;
     }
+    if (choice) return choice;
+    this.checked = player.fx;
     player.shownLevel = player.level;
     return null;
   }

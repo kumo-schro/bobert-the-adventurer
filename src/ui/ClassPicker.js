@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { CLASSES, DEFAULT_CLASS, PLAYER, ISLE, HEART, healthText } from '../config.js';
+import { moveHint } from '../entities/combat.js';
 import { abilitiesOf } from '../leveling.js';
 
 const coins = (n) => n.toLocaleString('en-US');
@@ -87,6 +88,7 @@ export class ClassPicker extends Entity {
     this.wear(id);
     this.game.sound?.play('click');
     this.render();
+    this.el.querySelector('.class-card.chosen')?.scrollIntoView({ block: 'nearest' });
   }
 
   /** What keeping the chosen one costs: nothing if it's what we had (or we had no subclass yet). */
@@ -160,7 +162,7 @@ export class ClassPicker extends Entity {
       const chosen = id === this.chosen;
       const details = `
           <span class="class-health" title="${healthText(health)} health">${HEART_SVG.repeat(Math.ceil(health / HEART))}</span>
-          <ul>${c.perks.map((perk) => `<li>${perk}</li>`).join('')}</ul>`;
+          <ul><li>${moveHint(id)}</li>${c.perks.map((perk) => `<li>${perk}</li>`).join('')}</ul>`;
       if (compact) {
         return `
         <button class="class-card compact${chosen ? ' chosen' : ''}" data-class="${id}" aria-pressed="${chosen}">

@@ -25,6 +25,7 @@ const turnTo = (body, angle, dt, speed = 10) => {
 export class SandCrab extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: CRAB, radius: 0.6, barHeight: 1.3, colors: ['#e0663a', '#ffb38a', '#5b2a1a'], hitSound: 'stone' });
+    this.weakTo = ['smash', 'storm'];
     this.walkPhase = Math.random() * 10;
     this.wanderAngle = Math.random() * Math.PI * 2;
     const shell = '#e0663a';
@@ -56,6 +57,7 @@ export class SandCrab extends Monster {
     let dirZ;
     let speed = CRAB.speed;
     if (this.chasing(toPlayer, CRAB.notice, !game.player.swimming)) {
+      if (this.tryMove(toPlayer, { shape: 'twins' })) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
       this.faceAngle = Math.atan2(dirX, dirZ);
@@ -90,9 +92,12 @@ export class SandCrab extends Monster {
 export class Anglerfish extends Monster {
   constructor({ x, z }, area) {
     super({ x, z, y: 1.7, stats: ANGLER, radius: 0.65, barHeight: 1.4, colors: ['#3a3f5c', '#d9ff6b', '#1d2033'], flying: true, hitSound: 'squish' });
+    this.weakTo = ['arrow', 'storm'];
     this.area = area; // the Deep: it never swims out of it
     this.phase = Math.random() * 10;
     this.lungeTimer = 0;
+    this.lureTimer = 0;
+    this.touchDamage = false;
     this.restTimer = Math.random() * 2;
     const skin = '#3a3f5c';
     const belly = '#59607f';
@@ -118,7 +123,16 @@ export class Anglerfish extends Monster {
 
   /** (For monsterXp) a lunge, then it backs off. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(ANGLER.retreat), windup: 0 };
+    return { damage: this.damage, cooldown: attackTime(ANGLER.retreat), windup: attackTime(ANGLER.lureTime) };
+  }
+
+  get opening() {
+    return this.lureTimer > 0 && 'Lure exposed!';
+  }
+
+  interrupt() {
+    this.lureTimer = 0;
+    this.bitPlayer();
   }
 
   think(dt, game, toPlayer) {
@@ -127,7 +141,8 @@ export class Anglerfish extends Monster {
     const target = new THREE.Vector3(p.x, p.y + 1.1, p.z);
     const dist = pos.distanceTo(target);
     const chasing = this.chasing({ ...toPlayer, dist }, ANGLER.notice);
-    this.lungeTimer -= dt;
+    if (this.lungeTimer > 0 && (this.lungeTimer -= dt) <= 0) this.bitPlayer();
+    this.touchDamage = this.lungeTimer > 0;
     this.restTimer -= dt;
     let goal;
     let speed = ANGLER.speed;
@@ -135,17 +150,25 @@ export class Anglerfish extends Monster {
       const a = game.elapsed * 0.5 + this.phase;
       goal = this.home.clone().add(new THREE.Vector3(Math.sin(a) * 2.5, Math.sin(a * 1.7) * 0.4, Math.cos(a) * 2.5));
       speed = 1.4;
+    } else if (this.lureTimer > 0) {
+      this.velocity.set(0, 0, 0);
+      this.lureTimer -= dt;
+      if (this.lureTimer <= 0) {
+        this.lungeTimer = ANGLER.lungeTime;
+        game.sound?.play('swish', { volume: 0.5 });
+      }
+      return;
     } else if (this.lungeTimer > 0) {
-      goal = target;
+      goal = pos.clone().add(this.lungeDir);
       speed = ANGLER.lungeSpeed;
     } else if (this.restTimer > 0) {
       goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 0, -toPlayer.z * 3)).setY(1.8); // back off
       speed = 2.2;
     } else if (dist < ANGLER.lungeRange) {
-      this.lungeTimer = ANGLER.lungeTime; // GO!
-      game.sound?.play('swish', { volume: 0.5 });
-      goal = target;
-      speed = ANGLER.lungeSpeed;
+      this.lureTimer = attackTime(ANGLER.lureTime);
+      this.lungeDir = target.sub(pos).normalize().multiplyScalar(ANGLER.lungeSpeed);
+      this.velocity.set(0, 0, 0);
+      return;
     } else {
       goal = target.clone().setY(1.8);
     }
@@ -166,7 +189,7 @@ export class Anglerfish extends Monster {
     const t = game.elapsed + this.phase;
     this.tail.rotation.y = Math.sin(t * 7) * 0.5;
     this.body.position.y = Math.sin(t * 1.8) * 0.08;
-    this.lure.material.emissiveIntensity = 1.3 + Math.sin(t * 3) * 0.4;
+    this.lure.material.emissiveIntensity = this.lureTimer > 0 ? 3 + Math.sin(t * 14) : 1.3 + Math.sin(t * 3) * 0.4;
     if (Math.hypot(this.velocity.x, this.velocity.z) > 0.3) turnTo(this.body, Math.atan2(this.velocity.x, this.velocity.z), dt, 6);
   }
 }
@@ -186,6 +209,7 @@ const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transpar
 export class GiantCrab extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: CLAWDIA, radius: 1.9, barHeight: 3.6, colors: [SHELL, SHELL_LIGHT, '#ffd9c2'], hitSound: 'stone' });
+    this.weakTo = ['smash', 'storm'];
     this.boss = 'Clawdia the Giant Crab';
     this.awake = false;
     this.state = 'walk';
@@ -251,12 +275,28 @@ export class GiantCrab extends Monster {
   }
 
   get angry() {
-    return this.health <= this.maxHealth / 2;
+    return this.enraged;
   }
 
   /** (For monsterXp) the claw slam. */
   get strongestAttack() {
     return { damage: CLAWDIA.slamDamage, cooldown: attackTime(CLAWDIA.slamCooldown), windup: CLAWDIA.slamWindup };
+  }
+
+  get opening() {
+    return this.state === 'stuck' && 'Claws stuck! Hit now!';
+  }
+
+  get battleHint() {
+    if (this.state === 'slamWind') return 'Claws up! Roll away';
+    if (this.state === 'snapWind') return 'Snap! Get behind her';
+    return 'Smash her shell';
+  }
+
+  interrupt() {
+    this.warning.visible = false;
+    this.state = 'walk';
+    this.cooldown = attackTime(CLAWDIA.slamCooldown);
   }
 
   think(dt, game, toPlayer) {
@@ -285,14 +325,19 @@ export class GiantCrab extends Monster {
     }
     if (toPlayer.playerDown) return;
     this.facing = Math.atan2(toPlayer.x, toPlayer.z);
-    if (this.cooldown <= 0 && toPlayer.dist < CLAWDIA.snapRange + this.radius * 0.5 && !game.player.swimming) {
+    if (this.enraged && this.cooldown <= 0 && this.sand && this.tryMove(toPlayer, { shape: 'ring', hint: 'Sand wave! Get close' })) {
+      this.sand = false;
+      return;
+    }
+    if (!this.snapped && this.cooldown <= 0 && toPlayer.dist < CLAWDIA.snapRange + this.radius * 0.5 && !game.player.swimming) {
       this.state = 'snapWind';
+      this.snapped = true;
       this.timer = CLAWDIA.snapWindup * speedUp;
       return;
     }
     if (this.cooldown <= 0 && toPlayer.dist < CLAWDIA.slamReach) {
       const p = game.player.object3d.position;
-      this.slamAt.set(p.x, 0, p.z);
+      this.slamAt.set(p.x, game.heightAt(p.x, p.z), p.z);
       this.state = 'slamWind';
       this.timer = CLAWDIA.slamWindup * speedUp;
       this.warning.scale.setScalar(CLAWDIA.slamRadius);
@@ -337,15 +382,17 @@ export class GiantCrab extends Monster {
   slam(game) {
     this.warning.visible = false;
     this.state = 'stuck';
+    this.snapped = false;
+    this.sand = true;
     this.timer = CLAWDIA.stuckTime;
     this.cooldown = attackTime(this.angry ? CLAWDIA.angrySlamCooldown : CLAWDIA.slamCooldown);
     const player = game.player;
     const p = player.object3d.position;
     const at = this.slamAt;
-    game.particles?.burst(at.clone().setY(0.3), { count: 40, colors: ['#8a8a78', '#c9b77a', '#e8704a'], speed: 7, size: 0.25, up: 0.6 });
+    game.particles?.burst(at.clone().setY(at.y + 0.3), { count: 40, colors: ['#8a8a78', '#c9b77a', '#e8704a'], speed: 7, size: 0.25, up: 0.6 });
     game.cameraRig?.shake(0.45);
     game.sound?.play('thump', { volume: 1.7 });
-    if (!player.dead && Math.hypot(p.x - at.x, p.z - at.z) < CLAWDIA.slamRadius && p.y < 1.2) player.takeDamage(game, CLAWDIA.slamDamage + (this.power - this.damage), at.x, at.z);
+    if (!player.dead && Math.hypot(p.x - at.x, p.z - at.z) < CLAWDIA.slamRadius && p.y - at.y < 1.2) player.takeDamage(game, CLAWDIA.slamDamage + (this.power - this.damage), at.x, at.z);
   }
 
   snap(game, toPlayer) {
@@ -368,7 +415,7 @@ export class GiantCrab extends Monster {
   animate(dt, game) {
     const pos = this.object3d.position;
     // The red circle stays where the claws will land (it's ours, but drawn in the world).
-    this.warning.position.set(this.slamAt.x - pos.x, 0.07 - pos.y, this.slamAt.z - pos.z);
+    this.warning.position.set(this.slamAt.x - pos.x, this.slamAt.y + 0.07 - pos.y, this.slamAt.z - pos.z);
     const pulse = 0.25 + Math.sin(game.elapsed * 18) * 0.1;
     this.warning.material.opacity = pulse + 0.1;
     // Asleep: sunk half into the sand.

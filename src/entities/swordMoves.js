@@ -129,3 +129,63 @@ export function poseAt(move, t, out = {}) {
   for (const k of POSE_KEYS) out[k] = (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * u;
   return out;
 }
+
+// Distinct poses keep the hit area readable. Straight punches and thrusts travel forward,
+// heavy blows wind up overhead, and low sweeps come around the sides.
+export const THRUST = {
+  name: 'Thrust', kind: 'thrust', arc: 28, extend: 0.8,
+  duration: 0.42, strike: [0.29, 0.62],
+  keys: [
+    { t: 0 },
+    { t: 0.28, ease: 'out', armRx: -1.1, armRy: -0.6, armLx: -1.35, twist: -0.55, lean: -0.12, lunge: -0.08, drop: -0.13, blade: 1 },
+    { t: 0.49, ease: 'snap', armRx: -1.7, armRy: 0.05, armLx: 0.65, twist: 0.25, lean: 0.25, lunge: 0.62, drop: -0.12, blade: 1 },
+    { t: 0.67, armRx: -1.65, lean: 0.23, lunge: 0.55, drop: -0.1, blade: 1 },
+    { t: 1 },
+  ],
+};
+
+export const LIFT = {
+  name: 'Lift', kind: 'smash', arc: 54,
+  duration: 0.46, strike: [0.26, 0.66],
+  keys: [
+    { t: 0 },
+    { t: 0.26, ease: 'out', armRx: 0.38, armRy: -0.8, armLx: -1.28, twist: -0.48, lean: 0.12, drop: -0.25, blade: 1 },
+    { t: 0.54, ease: 'snap', armRx: -2.75, armRy: 0.1, armLx: -0.5, twist: 0.44, lean: -0.13, lunge: 0.4, drop: 0.15, blade: 1 },
+    { t: 0.72, armRx: -2.4, armRy: 0.18, twist: 0.3, lunge: 0.26, blade: 0.9 },
+    { t: 1 },
+  ],
+};
+
+export const SIDE_KICK = {
+  name: 'Kick', kind: 'kick', arc: 42, extend: 0.9,
+  duration: 0.41, strike: [0.3, 0.69],
+  keys: [
+    { t: 0 },
+    { t: 0.26, ease: 'out', armRx: -1.3, armLx: -1.3, twist: -0.8, drop: -0.14, kick: 0.9 },
+    { t: 0.54, ease: 'snap', armRx: -0.8, armRy: -1, armLx: -1.48, twist: 0.15, lean: -0.35, lunge: 0.55, drop: 0.1, kick: 1.53 },
+    { t: 0.76, armRx: -0.96, armLx: -1.25, lean: -0.18, lunge: 0.3, kick: 0.8 },
+    { t: 1 },
+  ],
+};
+
+export const PALM = {
+  name: 'Palm', kind: 'smash', arc: 65, extend: 0.4,
+  duration: 0.45, strike: [0.28, 0.67],
+  keys: [
+    { t: 0 },
+    { t: 0.28, ease: 'out', armRx: -1.2, armRy: -1.15, armLx: -1.2, armLy: 1.15, drop: -0.23, lean: -0.12 },
+    { t: 0.5, ease: 'snap', armRx: -1.65, armRy: 0.28, armLx: -1.65, armLy: -0.28, lean: 0.17, lunge: 0.48, drop: -0.17 },
+    { t: 0.72, armRx: -1.56, armLx: -1.56, lunge: 0.4, drop: -0.14 },
+    { t: 1 },
+  ],
+};
+
+export const FAN_CAST = {
+  name: 'Fan', kind: 'bolt', duration: 0.57, cast: 0.43, fan: true,
+  keys: [
+    { t: 0 },
+    { t: 0.31, ease: 'out', armRx: -2.4, armRy: 0.7, armLx: -1.7, twist: 0.6, lean: -0.1, blade: 0.5 },
+    { t: 0.58, ease: 'snap', armRx: -1.5, armRy: -1.15, armLx: -1.45, armLy: 1.15, twist: -0.28, drop: -0.14, blade: 1 },
+    { t: 1 },
+  ],
+};

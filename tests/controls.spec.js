@@ -117,9 +117,24 @@ test('the bow shoots an arrow that hits', async ({ page }) => {
     t.face(slime.object3d.position.x, slime.object3d.position.z);
     t.press('bow');
     t.step(2);
-    return { hurt: 60 - slime.health };
+    const hurt = 60 - slime.health;
+    game.remove(slime);
+    // A ranger can release early. The pips should light the moment an arrow can fly.
+    const p = game.player;
+    p.setSubclass('ranger');
+    p.upgradeBow();
+    t.hold('bow');
+    t.step(2, () => p.drawing && p.charge >= p.drawTime);
+    const ready = document.querySelectorAll('.charge-pips .on').length > 0;
+    const charged = t.step(10, () => p.arrowDamage === p.maxArrowDamage);
+    const full = document.querySelectorAll('.charge-pips .on').length;
+    t.release('bow');
+    return { hurt, ready, charged, full, pips: Math.ceil(p.maxArrowDamage / (await import('/src/config.js')).HEART) };
   });
   expect(r.hurt).toBeGreaterThan(0);
+  expect(r.ready).toBe(true);
+  expect(r.charged).toBe(true);
+  expect(r.full).toBe(r.pips);
 });
 
 test('into the sea off the dock, and out again on a beach', async ({ page }) => {
@@ -222,6 +237,19 @@ test('levelling up: the menu opens, a boost is picked, and the game goes on', as
     return { level: p.level, pick: p.levelPicks[2], uiOpen: game.isUiOpen() };
   });
   expect(r).toEqual({ level: 2, pick: 1, uiOpen: false });
+  // Passing the old cap still earns a choice and progress toward the next level.
+  const beyond = await page.evaluate(async () => {
+    const { xpForNext } = await import('/src/leveling.js');
+    const p = game.player;
+    for (let l = p.level; l <= 10; l++) p.addXp(xpForNext(l));
+    for (let i = 0; i < 10 && p.pendingLevel; i++) {
+      game.test.step(1.1);
+      game.test.closeMenus();
+    }
+    p.addXp(1);
+    return { grew: p.level > 10, picked: p.levelPicks[11] !== undefined, earning: p.xp > 0 && p.xpToNext > p.xp };
+  });
+  expect(beyond).toEqual({ grew: true, picked: true, earning: true });
 });
 
 test('on a phone: the stick walks and stops, the Use button talks, a tap reads on', async ({ page }) => {
@@ -266,4 +294,31 @@ test('on a phone: the stick walks and stops, the Use button talks, a tap reads o
     await step(0.1);
   }
   expect(await page.evaluate(() => game.dialog.isOpen), 'tapping reads through to the end').toBe(false);
+});
+
+test('looking around and switching windows never leave a click or movement queued', async ({ page }) => {
+  await openGame(page);
+  await page.mouse.move(460, 350);
+  await page.mouse.down();
+  await page.mouse.move(540, 350);
+  await page.mouse.move(460, 350);
+  await page.mouse.up();
+  const clicked = await page.evaluate(() => game.input.clicked);
+  await page.mouse.down();
+  await page.keyboard.down('KeyW');
+  const stuck = await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    return game.input.drag.active || game.input.held('forward') || game.input.hit('forward');
+  });
+  const paused = await page.evaluate(() => {
+    const t = game.test;
+    t.frame(); // switching windows opens the pause menu
+    const at = game.elapsed;
+    t.step(2);
+    const stopped = game.pauseMenu.isOpen && at === game.elapsed;
+    t.pressKey('Escape');
+    t.step(0.2);
+    return { stopped, resumed: !game.isUiOpen() && game.elapsed > at };
+  });
+  expect({ clicked, stuck, ...paused }).toEqual({ clicked: false, stuck: false, stopped: true, resumed: true });
 });

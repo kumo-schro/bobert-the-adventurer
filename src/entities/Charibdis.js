@@ -66,6 +66,7 @@ export class Charibdis extends Monster {
       aquatic: true,
       touchDamage: false,
     });
+    this.weakTo = ['thrust', 'storm'];
     this.boss = 'Charibdis';
     this.awake = false;
     this.whirling = false;
@@ -159,13 +160,28 @@ export class Charibdis extends Monster {
     this.object3d.add(this.whirlpool);
   }
 
+  get opening() {
+    return this.awake && !this.whirling && this.biteWindup <= 0 && 'Water still! Hit now!';
+  }
+
+  get battleHint() {
+    if (this.biteWindup > 0) return 'Bite! Swim back';
+    if (this.whirling) return this.enraged ? 'Swim wide! Watch the spray' : 'Swim out of the whirlpool';
+    return 'Wait for still water';
+  }
+
+  interrupt() {
+    this.biteWindup = 0;
+    this.biteCooldown = attackTime(S.biteCooldown);
+  }
+
   think() {
     this.velocity.set(0, 0, 0); // Charibdis stays put
   }
 
   update(dt, game) {
     super.update(dt, game);
-    if (this.health <= 0 || game.isUiOpen()) return;
+    if (this.health <= 0 || game.isUiOpen() || this.downTimer > 0) return;
     const player = game.player;
     const pos = this.object3d.position;
     const p = player.object3d.position;
@@ -223,6 +239,7 @@ export class Charibdis extends Monster {
         const pos = this.object3d.position;
         game.particles?.burst(pos.clone().setY(pos.y + 1), { count: 25, colors: ['#ffffff', '#bfe6ff'], speed: 6, size: 0.18 });
         if (!player.dead && dist < S.biteRange) player.takeDamage(game, S.biteDamage + (this.power - this.damage), pos.x, pos.z);
+        else if (this.enraged && !player.dead && dist < S.spitRange) this.spit(game);
       }
     } else if (this.biteCooldown <= 0 && !player.dead && dist < S.biteRange) {
       this.biteWindup = S.biteWindup;
@@ -232,7 +249,12 @@ export class Charibdis extends Monster {
   spit(game) {
     const from = this.object3d.position.clone().add(new THREE.Vector3(Math.sin(this.fish.rotation.y) * 2, 1.2, Math.cos(this.fish.rotation.y) * 2));
     const p = game.player.object3d.position;
-    game.add(new WaterBall(from, new THREE.Vector3(p.x, p.y + 1, p.z), S.spitDamage));
+    const aim = new THREE.Vector3(p.x, p.y + 1, p.z).sub(from);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const angle of this.enraged ? [-S.spread, 0, S.spread] : [0]) {
+      const target = aim.clone().applyAxisAngle(up, angle).add(from);
+      game.add(new WaterBall(from, target, S.spitDamage));
+    }
   }
 
   /** The spinning whirlpool shields it: hits only count while it's stopped. */

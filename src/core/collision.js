@@ -1,3 +1,47 @@
+// Cache a coarse neighbourhood per patch of ground, in the original collision order.
+// Moving colliders stay in every list, so a walk or a sliding puzzle block needs no reindex.
+const TILE = 32;
+const PAD = 12;
+export class Colliders extends Array {
+  static get [Symbol.species]() { return Array; }
+
+  tiles = new Map();
+
+  push(...items) {
+    this.tiles.clear();
+    return super.push(...items);
+  }
+
+  splice(...args) {
+    this.tiles.clear();
+    return super.splice(...args);
+  }
+
+  near(x, z) {
+    const ix = Math.floor(x / TILE);
+    const iz = Math.floor(z / TILE);
+    const key = ix * 100003 + iz;
+    let nearby = this.tiles.get(key);
+    if (!nearby) {
+      const cx = (ix + 0.5) * TILE;
+      const cz = (iz + 0.5) * TILE;
+      const reach = TILE / 2 + PAD;
+      nearby = [];
+      for (const c of this) {
+        if (c.isMonster || c.moving) nearby.push(c);
+        else {
+          const at = c.isSolid ? c.center : c;
+          const rx = c.gridReach ?? c.halfX ?? c.radius;
+          const rz = c.gridReach ?? c.halfZ ?? c.radius;
+          if (!at || rx === undefined || Math.abs(at.x - cx) <= reach + rx && Math.abs(at.z - cz) <= reach + rz) nearby.push(c);
+        }
+      }
+      this.tiles.set(key, nearby);
+    }
+    return nearby;
+  }
+}
+
 /**
  * Colliders live in game.colliders and come in three flavors:
  *   circle: { x, z, radius }              e.g. tree trunks, characters
@@ -8,11 +52,19 @@
  */
 export function pushOut(pos, radius, colliders, ignore = null) {
   const skip = typeof ignore === 'function' ? ignore : (c) => c === ignore;
-  for (const c of colliders) {
+  const x = pos.x, z = pos.z;
+  let list = radius < PAD ? colliders.near?.(x, z) ?? colliders : colliders;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
     if (skip(c)) continue;
     if (c.isSolid) pushOutOfGrid(pos, radius, c);
     else if (c.halfX !== undefined) pushOutOfBox(pos, radius, c);
     else pushOutOfCircle(pos, radius, c);
+    // A big correction (e.g. loaded inside a building) may carry us past the padded edge.
+    if (list !== colliders && (Math.abs(pos.x - x) + radius >= PAD || Math.abs(pos.z - z) + radius >= PAD)) {
+      list = colliders;
+      i = list.indexOf(c);
+    }
   }
 }
 
@@ -67,7 +119,7 @@ function pushOutOfGrid(pos, radius, grid) {
 
 /** The first collider that the point (x, z) is inside, or null. Used for arrows. */
 export function colliderAt(x, z, colliders, skip = null) {
-  for (const c of colliders) {
+  for (const c of colliders.near?.(x, z) ?? colliders) {
     if (skip?.(c)) continue;
     if (c.isSolid) {
       if (c.isSolid(Math.floor(x), Math.floor(z))) return c;

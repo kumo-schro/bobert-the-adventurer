@@ -1,0 +1,112 @@
+.boss-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  background: #fff3bd;
+  transform: translateX(-50%);
+  box-shadow: 0 0 4px #3c183d;
+}
+
+.boss-message {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 7px;
+  background: #182036e8;
+  border-radius: 10px;
+  overflow: hidden;
+  font: 700 15px/1.2 var(--heading);
+  color: white;
+  box-shadow: 0 2px 8px #18183240;
+}
+
+.boss-stage {
+  padding: 6px 9px;
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+  background: #ffe795;
+  color: #272e49;
+  white-space: nowrap;
+}
+
+.boss-hint {
+  padding: 3px 10px;
+}
+
+.enraged .boss-stage {
+  background: #ff9462;
+}
+
+.enraged .boss-fill {
+  background: linear-gradient(#ffb049, #e2481e);
+}
+
+.opening .boss-hint {
+  color: #8affcc;
+}
+
+body.boss-fight .toasts {
+  top: 108px;
+}
+
+@media (max-width: 930px) {
+  body.boss-fight .quests {
+    visibility: hidden;
+  }
+
+  .boss-bar .boss-name {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+
+  .boss-bar .boss-track {
+    height: 9px;
+  }
+
+  .boss-message {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 760px) {
+  body .boss-bar {
+    left: auto;
+    right: 64px;
+    min-width: 0;
+    width: min(40vw, 280px);
+    transform: none;
+  }
+}
+
+@media (max-width: 530px) {
+  body .boss-bar {
+    left: 50%;
+    top: auto;
+    bottom: 31%;
+    width: min(85%, 290px);
+    transform: translateX(-50%);
+  }
+}
+
+.foe-tip {
+  position: fixed;
+  z-index: 8;
+  inset: 0 auto auto 0;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #19233cde;
+  color: #ffe998;
+  font: 700 13px/1.2 var(--heading);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.foe-tip.opening {
+  background: #113c42ed;
+  color: #a1ffd8;
+}
+
+body.in-cutscene .foe-tip,
+body.title-open .foe-tip {
+  display: none;
+}

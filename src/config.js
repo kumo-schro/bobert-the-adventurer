@@ -638,7 +638,8 @@ export const DEFAULT_CLASS = 'warrior';
 // is either a choice of two boosts (LEVEL_PATHS, below) or, at `abilityLevels`, a special ability.
 // Masters in a duel give no xp (they aren't monsters). The logic is in src/leveling.js.
 export const LEVELING = {
-  maxLevel: 10,
+  // After the two path abilities, rotate permanent boosts that can safely stack forever.
+  mastery: ['health', 'damage', 'counter', 'recovery', 'balance'],
   bossBonus: 25, // extra xp for a boss (a monster with a big health bar)
   // xp to get from level L to the next one: xpBase + xpStep * L (120 to reach level 2, then 180, 240...,
   // 3240 in all to reach level 10)
@@ -671,6 +672,8 @@ export const LEVELING = {
 //   rage          extra damage while you're on half health or less
 //   secondWind    a hit that would knock you out leaves you on 1 health, once every this many seconds
 export const BOOSTS = {
+  recovery: { name: 'Catch your breath', icon: '🍀', about: 'Beating a monster restores ⅓ more health', fx: { defeatHeal: 1 } },
+  balance: { name: 'Steady hand', icon: '⚖️', about: '+⅓ health and +⅓ damage, including arrows', fx: { damage: 1, arrow: 1, health: 1 } },
   health: { name: 'Tougher', icon: '💪', about: '+1 health', fx: { health: 3 } },
   damage: { name: 'Stronger', icon: '💥', about: '+1 damage on every hit', fx: { damage: 3 } },
   quick: { name: 'Quicker', icon: '⚡', about: 'You attack 10% faster', fx: { speed: 0.1 } },

@@ -1,7 +1,16 @@
 import * as THREE from 'three';
+import { Colliders } from './collision.js';
+import { surfaces } from '../world/lush/surfaces.js';
 import { Input } from './Input.js';
 import { Graphics } from './Graphics.js';
 import { FOG } from '../config.js';
+
+// Reject other islands before sampling their noisy coastlines. The heightfield includes
+// every headland and the extra margin the terrain keeps at the shore.
+function nearLand(land, x, z, extra = 2) {
+  const f = land.field;
+  return !f || (Math.abs(x - f.cx) <= f.reach + extra && Math.abs(z - f.cz) <= f.reach + extra);
+}
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -20,6 +29,7 @@ export class Game {
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     this.lowPower = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
 
+    surfaces.enabled = !this.lowPower;
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
     // Underwater changes the far plane along with the fog.
@@ -27,8 +37,9 @@ export class Game {
     this.input = new Input(this.renderer.domElement);
 
     this.entities = [];
+    this.updating = -1;
     // Shapes characters can't walk through. See core/collision.js.
-    this.colliders = [];
+    this.colliders = new Colliders();
     // Every monster currently in the world (they add and remove themselves).
     this.monsters = [];
     // Circles { x, z, radius } where scenery (trees, flowers) shouldn't be placed.
@@ -60,6 +71,8 @@ export class Game {
     const i = this.entities.indexOf(entity);
     if (i === -1) return;
     this.entities.splice(i, 1);
+    // Removing a timer, projectile or defeated monster mustn't skip the following entity.
+    if (i <= this.updating) this.updating--;
     this.scene.remove(entity.object3d);
     entity.onRemove(this);
   }
@@ -78,6 +91,7 @@ export class Game {
   heightAt(x, z) {
     let h = this.terrain ? this.terrain.heightAt(x, z) : 0;
     for (const land of this.lands) {
+      if (!nearLand(land, x, z)) continue;
       const lh = land.heightAt(x, z);
       if (lh !== null && lh > h) h = lh;
     }
@@ -91,6 +105,7 @@ export class Game {
   hillHeightAt(x, z) {
     let h = this.terrain ? this.terrain.heightAt(x, z) : 0;
     for (const land of this.lands) {
+      if (!nearLand(land, x, z)) continue;
       const lh = land.hillHeightAt ? land.hillHeightAt(x, z) : land.heightAt(x, z);
       if (lh !== null && lh > h) h = lh;
     }
@@ -99,8 +114,10 @@ export class Game {
 
   /** True if (x, z) is somewhere you can walk (not the sea). Positive margin keeps away from the edge. */
   isWalkable(x, z, margin = 0) {
-    if (this.terrain?.isInside(x, z, margin)) return true;
-    return this.lands.some((land) => land.isInside(x, z, margin));
+    const extra = 2 + Math.max(0, -margin);
+    if (this.terrain && nearLand(this.terrain, x, z, extra) && this.terrain.isInside(x, z, margin)) return true;
+    for (const land of this.lands) if (nearLand(land, x, z, extra) && land.isInside(x, z, margin)) return true;
+    return false;
   }
 
   /** Freeze the action for a split second (makes big hits feel punchy). */
@@ -117,6 +134,7 @@ export class Game {
   /** Move the player somewhere else instantly (down a trapdoor...), with a quick fade. */
   teleport(x, z, { y = null, facing } = {}) {
     const player = this.player;
+    player.resetCombat();
     player.object3d.position.set(x, y ?? (this.isWalkable(x, z) ? this.heightAt(x, z) : 0), z);
     player.velocity.set(0, 0, 0);
     player.swimming = false;
@@ -153,6 +171,15 @@ export class Game {
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
   advance(dt) {
+    this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
+    const pause = this.pauseMenu;
+    if (pause?.isOpen || pause?.child) {
+      // Only the open menus get time. This also preserves queued hits and the daylight clock.
+      if (pause.child?.isOpen) pause.child.update(dt, this);
+      pause.update(dt, this);
+      this.input.endFrame();
+      return;
+    }
     if (this.hitStopTimer > 0) {
       this.hitStopTimer -= dt;
       dt *= 0.05; // nearly frozen
@@ -164,8 +191,10 @@ export class Game {
     }
     this.elapsed += dt;
 
-    this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
-    for (const entity of this.entities) entity.update(dt, this);
+    for (this.updating = 0; this.updating < this.entities.length; this.updating++) {
+      this.entities[this.updating].update(dt, this);
+    }
+    this.updating = -1;
     this.input.endFrame();
   }
 }

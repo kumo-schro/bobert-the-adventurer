@@ -27,6 +27,7 @@ export class FlyTrap extends Monster {
       colors: ['#3fae3a', '#d9293f', '#ffffff'],
       touchDamage: false,
     });
+    this.weakTo = ['slash', 'fire'];
     this.isFlyTrap = true;
     this.windup = 0; // > 0 while the mouth is open, about to snap
     this.cooldown = Math.random();
@@ -62,6 +63,15 @@ export class FlyTrap extends Monster {
       for (const sx of [-0.78, 0.78]) part(jaw, [0.06, 0.06, 1.2], '#ffffff', [sx, side * -0.02, 0.7]);
       return { jaw, side, inside };
     });
+  }
+
+  get opening() {
+    return this.windup > 0 && 'Jaws open!';
+  }
+
+  interrupt() {
+    this.windup = 0;
+    this.cooldown = attackTime(TRAP.biteCooldown);
   }
 
   think(dt, game, toPlayer) {
@@ -105,6 +115,7 @@ export class FlyTrap extends Monster {
 export class Snake extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: SNAKE, radius: 0.5, barHeight: 1, colors: ['#e0c22e', '#2f8f3a', '#1d1d1d'] });
+    this.weakTo = ['slash', 'ice'];
     this.segments = [];
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.phase = Math.random() * 10;
@@ -122,6 +133,7 @@ export class Snake extends Monster {
     let dirZ;
     let speed = SNAKE.speed;
     if (this.chasing(toPlayer, SNAKE.notice, !game.player.swimming)) {
+      if (this.tryMove(toPlayer, { shape: 'line', rush: true })) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
     } else {
@@ -156,6 +168,7 @@ export class Snake extends Monster {
 export class Gorilla extends Monster {
   constructor({ x, z }, stats = monsterStats('gorilla')) {
     super({ x, z, stats, radius: 0.8, barHeight: 2.6, colors: ['#3b3b3b', '#5a4a42', '#ffffff'] });
+    this.weakTo = ['kick', 'fire'];
     this.walkPhase = 0;
     const fur = '#3b3b3b';
     part(this.body, [1.1, 1.1, 0.8], fur, [0, 1.2, 0]); // chest
@@ -193,6 +206,7 @@ export class Gorilla extends Monster {
 
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, { shape: 'fan' })) return;
     const speed = chasing ? this.stats.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
@@ -224,6 +238,7 @@ export class Gorilla extends Monster {
 export class Frog extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: FROG, radius: 0.45, barHeight: 1, colors: ['#3fd0ff', '#1d1d1d', '#ffd23f'], hitSound: 'squish' });
+    this.weakTo = ['thrust', 'bolt'];
     this.hopTimer = Math.random();
     const color = ['#3fd0ff', '#ff3b8d', '#ffd23f'][Math.floor(Math.random() * 3)];
     part(this.body, [0.6, 0.35, 0.7], color, [0, 0.25, 0]);
@@ -239,6 +254,7 @@ export class Frog extends Monster {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
     const chasing = this.chasing(toPlayer, FROG.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, { shape: 'line' })) return;
     const a = Math.random() * Math.PI * 2;
     const dirX = chasing ? toPlayer.x : Math.cos(a) * 0.4;
     const dirZ = chasing ? toPlayer.z : Math.sin(a) * 0.4;
@@ -264,6 +280,7 @@ export class Frog extends Monster {
 export class Panther extends Monster {
   constructor({ x, z }, stats = monsterStats('panther')) {
     super({ x, z, stats, radius: 0.7, barHeight: 1.6, colors: ['#1d1d1d', '#3b3b3b', '#ffd23f'] });
+    this.weakTo = ['thrust', 'storm'];
     this.walkPhase = 0;
     const black = '#202028';
     part(this.body, [0.6, 0.6, 1.5], black, [0, 0.75, 0]); // body
@@ -283,8 +300,13 @@ export class Panther extends Monster {
     }
   }
 
+  get pounce() {
+    return { shape: 'line', rush: true, hint: 'Pounce! Step aside' };
+  }
+
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, this.pounce)) return;
     const speed = chasing ? this.stats.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
@@ -341,6 +363,7 @@ export class Vine extends Monster {
       colors: [VINE_GREEN, '#ff3b8d', '#ffd23f'],
       touchDamage: false,
     });
+    this.weakTo = ['slash', 'fire'];
     this.boss = 'The Viniac';
     this.isVine = true;
     this.slams = [];
@@ -389,12 +412,31 @@ export class Vine extends Monster {
     }
   }
 
+  get battleHint() {
+    return this.slams.length ? 'Thorns! Keep moving' : 'Try fire or slashes';
+  }
+
+  interrupt() {
+    for (const s of this.slams) this.object3d.remove(s.arm.root, s.warning);
+    this.slams.length = 0;
+    this.volley = 0;
+    this.slamTimer = attackTime(VINE.slamEvery);
+  }
+
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0; // rooted
     const awake = this.chasing(toPlayer, VINE.notice, !game.player.swimming);
     this.slamTimer -= dt;
+    if (this.volley >= VINE.slams) {
+      if (this.slams.length) return;
+      this.volley = 0;
+      if (this.enraged && awake && this.tryMove(toPlayer, { shape: 'cross', hint: 'Roots! Move diagonally' })) return;
+      this.rest = attackTime(VINE.slamWindup);
+      return;
+    }
     if (awake && this.slamTimer <= 0 && this.slams.length < VINE.slams && toPlayer.dist < VINE.slamReach) {
       this.slamTimer = attackTime(VINE.slamEvery);
+      this.volley = (this.volley ?? 0) + 1;
       const p = game.player.object3d.position;
       const arm = vineArm(this.object3d, 8);
       const radius = VINE.slamRadius;
@@ -414,15 +456,16 @@ export class Vine extends Monster {
       s.timer -= dt;
       const lx = s.x - pos.x;
       const lz = s.z - pos.z;
-      s.warning.position.set(lx, 0.05, lz);
+      const ground = game.heightAt(s.x, s.z);
+      s.warning.position.set(lx, ground - pos.y + 0.05, lz);
       const side = Math.atan2(lx, lz);
-      s.arm.root.position.set(lx - Math.sin(side) * 2.5, 0, lz - Math.cos(side) * 2.5);
+      s.arm.root.position.set(lx - Math.sin(side) * 2.5, ground - pos.y, lz - Math.cos(side) * 2.5);
       s.arm.root.rotation.y = side;
       const up = s.timer > 0;
       s.arm.joints.forEach((j, i) => (j.rotation.x = i === 0 ? (up ? -0.2 : 1.25) : up ? -0.05 : 0.12));
       if (!up && !s.landed) {
         s.landed = true;
-        game.particles?.burst(new THREE.Vector3(s.x, 0.3, s.z), { count: 30, colors: ['#5a4632', '#2e7d32', '#ffffff'], speed: 6, size: 0.2 });
+        game.particles?.burst(new THREE.Vector3(s.x, ground + 0.3, s.z), { count: 30, colors: ['#5a4632', '#2e7d32', '#ffffff'], speed: 6, size: 0.2 });
         const p = player.object3d.position;
         if (!player.dead && !player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < s.radius) player.takeDamage(game, this.power, pos.x, pos.z);
       }
@@ -454,6 +497,7 @@ export class Vine extends Monster {
 export class OakFighter extends Monster {
   constructor({ x, z }, model) {
     super({ x, z, stats: OAK, radius: 0.6, barHeight: 2.6, colors: ['#3fae3a', '#8a5a35', '#ffd23f'], touchDamage: false });
+    this.weakTo = ['kick', 'arrow'];
     this.boss = 'Master Oak';
     this.model = model;
     this.body.add(model.root);
@@ -479,9 +523,25 @@ export class OakFighter extends Monster {
     return { damage: this.damage, cooldown: this.chargeTime, windup: OAK.spinWindup };
   }
 
+  get battleHint() {
+    return this.charged || this.spinTimer > 0 ? 'Spin! Back away' : 'Staff charging! Attack!';
+  }
+
+  get opening() {
+    return this.charge < this.chargeTime / 2 && 'Charging! Hit now!';
+  }
+
+  interrupt() {
+    this.spinTimer = this.charge = 0;
+  }
+
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0;
     if (this.spinTimer > 0) return; // busy spinning
+    if (this.enraged && this.wave && this.tryMove(toPlayer, { shape: 'ring', hint: 'Staff wave! Stay close' })) {
+      this.wave = false;
+      return;
+    }
     if (!toPlayer.playerDown) this.charge = Math.min(this.chargeTime, this.charge + dt);
     if (this.charged && !toPlayer.playerDown && toPlayer.dist < OAK.spinReach) {
       this.spinTimer = this.spinTime = OAK.spinTime;
@@ -522,7 +582,10 @@ export class OakFighter extends Monster {
         life: 0.4,
       });
     }
-    if (this.spinTimer === 0) this.charge = 0; // start charging the next one
+    if (this.spinTimer === 0) {
+      this.wave = true;
+      this.charge = 0;
+    } // start charging the next one
   }
 
   /**
@@ -531,6 +594,7 @@ export class OakFighter extends Monster {
    */
   hit(game, toPlayer, damage, how) {
     super.hit(game, toPlayer, damage, how);
+    if (this.downTimer > 0) return;
     this.hitsTaken = (this.hitsTaken ?? 0) + 1;
     if (this.health > 0 && this.hitsTaken % 2 === 0 && this.spinTimer === 0) {
       this.velocity.set(-toPlayer.x * OAK.leap, 6, -toPlayer.z * OAK.leap);

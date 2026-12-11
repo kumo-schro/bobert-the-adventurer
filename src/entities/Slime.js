@@ -23,6 +23,7 @@ export class Slime extends Monster {
       hitSound: 'squish',
       colors: [color, '#ffffff', glow],
     });
+    this.weakTo = ['thrust', 'ice'];
     this.size = size;
     this.hopTimer = 1;
     this.squash = 0;
@@ -91,11 +92,26 @@ export class Slime extends Monster {
     }
   }
 
+  get splat() {
+    if (this.artifact) {
+      if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'line', rush: true, hint: 'Jelly rush! Step aside' };
+      return { shape: 'target', hint: 'Belly flop! Leave the spot' };
+    }
+    if (this.isAmberSlime) return { shape: 'target' };
+    if (this.isRoyalSlime) return { shape: 'twins' };
+    return { shape: 'burst' };
+  }
+
+  get battleHint() {
+    return this.enraged ? 'Watch for a rush' : 'Try a thrust or ice';
+  }
+
   think(dt, game, toPlayer) {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
 
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
+    if (chasing && this.tryMove(toPlayer, this.splat)) return;
     let dirX;
     let dirZ;
     if (chasing) {

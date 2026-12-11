@@ -1,8 +1,9 @@
 // What each shop sells. Each function gets the player and returns the items for the Shop menu
 // (see ui/Shop.js for the fields). Add a new item by adding an entry to a list.
 
-import { healthText, FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
+import { healthText, FORGE, FOOD, BOW, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
 import { BAKER, PIP_CRYSTAL, WINSTON, ISLE_SHOPS } from './story.js';
+import { weaponHint, weatherBonus } from './entities/combat.js';
 import { text, fill } from './data/db.js';
 
 const U = FORGE.upgrades;
@@ -79,7 +80,7 @@ export const FORGE_SHOP = {
       list.push({
         name: 'Bow',
         icon: '🏹',
-        description: 'Press K to shoot. It aims at the closest monster in front of you, and never runs out of arrows.',
+        description: `Tap Bow for ${BOW.damage + player.arrowBonus} damage. Aims ahead, never runs out of arrows.`,
         price: FORGE.prices.bow,
         owned: player.hasBow,
         buy: () => player.giveBow(),
@@ -109,7 +110,7 @@ export const FORGE_SHOP = {
           section,
           name: 'Power Bow',
           icon: '🎯',
-          description: `Hold K to charge a stronger arrow, up to ${BOW.maxDamage} damage.`,
+          description: `Hold Bow to charge up to ${Math.max(BOW.damage, BOW.maxDamage) + player.arrowBonus} damage. A full shot can knock monsters down!`,
           price: U.powerBow,
           owned: player.bowTier >= 1,
           locked: player.hasBow ? null : 'Needs the Bow',
@@ -144,27 +145,22 @@ export const FORGE_SHOP = {
   },
 };
 
-/** One line about a weapon (from SWORDS or STAFFS): its numbers in words, then what's special about it. */
-export function describeWeapon(w, staff) {
-  const bits = [`${w.damage} damage`];
-  const speed = w.speed ?? 1;
-  if (speed !== 1) bits.push(speed >= 1.3 ? 'very fast' : speed > 1 ? 'fast' : speed <= 0.65 ? 'very slow' : 'slow');
-  if (!staff) {
-    if (w.reach >= 2) bits.push('very long reach');
-    else if (w.reach >= 1.6) bits.push('long reach');
-    else if (w.reach < 1) bits.push('short reach');
-    if (w.knockback > 1) bits.push('sends monsters flying');
+/** The same sequence, weather and class bonuses the player would get by equipping this. */
+export function describeWeapon(w, staff, player) {
+  const damage = player ? player.damageWith(w) : w.damage;
+  const stats = [`${damage} damage`, `×${w.speed} speed`];
+  if (staff) {
+    stats.push(`${w.range} range`, `${w.casts} casts`, `${w.cooldown}s rest`);
   } else {
-    if (w.casts && w.casts !== BOLT.casts) bits.push(`${w.casts} bolts before a rest`);
-    if (w.cooldown && w.cooldown < BOLT.cooldown) bits.push('a shorter rest');
-    if (w.range) bits.push('bolts fly twice as far');
+    stats.push(`${w.reach} reach`);
+    if (w.knockback !== 1) stats.push(`×${w.knockback} push`);
   }
-  if (w.heal) bits.push(`beating a monster heals ${healthText(w.heal)} health`);
-  if (w.burn) bits.push('burns every monster nearby');
-  if (w.freeze) bits.push('freezes monsters');
-  if (w.chain) bits.push('lightning jumps to a second monster');
-  const text = bits.join(', ');
-  return `${text[0].toUpperCase()}${text.slice(1)}.`;
+  if (w.heal) stats.push(`wins heal ${healthText(w.heal)} health`);
+  if (w.burn) stats.push('burns nearby monsters');
+  if (w.freeze) stats.push(`freezes for ${w.freeze}s`);
+  if (w.chain) stats.push('lightning jumps');
+  if (weatherBonus(w, player)) stats.push('⚡ −1 dry or snow, +3 rain, +5 lightning');
+  return `<strong>${weaponHint(w, player)}</strong><br>${stats.join(' · ')}`;
 }
 
 /** A weapon as a row of a Shop menu: owned ones can be picked up ("Use"). */
@@ -172,7 +168,7 @@ function weaponItem(player, w, extra = {}) {
   return {
     name: w.name,
     icon: w.icon,
-    description: describeWeapon(w, player.casts),
+    description: describeWeapon(w, player.casts, player),
     price: w.price ?? 0,
     owned: player.ownsWeapon(w.id),
     using: player.weapon === w,

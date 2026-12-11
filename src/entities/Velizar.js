@@ -32,6 +32,7 @@ function flameCone(length, radius, material) {
 export class Velizar extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: S, radius: 2, barHeight: 5.2, colors: ['#ff5a1f', '#a3201c', '#ffd23f'] });
+    this.weakTo = ['ice', 'thrust'];
     this.boss = 'Velizar the Dragon';
     this.isVelizar = true;
     this.awake = false;
@@ -149,6 +150,23 @@ export class Velizar extends Monster {
     return super.hit(game, toPlayer, damage, how);
   }
 
+  get opening() {
+    return this.state === 'rest' && 'Out of breath! Hit now!';
+  }
+
+  get battleHint() {
+    if (this.state === 'windup' || this.state === 'breathe') return 'Fire! Run to his side';
+    if (this.state === 'bite') return 'Bite! Dodge!';
+    return 'Try ice or a thrust';
+  }
+
+  interrupt() {
+    this.state = 'rest';
+    this.timer = attackTime(S.rest);
+    this.warning.visible = false;
+    this.flames.visible = false;
+  }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     if (!this.awake) {
@@ -162,8 +180,13 @@ export class Velizar extends Monster {
     this.biteCooldown -= dt;
     this.moving = 0;
     const inFront = Math.abs(turn) < 0.8 && toPlayer.dist < S.biteRange && !toPlayer.playerDown;
-    if (this.state === 'walk' && inFront && this.biteCooldown <= 0) {
+    if (this.state === 'walk' && this.enraged && this.fireballs && this.tryMove(toPlayer, { shape: 'twins', hint: 'Fireballs! Stay in the gap' })) {
+      this.fireballs = false;
+      return;
+    }
+    if (this.state === 'walk' && inFront && !this.bit && this.biteCooldown <= 0) {
       this.state = 'bite';
+      this.bit = true;
       this.timer = S.biteWindup;
     }
     if (this.state === 'bite') {
@@ -207,6 +230,8 @@ export class Velizar extends Monster {
       this.breathe(dt, game);
       if (this.timer <= 0) {
         this.state = 'rest';
+        this.fireballs = true;
+        this.bit = false;
         this.timer = attackTime(S.rest);
         this.warning.visible = false;
       }
@@ -227,7 +252,7 @@ export class Velizar extends Monster {
     for (let i = 0; i < 3; i++) {
       const a = this.facing + (Math.random() - 0.5) * S.flameWidth * 1.6;
       const d = 1 + Math.random() * S.flameRange;
-      game.particles?.burst(new THREE.Vector3(pos.x + Math.sin(a) * d, 0.4 + Math.random() * 1.2, pos.z + Math.cos(a) * d), {
+      game.particles?.burst(new THREE.Vector3(pos.x + Math.sin(a) * d, pos.y + 0.4 + Math.random() * 1.2, pos.z + Math.cos(a) * d), {
         count: 2,
         colors: ['#ff5a1f', '#ffb02e', '#ffd23f'],
         speed: 2,
@@ -247,7 +272,7 @@ export class Velizar extends Monster {
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz);
     const off = Math.atan2(Math.sin(Math.atan2(dx, dz) - this.facing), Math.cos(Math.atan2(dx, dz) - this.facing));
-    if (dist < S.flameRange + 0.5 && Math.abs(off) < S.flameWidth && p.y < 3) {
+    if (dist < S.flameRange + 0.5 && Math.abs(off) < S.flameWidth && p.y - pos.y < 3) {
       this.burned = true;
       player.takeDamage(game, S.flameDamage + (this.power - this.damage), pos.x, pos.z);
     }

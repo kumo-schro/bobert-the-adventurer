@@ -36,16 +36,22 @@ function pathOf(player) {
  * { kind: 'choice', options: [boost, boost] } (each a BOOSTS entry with its `id`), or null for level 1.
  */
 export function levelKind(player, level) {
-  if (level < 2 || level > LEVELING.maxLevel) return null;
+  if (level < 2) return null;
   const { boosts, abilities } = pathOf(player);
   if (abilities[level]) return { kind: 'ability', ability: { ...abilities[level], level } };
   // Going round the five boosts two at a time: the 1st and 3rd, then the 2nd and 4th, then the 3rd and 5th...
   // An ability at one of LEVELING.abilityLevels takes that level's turn; one anywhere else (like the knight's
   // Shield Bash at 3) skips its pair instead, so the choices at every other level stay what they were (and
   // saved games keep the boosts they picked).
-  let step = 0;
-  for (let l = 2; l < level; l++) if (!(abilities[l] && LEVELING.abilityLevels.includes(l))) step++;
-  const option = (i) => ({ id: boosts[i % boosts.length], ...BOOSTS[boosts[i % boosts.length]] });
+  const lastAbility = LEVELING.abilityLevels.at(-1);
+  const deck = level > lastAbility ? LEVELING.mastery : boosts;
+  let step = level - 2;
+  if (level > lastAbility) step = level - lastAbility - 1;
+  else for (const l of LEVELING.abilityLevels) if (l < level && abilities[l]) step--;
+  const option = (i) => {
+    const id = deck[i % deck.length];
+    return { id, ...BOOSTS[id] };
+  };
   return { kind: 'choice', options: [option(step), option(step + 2)] };
 }
 
@@ -58,18 +64,16 @@ export function pickedBoost(player, level) {
 
 /** The abilities this player has got so far, in the order they came. */
 export function abilitiesOf(player) {
-  const out = [];
-  for (let l = 2; l <= player.level; l++) {
-    const kind = levelKind(player, l);
-    if (kind?.kind === 'ability') out.push(kind.ability);
-  }
-  return out;
+  return Object.entries(pathOf(player).abilities)
+    .filter(([level]) => Number(level) <= player.level)
+    .map(([level, ability]) => ({ ...ability, level: Number(level) }));
 }
 
 /** The lowest level (up to the one they've reached) that's a choice they haven't made yet, or null. */
 export function pendingChoice(player) {
+  const { abilities } = pathOf(player);
   for (let l = 2; l <= player.level; l++) {
-    if (levelKind(player, l)?.kind === 'choice' && player.levelPicks[l] === undefined) return l;
+    if (player.levelPicks[l] === undefined && !abilities[l]) return l;
   }
   return null;
 }

@@ -52,6 +52,7 @@ export class TouchControls extends Entity {
     };
     this.stick.addEventListener('pointerup', endStick);
     this.stick.addEventListener('pointercancel', endStick);
+    this.stick.addEventListener('lostpointercapture', endStick);
 
     for (const button of this.el.querySelectorAll('button')) {
       button.addEventListener('pointerdown', (e) => {
@@ -73,11 +74,28 @@ export class TouchControls extends Entity {
       };
       button.addEventListener('pointerup', release);
       button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', release);
     }
   }
 
   onAdd(game) {
     this.game = game;
+    if (!this.enabled) return;
+    this.onBlur = () => {
+      for (const { code, button } of this.held.values()) {
+        button.classList.remove('down');
+        this.release(code);
+      }
+      this.held.clear();
+      this.stickPointer = null;
+      this.knob.style.transform = '';
+      this.setMove(0, 0);
+    };
+    window.addEventListener('blur', this.onBlur);
+  }
+
+  onRemove() {
+    if (this.enabled) window.removeEventListener('blur', this.onBlur);
   }
 
   press(code) {
@@ -121,6 +139,7 @@ export class TouchControls extends Entity {
     if (!this.enabled) return;
     const p = game.player;
     const hidden = game.isUiOpen() || document.body.classList.contains('title-open');
+    if (hidden && (this.held.size || this.stickPointer !== null)) this.onBlur();
     this.el.classList.toggle('hidden', hidden);
     if (p.classDef.weaponIcon !== this.attackIcon) {
       this.attackIcon = p.classDef.weaponIcon; // a sword, or a mage's staff

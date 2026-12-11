@@ -203,8 +203,11 @@ game.add(new Butterflies());
 const player = game.add(new Player({ x: 0, z: 0 }));
 for (const spot of SEA.sharks.slice(0, monsterStats('shark').count)) addWild(game, () => new Shark(spot));
 // When the editor saves new monster numbers (src/data/monsters.json), monsters already out take them too.
-window.addEventListener('gamedata', () => {
-  for (const m of game.monsters) m.refreshStats?.();
+window.addEventListener('gamedata', ({ detail }) => {
+  if (detail.changed.includes('monsters')) for (const m of game.monsters) m.refreshStats?.();
+  if (detail.changed.includes('weapons')) {
+    for (const menu of game.ui) if (menu instanceof Shop && menu.isOpen) menu.render();
+  }
 });
 game.add(new Grayson(game)); // a friendly fish who gives free buffs (and turns up all over the sea)
 

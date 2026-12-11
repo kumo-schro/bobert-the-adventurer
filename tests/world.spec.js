@@ -109,3 +109,15 @@ for (const [tour, places] of Object.entries(TOURS)) {
     }
   });
 }
+
+test('simultaneous game timers both finish on the same frame when one removes itself', async ({ page }) => {
+  await openGame(page);
+  const fired = await page.evaluate(async () => {
+    const { afterSeconds } = await import('/src/entities/Monster.js');
+    const actions = [];
+    for (const name of ['first', 'second']) afterSeconds(game, 1 / 60, () => actions.push(name));
+    game.test.frame();
+    return actions;
+  });
+  expect(fired).toEqual(['first', 'second']);
+});

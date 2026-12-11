@@ -32,6 +32,15 @@ export function royalSlime(spot) {
  * little slimes splat off it. The elder of Maplewood's last quest.
  */
 export class SlimeKing extends Slime {
+  get splat() {
+    if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'cross', hint: 'Jelly cross! Move diagonally' };
+    return { shape: 'ring', hint: 'Crown ring! Get close' };
+  }
+
+  get battleHint() {
+    return 'Thrust through the jelly';
+  }
+
   constructor(spot) {
     super(spot, { stats: SLIME_KING, color: '#ff9a2e', glow: '#b8480f' });
     this.boss = 'Gloopus the Slime King';
@@ -68,6 +77,16 @@ export class SlimeKing extends Slime {
  * calls night bats (only so many at once). The elder of Hollowmere's last quest.
  */
 export class BatQueen extends NightBat {
+  get screech() {
+    if (!this.enraged) return super.screech;
+    if (this.stageTwoMoves % 2 === 0) return { shape: 'line', rush: true, hint: 'Dive! Move sideways' };
+    return { shape: 'ring', hint: 'Echo ring! Get close' };
+  }
+
+  get battleHint() {
+    return 'Aim for her wings with arrows';
+  }
+
   constructor(spot) {
     super({ ...spot, y: 4 }, { stats: QUEEN, size: QUEEN.size, colors: ['#4a2f6b', '#2a1840', '#ff5ec4'] });
     this.boss = 'Duskwing the Bat Queen';
@@ -105,6 +124,11 @@ export class BatQueen extends NightBat {
  * crystals growing out of it. Its pound covers a much bigger circle. The elder of Emberbrook's last quest.
  */
 export class AmberColossus extends ObsidianGolem {
+  get quake() {
+    if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'cross', hint: 'Cracks! Move diagonally' };
+    return { shape: 'target', hint: 'Crystal! Leave the spot' };
+  }
+
   constructor(spot) {
     const stats = monsterStats('amberColossus');
     super(spot, stats);

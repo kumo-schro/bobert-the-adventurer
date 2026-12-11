@@ -28,6 +28,7 @@ export class CharibdisCave extends Entity {
   constructor({ x, z } = PLACES.charibdisCave) {
     super();
     this.center = { x, z };
+    this.gridReach = OUTER + 3;
     this.inside = false; // only change the camera when we go in or come out
     this.lairSpot = { x, z: z + 1 };
     this.solid = new Set();

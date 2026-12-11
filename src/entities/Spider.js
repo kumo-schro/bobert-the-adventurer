@@ -7,6 +7,7 @@ import { monsterStats } from '../data/db.js';
 export class Spider extends Monster {
   constructor({ x, z }, stats = monsterStats('spider')) {
     super({ x, z, stats, radius: 0.55, barHeight: 1.3, colors: ['#5b3a8c', '#2b1d40', '#ff4d6d'] });
+    this.weakTo = ['slash', 'fire'];
     this.legs = [];
     this.walkPhase = Math.random() * 10;
     this.wanderAngle = Math.random() * Math.PI * 2;
@@ -47,11 +48,16 @@ export class Spider extends Monster {
     }
   }
 
+  get web() {
+    return { shape: 'target', hint: 'Web! Move off the mark' };
+  }
+
   think(dt, game, toPlayer) {
     let dirX;
     let dirZ;
     let speed = this.stats.speed;
     if (this.chasing(toPlayer, this.stats.notice, !game.player.swimming)) {
+      if (this.tryMove(toPlayer, this.web)) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
     } else {
