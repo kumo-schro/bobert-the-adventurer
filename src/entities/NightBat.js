@@ -25,6 +25,7 @@ export class NightBat extends Monster {
     this.phase = Math.random() * 10;
     this.isNightBat = true;
     this.buildModel(colors);
+    this.batchBody();
   }
 
   /** (For monsterXp) a nip, then it flies off. */

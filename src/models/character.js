@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ReliefMaterial } from '../core/relief/ReliefMaterial.js';
 
 const boxCache = new Map();
@@ -197,18 +196,61 @@ export function turnToward(model, angle, dt, speed = 12) {
 
 const mergedMaterial = new ReliefMaterial({ vertexColors: true });
 mergedMaterial.merged = true; // each box's layer and corners come with it (aRelief)
-const _color = new THREE.Color();
-const _normal = new THREE.Vector3();
-const _rotation = new THREE.Matrix3();
+const corner = new THREE.Vector3();
+const normal = new THREE.Vector3();
+const rotation = new THREE.Matrix3();
+const normalMatrix = new THREE.Matrix3();
+
+// All boxes passed here are indexed. Bake their transforms directly into the
+// final buffers. Cloning every box and merging its attributes afterwards was
+// expensive when loading a whole island's worth of people and creatures.
+function joinBoxes(boxes) {
+  let vertices = 0, faces = 0;
+  for (const box of boxes) {
+    vertices += box.geometry.attributes.position.count;
+    faces += box.geometry.index.count;
+  }
+  const position = new Float32Array(vertices * 3);
+  const normals = new Float32Array(vertices * 3);
+  const colors = new Float32Array(vertices * 3);
+  const relief = new Float32Array(vertices * 4);
+  const indices = vertices > 65535 ? new Uint32Array(faces) : new Uint16Array(faces);
+  let v = 0, j = 0;
+  for (const box of boxes) {
+    box.updateMatrix();
+    rotation.setFromMatrix4(box.matrix);
+    normalMatrix.getNormalMatrix(box.matrix);
+    const { geometry, material } = box;
+    const data = geometry.attributes;
+    const layers = material.reliefLayers;
+    for (let i = 0; i < geometry.index.count; i++) indices[j++] = v + geometry.index.getX(i);
+    for (let i = 0; i < data.position.count; i++, v++) {
+      material.color.toArray(colors, v * 3);
+      normal.fromBufferAttribute(data.normal, i).applyNormalMatrix(normalMatrix);
+      normal.toArray(normals, v * 3);
+      corner.fromBufferAttribute(data.position, i).applyMatrix3(rotation);
+      corner.toArray(relief, v * 4);
+      relief[v * 4 + 3] = 15 + 16 * (normal.y > .5 ? layers.x : normal.y < -.5 ? layers.z : layers.y);
+      corner.add(box.position).toArray(position, v * 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('aRelief', new THREE.BufferAttribute(relief, 4));
+  return geometry;
+}
 
 /**
  * Bakes the plain colored boxes in each part of a character (the body, each leg, each arm, the
  * head...) into one mesh per part, so a person takes a handful of draw calls instead of dozens.
  * The parts still move (only boxes that sit side by side in the same group are joined), and
- * glowing, see-through or hidden boxes are left as they are. Only for characters that never
- * change color afterwards (townsfolk, not Bobert).
+ * glowing, see-through or hidden boxes are left as they are. Use independent materials
+ * for creatures that flash on a hit. Bobert's individually dyeable pieces stay separate.
  */
-export function mergeParts(root) {
+export function mergeParts(root, { flashable = false } = {}) {
   const groups = [root];
   root.traverse((o) => o !== root && !o.isMesh && groups.push(o));
   for (const group of groups) {
@@ -216,6 +258,7 @@ export function mergeParts(root) {
       (m) =>
         m.isMesh &&
         m.visible &&
+        m.geometry.index &&
         m.children.length === 0 &&
         m.material?.isReliefMaterial &&
         !m.material.transparent &&
@@ -223,30 +266,7 @@ export function mergeParts(root) {
         m.material.emissive.getHex() === 0,
     );
     if (plain.length < 2) continue;
-    const geometries = plain.map((m) => {
-      m.updateMatrix();
-      const local = m.geometry.attributes.position;
-      const g = m.geometry.clone().applyMatrix4(m.matrix);
-      g.deleteAttribute('uv');
-      const count = g.attributes.position.count;
-      const colors = new Float32Array(count * 3);
-      _color.copy(m.material.color);
-      for (let i = 0; i < count; i++) colors.set([_color.r, _color.g, _color.b], i * 3);
-      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      // Relief: each corner relative to the middle of its box (turned like the box), and its face's layer.
-      _rotation.setFromMatrix4(m.matrix);
-      const layers = m.material.reliefLayers;
-      const relief = new Float32Array(count * 4);
-      for (let i = 0; i < count; i++) {
-        _normal.fromBufferAttribute(g.attributes.normal, i);
-        const layer = _normal.y > 0.5 ? layers.x : _normal.y < -0.5 ? layers.z : layers.y;
-        _normal.fromBufferAttribute(local, i).applyMatrix3(_rotation);
-        relief.set([_normal.x, _normal.y, _normal.z, 15 + 16 * layer], i * 4);
-      }
-      g.setAttribute('aRelief', new THREE.BufferAttribute(relief, 4));
-      return g;
-    });
-    const merged = new THREE.Mesh(mergeGeometries(geometries), mergedMaterial);
+    const merged = new THREE.Mesh(joinBoxes(plain), flashable ? mergedMaterial.clone() : mergedMaterial);
     merged.castShadow = true;
     for (const m of plain) {
       group.remove(m);

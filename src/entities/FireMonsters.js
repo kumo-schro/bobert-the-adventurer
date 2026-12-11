@@ -36,6 +36,7 @@ export class EmberBat extends Monster {
       shine(part(wing, [0.7, 0.05, 0.45], '#ff7a1f', [s * 0.38, 0, 0], { emissive: '#ff5a1f' }), 0.8);
       return wing;
     });
+    this.batchBody();
   }
 
   /** (For monsterXp) a nip, then it flies off. */
@@ -86,6 +87,7 @@ export class MagmaSlime extends Monster {
     part(this.shape, [1.05, 0.2, 1.05], '#2b2422', [0, 0.72, 0]); // a dark crust on top
     part(this.shape, [0.3, 0.12, 0.3], '#2b2422', [0.25, 0.35, 0.5]);
     for (const s of [-1, 1]) part(this.shape, [0.14, 0.18, 0.04], '#1d1d1d', [s * 0.2, 0.5, 0.51]); // eyes
+    this.batchBody();
   }
 
   think(dt, game, toPlayer) {
@@ -154,6 +156,7 @@ export class ObsidianGolem extends Monster {
     this.warning.position.y = 0.06;
     this.warning.visible = false;
     this.object3d.add(this.warning);
+    this.batchBody();
   }
 
   /** How far the pound reaches (the red circle). */

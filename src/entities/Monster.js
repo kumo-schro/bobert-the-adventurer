@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
-import { part } from '../models/character.js';
+import { part, mergeParts, disposeModel } from '../models/character.js';
 import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART, healthText } from '../config.js';
 import { monsterStats } from '../data/db.js';
 import { MonsterMove, clearPath } from './MonsterMove.js';
@@ -149,6 +149,7 @@ export class Monster extends Entity {
     this.rest = 0;
     this.stageTwoMoves = 0;
     this.flashTimer = 0;
+    this.flashing = false;
     this.contactCooldown = 0;
     this.lastSwing = -1;
     this.aggro = false;
@@ -194,6 +195,13 @@ export class Monster extends Entity {
     this.object3d.add(this.healthBar);
   }
 
+  // Only opt in when all animated parts pivot on groups. Meshes such
+  // as a snake's moving segments need to keep their own transforms.
+  batchBody() {
+    mergeParts(this.body, { flashable: true });
+    this.batched = true;
+  }
+
   onAdd(game) {
     this.game = game;
     // On a hill: walkers start on the ground, and flyers that hover at a height (overGround) go
@@ -211,6 +219,7 @@ export class Monster extends Entity {
 
   onRemove(game) {
     this.finishMove(false);
+    if (this.batched) disposeModel(this.object3d);
     const i = game.colliders.indexOf(this.collider);
     if (i !== -1) game.colliders.splice(i, 1);
     const m = game.monsters.indexOf(this);
@@ -248,6 +257,7 @@ export class Monster extends Entity {
       const pos = this.object3d.position;
       this.game.floatText?.(pos.clone().setY(pos.y + this.radius * 2 + 1.2), '!', 'alert');
     }
+    this.provoked = false;
     return this.aggro;
   }
 
@@ -344,10 +354,8 @@ export class Monster extends Entity {
     } else if (this.special) {
       // Freezing a normal monster freezes its wind-up too. Bosses stay committed.
       if (this.stunTimer <= 0 || this.boss) this.special.update(dt);
-    } else if (this.rest <= 0 && this.stunTimer <= 0) {
-      this.think(dt, game, toPlayer);
-      this.provoked = false;
-    } else if (this.rest > 0) this.velocity.set(0, 0, 0);
+    } else if (this.rest <= 0 && this.stunTimer <= 0) this.think(dt, game, toPlayer);
+    else if (this.rest > 0) this.velocity.set(0, 0, 0);
 
     // Physics
     if (this.flying) this.fly(dt);
@@ -456,10 +464,18 @@ export class Monster extends Entity {
     this.flashing = on;
     this.body.traverse((o) => {
       if (!o.material?.emissive) return;
-      o.userData.emissive ??= { color: o.material.emissive.clone(), intensity: o.material.emissiveIntensity };
-      const original = o.userData.emissive;
-      o.material.emissive.copy(on ? new THREE.Color('#ffffff') : original.color);
-      o.material.emissiveIntensity = on ? 0.9 : original.intensity;
+      // A jelly's bubbles share a material. Remember its colour once, even
+      // when hit in the first frame before any mesh has rendered.
+      const m = o.material;
+      if (on) {
+        m.userData.beforeFlash ??= { color: m.emissive.clone(), intensity: m.emissiveIntensity };
+        m.emissive.setHex(0xffffff);
+        m.emissiveIntensity = .9;
+      } else if (m.userData.beforeFlash) {
+        m.emissive.copy(m.userData.beforeFlash.color);
+        m.emissiveIntensity = m.userData.beforeFlash.intensity;
+        m.userData.beforeFlash = null;
+      }
     });
   }
 

@@ -30,6 +30,7 @@ export class Gargoyle extends Monster {
     this.retreatTimer = 0;
     this.flap = Math.random() * 10;
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) a nip, then it flies off. */

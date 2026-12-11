@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part, mergeParts } from '../models/character.js';
 import { monsterStats } from '../data/db.js';
 
 // The jungle's monsters: giant Venus fly traps, snakes, gorillas, frogs and panthers, the Viniac,
@@ -33,6 +33,7 @@ export class FlyTrap extends Monster {
     this.cooldown = Math.random();
     this.snap = 0; // jaw closing animation
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) the snap. */
@@ -202,6 +203,7 @@ export class Gorilla extends Monster {
       part(leg, [0.38, 0.12, 0.5], '#5a4a42', [0, -0.66, 0.04]); // feet
       return leg;
     });
+    this.batchBody();
   }
 
   think(dt, game, toPlayer) {
@@ -248,6 +250,7 @@ export class Frog extends Monster {
       part(this.body, [0.08, 0.08, 0.06], '#1d1d1d', [s * 0.2, 0.5, 0.33]);
       part(this.body, [0.18, 0.12, 0.4], color, [s * 0.35, 0.1, -0.1]); // legs
     }
+    this.batchBody();
   }
 
   think(dt, game, toPlayer) {
@@ -298,6 +301,7 @@ export class Panther extends Monster {
       part(leg, [0.18, 0.55, 0.2], black, [0, -0.27, 0]);
       this.legs.push(leg);
     }
+    this.batchBody();
   }
 
   get pounce() {
@@ -325,8 +329,6 @@ export class Panther extends Monster {
 
 const VINE_GREEN = '#2e7d32';
 const VINE_DARK = '#1b5e20';
-const vineWarning = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.4, depthWrite: false });
-
 /** One of the Viniac's huge arms: a chain of thorny segments. */
 function vineArm(parent, length) {
   const root = new THREE.Group();
@@ -367,8 +369,10 @@ export class Vine extends Monster {
     this.boss = 'The Viniac';
     this.isVine = true;
     this.slams = [];
+    this.spareArms = [];
     this.slamTimer = 2;
     this.buildModel();
+    this.batchBody();
   }
 
   get arenaRadius() {
@@ -420,8 +424,27 @@ export class Vine extends Monster {
     return this.slams.length ? 'Thorns! Keep moving' : 'Try fire or slashes';
   }
 
+  // Reuse one rig for each simultaneous slam. The old arms each left a
+  // circle on the GPU and built another 24 materials on every attack.
+  takeArm() {
+    const spare = this.spareArms.pop();
+    if (spare) return spare;
+    const arm = vineArm(this.object3d, 8);
+    mergeParts(arm.root, { flashable: true });
+    const warning = new THREE.Mesh(new THREE.CircleGeometry(1, 24),
+      new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.4, depthWrite: false }));
+    warning.rotation.x = -Math.PI / 2;
+    this.object3d.add(warning);
+    return { arm, warning };
+  }
+
+  putAway({ arm, warning }) {
+    arm.root.visible = warning.visible = false;
+    this.spareArms.push({ arm, warning });
+  }
+
   interrupt() {
-    for (const s of this.slams) this.object3d.remove(s.arm.root, s.warning);
+    for (const s of this.slams) this.putAway(s);
     this.slams.length = 0;
     this.volley = 0;
     this.slamTimer = attackTime(VINE.slamEvery);
@@ -442,11 +465,10 @@ export class Vine extends Monster {
       this.slamTimer = attackTime(VINE.slamEvery);
       this.volley = (this.volley ?? 0) + 1;
       const p = game.player.object3d.position;
-      const arm = vineArm(this.object3d, 8);
+      const { arm, warning } = this.takeArm();
       const radius = VINE.slamRadius;
-      const warning = new THREE.Mesh(new THREE.CircleGeometry(radius, 24), vineWarning);
-      warning.rotation.x = -Math.PI / 2;
-      this.object3d.add(warning);
+      warning.scale.setScalar(radius);
+      arm.root.visible = warning.visible = true;
       this.slams.push({ x: p.x + (Math.random() - 0.5), z: p.z + (Math.random() - 0.5), timer: VINE.slamWindup, radius, arm, warning });
     }
   }
@@ -474,7 +496,7 @@ export class Vine extends Monster {
         if (!player.dead && !player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < s.radius) player.takeDamage(game, this.power, pos.x, pos.z);
       }
       if (s.timer < -0.5) {
-        this.object3d.remove(s.arm.root, s.warning);
+        this.putAway(s);
         this.slams.splice(this.slams.indexOf(s), 1);
       }
     }

@@ -15,15 +15,6 @@ function pivot(parent, x, y, z) {
   return group;
 }
 
-// One draw per moving piece. A hit flashes this monster alone, so give it its
-// own copies of the merged material (the original is shared with townspeople).
-function finish(root) {
-  mergeParts(root);
-  root.traverse((mesh) => {
-    if (mesh.material?.merged) mesh.material = mesh.material.clone();
-  });
-}
-
 export function rimehare(root) {
   part(root, [0.72, 0.75, 0.74], blue, [0, 0.77, -0.08]);
   part(root, [0.54, 0.57, 0.2], snow, [0, 0.75, 0.25]);
@@ -52,7 +43,7 @@ export function rimehare(root) {
     part(foot, [0.08, 0.13, 0.18], snow, [0, 0.14, 0.46]).rotation.x = -0.62;
     return { foot, s };
   });
-  finish(root);
+  mergeParts(root, { flashable: true });
   return { root, ears, skates };
 }
 
@@ -88,7 +79,7 @@ export function bellwing(root) {
     }
     return { wing, s };
   });
-  finish(root);
+  mergeParts(root, { flashable: true });
   return { root, tail, wings };
 }
 
@@ -135,6 +126,6 @@ export function hush(root) {
     }
     return { wing, s };
   });
-  finish(root);
+  mergeParts(root, { flashable: true });
   return { root, head, wings, chest, antlers };
 }

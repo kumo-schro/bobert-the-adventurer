@@ -28,6 +28,7 @@ export class Slime extends Monster {
     this.hopTimer = 1;
     this.squash = 0;
     this.buildModel(color, glow, artifact);
+    this.batchBody();
   }
 
   /** The Gelationus Slime from the merchant's quest: big, tough, and carrying the artifact. */

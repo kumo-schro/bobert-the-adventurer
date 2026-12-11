@@ -12,6 +12,7 @@ export class Spider extends Monster {
     this.walkPhase = Math.random() * 10;
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.buildModel();
+    this.batchBody();
   }
 
   buildModel() {
