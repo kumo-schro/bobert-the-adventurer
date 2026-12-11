@@ -11,6 +11,7 @@ const REGIONS = [
   { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 125 },
   { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 112 },
   { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 150 },
+  { id: 'frost', name: 'Frostreach', ...PLACES.frost, half: 122 },
   { id: 'isle', name: 'Amberfall', ...PLACES.pathIsle, half: 300 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
   { id: 'deep', name: 'The Deep', x: PLACES.deep.x, z: PLACES.deep.z, half: 70 },
@@ -92,6 +93,7 @@ export class MapScreen extends Entity {
         if (!game.isWalkable(x, z, -1)) continue;
         const beach = r.id === 'home' && game.terrain && !game.terrain.isGrass(x, z) && game.terrain.isInside(x, z, -2);
         ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'deep' ? '#a39c78' : r.id === 'isle' ? '#d89748' : '#86cf63';
+        if (r.id === 'frost') ctx.fillStyle = game.frost.onIce(x, z) ? '#6ab2dd' : '#c5dfed';
         ctx.fillRect(ix, iy, 1, 1);
         // Hills are paler the higher they go.
         const h = r.id === 'dream' || r.id === 'deep' ? 0 : Math.min(7, game.heightAt(x, z));
@@ -202,6 +204,14 @@ export class MapScreen extends Entity {
       this.label(r, game.tulane.courtyard.x, game.tulane.courtyard.z, 'Castle');
       for (const t of game.tulane.towns) this.label(r, t.center.x, t.center.z, t.name);
     }
+    if (r.id === 'frost') {
+      const f = game.frost;
+      this.label(r, f.harbor.x, f.harbor.z, 'Bellhaven');
+      this.label(r, f.taviSpot.x, f.taviSpot.z, 'Tavi');
+      this.label(r, f.winstonSpot.x, f.winstonSpot.z, 'Winston');
+      this.label(r, f.roost.x, f.roost.z, 'Owl roost');
+      for (const b of f.bells) this.label(r, b.x, b.z, b.name, b.color);
+    }
     if (r.id === 'deep' && game.deep) {
       this.label(r, game.deep.wreckSpot.x, game.deep.wreckSpot.z, 'Sunken ship');
       this.label(r, game.deep.liftSpot.x, game.deep.liftSpot.z, 'Way up');
@@ -261,6 +271,7 @@ export class MapScreen extends Entity {
       p.visitedJungle && { ...PLACES.jungle, label: 'Jungle' },
       p.visitedFire && { ...PLACES.fireIsland, label: 'Fire island' },
       p.visitedTulane && { ...PLACES.tulane, label: 'Tulane' },
+      p.visitedFrost && { ...PLACES.frost, label: 'Frostreach' },
       p.visitedIsle && { ...PLACES.pathIsle, label: 'Amberfall' },
     ].filter(Boolean);
     for (const f of far) this.edgeArrow(r, f.x, f.z, f.label, '#ffffff');

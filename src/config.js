@@ -973,6 +973,7 @@ export const PLACES = {
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
   tulane: { x: -900, z: 900, radius: 105 }, // Tulane Kingdom, where Bobert comes from (the intro starts here): the castle, and a town on each side of the road up to it
   pathIsle: { x: 900, z: -900, radius: 250 }, // Amberfall (once the Isle of Paths): a huge island with the Hall of Paths, where you choose a subclass, and three villages (Winston takes you, after King Stuart)
+  frost: { x: 900, z: 900, radius: 88 }, // Frostreach, across the ice shelf with Winston
   deep: { x: -900, z: -900, radius: 54 }, // the Deep: the bottom of a sea trench, where a Tulane treasure ship sank (built far away)
   deepDive: { x: -72, z: -360 }, // where you dive down to the Deep, out at sea south of the island
 };

@@ -1981,6 +1981,35 @@ body.touch .dialog-next kbd {
   animation: prompt-in 0.18s ease-out;
 }
 
+.prompt-meter {
+  position: absolute;
+  bottom: calc(100% + 11px);
+  left: 6%;
+  width: 88%;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #27354f var(--from), #ffd15d var(--from) var(--to), #27354f var(--to));
+  box-shadow: 0 0 0 3px #152337, 0 2px 8px #15233788;
+}
+
+.prompt-meter::after {
+  content: '';
+  position: absolute;
+  left: var(--point);
+  top: 50%;
+  width: 7px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: white;
+  box-shadow: 0 0 0 2px #152337;
+}
+
+.prompt.ready {
+  color: #ffeb95;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 12px #ffca4980;
+}
+
 .prompt kbd {
   font-size: 15px;
   min-width: 1.9em;

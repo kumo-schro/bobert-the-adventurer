@@ -211,6 +211,7 @@ export class IsleBossQuest extends Quest {
     this.boss = null;
     this.stage = 'offer';
     game.questLog.remove(this.id);
+    game.onStoryStep?.();
   }
 }
 

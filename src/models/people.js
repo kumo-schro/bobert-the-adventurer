@@ -3,7 +3,27 @@ import { part } from './character.js';
 // Outfits for the townsfolk. Each entry is the colors for createCharacter() plus a
 // `decorate(model)` that adds hats, beards, aprons... Add new looks here.
 
+function winterCoat(skin, coat, scarf, hat, trim) {
+  return {
+    colors: { skin, shirt: coat, pants: '#30374e', shoes: '#5d372b', hair: '#31202a' },
+    decorate({ root, head, handR }) {
+      part(head, [.8, .22, .78], hat, [0, .69, 0]);
+      part(head, [.9, .12, .82], trim, [0, .55, 0]);
+      part(head, [.23, .22, .23], scarf, [0, .89, 0]);
+      for (const s of [-1, 1]) part(head, [.18, .35, .3], hat, [s * .4, .33, .01]);
+      part(root, [.78, .2, .47], scarf, [0, 1.35, 0]);
+      part(root, [.21, .48, .12], scarf, [-.21, 1.18, .23]);
+      part(root, [.69, .11, .44], trim, [0, .72, 0]);
+      part(handR, [.27, .24, .32], hat, [0, -.05, .03]);
+    },
+  };
+}
+
 export const LOOKS = {
+  keeper: winterCoat('#8c573c', '#e97b2d', '#00d2b5', '#193f68', '#fff3de'),
+  bellmaker: winterCoat('#f0b477', '#235887', '#ec5947', '#904547', '#f6bf64'),
+  cook: winterCoat('#b07054', '#a4375b', '#83d1f1', '#fff6d4', '#773852'),
+  angler: winterCoat('#e0a777', '#33806b', '#ffd34b', '#714c9d', '#e3d7fb'),
   merchant: {
     colors: { skin: '#f1c27d', shirt: '#7b3fd1', pants: '#3b2a5a', shoes: '#4a2f1a', hair: '#d9d9d9' },
     decorate({ head, root }) {

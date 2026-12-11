@@ -68,7 +68,7 @@ export class Sky extends Entity {
           if (aurora > 0. && h > 0.) {
             // Two moving bands with vertical rays. Integer frequencies meet at the seam.
             float a = atan(dir.x, dir.z);
-            float edge = .16 + .05 * sin(a * 6. + skyTime * .32) + .025 * sin(a * 13. - skyTime * .24);
+            float edge = .095 + .04 * sin(a * 6. + skyTime * .32) + .025 * sin(a * 13. - skyTime * .24);
             float rays = .76 + .12 * sin(75. * a + skyTime) + .12 * sin(121. * a - skyTime);
             float veil = smoothstep(edge - .025, edge, h) * (1. - smoothstep(edge, edge + .27, h));
             float high = smoothstep(edge + .04, edge + .08, h) * (1. - smoothstep(edge + .08, edge + .45, h));

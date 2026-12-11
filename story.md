@@ -302,5 +302,14 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - Each of the three lamps around the Stone has a window for the flame and another for the sun glass. When all six windows glow, light the lamps in any order. Night falls and the paper lanterns float up into the sky. They come back every night.
 - Pella gives you the **Lantern Charm**. Once each day it catches you when you’d be knocked out, leaving you with 1 health. It comes back at sunrise. You can check it in the pause menu.
 
+## Frostreach and the missing music
+*Checkpoint `frost` starts at the pier in Bellhaven.*
+
+- Bring back any village flame or finish one of Ida’s expeditions. Winston can now take you from Amberfall’s south beach to Frostreach. You can finish the fair whenever you like. Once you’ve made the crossing, Captain Finn knows the way too.
+- Snow squalls sweep across a frozen lake. At night the northern lights dance over the firs. Hold the run button on blue ice to skate, then let go to turn or walk up to a friend. Look for four hidden chests, a crystal in the harbor and another below the owl roost. Lumi sells food and Fenn has a tip for skaters.
+- **Mira’s little fleet.** Without the harbor bells to guide them, Pea, Bean and Sprout are stuck on the snowbanks. Whistle to each puffin. They’ll waddle along in your tracks all the way back to Mira.
+- **Bells Across the Ice.** Find Tavi at the purple cottage. Ring the Pine, Tide and Crown Bells in any order. When the weight swings into the gold, tap Use. The bells need one, two and three notes. Each miss makes the target a little wider. The crystal remembers every note you’ve played. The three bells play the opening call of Frostreach’s music.
+- **The Hush.** Trip a skating Rimehare with a thrust and interrupt a Bellwing in flight. At the northern roost an antlered owl has been collecting the sounds of the bells. Step inside the ring, dodge the crossing paths, then watch for both together. When she bows, strike back. Return to Tavi for the owl’s feather. Hold jump on the way down to glide, even when you’re back home.
+
 ## What happens next?
 

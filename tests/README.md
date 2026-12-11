@@ -11,6 +11,7 @@ doesn't require changing the test.
 | `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths. |
 | `moves.spec.js` | Weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. |
 | `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. The slime boss changes attacks and shows a hint in the second stage. |
+| `frost.spec.js` | Sail both ways, skate, check local snowfall, guide Mira’s flock, save midway through a bell, fight the owl and glide. |
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
 | `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Flyers clear hills, shrines fade out of the way and treasure lands on slopes. |
 | `story.spec.js` | Four acts cover the story checkpoints, major quests, fights, travel and directions to the next objective. The first boss fight runs with normal player damage. Bram offers the Amber Colossus quest first. |
@@ -62,7 +63,7 @@ To add a new one (after a big change to what's saved): add it to `MAKE` in `save
 
 Run `npm run profile` to tour the village, jungle, Amberfall and dream in a fresh Chromium profile.
 The script starts its own local Vite server, orbits the camera once per stop and prints timings.
-For a longer trip try `npm run profile -- --places=village,road,jungle,amberfall,tulane,fire,dream,deep,mine --frames=300 --out=/tmp/bobert.json`.
+For a longer trip try `npm run profile -- --places=village,road,jungle,amberfall,frost,tulane,fire,dream,deep,mine --frames=300 --out=/tmp/bobert.json`.
 The road stop runs up the beach road on Amberfall to exercise streaming. Use `--shots=/tmp/bobert`
 to keep a picture at each stop. `--cpu` records a DevTools CPU profile of loading next to the JSON.
 Profiling itself adds overhead, so leave it off when comparing timings.

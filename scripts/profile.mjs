@@ -73,6 +73,7 @@ try {
       const route = {
         village: () => test.teleport(0, 0),
         jungle: () => game.jungle.travel(game),
+        frost: () => game.frost.travel(game),
         amberfall: () => test.teleport(game.pathIsle.hall.x, game.pathIsle.hall.z - 6),
         road: () => game.pathIsle.travel(game),
         dream: () => game.dreamPortal.enter(game),

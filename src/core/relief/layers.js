@@ -473,6 +473,22 @@ function ripples(u, v) {
   return [h, [1, 1, 1], 1];
 }
 
+// Wind-packed powder and deep blue glacial ice. Hairline cracks catch the light
+// below a slick surface. Both tile across the half-block relief on Frostreach.
+function powder(u, v) {
+  const drift = vnoise(u, v, 3, 7, 300);
+  const flakes = vnoise(u, v, 58, 58, 301);
+  const h = .67 + .24 * drift + .09 * flakes;
+  return [h, grey(.88 + .08 * drift + .06 * flakes), 1];
+}
+function glacier(u, v) {
+  const sheet = worley(u, v, 3, 302);
+  const vein = 1 - smooth(.003, .025, sheet.f2 - sheet.f1);
+  const depth = vnoise(u, v, 6, 6, 303);
+  const l = .72 + .23 * depth + .18 * vein;
+  return [.96 - vein * .2 + depth * .04, [l, l, 1], 1 - vein * .5];
+}
+
 export const LAYERS = [
   { name: 'grassTop', gen: grassTop, depth: 0.12, bevel: 0.05, rough: 0.85 },
   { name: 'grassSide', gen: grassSide, depth: 0.16, bevel: 0.05, rough: 0.9 },
@@ -500,6 +516,8 @@ export const LAYERS = [
   { name: 'metal', gen: metal, depth: 0.0, bevel: 0.015, rough: 0.35, metal: 1 },
   { name: 'gloss', gen: gloss, depth: 0, bevel: 0.04, rough: 0.15 },
   { name: 'glass', gen: glass, depth: 0, bevel: 0.03, rough: 0.08 },
+  { name: 'powder', gen: powder, depth: .042, bevel: .04, rough: .82, scale: .55 },
+  { name: 'glacier', gen: glacier, depth: .022, bevel: .014, rough: .23, scale: .18 },
   { name: 'ripples', gen: ripples, depth: 0.15, bevel: 0, rough: 0.05 },
 ];
 export const L = Object.fromEntries(LAYERS.map((l, i) => [l.name, i]));

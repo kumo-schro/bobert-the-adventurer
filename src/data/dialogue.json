@@ -2874,5 +2874,175 @@
     "lines": [
       "Dad folded the corners twice, like this. That's why those little paper lanterns can ride the wind all night."
     ]
+  },
+  "quest.puffins.title": {
+    "speaker": "Mira",
+    "kind": "title",
+    "place": "Frostreach – Bellhaven",
+    "when": "Name of the The Little Fleet quest in the quest log.",
+    "text": "The Little Fleet"
+  },
+  "quest.puffins.offer": {
+    "speaker": "Mira",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "First conversation with Mira at the harbor, before gathering the three puffins.",
+    "lines": [
+      "Oh, good. A pair of boots. I was hoping for wings, but boots will do.",
+      "My three puffins went skating on the lake. Then the bells went quiet, and now the little fools can't find their way home.",
+      "They're on the snowbanks out on the blue ice. Give each one a whistle and they'll follow you back. I'll have a bucket of sprats ready."
+    ]
+  },
+  "quest.puffins.active": {
+    "speaker": "Mira",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Speaking to Mira with puffins still missing.",
+    "lines": [
+      "Look for bright scarves on the ice. I knitted all three. Bean ate half of his."
+    ]
+  },
+  "quest.puffins.turnIn": {
+    "speaker": "Mira",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Returning to Mira with the whole flock.",
+    "lines": [
+      "Pea! Sprout! Bean, where's the OTHER half of your scarf?",
+      "Thank you, Bobert. Could you check on Tavi? He's by the purple cottage. He hasn't put his hammer down since the bells went quiet."
+    ]
+  },
+  "quest.puffins.complete": {
+    "speaker": "Mira",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Returning after Mira has the puffins back.",
+    "lines": [
+      "Hear those tiny feet on the boards? That's how I know I'm about to lose my lunch."
+    ]
+  },
+  "quest.frostBells.title": {
+    "speaker": "Tavi",
+    "kind": "title",
+    "place": "Frostreach – Bellhaven",
+    "when": "Name of the Bells Across the Ice quest in the quest log.",
+    "text": "Bells Across the Ice"
+  },
+  "quest.frostBells.locked": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Talking to Tavi while Mira is still waiting for her puffins.",
+    "lines": [
+      "I can fix a bell. I can't catch a puffin. Would you give Mira a hand down at the harbor?"
+    ]
+  },
+  "quest.frostBells.offer": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Speaking to Tavi once Mira has her flock back.",
+    "lines": [
+      "The fog rolled in last week. I made the bells louder so the fishing boats could find us. They rang once. Then a huge white owl flew over, and the sound went with her.",
+      "I've fitted new clappers. Watch the little weight swing under each bell. Give the rope a tug when the weight lines up with the gold mark.",
+      "Try all three. If they answer, we might find out where she went."
+    ]
+  },
+  "quest.frostBells.active": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Talking to Tavi before all three bells have sounded.",
+    "lines": [
+      "Watch for the weight to turn gold. Pull the rope then. Take as many tries as you like. Even I miss sometimes."
+    ]
+  },
+  "quest.frostBells.turnIn": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Returning to Tavi after all three bell towers answer.",
+    "lines": [
+      "There! That last note came back from the north. That's where the owl nests.",
+      "Oh. I turned the bells up loud just as she was settling her chick to sleep. No wonder she took the sound."
+    ]
+  },
+  "quest.frostBells.complete": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Tavi's reply when the bells are restored, before his next quest.",
+    "lines": [
+      "I think I can make the bells a little softer."
+    ]
+  },
+  "quest.hush.title": {
+    "speaker": "Tavi",
+    "kind": "title",
+    "place": "Frostreach – Bellhaven",
+    "when": "Name of the The Hush quest in the quest log.",
+    "text": "The Hush"
+  },
+  "quest.hush.offer": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Speaking to Tavi after finding the owl, or trying again after a knockout at the roost.",
+    "lines": [
+      "I've lined the bells with felt. Now we need to bring their voices back. Will you go up to the roost?",
+      "We call her the Hush. She keeps the sound in her antlers. Dodge the echoes and strike when she bows. That should shake the notes loose."
+    ]
+  },
+  "quest.hush.active": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Speaking to Tavi while The Hush guards the roost.",
+    "lines": [
+      "Stay inside the ring. Step between the crossed lines. When you see both at once, jump just as the ice lights up."
+    ]
+  },
+  "quest.hush.turnIn": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Returning to Tavi after beating The Hush.",
+    "lines": [
+      "Listen. The boats can hear us again. And up at the roost? One tiny snore.",
+      "The Hush left you a feather. Hold down jump as you fall and you'll float like she does."
+    ]
+  },
+  "quest.hush.complete": {
+    "speaker": "Tavi",
+    "kind": "speech",
+    "place": "Frostreach – Bellhaven",
+    "when": "Speaking to Tavi after earning the feather.",
+    "lines": [
+      "The bells are just loud enough now. Sometimes, after the last note, I hear a little hoot."
+    ]
+  },
+  "chat.fenn": {
+    "speaker": "Fenn",
+    "kind": "speech",
+    "place": "Frostreach – south shore of the lake",
+    "when": "Talking to Fenn near the south edge of the frozen lake.",
+    "lines": [
+      "Shh. I'm listening for a bite.",
+      "My best skating trick? Let go of run before the turn. My second best is falling on a snowbank."
+    ]
+  },
+  "shop.lumi.greeting": {
+    "speaker": "Lumi",
+    "kind": "shop",
+    "place": "Frostreach – Bellhaven",
+    "when": "Opening the food stall beside the red cottage.",
+    "text": "Cold fingers? Wrap them around something fresh from the oven."
+  },
+  "shop.lumi.bought": {
+    "speaker": "Lumi",
+    "kind": "shop",
+    "place": "Frostreach – Bellhaven",
+    "when": "Buying food from Lumi.",
+    "text": "There you go. Keep it away from that puffin in the yellow scarf."
   }
 }

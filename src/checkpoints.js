@@ -404,6 +404,17 @@ export const CHECKPOINTS = [
       go(game, p.x, p.z - 3, { facing: 0 });
     },
   },
+  {
+    id: 'frost',
+    label: '30. Frostreach · Bellhaven',
+    setup(game) {
+      skipQuest(game, game.fair);
+      game.player.visitedIsle = true;
+    },
+    place(game) {
+      game.frost.travel(game);
+    },
+  },
 ];
 
 /** Set the game up as it would be at checkpoint `id` (on a freshly loaded game). */

@@ -57,6 +57,7 @@ const PLACES = {
   'the jungle': { go: () => game.jungle.travel(game), area: 'the jungle island' },
   'the fire island': { go: () => game.fireIsland.travel(game) },
   'Tulane Kingdom': { go: () => game.tulane.travel(game) },
+  Frostreach: { go: () => game.frost.travel(game) },
   Amberfall: { go: () => game.pathIsle.travel(game) },
   'the Deep': { go: () => game.deep.travel(game) },
   'the dream': { go: () => game.dreamPortal.enter(game), area: 'the dream dimension' },
@@ -69,7 +70,7 @@ const PLACES = {
 const TOURS = {
   'home: the village and the tower top': ['the village', 'the tower top'],
   'across the sea: the jungle, the fire island and Tulane': ['the jungle', 'the fire island', 'Tulane Kingdom'],
-  'far away: Amberfall, the Deep and the dream': ['Amberfall', 'the Deep', 'the dream'],
+  'far away: Amberfall, Frostreach, the Deep and the dream': ['Amberfall', 'Frostreach', 'the Deep', 'the dream'],
   "down in Amberfall's dungeons": ['the Old Amber Mine', 'the Echo Caves', 'the Sunstone Vault'],
 };
 

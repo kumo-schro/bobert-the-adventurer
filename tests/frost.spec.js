@@ -1,0 +1,117 @@
+import { test, expect, openGame, saveAndLoad } from './helpers.js';
+
+test('sail with Winston, skate over the lake and leave the snow behind on the voyage home', async ({ page }) => {
+  await openGame(page, { checkpoint: 'fair' });
+  const trip = await page.evaluate(() => {
+    const t = game.test;
+    const p = game.player;
+    t.closeMenus();
+    game.pathIsle.travel(game);
+    const sail = (spot, dest) => {
+      t.teleport(spot.x, spot.z - 1.6);
+      t.step(.15);
+      t.press('interact');
+      const shop = game.ui.find(m => m.isOpen && m.items);
+      const choice = shop?.items().findIndex(item => item.name.includes(dest)) ?? -1;
+      if (choice < 0) return false;
+      t.pressKey('Digit' + (choice + 1));
+      t.step(.4);
+      return true;
+    };
+    game.weather.set('rain');
+    if (!sail(game.pathIsle.winstonSpot, 'Frostreach')) return { sailed: false };
+    const snow = game.weather.kind;
+    const f = game.frost;
+    const speed = (x, z) => {
+      t.teleport(x, z);
+      t.aimAt(x, z + 15);
+      t.hold('forward');
+      t.hold('dodge');
+      t.step(.98);
+      const speed = p.velocity.length();
+      t.releaseAll();
+      t.step(1.2);
+      return speed;
+    };
+    const normal = speed(f.arrive.x, f.arrive.z);
+    const fast = speed(f.center.x, f.center.z - 18);
+    const stopped = p.velocity.length() < .2;
+    const sailed = sail(f.winstonSpot, 'Home');
+    const home = game.areaOf(p.object3d.position.x, p.object3d.position.z);
+    return { sailed, snow, glided: fast > normal, stopped, home, weather: game.weather.kind };
+  });
+  expect(trip).toEqual({ sailed: true, snow: 'snow', glided: true, stopped: true, home: 'home', weather: 'rain' });
+});
+
+test('guide the puffins, finish a bell tune after reloading, defeat The Hush and glide', async ({ page }) => {
+  await openGame(page, { checkpoint: 'frost' });
+  // At the wrong house, the bellmaker should point to Mira in his own words.
+  const directions = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    const q = game.quests.frostBells;
+    t.hopNear(q.giver.object3d.position, 3);
+    t.talkTo(q.giver);
+    const pages = game.dialog.pages;
+    t.closeDialog();
+    return { pages, expected: q.text.locked };
+  });
+  expect(directions.pages).toEqual(directions.expected);
+  const birds = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    game.player.godMode = true;
+    const q = game.quests.puffins;
+    if (!q) return { done: false };
+    const run = t.playQuest(q, { talkFirst: q.giver });
+    const next = game.questLog.entries.get('next')?.target?.name;
+    return { ...run, next };
+  });
+  expect(birds.done, JSON.stringify(birds.steps)).toBe(true);
+  expect(birds.next).toBe('Tavi');
+  const first = await page.evaluate(() => {
+    const q = game.quests.frostBells;
+    const t = game.test;
+    t.hopNear(q.giver.object3d.position, 3);
+    t.talkTo(q.giver);
+    t.closeDialog();
+    const bell = q.bells.at(-1);
+    t.hopNear(bell.questPosition, 3);
+    t.walkTo(bell.questPosition.x, bell.questPosition.z, { within: 1.5 });
+    const ready = () => game.dialog.promptLabel.textContent.includes('Ring now');
+    t.step(4, ready);
+    t.press('interact');
+    return { strikes: bell.strikes, stage: q.stage };
+  });
+  expect(first.stage).toBe('active');
+  expect(first.strikes).toBeGreaterThan(0);
+  const { before, after } = await saveAndLoad(page);
+  expect(after.quests.frostBells).toEqual(before.quests.frostBells);
+  const final = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    game.player.godMode = true;
+    const q = game.quests.frostBells;
+    for (const bell of q.bells) {
+      t.hopNear(bell.questPosition, 3);
+      t.walkTo(bell.questPosition.x, bell.questPosition.z, { within: 1.5 });
+      for (let i = 0; !bell.done && i < 5; i++) {
+        t.step(5, () => game.dialog.promptLabel.textContent.includes('Ring now'));
+        t.press('interact');
+        t.step(.4);
+      }
+    }
+    if (q.stage !== 'turnIn') return { bells: q.bells.map(b => b.strikes) };
+    t.playQuest(q);
+    const boss = game.quests.hush;
+    const run = t.playQuest(boss, { talkFirst: boss.giver });
+    t.step(.6);
+    t.hold('jump');
+    const gliding = t.step(1.4, () => game.player.gliding);
+    t.release('jump');
+    t.step(.85);
+    return { gliding, landed: game.player.onGround && !game.player.gliding, ...run };
+  });
+  expect(final.done, JSON.stringify(final)).toBe(true);
+  expect(final.gliding && final.landed).toBe(true);
+});

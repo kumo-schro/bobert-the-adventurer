@@ -17,8 +17,10 @@ import { Weather } from './world/Weather.js';
 import { DayNight } from './world/DayNight.js';
 import { Gathering } from './world/Gathering.js';
 import { Jungle } from './world/Jungle.js';
+import { FrostReach } from './world/FrostReach.js';
 import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
+import { PuffinQuest, BellQuest, HushQuest } from './quest/frostQuests.js';
 import { LanternFair } from './quest/LanternFair.js';
 import { WindRoad } from './world/WindRoad.js';
 import { PathIsle } from './world/PathIsle.js';
@@ -99,7 +101,7 @@ import {
 import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
-import { DUNGEON_TEXT, SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON, ISLE_SHOPS, WILLOWBY, TULANE_TOWN, TULANE_STROLLERS, TULANE_SHOPS, TULANE_QUESTS } from './story.js';
+import { FROST, DUNGEON_TEXT, SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON, ISLE_SHOPS, WILLOWBY, TULANE_TOWN, TULANE_STROLLERS, TULANE_SHOPS, TULANE_QUESTS } from './story.js';
 import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, DungeonQuest, createScroll, createGoldFlower } from './quest/isleQuests.js';
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
@@ -166,6 +168,7 @@ const charibdisCave = game.add(new CharibdisCave());
 const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
+const frost = game.add(new FrostReach());
 const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
 game.add(new WindRoad(pathIsle));
 // Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).
@@ -190,6 +193,7 @@ const AREAS = {
   dream: { at: PLACES.dream, r: 160, from: 'jungle', way: jungle.portalSpot, out: dream.wakeSpot },
   fire: { at: PLACES.fireIsland, r: 160, from: 'home', way: dock.keeperSpot, out: fireIsland.finnSpot },
   tulane: { at: PLACES.tulane, r: 220, from: 'home', way: dock.keeperSpot, out: tulane.captainSpot },
+  frost: { at: PLACES.frost, r: 160, from: 'home', way: dock.keeperSpot, out: frost.winstonSpot },
   isle: { at: PLACES.pathIsle, r: 420, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
 };
@@ -616,6 +620,8 @@ for (const [spot, name, stop] of [
   [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), `the ${ISLE.name} beach save point`, 'South beach'],
   ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`, v.name]),
   [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point', 'Hall of Paths'], // on the Hall's floor, north of the Stone (between two roads)
+  [freeSpotNear(frost.saveSpot.x, frost.saveSpot.z), 'the Frostreach harbor save point'],
+  [freeSpotNear(frost.roostSave.x, frost.roostSave.z), 'the owl roost save point'],
   [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
   ...dungeons.map((d) => [freeSpotNear(d.saveSpot.x, d.saveSpot.z), `the save point in ${d.name}`]),
 ]) {
@@ -724,6 +730,10 @@ isleWinston.onInteract = (g) => {
   else isleWinston.say(g, WINSTON.isle, () => (isleWinston.greeted = true)); // the first time: where to go
   return true;
 };
+game.add(new Npc({
+  name: 'Winston', look: LOOKS.winston, position: frost.winstonSpot, facing: Math.PI,
+  interactText: 'Press T to sail with Winston', onInteract: () => sailWithWinston('frost'),
+}));
 // Amberfall's three villages: each elder has three quests, one after another (a job, a puzzle,
 // then a boss: see isleQuests.js), and a couple of neighbours stroll round the square.
 const [mapleVillage, hollowVillage, emberVillage] = pathIsle.villages;
@@ -785,6 +795,17 @@ game.ida = game.add(new Npc({ name: DUNGEON_TEXT.ida.name, look: LOOKS.explorer,
 game.fair = new LanternFair(game, dungeonQuests);
 game.add(new Npc({ name: 'Pella', look: LOOKS.lamplighter, position: freeSpotNear(pathIsle.hall.x + 7, pathIsle.hall.z - 5), facing: Math.PI, quest: game.fair }));
 
+// Bellhaven. A lost flock, three bells and the voice behind the echo.
+const puffins = new PuffinQuest(game);
+const frostBells = new BellQuest(game, puffins);
+const hush = new HushQuest(game, frostBells);
+const mira = game.add(new Npc({ name: 'Mira', look: LOOKS.keeper, position: frost.miraSpot, facing: Math.PI, quest: puffins }));
+const tavi = game.add(new Npc({ name: 'Tavi', look: LOOKS.bellmaker, position: frost.taviSpot, facing: 2.25, quests: [frostBells, hush] }));
+const lumi = new Shop(isleMarket('Lumi', FROST.lumi));
+isleShops.push(lumi);
+game.add(new Npc({ name: 'Lumi', look: LOOKS.cook, position: frost.shopSpot, facing: -1.8, interactText: 'Press T to buy food from Lumi', onInteract: () => lumi.open() }));
+game.add(new Npc({ name: FROST.fenn.name, look: LOOKS.angler, lines: FROST.fenn.lines, position: frost.fennSpot, facing: -.8 }));
+
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
 game.add(new Trail());
@@ -840,11 +861,13 @@ game.quests.velizar = velizarQuest;
 game.quests.king = kingQuest;
 game.quests.deep = deepQuest;
 game.quests.fair = game.fair;
+Object.assign(game.quests, { puffins, frostBells, hush });
 game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
 dungeonQuests.forEach((q) => (game.quests[q.id] = q));
 pathIsle.placeWildTreasure(game); // (after the rest of the world's chests: see placeWildTreasure)
-for (const d of dungeons) d.placeTreasure(game); // (newer still, so they go last)
+for (const d of dungeons) d.placeTreasure(game);
+frost.placeTreasure(game); // keep saved chest indices stable
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).
@@ -860,7 +883,10 @@ updateHerald();
 updateWinston();
 // Between the big story quests, the quest log says who to see next (until their quest starts).
 const NEXT_STEPS = [
-  { ready: () => player.visitedIsle && !!player.subclass, quest: game.fair, objective: 'Find Pella with her little lantern at the Hall of Paths', who: game.fair.giver },
+  { ready: () => player.visitedFrost, quest: puffins, objective: 'Meet Mira in the orange coat at Bellhaven', who: mira },
+  { ready: () => puffins.stage === 'complete', quest: frostBells, objective: 'Visit Tavi by Bellhaven’s purple cottage', who: tavi },
+  { ready: () => frostBells.stage === 'complete', quest: hush, objective: 'Ask Tavi how to reach the owl roost', who: tavi },
+  { ready: () => player.visitedIsle && !!player.subclass && (!player.visitedFrost || hush.stage === 'complete'), quest: game.fair, objective: 'Find Pella with her little lantern at the Hall of Paths', who: game.fair.giver },
   { ready: () => mainQuest.stage === 'complete', quest: crystalQuest, objective: 'Captain Finn at the dock is looking for a brave swimmer', who: dockFinn },
   { ready: () => keeganQuest.stage === 'complete', quest: jungleQuest, objective: 'Captain Finn at the dock has something to show you', who: dockFinn },
   { ready: () => jungleQuest.stage === 'complete', quest: oakDuel, objective: 'Master Oak waits in his clearing in the jungle', who: oakNpc },
@@ -868,6 +894,11 @@ const NEXT_STEPS = [
 ];
 game.onStoryStep = () => {
   game.fair.refresh();
+  if (player.visitedFrost) game.questLog.remove('passage');
+  else if (game.fair.pieces > 0) {
+    if (!game.questLog.entries.has('passage') && game.elapsed > 0) game.questLog.toast('Winston has found a passage to Frostreach!', { icon: '❄️', seconds: 6 });
+    game.questLog.set('passage', { title: 'The ice passage', objective: 'Sail to Frostreach with Winston from Amberfall’s south beach', target: isleWinston, focus: false });
+  }
   const step = NEXT_STEPS.find((s) => s.ready() && s.quest.stage === 'offer' && s.quest.available);
   if (step) game.questLog.set('next', { title: 'Next', objective: step.objective, target: step.who });
   else game.questLog.remove('next');

@@ -263,8 +263,16 @@ export const ISLE_SHOPS = {
   smith: shopkeeper('Greta', { village: 'Emberbrook' }),
 };
 
-// Amberfall's three villages (see PathIsle.js and quest/isleQuests.js). Each has an elder with three
-// quests, one after another: a job, a puzzle, then a boss. And a couple of neighbours to chat with.
+// Bellhaven's quests and neighbors on the frozen lake.
+export const FROST = {
+  puffins: quest('puffins'),
+  frostBells: quest('frostBells'),
+  hush: quest('hush'),
+  lumi: shopkeeper('Lumi'),
+  fenn: person('Fenn', 'angler'),
+};
+
+// Each of Amberfall's three village elders has a job, a puzzle and a boss.
 export const AMBERFALL = {
   fair: quest('fair'),
   villages: [

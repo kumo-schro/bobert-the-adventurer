@@ -35,7 +35,8 @@ export class Dialog extends Entity {
 
     this.promptEl = document.createElement('div');
     this.promptEl.className = 'prompt hidden';
-    this.promptEl.innerHTML = '<kbd></kbd><span></span>';
+    this.promptEl.innerHTML = '<kbd></kbd><span></span><i class="prompt-meter hidden" aria-hidden="true"></i>';
+    this.meter = this.promptEl.querySelector('.prompt-meter');
     this.promptKey = this.promptEl.querySelector('kbd');
     this.promptLabel = this.promptEl.querySelector('span');
     this.promptEl.addEventListener('click', () => { this.useRequested = true; });
@@ -90,8 +91,8 @@ export class Dialog extends Entity {
   }
 
   /** Offer something to do with T this frame (talk, open, shop...). The closest offer wins. */
-  offerInteraction(text, distance, action) {
-    if (!this.offer || distance < this.offer.distance) this.offer = { text, distance, action };
+  offerInteraction(text, distance, action, meter = null) {
+    if (!this.offer || distance < this.offer.distance) this.offer = { text, distance, action, meter };
   }
 
   update(dt, game) {
@@ -118,6 +119,14 @@ export class Dialog extends Entity {
         const what = offer.text.replace(/^Press T( to)?\s*/, '');
         this.promptKey.textContent = key;
         this.promptLabel.textContent = what[0].toUpperCase() + what.slice(1);
+      }
+      const meter = offer.meter;
+      this.meter.classList.toggle('hidden', !meter);
+      this.promptEl.classList.toggle('ready', !!meter?.ready);
+      if (meter) {
+        this.meter.style.setProperty('--from', meter.start * 100 + '%');
+        this.meter.style.setProperty('--to', meter.end * 100 + '%');
+        this.meter.style.setProperty('--point', meter.value * 100 + '%');
       }
       if (use || game.input.hit('interact')) {
         this.promptEl.classList.add('hidden');

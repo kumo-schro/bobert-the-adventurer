@@ -507,6 +507,7 @@ export const FINN_TRIPS = {
       });
     }
     if (this.here !== 'tulane' && heraldCame) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
+    if (game.player.visitedFrost) list.push(trip('To Frostreach', '❄️', 'Skate out across the frozen lake.', () => game.frost.travel(game)));
     if (game.player.visitedIsle) list.push(trip('To Amberfall', '🧭', 'The huge autumn island where heroes choose their path.', () => game.pathIsle.travel(game)));
     return list;
   },
@@ -520,18 +521,24 @@ export const WINSTON_TRIPS = {
   title: '🧭 Winston the Wayfinder',
   greeting: () => WINSTON.tripsGreeting,
   game: null, // set in main.js
-  here: null, // set by whoever opens it: 'tulane' or 'isle'
+  here: null, // set by whoever opens it: 'tulane', 'isle' or 'frost'
   items() {
     const game = this.game;
     const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
-    if (this.here !== 'isle') return [trip('To Amberfall', '🧭', 'A huge autumn island, far across the sea, where heroes choose their path.', () => game.pathIsle.travel(game))];
-    return [
+    const amber = trip('To Amberfall', '🧭', 'The autumn island and the Hall of Paths.', () => game.pathIsle.travel(game));
+    if (this.here === 'tulane') return [amber];
+    const choices = [
       trip('To Tulane Kingdom', '🏰', 'Back to the castle.', () => game.tulane.travel(game)),
       trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
         game.teleport(game.dock.keeperSpot.x - 1.5, game.dock.keeperSpot.z, { facing: -Math.PI / 2 });
         game.questLog.toast('Back home at the dock!');
       }),
     ];
+    if (this.here === 'frost') choices.unshift(amber);
+    else if (game.fair.pieces > 0 || game.player.visitedFrost) {
+      choices.unshift(trip('To Frostreach', '❄️', 'Follow the northern lights to the frozen harbor.', () => game.frost.travel(game)));
+    }
+    return choices;
   },
 };
 

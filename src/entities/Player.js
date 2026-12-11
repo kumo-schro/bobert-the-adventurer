@@ -116,6 +116,7 @@ export class Player extends Entity {
     this.health = this.maxHealth;
     this.coins = 0;
     this.winstonFreed = false; // let Winston out of his cage in Tulane (after King Stuart)
+    this.visitedFrost = this.hasFeather = this.gliding = this.skating = false;
     this.visitedIsle = false; // sailed to Amberfall with him
     this.heartCrystals = 0; // from Pip's crystal shop: +1 max health each
     this.swiftCrystal = false; // more of Pip's crystals: a little faster on foot...
@@ -1061,10 +1062,23 @@ export class Player extends Entity {
     if (!this.swimming) speed *= 1 + this.fx.move; // Fleet feet, from levelling up
     if (!this.swimming && this.buffs.quickFeet) speed *= BUFFS.quickFeet.speed;
     if (game.windRoad.boost > 0 && !this.isAttacking && !this.shielding && !this.drawing && !this.swimming) speed *= 1.7;
+    // Walk normally to line up interactions. Running carves a much faster arc
+    // across the lake. Releasing run, blocking or changing surface brakes the slide.
+    const skating = this.running && !this.rolling && !this.isAttacking && !this.drawing && !this.shielding
+      && this.onGround && game.frost.onIce(pos.x, pos.z);
+    this.skating = skating;
+    if (skating) {
+      speed *= 1.65;
+      this.skateTrail = (this.skateTrail ?? 0) - dt;
+      if (this.skateTrail <= 0) {
+        game.particles.burst(pos, { count: 3, speed: 1.6, size: .075, life: .36, colors: ['#f6feff', '#acecff'] });
+        this.skateTrail = .08;
+      }
+    }
     this.updateAbilities(dt, game);
     this.lungeTimer = Math.max(0, (this.lungeTimer ?? 0) - dt);
     if (this.stunTimer === 0 && !this.rolling && !this.skyStriking && this.lungeTimer === 0) {
-      const grip = this.swimming ? 5 : this.onGround ? 16 : 5;
+      const grip = skating ? 4.5 : this.swimming ? 5 : this.onGround ? 16 : 5;
       const accel = 1 - Math.exp(-grip * dt);
       this.velocity.x += (_move.x * speed - this.velocity.x) * accel;
       this.velocity.z += (_move.z * speed - this.velocity.z) * accel;
@@ -1146,6 +1160,16 @@ export class Player extends Entity {
       if (this.charge >= this.drawTime && letGo) this.shoot(game);
     } else if (this.shootTimer > 0 && (this.shootTimer = Math.max(0, this.shootTimer - dt)) === 0) this.wearBowOnBack();
     this.velocity.y -= GRAVITY * dt;
+    this.gliding = this.hasFeather && controls && input.held('jump') && !this.swimming && !this.rolling
+      && !this.onGround && !this.skyStriking && !this.isAttacking && this.velocity.y < 0;
+    if (this.gliding) {
+      this.velocity.y = Math.max(this.velocity.y, -2.15);
+      this.featherTrail = (this.featherTrail ?? 0) - dt;
+      if (this.featherTrail <= 0) {
+        game.particles.burst(pos, { count: 3, speed: 1.3, size: .1, life: .5, gravity: -1, colors: ['#b5fff0', '#89bef3', '#e8acff'] });
+        this.featherTrail = .13;
+      }
+    }
 
     // Move one axis at a time so we slide along walls and the island edge instead of sticking.
     const nx = pos.x + this.velocity.x * dt;
@@ -1182,7 +1206,7 @@ export class Player extends Entity {
         pos.y = ground;
         this.velocity.y = 0;
         this.onGround = true;
-        this.usedDoubleJump = false;
+        this.usedDoubleJump = this.gliding = false;
         if (this.skyStriking) this.skyStrikeLand(game);
         const pad = game.dream?.bounceAt(pos.x, pos.y, pos.z);
         if (pad) {
@@ -1985,6 +2009,23 @@ export class Player extends Entity {
         legL.rotation.x = Math.sin(p) * 0.5;
         legR.rotation.x = -Math.sin(p) * 0.5;
       }
+    } else if (this.gliding) {
+      armR.rotation.z = -1.35;
+      armL.rotation.z = 1.35;
+      armR.rotation.x = armL.rotation.x = -.13;
+      legL.rotation.x = .42;
+      legR.rotation.x = .64;
+      root.rotation.x = .24;
+    } else if (this.skating && this.onGround) {
+      this.walkPhase += dt * 6;
+      const stride = Math.sin(this.walkPhase);
+      armL.rotation.z = .75 + .3 * stride;
+      armR.rotation.z = -.75 + .3 * stride;
+      armR.rotation.x = -.6 * stride;
+      armL.rotation.x = .6 * stride;
+      legL.rotation.x = Math.max(0, stride) * .6;
+      legR.rotation.x = Math.max(0, -stride) * .6;
+      root.rotation.x = .16;
     } else if (this.onGround) {
       const lastStep = Math.floor(this.walkPhase / Math.PI);
       this.walkPhase += horizontal * dt * 1.6;

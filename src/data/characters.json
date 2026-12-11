@@ -694,5 +694,45 @@
     "personality": "She talks with her hands, tells little stories about her father and lets people figure things out for themselves. She thinks a good lantern deserves a name.",
     "backstory": "When Pella was little she thought stars came from the Lantern Fair. Her father made the paper lights. He taught her to fold the corners twice so they hold together in the wind.",
     "notes": ""
+  },
+  "Mira": {
+    "role": "Keeps the harbor light and raises puffins",
+    "place": "Frostreach – Bellhaven",
+    "look": "keeper",
+    "personality": "Practical and quick with a joke. She knows every bird by its walk and can never quite manage to stay cross with one.",
+    "backstory": "Mira came north to count seabirds one summer. Three orphaned puffins mistook her orange coat for a very large beak. The lake froze and she stayed.",
+    "notes": ""
+  },
+  "Tavi": {
+    "role": "Bell maker and keeper of the clappers",
+    "place": "Frostreach – Bellhaven",
+    "look": "bellmaker",
+    "personality": "Quiet, attentive to sounds. Tries out little rhythms on his coat buttons while he thinks. Has a soft spot for the owl.",
+    "backstory": "His grandfather cast three bells for ships in the fog. Tavi recently made them louder, waking the owl in the northern roost. He has been working on felt hoods to soften the sound.",
+    "notes": ""
+  },
+  "Lumi": {
+    "role": "Sells food beside the red cottage",
+    "place": "Frostreach – Bellhaven",
+    "look": "cook",
+    "personality": "Big laugh, bigger portions. Always finding a second use for yesterday’s leftovers.",
+    "backstory": "Lumi cooks for the night fishing boats. She and Mira once had to share one pie with a hundred hungry puffins.",
+    "notes": ""
+  },
+  "Fenn": {
+    "role": "A young ice fisher with a purple hat",
+    "place": "Frostreach – south shore of the lake",
+    "look": "angler",
+    "personality": "Earnest, curious, full of theories. Whispers at the lake so the fish will come back.",
+    "backstory": "Fenn learned to fish from Tavi and measures time in bites. He can already skate faster than anyone in Bellhaven.",
+    "notes": ""
+  },
+  "The Hush": {
+    "role": "The owl guarding the voices of the three bells",
+    "place": "Frostreach – the owl roost",
+    "look": "hush",
+    "personality": "Silent and protective. Fans out her wings to warn intruders, then bows when she needs to catch her breath.",
+    "backstory": "When the new bells woke her chick she caught the sound in her antlers. It follows her across the ice in rings and crossing paths.",
+    "notes": ""
   }
 }

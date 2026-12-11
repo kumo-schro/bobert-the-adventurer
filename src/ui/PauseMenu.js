@@ -100,6 +100,7 @@ export class PauseMenu extends Entity {
     const moveKeys = ['forward', 'left', 'back', 'right'].map((a) => keyName(game.input.bindings[a]?.[0] ?? '?')).join(' ');
     const help = [
       [touch ? '<kbd>Stick</kbd>' : `<kbd>${moveKeys}</kbd>`, 'Move'],
+      p.hasFeather && [key('jump'), 'Hold while falling to glide'],
       [key('jump'), p.hasDoubleJump ? 'Jump (again in the air!)' : 'Jump'],
       [key('dodge'), p.hasDreamDash ? 'Dream Dash · hold to run' : 'Roll · hold to run'],
       p.knowsPerfectDodge && [key('dodge'), 'Roll through a hit: Perfect Dodge!'],

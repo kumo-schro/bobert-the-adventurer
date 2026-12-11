@@ -27,6 +27,10 @@ const NAMES = {
   QueenSkitter: 'Queen Skitter',
   Goldfang: 'Goldfang',
   Jungle: 'the jungle',
+  FrostReach: 'the ice island',
+  Rimehare: 'a Rimehare',
+  Bellwing: 'a Bellwing',
+  TheHush: 'The Hush',
   Flowers: 'the flowers',
   Mountains: 'the mountains far away',
   Clouds: 'a cloud',
@@ -183,6 +187,7 @@ export class Suggestions extends Entity {
     const dungeon = game.dungeons?.find((d) => d.contains(x, z));
     if (dungeon) return dungeon.name;
     if (game.jungle?.isInside(x, z, -6)) return 'the jungle island';
+    if (game.frost?.contains(x, z)) return 'Frostreach';
     if (game.pathIsle?.contains(x, z)) return game.pathIsle.villages.find((v) => v.contains(x, z))?.name ?? 'Amberfall';
     if (game.fireIsland?.contains(x, z)) return 'the fire island';
     if (game.tulane?.contains(x, z)) return 'Tulane Kingdom';
