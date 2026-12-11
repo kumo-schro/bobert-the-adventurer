@@ -22,6 +22,13 @@ export const MUSIC_TRACKS = {
     "loopEnd": 72.5,
     "bpm": 120.0
   },
+  "boss_hush": {
+    "title": "The Hush",
+    "url": "music/boss_hush.m4a",
+    "loopStart": 0.5,
+    "loopEnd": 80.492,
+    "bpm": 144.01
+  },
   "boss_thomage": {
     "title": "Thomage, the Nightmare Mage",
     "url": "music/boss_thomage.m4a",
@@ -70,6 +77,13 @@ export const MUSIC_TRACKS = {
     "loopStart": 0.5,
     "loopEnd": 86.216,
     "bpm": 112.0
+  },
+  "frost": {
+    "title": "Bells Across the Ice",
+    "url": "music/frost.m4a",
+    "loopStart": 0.5,
+    "loopEnd": 90.5,
+    "bpm": 120.0
   },
   "island": {
     "title": "Over the Green Hills",

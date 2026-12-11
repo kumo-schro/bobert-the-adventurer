@@ -13,6 +13,7 @@ const FADE = { normal: 2.5, boss: 0.8 };
 
 // Bosses with their own music (by the name on the boss bar). Every other boss gets 'boss'.
 const BOSS_TRACKS = {
+  'The Hush': 'boss_hush',
   'King Stuart': 'king',
   'Velizar the Dragon': 'boss_velizar',
   'The Viniac': 'boss_viniac',
@@ -80,6 +81,7 @@ export class Music extends Entity {
     if (game.fireIsland?.contains(x, z)) return 'fire';
     if (game.tulane?.contains(x, z)) return 'tulane';
     if (game.pathIsle?.contains(x, z)) return 'amberfall';
+    if (game.frost?.contains(x, z)) return 'frost';
     if (player.boat) return 'sea';
     // Splashing about just off the beach still counts as being on the island.
     const nearHome = game.terrain?.isInside(x, z, -14);
