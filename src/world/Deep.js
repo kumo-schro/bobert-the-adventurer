@@ -76,14 +76,21 @@ export class DeepWorld extends Entity {
     game.deep = this;
     this.blocked = [this.arrive, this.liftSpot, this.saveSpot, this.crabSpot, this.starSpot, this.chestSpot].map((s) => ({ ...s, r: 5 }));
     this.blocked.push({ ...this.wreckSpot, r: 11 }, { ...this.crabSpot, r: 9 });
+    this.terrain = [];
     this.buildGround();
     this.buildWalls();
     this.buildWreck(game);
     this.buildPlants(game);
+    this.buildFish();
     this.buildLight();
     this.buildBubbles();
     game.add(new Chest(this.chestSpot, { coins: 60, facing: Math.PI / 2 }));
     this.spawnMonsters(game);
+  }
+
+  addTerrain(group) {
+    this.terrain.push(...group.children);
+    this.object3d.add(group);
   }
 
   /** Is this spot kept clear (paths, the wreck, where you arrive)? */
@@ -126,7 +133,7 @@ export class DeepWorld extends Entity {
         sand.add(x, -0.5, z, vary(color, rng, 0.04));
       }
     }
-    this.object3d.add(sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }));
+    this.addTerrain(sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }));
   }
 
   /** Rock cliffs all round, getting taller outward, with moss and coral on the ledges. */
@@ -152,10 +159,8 @@ export class DeepWorld extends Entity {
         else if (d < edge + 3 && rng.chance(0.05)) glow.box(x, h + 0.3, z, 0.4, 0.6, 0.4, rng.pick(GLOW));
       }
     }
-    this.object3d.add(
-      rock.build({ merge: true, chunk: 48, castShadow: false, material: rockMaterial }),
-      glow.build({ merge: true, castShadow: false, receiveShadow: false, material: glowMaterial }),
-    );
+    this.addTerrain(rock.build({ merge: true, chunk: 48, cullBottom: true, castShadow: false, material: rockMaterial }));
+    this.object3d.add(glow.build({ merge: true, castShadow: false, receiveShadow: false, material: glowMaterial }));
   }
 
   /** The sunken Tulane ship: its hull lies tilted in the sand, mast snapped, a torn royal sail. */
@@ -163,6 +168,7 @@ export class DeepWorld extends Entity {
     const { rng } = this;
     const hull = new VoxelBuilder();
     const cloth = new VoxelBuilder();
+    const windows = new VoxelBuilder();
     const LEN = 9;
     for (let ix = -LEN; ix <= LEN; ix++) {
       const u = ix / (LEN + 0.5);
@@ -176,6 +182,12 @@ export class DeepWorld extends Entity {
           hull.box(ix, y + 0.5, side * w, 1, 1, 0.5, vary(rng.pick(WOOD), rng, 0.05));
         }
         if (y === 0) hull.box(ix, 0.3, 0, 1, 0.5, w * 2, vary(rng.pick(WOOD), rng, 0.05)); // the bottom
+      }
+      // Brass portholes. A few still glow blue from the coral growing inside.
+      if (ix % 2 === 0 && ix < LEN - 1) {
+        hull.box(ix, 2.55, -half - 0.13, 1.12, 1.12, 0.6, '#dfaa4d');
+        hull.box(ix, 2.55, -half - 0.44, 0.86, 0.86, 0.1, '#382643');
+        if (ix !== -4 && ix !== 2) windows.box(ix, 2.55, -half - 0.51, 0.64, 0.64, 0.06, '#65e1e8');
       }
       if (ix < -LEN + 3) hull.box(ix, 4.2, 0, 1, 0.4, half * 2, vary(rng.pick(WOOD), rng, 0.05)); // the stern deck
       else if (!broken && rng.chance(0.6)) hull.box(ix, 3.3, rng.range(-1, 1), 1, 0.25, rng.range(1.5, half * 1.6), vary(rng.pick(WOOD), rng, 0.05)); // what's left of the deck
@@ -193,6 +205,7 @@ export class DeepWorld extends Entity {
       cloth.box(x, 7.6 - len / 2, 0.35, 0.55, len, 0.1, i % 3 === 1 ? '#ffc93c' : vary('#3a62c9', rng, 0.06));
     }
     const ship = new THREE.Group();
+    ship.add(windows.build({ castShadow: false, receiveShadow: false, material: glowMaterial }));
     ship.add(hull.build({ castShadow: true, material: plankMaterial }), cloth.build({ castShadow: false }));
     const W = this.wreckSpot;
     ship.position.set(W.x, -0.6, W.z);
@@ -220,6 +233,9 @@ export class DeepWorld extends Entity {
     const kelp = new VoxelBuilder();
     const glow = new VoxelBuilder();
     const rocks = new VoxelBuilder();
+    // Sea fans frame the lift, then grow out of the rocks on the way to the ship.
+    seaFan(plants, glow, this.arrive.x + 7, this.arrive.z + 3, 0, 1.15, 0);
+    seaFan(plants, glow, this.arrive.x - 7, this.arrive.z + 4, 0, 0.94, 1);
     const spot = (margin) => {
       for (let i = 0; i < 40; i++) {
         const x = X + rng.range(-this.radius, this.radius);
@@ -291,6 +307,7 @@ export class DeepWorld extends Entity {
       const h = rng.range(1, 2.6);
       rocks.box(s.x, h / 2, s.z, w, h, w * rng.range(0.7, 1.2), vary(rng.pick(ROCK), rng, 0.05));
       rocks.box(s.x + 0.2, h + 0.15, s.z, w * 0.6, 0.3, w * 0.5, vary(rng.pick(MOSS), rng, 0.06));
+      if (i % 3 !== 0) seaFan(plants, glow, s.x, s.z, h + 0.3, w * 0.33, i % 3);
       game.colliders.push({ x: s.x, z: s.z, radius: w * 0.6, sound: 'stone' });
     }
     // Shells and starfish scattered on the sand.
@@ -304,29 +321,89 @@ export class DeepWorld extends Entity {
         plants.box(s.x, 0.05, s.z, 0.15, 0.08, 0.7, c);
       }
     }
+    this.addTerrain(kelp.build({ merge: true, chunk: 48, castShadow: false, material: kelpMaterial }));
     this.object3d.add(
-      plants.build({ merge: true, chunk: 48, castShadow: false }),
-      kelp.build({ merge: true, chunk: 48, castShadow: false, material: kelpMaterial }),
-      glow.build({ merge: true, chunk: 48, castShadow: false, receiveShadow: false, material: glowMaterial }),
+      plants.build({ merge: true, castShadow: false }),
+      glow.build({ merge: true, castShadow: false, receiveShadow: false, material: glowMaterial }),
       rocks.build({ merge: true, castShadow: true, material: rockMaterial }),
     );
+  }
+
+  /** All four schools share one model and one draw. Its nose points along +x. */
+  buildFish() {
+    const fish = new VoxelBuilder();
+    fish.box(0, 0, 0, 0.78, 0.4, 0.28, '#f7ffff');
+    fish.box(-0.06, 0.23, 0, 0.33, 0.11, 0.09, '#598de6');
+    fish.box(-0.18, 0, 0, 0.13, 0.41, 0.29, '#546bb9');
+    fish.box(0.23, 0.05, 0, 0.1, 0.11, 0.31, '#132543');
+    fish.box(-0.51, 0, 0, 0.25, 0.16, 0.09, '#74deff');
+    fish.box(-0.67, 0, 0, 0.16, 0.39, 0.09, '#bcffff');
+    const model = fish.build({ merge: true, register: false, material: glowMaterial });
+    const schools = [
+      [this.arrive.x, this.arrive.z + 3, '#7effff'],
+      [this.center.x - 5, this.center.z - 11, '#ffbd55'],
+      [this.chestSpot.x, this.chestSpot.z, '#ffa2bf'],
+      [this.crabSpot.x + 5, this.crabSpot.z - 8, '#7effc1'],
+    ];
+    const rng = createRng(SEED + 194);
+    this.shoal = [];
+    this.fish = new THREE.InstancedMesh(model.geometry, model.material, schools.length * 9);
+    this.fish.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (const [x, z, color] of schools) {
+      const phase = this.shoal.length * 0.31;
+      for (let i = 0; i < 9; i++) {
+        this.fish.setColorAt(this.shoal.length, new THREE.Color(i === 0 ? '#fff0ae' : color));
+        this.shoal.push({
+          x, z, phase: phase + 0.6 - i * 0.21, height: rng.range(1.6, 3.3),
+          radius: rng.range(2, 4), size: rng.range(0.68, 1.08), lift: 0,
+        });
+      }
+    }
+    this.fish.frustumCulled = false; // moving throughout the trench, already culled with it
+    this.fishTime = 0;
+    this.object3d.add(this.fish);
+  }
+
+  swimFish(dt, p, camera, reduced) {
+    this.fishTime += dt * (reduced ? 0.08 : 0.36);
+    for (let i = 0; i < this.shoal.length; i++) {
+      const f = this.shoal[i];
+      const a = this.fishTime + f.phase;
+      const sin = Math.sin(a), cos = Math.cos(a);
+      const x = f.x + 6.5 * sin, z = f.z + f.radius * cos;
+      // Split to either side and arc up over Bobert, falling back into formation behind him.
+      const near = Math.max(0, 1 - ((p.x - x) ** 2 + (p.z - z) ** 2) / 12);
+      f.lift += (near - f.lift) * Math.min(1, dt * (near > f.lift ? 9 : 2));
+      const y = f.height + f.lift * 2.1 + 0.2 * Math.sin(a * 5);
+      const yaw = Math.atan2(f.radius * sin, 6.5 * cos) + 0.12 * Math.sin(a * 19);
+      const side = z + (i % 2 ? -1 : 1) * f.lift;
+      const d2 = (x - camera.x) ** 2 + (y - camera.y) ** 2 + (side - camera.z) ** 2;
+      const size = f.size * THREE.MathUtils.smoothstep(d2, 1, 12);
+      _matrix.makeRotationY(yaw).scale(_scale.setScalar(size)).setPosition(x, y, side);
+      this.fish.setMatrixAt(i, _matrix);
+    }
+    this.fish.instanceMatrix.needsUpdate = true;
   }
 
   /** Beams of sunlight from far, far above. */
   buildLight() {
     const { rng } = this;
     const { x: X, z: Z } = this.center;
-    this.beams = [];
-    for (let i = 0; i < 9; i++) {
-      const material = new THREE.MeshBasicMaterial({ color: '#bff6ff', transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    const material = new THREE.MeshBasicMaterial({ color: '#bff6ff', transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    this.beams = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, 9);
+    this.beamPhases = [];
+    const beam = new THREE.Object3D();
+    for (let i = 0; i < this.beams.count; i++) {
       const w = rng.range(2.5, 5);
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(w, 40, w * 0.6), material);
+      beam.scale.set(w, 40, w * 0.6);
       beam.position.set(X + rng.range(-this.radius * 0.7, this.radius * 0.7), 18, Z + rng.range(-this.radius * 0.7, this.radius * 0.7));
       beam.rotation.set(0.25, rng.range(0, Math.PI), 0.15);
-      beam.userData.phase = rng.range(0, 10);
-      this.object3d.add(beam);
-      this.beams.push(beam);
+      this.beamPhases.push(rng.range(0, 10));
+      beam.updateMatrix();
+      this.beams.setMatrixAt(i, beam.matrix);
+      this.beams.setColorAt(i, _light);
     }
+    this.object3d.add(this.beams);
   }
 
   /** Bubbles rising from vents in the sand, and a big column of them at the lift. */
@@ -403,10 +480,15 @@ export class DeepWorld extends Entity {
     const near = Math.hypot(p.x - this.center.x, p.z - this.center.z) < this.radius + 40;
     this.object3d.visible = near || Math.hypot(game.camera.position.x - this.center.x, game.camera.position.z - this.center.z) < this.radius + 60;
     if (!this.object3d.visible) return;
+    // These chunks have world-space vertices. Skip whole walls beyond the haze.
+    const range = (game.scene.fog?.far ?? Infinity) + 4;
+    for (const mesh of this.terrain) mesh.visible = mesh.geometry.boundingBox.distanceToPoint(game.camera.position) < range;
+    this.swimFish(dt, p, game.camera.position, game.weather?.reduced.matches);
 
     // Bubbles rise, wobble, and start again at the bottom.
     const m = _matrix;
-    this.bubbleData.forEach((b, i) => {
+    for (let i = 0; i < this.bubbleData.length; i++) {
+      const b = this.bubbleData[i];
       b.y += b.speed * dt;
       if (b.y > 16) {
         b.y = 0;
@@ -416,9 +498,12 @@ export class DeepWorld extends Entity {
       const wob = Math.sin(game.elapsed * 3 + b.phase) * 0.15;
       m.makeScale(b.size, b.size, b.size).setPosition(b.x + wob, b.y, b.z + wob * 0.6);
       this.bubbles.setMatrixAt(i, m);
-    });
+    }
     this.bubbles.instanceMatrix.needsUpdate = true;
-    for (const beam of this.beams) beam.material.opacity = 0.05 + Math.sin(game.elapsed * 0.6 + beam.userData.phase) * 0.025;
+    for (let i = 0; i < this.beams.count; i++) {
+      this.beams.setColorAt(i, _light.setScalar(1 + 0.5 * Math.sin(game.elapsed * 0.6 + this.beamPhases[i])));
+    }
+    this.beams.instanceColor.needsUpdate = true;
     this.liftRing.material.opacity = 0.45 + Math.sin(game.elapsed * 3) * 0.15;
 
     if (player.dead || !this.isInside(p.x, p.z, -4)) return;
@@ -435,6 +520,35 @@ export class DeepWorld extends Entity {
 }
 
 const _matrix = new THREE.Matrix4();
+const _scale = new THREE.Vector3();
+const _light = new THREE.Color();
+
+/** A fan of antler coral with a second colour at the growing ends. */
+function seaFan(reef, glow, x, z, y, scale, palette) {
+  const [base, branch, tip] = [
+    ['#bb4050', '#f67058', '#ffe485'],
+    ['#623bc2', '#cb73fe', '#85ffff'],
+    ['#108ba1', '#35d7c9', '#c9ff7e'],
+  ][palette];
+  const box = (b, u, v, w, h, color) =>
+    b.box(x + u * scale, y + v * scale, z + u * 0.25 * scale, w * scale, h * scale, 0.3 * scale, color);
+  box(reef, 0, 0.4, 0.56, 0.8, base);
+  box(reef, 0, 0.18, 1.25, 0.36, base);
+  box(glow, 0, 0.85, 1.38, 0.36, branch);
+  for (const side of [-1, 0, 1]) {
+    const u = side * 1.12;
+    const h = side === 0 ? 2.45 : 1.88 + side * 0.25 * (palette - 1);
+    if (side) box(glow, side * 0.88, 1.14, 0.7, 0.32, branch);
+    box(glow, u, (0.98 + h) / 2, 0.29, h - 0.98, branch);
+    box(glow, u + side * 0.15, h, 1.05, 0.24, branch);
+    for (const j of [-1, 0, 1]) {
+      const off = u + side * 0.15 + j * 0.43;
+      const length = 0.72 + Math.cos(j * 2 + side + palette) * 0.34;
+      box(glow, off, h + length / 2, 0.18, length, branch);
+      box(glow, off, h + length + 0.11, 0.21, 0.22, tip);
+    }
+  }
+}
 
 /**
  * Where you dive down to the Deep: out at sea, a dark swirl on the seabed with a column of

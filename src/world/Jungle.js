@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { barkTexture, leafTexture, stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial } from '../core/textures.js';
@@ -16,6 +17,25 @@ const WET_SAND = '#d9bb72';
 const barkMaterial = texturedVoxelMaterial(barkTexture);
 const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
+const gold = '#f9b636';
+
+/** A fan of broad leaves and alternating, parrot-coloured bracts. */
+function heliconia(b, x, y, z, h, color) {
+  b.box(x, y + h * .5, z, .09, h, .09, '#529638');
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4 + z;
+    const lean = .68 + i * .14;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, a, -lean, 'YXZ'));
+    const d = .44 * h * Math.sin(lean);
+    b.box(x + Math.cos(a) * d, y + .44 * h * Math.cos(lean), z - Math.sin(a) * d,
+      .11, .95 * h, .28 * h, i % 2 ? '#4bc96b' : '#13916a', q);
+  }
+  for (let i = 0; i < 4; i++) {
+    const side = i % 2 ? 1 : -1;
+    b.box(x + side * .08 * h, y + h * (.67 + i * .11), z, (.33 - .04 * i) * h, .12 * h, .15 * h, i === 3 ? gold : color);
+    b.add(x + side * (.19 - .02 * i) * h, y + h * (.74 + i * .11), z, '#ffe555', .086 * h);
+  }
+}
 
 /**
  * The jungle island, far across the sea. Captain Finn brings you here after Charibdis is
@@ -87,9 +107,11 @@ export class Jungle extends Entity {
   onAdd(game) {
     game.lands.push(this);
     game.jungle = this;
-    this.buildGround();
+    const plants = new VoxelBuilder();
+    this.buildGround(plants);
     this.buildTemple(game);
-    this.buildTrees(game);
+    this.buildTrees(game, plants);
+    this.object3d.add(plants.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }));
     this.spawnMonsters(game);
   }
 
@@ -101,12 +123,11 @@ export class Jungle extends Entity {
     game.questLog?.toast('Captain Finn takes you to the jungle island!');
   }
 
-  buildGround() {
+  buildGround(flat) {
     const { rng } = this;
     const grass = new VoxelBuilder();
     const sand = new VoxelBuilder();
     const slopes = { top: grass, ...slopeBuilders() };
-    const flat = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
     const reach = this.radius + 40;
     for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
@@ -138,15 +159,19 @@ export class Jungle extends Entity {
         }
       }
     }
+    // Frame the landing, leaving space around Finn, the bird's nest and the travel stone.
+    for (const [dx, dz, h] of [[-7, -2, 1.9], [-6.4, -2.5, 1.2], [-3.6, -7, 1.6], [5.8, -1.8, 2.2], [7, -2, 1.5], [4, -8, 1.8]]) {
+      const x = this.arrive.x + dx, z = this.arrive.z + dz;
+      heliconia(flat, x, this.field.heightAt(x, z), z, h, h > 1.7 ? '#ff365c' : '#ff8326');
+    }
     this.object3d.add(
       grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
       sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
-      flat.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }),
       ...slopeMeshes(slopes),
     );
   }
 
-  /** An old mossy stone temple with two treasure chests inside. */
+  /** An old mossy stone temple with two treasure chests out front. */
   buildTemple(game) {
     const { rng } = this;
     const b = new VoxelBuilder();
@@ -164,19 +189,69 @@ export class Jungle extends Entity {
         }
       }
     }
-    // Pillars at the corners
+    // Cores under the inset tiers, and plinths under the four corner pillars.
+    b.box(X, .5, Z, 12, 1, 12, '#697475');
+    b.box(X, 1.5, Z, 9, 1, 9, '#697475');
+    const trim = new VoxelBuilder();
     for (const [px, pz] of [[-6, -6], [5, -6], [-6, 5], [5, 5]]) {
-      for (let y = 3; y < 6; y++) b.add(X + px + 0.5, y + 0.5, Z + pz + 0.5, vary(rng.pick(stone), rng, 0.05));
+      const x = X + px + .5, z = Z + pz + .5;
+      b.box(x, 2, z, 1.55, 2, 1.55, '#66797a');
+      for (let y = 3; y < 6; y++) b.add(x, y + .5, z, vary(rng.pick(stone), rng, .05));
+      trim.box(x, 3.08, z, 1.38, .16, 1.38, gold);
+      trim.box(x, 5.82, z, 1.18, .21, 1.18, gold);
+      trim.box(x, 6.18, z, 1.68, .36, 1.68, '#23665e');
+      trim.box(x, 6.43, z, 1.44, .21, 1.44, '#72bf3c');
+      heliconia(trim, x, 6.5, z, pz < 0 ? 2.2 : 1.4, '#ff385d');
     }
-    this.object3d.add(b.build({ merge: true, material: stoneMaterial }));
+    // A jade frog, with paws hanging over the step and a little gold crown.
+    const jade = '#298e75', lime = '#87c850', shade = '#173236';
+    trim.box(X, 4.55, Z, 7, 3.1, 6, jade);
+    trim.box(X, 4, Z + 3, 6.5, 2, 1.5, '#afdc76');
+    trim.box(X, 5.5, Z + 2.6, 7.5, 1.5, 2.7, lime);
+    trim.box(X, 4.5, Z + 3.81, 3.9, .25, .2, shade);
+    trim.box(X, 6.44, Z, 3.2, .67, 2, gold);
+    trim.box(X, 7.24, Z, .84, 1, 1.8, gold);
+    trim.add(X, 6.58, Z + 1, '#ec416c', .52);
+    const eyes = new VoxelBuilder();
+    for (const s of [-1, 1]) {
+      const x = X + s * 2.32;
+      trim.box(x, 6.95, Z + 1.9, 2.6, 2.62, 3, jade);
+      trim.box(x, 6.99, Z + 3.55, 2.22, 2.31, .32, gold);
+      trim.box(x, 6.99, Z + 3.77, 1.94, 2, .15, '#fff5bc');
+      eyes.box(x, 6.99, Z + 3.91, .98, 1.18, .16, '#162543');
+      eyes.add(x - .21, 7.24, Z + 4.02, '#fffbea', .32);
+      trim.box(X + s * 1.24, 7, Z, .6, .6, 1.7, gold);
+      trim.box(X + s * .65, 5.62, Z + 3.96, .32, .31, .16, shade);
+      trim.box(X + s * 2.06, 4.8, Z + 3.84, .26, .84, .3, shade);
+      trim.box(X + s * 2.92, 5.25, Z + 3.99, .77, .37, .16, '#ff8765');
+      trim.box(X + s * 3.7, 3.9, Z + 1, 1.25, 2, 4.8, jade);
+      for (let i = 0; i < 3; i++) trim.box(X + s * (2.95 + i * .53), 3.04, Z + 3.87, .48, .68, 1.35, lime);
+    }
+    this.eyes = eyes.build({ castShadow: false });
+    const steps = b.build({ merge: true, material: stoneMaterial });
+    const frog = trim.build({ merge: true });
+    this.object3d.add(steps, frog, this.eyes);
+    game.cameraBlockers.push(steps, frog);
     // The temple is a solid block you can't walk through; the treasure sits out front.
     game.colliders.push({ x: X, z: Z, halfX: 7, halfZ: 7 });
     game.add(new Chest({ x: X - 2, z: Z + 8.5 }, { coins: 40 }));
     game.add(new Chest({ x: X + 2, z: Z + 8.5 }, { coins: 40 }));
   }
 
-  buildTrees(game) {
+  update(_dt, game) {
+    const p = game.player?.object3d.position;
+    if (!p || Math.abs(p.z - this.templeSpot.z) > 45) return;
+    // The two pupils move together, tracking Bobert as he passes the treasure.
+    const dx = p.x - this.templeSpot.x, dz = p.z - this.templeSpot.z;
+    const near = Math.max(0, 1 - (dx * dx + dz * dz) / (45 * 45));
+    this.eyes.position.x = .43 * near * Math.tanh(dx / 5);
+    this.eyes.position.y = -.35 * near;
+  }
+
+  buildTrees(game, plants) {
     const { rng } = this;
+    // Decoration has its own sequence so it can't move trees or monster spawns.
+    const flowers = createRng(SEED + 114);
     const trunkBuilder = new VoxelBuilder();
     const leafBuilder = new VoxelBuilder();
     const { x: X, z: Z } = this.center;
@@ -194,6 +269,10 @@ export class Jungle extends Entity {
       const trunks = lifted(trunkBuilder, ground);
       const leaves = lifted(leafBuilder, ground);
       const h = rng.int(9, 13);
+      if (flowers.chance(.4)) {
+        const fx = x + flowers.pick([-1, 1]), fz = z + flowers.pick([-1, 1]);
+        heliconia(plants, fx, this.field.heightAt(fx, fz), fz, flowers.range(1.3, 2.4), flowers.pick(['#ff385d', '#ff8326', '#d452ff']));
+      }
       for (let y = 0; y < h; y++) trunks.add(x, y + 0.5, z, vary('#6b4a2b', rng, 0.05));
       const palette = ['#1f8a3a', '#2a9e45', '#17752f'];
       for (const [dy, r] of [[0, 3.5], [1, 2.6], [2, 1.5]]) {
@@ -204,6 +283,12 @@ export class Jungle extends Entity {
             if (dy === 0 && dx * dx + dz * dz > (r - 1) ** 2 && rng.chance(0.18)) {
               const len = rng.int(2, 5);
               for (let v = 1; v <= len; v++) leaves.box(x + dx, h - v + 0.5, z + dz, 0.25, 1, 0.25, '#2e7d32'); // vine
+              if (flowers.chance(.3)) {
+                const y = ground + h - len;
+                plants.box(x + dx, y + .1, z + dz, .62, .46, .62, '#e53983');
+                plants.add(x + dx, y - .18, z + dz, '#ffb349', .36);
+                plants.add(x + dx, y - .4, z + dz, '#ffe482', .18);
+              }
             }
           }
         }

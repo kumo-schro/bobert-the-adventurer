@@ -21,7 +21,7 @@ function paperLights() {
     b.box(0, s * .36, 0, .83, .08, .83, '#ffd17a');
   }
   b.box(0, -.72, 0, .17, .32, .17, '#ffdd96');
-  const model = b.build({ merge: true, material: new THREE.MeshBasicMaterial() });
+  const model = b.build({ merge: true, register: false, material: new THREE.MeshBasicMaterial() });
   const sky = new THREE.InstancedMesh(model.geometry, model.material, 96);
   sky.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   sky.frustumCulled = false;

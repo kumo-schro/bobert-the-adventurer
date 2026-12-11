@@ -49,8 +49,8 @@ export class VoxelBuilder {
     return this.items.length;
   }
 
-  build({ castShadow = true, receiveShadow = true, material = voxelMaterial, merge = false, cullBottom = false, chunk = 0 } = {}) {
-    if (merge) return this.buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk });
+  build({ castShadow = true, receiveShadow = true, material = voxelMaterial, merge = false, cullBottom = false, chunk = 0, register = true } = {}) {
+    if (merge) return this.buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register });
     const mesh = new THREE.InstancedMesh(unitBox, material, this.items.length);
     this.items.forEach((v, i) => {
       _matrix.compose(_pos.set(v.x, v.y, v.z), v.rotation ?? _quat, _scale.set(v.sx, v.sy, v.sz));
@@ -65,7 +65,7 @@ export class VoxelBuilder {
     return mesh;
   }
 
-  buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk }) {
+  buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register }) {
     const grid = columnGrid(this.items);
     const hidden = grid?.masks ?? hiddenFaces(this.items);
     const relief = material.isReliefMaterial ? { material, solid: grid?.solid ?? occupancy(this.items) } : null;
@@ -83,7 +83,8 @@ export class VoxelBuilder {
       const mesh = new THREE.Mesh(geometry, vertexColorMaterial(material));
       mesh.onBeforeRender = syncMaterial;
       // Tell the foliage what's here (grass grows on grass tops, leaves cover leaf blocks...).
-      surfaces.addMerged(mesh, this.items, list, (i, fi) => visible(this.items[i], i, fi, hidden, cullBottom), material.foliage ?? 0);
+      // Geometry templates for instancing never enter the scene themselves.
+      if (register) surfaces.addMerged(mesh, this.items, list, (i, fi) => visible(this.items[i], i, fi, hidden, cullBottom), material.foliage ?? 0);
       mesh.castShadow = castShadow;
       mesh.receiveShadow = receiveShadow;
       meshes.push(mesh);

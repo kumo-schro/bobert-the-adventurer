@@ -20,6 +20,71 @@ const groundMaterial = basaltMaterial;
 const blackSandMaterial = texturedVoxelMaterial({ ...sandTexture });
 // Lava glows on its own (and pulses a little, see update).
 const lavaMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ff4a12', emissiveIntensity: 0.85 });
+const hot = new THREE.MeshBasicMaterial();
+const matrix = new THREE.Matrix4();
+
+/** One instanced draw per vent. Droplets fall back into their own pool. The ash
+ * above the big crater billows outward and drifts off to one side instead. */
+function makeVent({ x, z, r }, y, crater = false) {
+  const b = new VoxelBuilder();
+  const drops = crater ? 30 : 14;
+  const smoke = crater ? 12 : 0;
+  const bits = [];
+  for (let i = 0; i < drops + smoke; i++) {
+    const ash = i >= drops;
+    const a = i * 2.4;
+    const d = r * (.28 + .4 * (i % 5) / 4);
+    const size = ash ? 4 + i % 3 : (crater ? .62 : .17) * (1 + .3 * (i % 4));
+    bits.push({ ash, size, dx: d * Math.cos(a), dz: d * Math.sin(a), phase: ash ? (i - drops) / smoke : i / drops });
+    const colors = ash ? ['#383145', '#483e54', '#655261'] : ['#ff6236', '#ffb12c', '#fff092'];
+    b.add(0, 0, 0, colors[i % 3]);
+  }
+  const mesh = b.build({ material: hot, castShadow: false, receiveShadow: false });
+  mesh.position.set(x, y, z);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.boundingSphere.set(new THREE.Vector3(0, crater ? 10 : 2, 0), crater ? 21 : 6);
+  mesh.visible = false;
+  return { mesh, bits, crater };
+}
+
+function animateVent(vent, time, player) {
+  const { mesh, bits, crater } = vent;
+  const distanceSq = (player.x - mesh.position.x) ** 2 + (player.z - mesh.position.z) ** 2;
+  mesh.visible = crater || distanceSq < 55 * 55;
+  if (!mesh.visible) return;
+  const pulse = .5 + .5 * Math.sin(time * 2 + mesh.position.z);
+  // Lava pools bubble up as you approach.
+  const height = crater ? 5 + 6 * pulse : .6 + pulse * (1.8 + 3 * Math.max(0, 1 - distanceSq / (15 * 15)));
+  for (let i = 0; i < bits.length; i++) {
+    const { ash, size, dx, dz, phase } = bits[i];
+    const t = (time / (ash ? 5 : crater ? 2 : 1.3) + phase) % 1;
+    const arc = 4 * t * (1 - t);
+    const spread = ash ? .26 + t * .5 : .12 + t * .87;
+    const h = ash ? t * 24 : arc * height * (.7 + .18 * (i % 4));
+    const s = size * (ash ? arc : 1 - .52 * t);
+    matrix.makeScale(s, ash ? s * .76 : s * (2 - arc), s);
+    matrix.setPosition(dx * spread + (ash ? 10 * t * t : 0), h, dz * spread);
+    mesh.setMatrixAt(i, matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+/** Sulphur fans grading from amber at the base to lemon-yellow tips. */
+function sulphur(b, x, y, z, scale) {
+  const layers = [[.22, 1, .51, '#b8491a'], [.64, .92, .38, '#ff991c'], [.92, .54, .18, '#fff26b']];
+  for (let i = 0; i < 5; i++) {
+    const yaw = z + 2.4 * i;
+    const tilt = .1 + .21 * i;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, -tilt, 'YXZ'));
+    const h = scale * (1 - i * .1), w = scale * .22;
+    for (const [offset, breadth, length, color] of layers) {
+      const d = h * offset;
+      const width = w * breadth;
+      b.box(x + d * Math.sin(tilt) * Math.cos(yaw), y + d * Math.cos(tilt), z - d * Math.sin(tilt) * Math.sin(yaw),
+        width, h * length, width, color, q);
+    }
+  }
+}
 
 /**
  * The fire island: a volcano island far across the sea, open once the Viniac is beaten. Captain
@@ -35,18 +100,18 @@ export class FireIsland extends Entity {
     this.radius = radius;
     this.noise = createNoise2D(SEED + 131);
     this.rng = createRng(SEED + 131);
-    // Rocky headlands (none to the south, where you land).
+    // Rocky headlands (none to the north, where you land).
     this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
       { angle: 0.3, width: 0.35, length: 18 },
       { angle: 2.0, width: 0.4, length: 22 },
       { angle: -2.6, width: 0.3, length: 14 },
     ]);
     this.swimFromShore = true; // walk off the beach into the sea (to swim out to your boat)
-    // You arrive on the south beach, looking up at the volcano.
-    const south = this.edgeRadius(0, -1) - 4;
-    this.arrive = { x, z: z - south + 2, facing: 0 };
-    this.finnSpot = { x: x - 2.5, z: z - south + 1.5 };
-    this.emberSpot = { x: x + 3, z: z - south + 6 };
+    // You arrive on the north beach, looking up at the volcano.
+    const north = this.edgeRadius(0, -1) - 4;
+    this.arrive = { x, z: z - north + 2, facing: 0 };
+    this.finnSpot = { x: x - 2.5, z: z - north + 1.5 };
+    this.emberSpot = { x: x + 3, z: z - north + 6 };
     this.volcano = { x: x + 6, z: z + 24, r: 13 };
     this.lairSpot = { x: x - 24, z: z + 17 }; // Velizar's lair, beside the volcano
     // Lava rivers (lines from the volcano) and pools. Lava is this wide.
@@ -115,6 +180,9 @@ export class FireIsland extends Entity {
     game.fireIsland = this;
     this.buildGround();
     this.buildVolcano(game);
+    this.vents = [makeVent(this.volcano, this.craterY, true)];
+    for (const pool of this.pools) this.vents.push(makeVent(pool, this.field.heightAt(pool.x, pool.z) - .1));
+    for (const vent of this.vents) this.object3d.add(vent.mesh);
     this.buildLair(game);
     this.buildRocks(game);
     this.spawnMonsters(game);
@@ -213,6 +281,7 @@ export class FireIsland extends Entity {
     const glow = new VoxelBuilder();
     const { x: VX, z: VZ, r: R } = this.volcano;
     const height = 14;
+    this.craterY = height - 1.1;
     for (let y = 0; y < height; y++) {
       const r = R * (1 - (y / height) * 0.65);
       const crater = y >= height - 2 ? r - 3 : 0;
@@ -233,8 +302,8 @@ export class FireIsland extends Entity {
     }
     for (const [dx, dz] of [[-0.45, -0.9], [0.5, -0.85]]) {
       for (let y = 0; y < height; y++) {
-        const r = R * (1 - (y / height) * 0.65) - 0.4;
-        glow.box(VX + dx * r, y + 0.5, VZ + dz * r, 1.4, 1.02, 1.4, rng.pick(['#ff5a1f', '#ff7a1f']));
+        const r = R * (1 - (y / height) * 0.65);
+        glow.box(VX + dx * r, y + 0.5, VZ + dz * r, 1.6, 1.02, 1.6, rng.pick(['#ff5a1f', '#ff7a1f']));
       }
     }
     this.object3d.add(rock.build({ merge: true, material: rockMaterial }), glow.build({ merge: true, castShadow: false, material: lavaMaterial }));
@@ -248,6 +317,7 @@ export class FireIsland extends Entity {
   buildLair(game) {
     const { rng } = this;
     const b = new VoxelBuilder();
+    const bands = new VoxelBuilder();
     const { x: LX, z: LZ } = this.lairSpot;
     const r = 12;
     for (let i = 0; i < 14; i++) {
@@ -257,7 +327,13 @@ export class FireIsland extends Entity {
       const z = LZ + Math.sin(a) * r;
       const h = rng.range(2.5, 5);
       b.box(x, h / 2, z, 1.1, h, 1.1, vary('#1d1a24', rng, 0.08));
-      b.box(x, h + 0.4, z, 0.6, 0.8, 0.6, '#2b2638');
+      // Swept horns bend inwards, with a glowing ember trapped between dark layers.
+      for (let j = 0; j < 3; j++) {
+        const d = j * j * .12, w = .91 - .24 * j;
+        b.box(x - d * Math.cos(a), h + .3 + .6 * j, z - d * Math.sin(a), w, .6, w, '#322744');
+      }
+      bands.box(x, h - .28, z, 1.16, .19, 1.16, '#ff7730');
+      bands.box(x, h - .64, z, 1.13, .08, 1.13, '#ffcf53');
       game.colliders.push({ x, z, radius: 0.7 });
     }
     // Scorch marks and old bones on the floor
@@ -271,7 +347,7 @@ export class FireIsland extends Entity {
       const d = rng.range(4, r - 2);
       b.box(LX + Math.cos(a) * d, 0.1, LZ + Math.sin(a) * d, 1.2, 0.18, 0.18, '#e8dcc8');
     }
-    this.object3d.add(b.build({ material: rockMaterial }));
+    this.object3d.add(b.build({ material: basaltMaterial }), bands.build({ material: hot, castShadow: false, receiveShadow: false }));
     game.reservedAreas.push({ ...this.lairSpot, radius: r });
   }
 
@@ -279,6 +355,11 @@ export class FireIsland extends Entity {
   buildRocks(game) {
     const { rng } = this;
     const rocks = new VoxelBuilder();
+    const crystals = new VoxelBuilder();
+    for (const [dx, dz, h] of [[-7.8, 5.4, 1.7], [-7, 4.8, .86], [6.3, 6.8, 1.3], [5.6, 7.1, .77], [2, 11, .83]]) {
+      const x = this.arrive.x + dx, z = this.arrive.z + dz;
+      sulphur(crystals, x, this.field.heightAt(x, z), z, h);
+    }
     const { x: X, z: Z } = this.center;
     let placed = 0;
     for (let attempt = 0; attempt < 300 && placed < 22; attempt++) {
@@ -289,13 +370,15 @@ export class FireIsland extends Entity {
       if (Math.hypot(x - this.lairSpot.x, z - this.lairSpot.z) < 14) continue;
       if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 8) continue;
       const s = rng.range(0.9, 1.8);
-      const b = lifted(rocks, this.field.heightAt(x, z));
+      const ground = this.field.heightAt(x, z);
+      const b = lifted(rocks, ground);
       b.box(x, s * 0.5, z, s * 1.4, s, s * 1.2, vary(rng.pick(BASALT), rng, 0.06));
       b.box(x + s * 0.2, s * 1.15, z - 0.1, s * 0.8, s * 0.5, s * 0.7, vary(rng.pick(BASALT), rng, 0.06));
+      if (placed % 3) sulphur(crystals, x + .2 * s, ground + 1.4 * s, z - .1, s * .89);
       game.colliders.push({ x, z, radius: s * 0.75 });
       placed++;
     }
-    this.object3d.add(rocks.build({ material: rockMaterial }));
+    this.object3d.add(rocks.build({ material: basaltMaterial }), crystals.build({ castShadow: false }));
   }
 
   nearLava(x, z, distance) {
@@ -308,7 +391,11 @@ export class FireIsland extends Entity {
   update(dt, game) {
     const player = game.player;
     const p = player?.object3d.position;
-    if (!p || !this.contains(p.x, p.z)) return;
+    // The plume is visible on the way in by boat. Skip even the coastline
+    // noise when Bobert is on another island.
+    if (!p || Math.abs(p.z - this.center.z) > this.radius + 150 || Math.abs(p.x - this.center.x) > this.radius + 150) return;
+    for (let i = 0; i < this.vents.length; i++) animateVent(this.vents[i], game.elapsed, p);
+    if (!this.contains(p.x, p.z)) return;
     // The lava glows brighter and dimmer.
     lavaMaterial.emissiveIntensity = 0.8 + Math.sin(game.elapsed * 2.2) * 0.12;
 

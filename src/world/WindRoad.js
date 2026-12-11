@@ -22,7 +22,7 @@ export class WindRoad extends Entity {
       const y = Math.round(6 * Math.cos(a)) * .2;
       arch.box(x, y, 0, .21, .21, .18, i % 7 === 0 ? '#fff3b7' : BRASS);
     }
-    const ringModel = arch.build({ merge: true, castShadow: false, material: new THREE.MeshBasicMaterial() });
+    const ringModel = arch.build({ merge: true, register: false, castShadow: false, material: new THREE.MeshBasicMaterial() });
     this.rings = LANE.map((lane, i) => {
       const x = this.start.x + lane;
       const z = this.start.z + 12 + i * length / (LANE.length - 1);
