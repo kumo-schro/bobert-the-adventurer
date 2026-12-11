@@ -1,3 +1,28 @@
 {
-  "ideas": []
+  "ideas": [
+    {
+      "id": 1,
+      "text": "can you add a weapon stats section to the database",
+      "status": "new",
+      "added": "2026-12-11"
+    },
+    {
+      "id": 2,
+      "text": "can you get rid of the max level of ten",
+      "status": "new",
+      "added": "2026-12-11"
+    },
+    {
+      "id": 3,
+      "text": "The combat is kind of boring so can you add different attacks and combos that can knock enemys over for easy attacking and weaknesses to certain attacks that monsters and maybe you have in certain scenarios etc",
+      "status": "new",
+      "added": "2026-12-11"
+    },
+    {
+      "id": 4,
+      "text": "Can you make lightning storm weapons do 1 less damage until a storm where they  do three more damage for rain and five for lightning ( there is a 1 in four chance a day will have rain  1/8 chance for lightning",
+      "status": "new",
+      "added": "2026-12-11"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial } from '../core/textures.js';
+import { ashlarTexture, texturedVoxelMaterial, grassMaterial, sandMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Eel } from '../entities/Eel.js';
@@ -22,7 +22,7 @@ const STAIR_START = Math.PI; // the first step faces west, toward the dock
 
 const STONE = ['#c9c2b5', '#b8b1a4', '#d3ccbf', '#aaa497'];
 
-const stoneMaterial = texturedVoxelMaterial(stoneTexture);
+const stoneMaterial = texturedVoxelMaterial(ashlarTexture); // cut stone walls, cobbles on top
 
 const snap = (v) => (Math.floor(v / CELL) + 0.5) * CELL;
 

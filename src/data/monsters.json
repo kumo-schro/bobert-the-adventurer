@@ -1170,7 +1170,7 @@
       },
       "flameWindup": {
         "label": "Warning before the flames",
-        "value": 1,
+        "value": 0.5,
         "help": "seconds he rears up first."
       },
       "flameTime": {
@@ -1186,7 +1186,7 @@
       },
       "flameCooldown": {
         "label": "Time between flames",
-        "value": 3.2,
+        "value": 2,
         "help": "seconds",
         "timer": true
       },
@@ -1207,7 +1207,7 @@
       },
       "biteCooldown": {
         "label": "Time between bites",
-        "value": 1.6,
+        "value": 1,
         "help": "seconds",
         "timer": true
       },
@@ -1221,7 +1221,7 @@
       },
       "stayNear": {
         "label": "Stays within this far of his lair",
-        "value": 10,
+        "value": 30,
         "help": "blocks"
       }
     }
@@ -1334,7 +1334,7 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 90,
+        "value": 150,
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
@@ -1349,7 +1349,7 @@
       },
       "slamRadius": {
         "label": "Claw slam size",
-        "value": 3.2,
+        "value": 4.2,
         "help": "blocks (the red circle)."
       },
       "slamReach": {
@@ -1359,7 +1359,7 @@
       },
       "slamWindup": {
         "label": "Warning before a slam",
-        "value": 0.95,
+        "value": 0.5,
         "help": "seconds the red circle shows first."
       },
       "stuckTime": {
@@ -1420,7 +1420,7 @@
       },
       "stayNear": {
         "label": "Stays within this far of her spot",
-        "value": 13,
+        "value": 30,
         "help": "blocks"
       }
     }
@@ -1572,7 +1572,7 @@
       },
       "damage": {
         "label": "Damage",
-        "value": 6
+        "value": 3
       },
       "speed": {
         "label": "Flying speed",
@@ -1674,7 +1674,7 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 72,
+        "value": 120,
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
@@ -1728,7 +1728,7 @@
       },
       "damage": {
         "label": "Damage",
-        "value": 6
+        "value": 15
       },
       "speed": {
         "label": "Hop speed",
@@ -1831,7 +1831,7 @@
       },
       "damage": {
         "label": "Damage",
-        "value": 12
+        "value": 21
       },
       "speed": {
         "label": "Hop speed",
@@ -1919,7 +1919,7 @@
       },
       "damage": {
         "label": "Damage",
-        "value": 12
+        "value": 15
       },
       "speed": {
         "label": "Flying speed",
@@ -1971,7 +1971,7 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 420,
+        "value": 600,
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
@@ -2005,7 +2005,7 @@
       },
       "size": {
         "label": "Size",
-        "value": 1.8,
+        "value": 2.8,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
       }
     }
@@ -2277,7 +2277,7 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 120,
+        "value": 150,
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {

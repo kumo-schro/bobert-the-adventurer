@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial, blockMaterial } from '../core/textures.js';
+import { ashlarTexture, texturedVoxelMaterial, blockMaterial, dirtMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { glowMaterial } from './Village.js';
@@ -12,7 +12,7 @@ const HALF_Z = 5;
 const WALL = 4;
 const EARTH = 36; // dirt all around, so it looks like a room dug into the ground
 
-const stoneMaterial = texturedVoxelMaterial(stoneTexture);
+const stoneMaterial = texturedVoxelMaterial(ashlarTexture); // cut stone walls, cobbles on top
 
 /**
  * Old Man Keegan's cellar, down the trapdoor. It's built far away from the island (out of
@@ -120,7 +120,7 @@ export class Cellar extends Entity {
     ground.position.set(X, -0.3, Z); // covers the sea under the see-through earth
     this.object3d.add(shell, ground);
     this.walls = stone.build({ merge: true, material: stoneMaterial });
-    this.earth = earth.build({ merge: true, material: blockMaterial });
+    this.earth = earth.build({ merge: true, material: dirtMaterial });
     this.object3d.add(this.walls, this.earth, b.build({ merge: true, material: blockMaterial }), glow.build({ merge: true, material: glowMaterial, castShadow: false }));
 
     // Warm firelight and candlelight

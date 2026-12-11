@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { surfaces } from '../world/lush/surfaces.js';
+import { ReliefMaterial } from './relief/ReliefMaterial.js';
 
 const unitBox = new THREE.BoxGeometry(1, 1, 1);
-export const voxelMaterial = new THREE.MeshLambertMaterial();
+export const voxelMaterial = new ReliefMaterial({ layers: 'toy' });
 
 const _matrix = new THREE.Matrix4();
 const _pos = new THREE.Vector3();
@@ -66,6 +67,7 @@ export class VoxelBuilder {
 
   buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk }) {
     const hidden = hiddenFaces(this.items);
+    const relief = material.isReliefMaterial ? { material, solid: occupancy(this.items) } : null;
     const groups = new Map(); // chunk key -> list of item indices
     this.items.forEach((v, i) => {
       const key = chunk > 0 ? `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}` : '';
@@ -75,7 +77,7 @@ export class VoxelBuilder {
 
     const meshes = [];
     for (const list of groups.values()) {
-      const geometry = mergedGeometry(this.items, list, hidden, cullBottom);
+      const geometry = mergedGeometry(this.items, list, hidden, cullBottom, relief);
       if (!geometry) continue;
       const mesh = new THREE.Mesh(geometry, vertexColorMaterial(material));
       mesh.onBeforeRender = syncMaterial;
@@ -183,8 +185,13 @@ function hiddenFaces(items) {
   return hidden;
 }
 
-/** One BufferGeometry (positions, normals, vertex colors) with the visible faces of `list`. */
-function mergedGeometry(items, list, hidden, cullBottom) {
+/**
+ * One BufferGeometry (positions, normals, vertex colors) with the visible faces of `list`. For a
+ * relief material, also aRelief per vertex: the corner relative to the middle of its box, and
+ * (packed) the face's layer, which of its edges are on the outside (rounded) and how tucked in
+ * the corner is (ambient occlusion). See relief/ReliefMaterial.js.
+ */
+function mergedGeometry(items, list, hidden, cullBottom, relief) {
   let faceCount = 0;
   for (const i of list) {
     for (let fi = 0; fi < 6; fi++) if (visible(items[i], i, fi, hidden, cullBottom)) faceCount++;
@@ -195,6 +202,8 @@ function mergedGeometry(items, list, hidden, cullBottom) {
   const normals = new Float32Array(faceCount * 12);
   const colors = new Float32Array(faceCount * 12);
   const indices = faceCount * 4 > 65535 ? new Uint32Array(faceCount * 6) : new Uint16Array(faceCount * 6);
+  const reliefData = relief ? new Float32Array(faceCount * 16) : null;
+  const ao = [0, 0, 0, 0];
   const corner = [0, 0, 0];
   const normal = [0, 0, 0];
   let n = 0; // faces written
@@ -214,6 +223,8 @@ function mergedGeometry(items, list, hidden, cullBottom) {
         _v.fromArray(normal).applyQuaternion(v.rotation);
         _v.toArray(normal);
       }
+      let packed = 0;
+      if (relief) packed = reliefFace(relief, v, f, normal, ao);
       for (let c = 0; c < 4; c++) {
         const [cu, cv] = f.corners[c];
         corner[f.axis] = (f.side * size[f.axis]) / 2;
@@ -221,6 +232,13 @@ function mergedGeometry(items, list, hidden, cullBottom) {
         corner[b] = (cv - 0.5) * size[b];
         _v.fromArray(corner);
         if (v.rotation) _v.applyQuaternion(v.rotation);
+        if (relief) {
+          const r = n * 16 + c * 4;
+          reliefData[r] = _v.x;
+          reliefData[r + 1] = _v.y;
+          reliefData[r + 2] = _v.z;
+          reliefData[r + 3] = packed + 512 * ao[c];
+        }
         const o = n * 12 + c * 3;
         positions[o] = _v.x + center[0];
         positions[o + 1] = _v.y + center[1];
@@ -233,7 +251,9 @@ function mergedGeometry(items, list, hidden, cullBottom) {
         colors[o + 2] = _color.b;
       }
       const base = n * 4;
-      indices.set([base, base + 1, base + 2, base, base + 2, base + 3], n * 6);
+      // Split the quad along the diagonal that keeps the ambient occlusion smooth.
+      if (relief && ao[0] + ao[2] > ao[1] + ao[3]) indices.set([base + 1, base + 2, base + 3, base + 1, base + 3, base], n * 6);
+      else indices.set([base, base + 1, base + 2, base, base + 2, base + 3], n * 6);
       n++;
     }
   }
@@ -242,10 +262,117 @@ function mergedGeometry(items, list, hidden, cullBottom) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  if (relief) geometry.setAttribute('aRelief', new THREE.BufferAttribute(reliefData, 4));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+// --- Relief: rounded outside edges and ambient occlusion ---------------------------------------
+
+const GRID = 0.5; // the occupancy grid's cell size
+const MAX_CELLS = 24e6;
+
+/** Which half-block cells are inside a (not turned) box: solid(x, y, z). */
+function occupancy(items) {
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const v of items) {
+    if (v.rotation) continue;
+    lo[0] = Math.min(lo[0], v.x - v.sx / 2);
+    lo[1] = Math.min(lo[1], v.y - v.sy / 2);
+    lo[2] = Math.min(lo[2], v.z - v.sz / 2);
+    hi[0] = Math.max(hi[0], v.x + v.sx / 2);
+    hi[1] = Math.max(hi[1], v.y + v.sy / 2);
+    hi[2] = Math.max(hi[2], v.z + v.sz / 2);
+  }
+  if (lo[0] === Infinity) return null;
+  const ox = lo[0] - 1, oy = lo[1] - 1, oz = lo[2] - 1;
+  const nx = Math.ceil((hi[0] - ox + 1) / GRID), ny = Math.ceil((hi[1] - oy + 1) / GRID), nz = Math.ceil((hi[2] - oz + 1) / GRID);
+  if (nx * ny * nz > MAX_CELLS) return null; // too big (the faraway mountains): every edge stays round
+  const cells = new Uint8Array(nx * ny * nz);
+  for (const v of items) {
+    if (v.rotation) continue;
+    // cells whose middle is inside the box
+    let x0 = Math.ceil((v.x - v.sx / 2 - ox) / GRID - 0.5), x1 = Math.floor((v.x + v.sx / 2 - ox) / GRID - 0.5);
+    let y0 = Math.ceil((v.y - v.sy / 2 - oy) / GRID - 0.5), y1 = Math.floor((v.y + v.sy / 2 - oy) / GRID - 0.5);
+    let z0 = Math.ceil((v.z - v.sz / 2 - oz) / GRID - 0.5), z1 = Math.floor((v.z + v.sz / 2 - oz) / GRID - 0.5);
+    // (a box thinner than a cell still fills the cell its middle is in: road tiles, rugs...)
+    if (x1 < x0) x0 = x1 = Math.floor((v.x - ox) / GRID);
+    if (y1 < y0) y0 = y1 = Math.floor((v.y - oy) / GRID);
+    if (z1 < z0) z0 = z1 = Math.floor((v.z - oz) / GRID);
+    for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[(z * ny + y) * nx + x] = 1;
+  }
+  return (x, y, z) => {
+    const ix = Math.floor((x - ox) / GRID), iy = Math.floor((y - oy) / GRID), iz = Math.floor((z - oz) / GRID);
+    if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= ny || iz >= nz) return false;
+    return cells[(iz * ny + iy) * nx + ix] === 1;
+  };
+}
+
+const _n = new THREE.Vector3();
+const _t = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _fc = new THREE.Vector3();
+const _d = new THREE.Vector3();
+const _e = new THREE.Vector3();
+
+/**
+ * The packed relief data of one face (layer and outside edges), and its corners' ambient
+ * occlusion (0..3) into `ao`. The face's frame (T across, B up) matches the shader's.
+ */
+function reliefFace({ material, solid }, v, f, normal, ao) {
+  _color.set(v.color);
+  const layer = material.layerFor(_color, normal[1]);
+  ao.fill(0);
+  if (!solid || v.rotation) return 15 + 16 * layer;
+  _n.fromArray(normal);
+  if (Math.abs(_n.y) > 0.9) _b.set(0, 0, -Math.sign(_n.y));
+  else _b.set(0, 1, 0);
+  _t.crossVectors(_b, _n);
+  const half = [v.sx / 2, v.sy / 2, v.sz / 2];
+  _fc.set(v.x, v.y, v.z).addScaledVector(_n, half[f.axis]);
+  const top = v.y + v.sy / 2;
+  // Outside edges: past the edge there's nothing, neither level with the face nor just above it.
+  let edge = 0;
+  const dirs = [_t, _t, _b, _b];
+  for (let i = 0; i < 4; i++) {
+    _d.copy(dirs[i]).multiplyScalar(i % 2 ? 1 : -1);
+    const along = Math.abs(_d.x) > 0.5 ? half[0] : Math.abs(_d.y) > 0.5 ? half[1] : half[2];
+    _p.copy(_fc).addScaledVector(_d, along + 0.25);
+    // up the side of a tall box, look near its top (the part that usually shows)
+    if (Math.abs(_n.y) < 0.5 && Math.abs(_d.y) < 0.5) _p.y = top - Math.min(0.25, half[1]);
+    const into = Math.min(0.25, half[f.axis]); // (not out the far side of a thin tile)
+    const inside = solid(_p.x - _n.x * into, _p.y - _n.y * into, _p.z - _n.z * into);
+    const above = solid(_p.x + _n.x * 0.4, _p.y + _n.y * 0.4, _p.z + _n.z * 0.4);
+    if (!inside && !above) edge |= 1 << i;
+  }
+  // Ambient occlusion at each corner: blocks just outside the face, beside and diagonal to it.
+  const [a, b] = OTHER[f.axis];
+  for (let c = 0; c < 4; c++) {
+    const [cu, cv] = f.corners[c];
+    const s1 = cu > 0.5 ? 1 : -1;
+    const s2 = cv > 0.5 ? 1 : -1;
+    _p.set(v.x, v.y, v.z).addScaledVector(_n, half[f.axis] + 0.25);
+    _p.setComponent(a, _p.getComponent(a) + s1 * half[a]);
+    _p.setComponent(b, _p.getComponent(b) + s2 * half[b]);
+    _e.copy(_p);
+    _e.setComponent(a, _p.getComponent(a) + s1 * 0.25);
+    _e.setComponent(b, _p.getComponent(b) - s2 * 0.25);
+    const side1 = solid(_e.x, _e.y, _e.z);
+    _e.copy(_p);
+    _e.setComponent(a, _p.getComponent(a) - s1 * 0.25);
+    _e.setComponent(b, _p.getComponent(b) + s2 * 0.25);
+    const side2 = solid(_e.x, _e.y, _e.z);
+    _e.copy(_p);
+    _e.setComponent(a, _p.getComponent(a) + s1 * 0.25);
+    _e.setComponent(b, _p.getComponent(b) + s2 * 0.25);
+    const diag = solid(_e.x, _e.y, _e.z);
+    ao[c] = side1 && side2 ? 3 : (side1 ? 1 : 0) + (side2 ? 1 : 0) + (diag ? 1 : 0);
+  }
+  return edge + 16 * layer;
 }
 
 function visible(v, i, fi, hidden, cullBottom) {
@@ -265,6 +392,7 @@ function vertexColorMaterial(material) {
   if (!copy) {
     copy = material.clone();
     copy.vertexColors = true;
+    if (copy.isReliefMaterial) copy.merged = true; // layers per face, from aRelief
     vertexColorMaterials.set(material, copy);
     originals.set(copy, material);
   }

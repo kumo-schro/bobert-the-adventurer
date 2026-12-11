@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ReliefMaterial } from '../core/relief/ReliefMaterial.js';
 
 const boxCache = new Map();
 function boxGeometry(w, h, d) {
@@ -24,9 +25,12 @@ export function disposeModel(object) {
   });
 }
 
+// What a character's parts are made of (see relief/layers.js): cloth, skin, hair...
+const ROLE_LAYERS = { shirt: 'fabric', pants: 'fabric', skin: 'skin', hair: 'hair', shoes: 'leather' };
+
 /** Adds a colored box to `parent`. Shared by the character and the items they hold. */
 export function part(parent, [w, h, d], color, [x, y, z], { emissive } = {}) {
-  const material = new THREE.MeshLambertMaterial({ color });
+  const material = new ReliefMaterial({ color, layers: 'toy' });
   if (emissive) {
     material.emissive.set(emissive);
     material.emissiveIntensity = 0.25;
@@ -63,6 +67,7 @@ export function createCharacter({
   const tagged = (role, ...args) => {
     const mesh = part(...args);
     mesh.userData.role = role;
+    mesh.material.setLayers(ROLE_LAYERS[role] ?? 'toy');
     return mesh;
   };
 
@@ -123,7 +128,11 @@ export const HAIR_STYLES = {
 
 function buildHair(group, style, color) {
   while (group.children.length) group.remove(group.children[0]);
-  const add = (size, at) => (part(group, size, color, at).userData.role = 'hair');
+  const add = (size, at) => {
+    const mesh = part(group, size, color, at);
+    mesh.userData.role = 'hair';
+    mesh.material.setLayers('hair');
+  };
   if (style === 'mohawk') {
     add([0.16, 0.22, 0.6], [0, 0.68, 0]);
     add([0.12, 0.12, 0.5], [0, 0.82, -0.02]);
@@ -186,8 +195,11 @@ export function turnToward(model, angle, dt, speed = 12) {
   model.root.rotation.y += delta * (1 - Math.exp(-speed * dt));
 }
 
-const mergedMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+const mergedMaterial = new ReliefMaterial({ vertexColors: true });
+mergedMaterial.merged = true; // each box's layer and corners come with it (aRelief)
 const _color = new THREE.Color();
+const _normal = new THREE.Vector3();
+const _rotation = new THREE.Matrix3();
 
 /**
  * Bakes the plain colored boxes in each part of a character (the body, each leg, each arm, the
@@ -205,7 +217,7 @@ export function mergeParts(root) {
         m.isMesh &&
         m.visible &&
         m.children.length === 0 &&
-        m.material?.isMeshLambertMaterial &&
+        m.material?.isReliefMaterial &&
         !m.material.transparent &&
         !m.material.map &&
         m.material.emissive.getHex() === 0,
@@ -213,6 +225,7 @@ export function mergeParts(root) {
     if (plain.length < 2) continue;
     const geometries = plain.map((m) => {
       m.updateMatrix();
+      const local = m.geometry.attributes.position;
       const g = m.geometry.clone().applyMatrix4(m.matrix);
       g.deleteAttribute('uv');
       const count = g.attributes.position.count;
@@ -220,6 +233,17 @@ export function mergeParts(root) {
       _color.copy(m.material.color);
       for (let i = 0; i < count; i++) colors.set([_color.r, _color.g, _color.b], i * 3);
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      // Relief: each corner relative to the middle of its box (turned like the box), and its face's layer.
+      _rotation.setFromMatrix4(m.matrix);
+      const layers = m.material.reliefLayers;
+      const relief = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) {
+        _normal.fromBufferAttribute(g.attributes.normal, i);
+        const layer = _normal.y > 0.5 ? layers.x : _normal.y < -0.5 ? layers.z : layers.y;
+        _normal.fromBufferAttribute(local, i).applyMatrix3(_rotation);
+        relief.set([_normal.x, _normal.y, _normal.z, 15 + 16 * layer], i * 4);
+      }
+      g.setAttribute('aRelief', new THREE.BufferAttribute(relief, 4));
       return g;
     });
     const merged = new THREE.Mesh(mergeGeometries(geometries), mergedMaterial);

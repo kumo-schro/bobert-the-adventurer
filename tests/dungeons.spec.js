@@ -56,7 +56,11 @@ function playDungeon({ id, attack }) {
   const chest = dungeon.chest;
   out.arrow.push(['chest', where() === chest.object3d.position]);
   const c = chest.object3d.position;
-  t.walkAround(c.x, c.z - 1.5, { within: 0.4 });
+  // (a level-up can pop up on the way, after the guardian: pick a boost and go on)
+  const walkOn = (x, z, within) => {
+    for (let i = 0; i < 3 && t.walkAround(x, z, { within }).stoppedBy; i++) t.closeMenus();
+  };
+  walkOn(c.x, c.z - 1.5, 0.4);
   t.face(c.x, c.z);
   t.press('interact');
   t.step(1);
@@ -64,7 +68,7 @@ function playDungeon({ id, attack }) {
   out.afterChest = quest.stage;
   // Back up the rope, and back to Ida.
   const rope = dungeon.vault.rope;
-  t.walkAround(rope.x, rope.z, { within: 0.8 });
+  walkOn(rope.x, rope.z, 0.8);
   t.press('interact');
   t.step(0.5);
   out.backUp = game.pathIsle.contains(p.x, p.z);

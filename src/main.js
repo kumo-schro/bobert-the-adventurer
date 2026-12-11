@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Game } from './core/Game.js';
+import { reliefReady, reliefUniforms } from './core/relief/ReliefMaterial.js';
 import { Sky } from './world/Sky.js';
 import { Lighting } from './world/Lighting.js';
 import { Mountains } from './world/Mountains.js';
@@ -874,3 +875,7 @@ setTimeout(() => loading?.remove(), 600);
 
 // Handy for poking at things from the browser console (only locally: it's a cheat too).
 if (CHEATS) window.game = game;
+if (CHEATS) {
+  game.reliefReady = reliefReady; // (art/game-shots.mjs waits for the relief textures)
+  game.relief = reliefUniforms; // handy for trying things from the console
+}

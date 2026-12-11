@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial, basaltMaterial } from '../core/textures.js';
+import { stoneTexture, sandTexture, texturedVoxelMaterial, basaltMaterial } from '../core/textures.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { LavaMonster } from '../entities/LavaMonster.js';
@@ -16,6 +16,8 @@ const ASH = ['#6e6560', '#7a706a'];
 const BLACK_SAND = '#2b2726';
 const rockMaterial = texturedVoxelMaterial(stoneTexture);
 const groundMaterial = basaltMaterial;
+// Black sand: rippled like any sand, but nothing grows on it (a copy of sandTexture, so the foliage doesn't know it).
+const blackSandMaterial = texturedVoxelMaterial({ ...sandTexture });
 // Lava glows on its own (and pulses a little, see update).
 const lavaMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ff4a12', emissiveIntensity: 0.85 });
 
@@ -199,7 +201,7 @@ export class FireIsland extends Entity {
     this.object3d.add(
       ground.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: groundMaterial }),
       cliff.build({ merge: true, cullBottom: true, chunk: 48, material: rockMaterial }),
-      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }),
+      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: blackSandMaterial }), // black sand
       this.lava,
     );
   }
