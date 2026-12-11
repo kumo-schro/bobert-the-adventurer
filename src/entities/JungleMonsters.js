@@ -30,7 +30,7 @@ export class FlyTrap extends Monster {
     this.weakTo = ['slash', 'fire'];
     this.isFlyTrap = true;
     this.windup = 0; // > 0 while the mouth is open, about to snap
-    this.cooldown = Math.random();
+    this.cooldown = Math.random() * attackTime(TRAP.firstBiteDelay);
     this.snap = 0; // jaw closing animation
     this.buildModel();
     this.batchBody();
@@ -38,7 +38,7 @@ export class FlyTrap extends Monster {
 
   /** (For monsterXp) the snap. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(TRAP.biteCooldown), windup: TRAP.biteWindup };
+    return { damage: this.damage, cooldown: attackTime(TRAP.biteCooldown), windup: attackTime(TRAP.biteWindup) };
   }
 
   buildModel() {
@@ -82,7 +82,7 @@ export class FlyTrap extends Monster {
       this.windup -= dt;
       if (this.windup <= 0) this.bite(game, toPlayer);
     } else if (this.cooldown <= 0 && !toPlayer.playerDown && toPlayer.dist < TRAP.notice && !game.player.swimming) {
-      this.windup = this.windupTime = TRAP.biteWindup;
+      this.windup = this.windupTime = attackTime(TRAP.biteWindup);
     }
   }
 
@@ -370,7 +370,7 @@ export class Vine extends Monster {
     this.isVine = true;
     this.slams = [];
     this.spareArms = [];
-    this.slamTimer = 2;
+    this.slamTimer = attackTime(VINE.firstSlamDelay);
     this.buildModel();
     this.batchBody();
   }
@@ -381,7 +381,7 @@ export class Vine extends Monster {
 
   /** (For monsterXp) an arm slamming down. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(VINE.slamEvery), windup: VINE.slamWindup };
+    return { damage: this.damage, cooldown: attackTime(VINE.slamEvery), windup: attackTime(VINE.slamWindup) };
   }
 
   buildModel() {
@@ -458,7 +458,7 @@ export class Vine extends Monster {
       if (this.slams.length) return;
       this.volley = 0;
       if (this.enraged && awake && this.tryMove(toPlayer, { shape: 'cross', hint: 'Roots! Move diagonally' })) return;
-      this.rest = attackTime(VINE.slamWindup);
+      this.rest = attackTime(VINE.volleyRest);
       return;
     }
     if (awake && this.slamTimer <= 0 && this.slams.length < VINE.slams && toPlayer.dist <= VINE.slamReach) {
@@ -469,7 +469,7 @@ export class Vine extends Monster {
       const radius = VINE.slamRadius;
       warning.scale.setScalar(radius);
       arm.root.visible = warning.visible = true;
-      this.slams.push({ x: p.x + (Math.random() - 0.5), z: p.z + (Math.random() - 0.5), timer: VINE.slamWindup, radius, arm, warning });
+      this.slams.push({ x: p.x + (Math.random() - 0.5), z: p.z + (Math.random() - 0.5), timer: attackTime(VINE.slamWindup), radius, arm, warning });
     }
   }
 
@@ -546,7 +546,7 @@ export class OakFighter extends Monster {
 
   /** (For monsterXp: masters give none, but it's his strongest.) The spin. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: this.chargeTime, windup: OAK.spinWindup };
+    return { damage: this.damage, cooldown: this.chargeTime, windup: attackTime(OAK.spinWindup) };
   }
 
   get battleHint() {
@@ -570,7 +570,8 @@ export class OakFighter extends Monster {
     }
     if (!toPlayer.playerDown) this.charge = Math.min(this.chargeTime, this.charge + dt);
     if (this.charged && !toPlayer.playerDown && toPlayer.dist < OAK.spinReach) {
-      this.spinTimer = this.spinTime = OAK.spinTime;
+      this.swingTime = OAK.swingTime;
+      this.spinTimer = this.spinTime = attackTime(OAK.spinWindup) + this.swingTime;
       this.hitThisSpin = false;
       return;
     }
@@ -593,7 +594,7 @@ export class OakFighter extends Monster {
     const player = game.player;
     const p = player.object3d.position;
     // The staff only hurts once it's swinging round (a split second to roll away, or through it).
-    const swinging = this.spinTimer < this.spinTime - OAK.spinWindup;
+    const swinging = this.spinTimer < this.swingTime;
     if (swinging && !this.hitThisSpin && !player.dead && Math.hypot(p.x - pos.x, p.z - pos.z) < OAK.spinReach && Math.abs(p.y - pos.y) < 2) {
       this.hitThisSpin = true;
       player.takeDamage(game, this.power, pos.x, pos.z);

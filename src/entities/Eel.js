@@ -37,7 +37,7 @@ export class Eel extends Monster {
     this.lungeTimer = 0;
     this.windTimer = 0;
     this.touchDamage = false; // (only while it lunges: see think())
-    this.lungeCooldown = 1;
+    this.lungeCooldown = attackTime(stats.firstLungeDelay);
     this.retreatTimer = 0;
     this.sparkTimer = 0;
     this.wanderAngle = Math.random() * Math.PI * 2;
@@ -46,7 +46,7 @@ export class Eel extends Monster {
 
   /** (For monsterXp) the lunge. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(this.stats.lungeCooldown), windup: this.stats.lungeWindup };
+    return { damage: this.damage, cooldown: attackTime(this.stats.lungeCooldown), windup: attackTime(this.stats.lungeWindup) };
   }
 
   buildModel() {
@@ -116,7 +116,7 @@ export class Eel extends Monster {
         if (this.windTimer <= 0) this.lungeTimer = S.lungeTime;
       } else {
         if (this.lungeTimer <= 0 && this.lungeCooldown <= 0 && toPlayer.dist < S.lungeRange) {
-          this.windTimer = S.lungeWindup;
+          this.windTimer = attackTime(S.lungeWindup);
           this.aim = toPlayer;
           this.lungeCooldown = attackTime(S.lungeCooldown);
           this.sparkTimer = 0;

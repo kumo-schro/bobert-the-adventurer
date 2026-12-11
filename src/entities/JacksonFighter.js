@@ -31,7 +31,7 @@ export class JacksonFighter extends Monster {
     this.body.add(model.root);
     this.noCoins = true; // a master, not a monster
     this.state = 'circle';
-    this.timer = 1.5;
+    this.timer = attackTime(S.firstJabDelay);
     this.circleDir = 1;
     this.walkPhase = 0;
     this.dodged = 0;
@@ -39,7 +39,7 @@ export class JacksonFighter extends Monster {
 
   /** (For monsterXp: masters give none, but it's his strongest.) A jab. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(S.recover), windup: S.jabWindup };
+    return { damage: this.damage, cooldown: attackTime(S.recover), windup: attackTime(S.jabWindup) };
   }
 
   /** Anything but a spin attack misses. */
@@ -55,7 +55,7 @@ export class JacksonFighter extends Monster {
     this.onGround = false;
     this.stunTimer = 0.25; // keeps the leap going
     this.state = 'circle';
-    this.timer = 0.8;
+    this.timer = attackTime(S.afterDodge);
     const pos = this.object3d.position;
     game.particles?.burst(new THREE.Vector3(pos.x, pos.y + 0.3, pos.z), { count: 10, colors: ['#ffffff', '#c9a46b'], speed: 2.5, size: 0.14, life: 0.35 });
     game.sound?.play('dodge');
@@ -75,7 +75,7 @@ export class JacksonFighter extends Monster {
     this.stunTimer = 0;
     this.velocity.set(0, 0, 0);
     this.state = 'circle';
-    this.timer = 1;
+    this.timer = attackTime(S.afterHit);
   }
 
   get battleHint() {
@@ -114,7 +114,7 @@ export class JacksonFighter extends Monster {
       this.moving = speed;
       if (this.timer <= 0 && toPlayer.dist < S.waryDistance + 1.5) {
         this.state = 'windup';
-        this.timer = S.jabWindup;
+        this.timer = attackTime(S.jabWindup);
       }
     } else if (this.state === 'windup') {
       this.velocity.x = this.velocity.z = 0;
@@ -144,7 +144,7 @@ export class JacksonFighter extends Monster {
       this.velocity.x = this.velocity.z = 0;
       if (this.timer <= 0) {
         this.state = 'circle';
-        this.timer = 1 + Math.random() * 1.2;
+        this.timer = attackTime(S.circleMin + Math.random() * (S.circleMax - S.circleMin));
         if (Math.random() < 0.4) this.circleDir = -this.circleDir;
       }
     }

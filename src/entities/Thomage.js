@@ -54,7 +54,7 @@ class RuneCircle extends Entity {
   constructor(at, damage) {
     super();
     this.damage = damage;
-    this.timer = this.warning = S.runeWarning;
+    this.timer = this.warning = attackTime(S.runeWarning);
     this.radius = S.runeRadius;
     this.object3d.position.copy(at);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(this.radius - 0.18, this.radius, 32), runeMaterial());
@@ -115,7 +115,7 @@ export class Thomage extends Monster {
     this.arena = { x, z };
     this.awake = false;
     this.state = 'float';
-    this.timer = 1.5;
+    this.timer = 0;
     this.spells = 0;
     this.spot = new THREE.Vector3(x, y + S.hover, z);
     this.object3d.position.set(x, y + S.hover, z);
@@ -128,7 +128,7 @@ export class Thomage extends Monster {
 
   /** (For monsterXp) a spell. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(S.spellCooldown), windup: S.castWindup };
+    return { damage: this.damage, cooldown: attackTime(S.spellCooldown), windup: attackTime(S.castWindup) };
   }
 
   buildModel() {
@@ -202,7 +202,7 @@ export class Thomage extends Monster {
       this.velocity.set(0, 0, 0);
       if ((toPlayer.dist < S.notice || provoked) && !toPlayer.playerDown && Math.abs(p.y - this.ground) < 4) {
         this.awake = true;
-        this.timer = 1.2;
+        this.timer = attackTime(S.firstSpellDelay);
         game.questLog?.toast('Thomage rises from the nightmare!', { icon: '🌙' });
         game.cameraRig?.shake(0.4);
         game.sound?.play('magic', { volume: 1.5 });
@@ -216,7 +216,7 @@ export class Thomage extends Monster {
     }
     if (toPlayer.playerDown) {
       this.state = 'float';
-      this.timer = 2;
+      this.timer = attackTime(S.afterKnockout);
     }
     this.timer -= dt;
     this.facing = Math.atan2(toPlayer.x, toPlayer.z);
@@ -236,7 +236,7 @@ export class Thomage extends Monster {
         } else {
           this.state = 'cast';
           this.spell = (this.spells % 2 === 0) !== this.angry ? 'bolts' : 'runes';
-          this.timer = this.castTime = S.castWindup / speed;
+          this.timer = this.castTime = attackTime(S.castWindup) / speed;
         }
       }
     } else if (this.state === 'cast') {
@@ -269,7 +269,7 @@ export class Thomage extends Monster {
       if (this.timer <= 0) {
         this.state = 'float';
         this.spells = 0;
-        this.timer = 1;
+        this.timer = attackTime(S.afterRest);
         if (this.angry) this.teleport(game);
       }
     }

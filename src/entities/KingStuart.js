@@ -32,7 +32,7 @@ export class KingStuart extends Monster {
     this.body.add(this.model.root);
     this.facing = Math.PI;
     this.state = 'walk';
-    this.timer = 1.5;
+    this.timer = attackTime(S.firstSweepDelay);
     this.walkPhase = 0;
     this.calledGuards = false;
     this.blocked = 0;
@@ -45,7 +45,7 @@ export class KingStuart extends Monster {
 
   /** (For monsterXp) the sword sweep. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(S.sweepCooldown), windup: S.sweepWindup };
+    return { damage: this.damage, cooldown: attackTime(S.sweepCooldown), windup: attackTime(S.sweepWindup) };
   }
 
   /** Is the player in front of him (inside his shield)? */
@@ -128,7 +128,7 @@ export class KingStuart extends Monster {
       this.moving = speed;
       if (this.timer <= 0 && toPlayer.dist < S.sweepRange + 0.5 && !toPlayer.playerDown) {
         this.state = 'windup';
-        this.timer = S.sweepWindup;
+        this.timer = attackTime(S.sweepWindup);
         this.warning.scale.setScalar(S.sweepRange);
         this.warning.visible = true;
       }

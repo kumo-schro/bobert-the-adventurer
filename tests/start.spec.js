@@ -39,9 +39,17 @@ for (const cls of ['mage']) {
       const off = t.offGround(); // everything at home stands on the ground
       const p = game.player;
       const pos = p.object3d.position;
+      // Walk straight ahead to the merchant the soldiers pointed us toward.
+      // The last shot of the intro used to face away from the first quest.
+      const target = game.quests.main.giver;
+      t.hold('forward');
+      const found = t.step(4, () => !game.dialog.promptEl.classList.contains('hidden') &&
+        game.dialog.promptLabel.textContent.includes(target.name));
+      t.release('forward');
+      t.step(.2);
       const walk = t.walkTo(pos.x + 6, pos.z + 6, { seconds: 6 });
       return {
-        cls: p.class,
+        cls: p.class, found,
         broken,
         off,
         started,
@@ -59,6 +67,7 @@ for (const cls of ['mage']) {
     expect(r.finished, 'the intro ended').toBe(true);
     expect(r.home).toBe(true);
     expect(r.onGround).toBe(true);
+    expect(r.found, 'the first quest is straight ahead').toBe(true);
     expect(r.walk.arrived, JSON.stringify(r.walk)).toBe(true);
     expect(r.lines).toContain('Talk to the merchant at the market stall');
   });

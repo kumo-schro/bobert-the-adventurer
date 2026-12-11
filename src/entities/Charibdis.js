@@ -74,7 +74,7 @@ export class Charibdis extends Monster {
     this.tickTimer = S.tickSeconds;
     this.helpers = [];
     this.biteWindup = 0; // > 0 while the mouth is wide open, about to bite
-    this.biteCooldown = 1;
+    this.biteCooldown = attackTime(S.firstBiteDelay);
     this.spitTimer = attackTime(S.spitEvery);
     this.shieldToastAt = -99;
     this.buildModel();
@@ -242,7 +242,7 @@ export class Charibdis extends Monster {
         else if (this.enraged && !player.dead && dist < S.spitRange) this.spit(game);
       }
     } else if (this.biteCooldown <= 0 && !player.dead && dist < S.biteRange) {
-      this.biteWindup = S.biteWindup;
+      this.biteWindup = attackTime(S.biteWindup);
     }
   }
 

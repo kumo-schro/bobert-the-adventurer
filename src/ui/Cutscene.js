@@ -376,7 +376,12 @@ export class Intro extends Cutscene {
       game.dialog.onClose = null;
       game.dialog.close();
     }
-    if (skipped || this.phase !== 'arrive') game.teleport(1.5, 3, { facing: Math.PI });
+    if (skipped || this.phase !== 'arrive') game.teleport(1.5, 3);
+    // end() puts the camera behind Bobert. One push forward should take
+    // a new player straight to their first quest, from either arrival.
+    const here = game.player.object3d.position;
+    const stall = game.village.merchantSpot;
+    game.player.model.root.rotation.y = Math.atan2(stall.x - here.x, stall.z - here.z);
     try {
       const seen = new Set((localStorage.getItem(SEEN_KEY) ?? '').split(',').filter(Boolean));
       seen.add(game.player.class);

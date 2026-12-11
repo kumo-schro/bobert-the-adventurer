@@ -125,7 +125,7 @@ export class ObsidianGolem extends Monster {
     this.weakTo = ['smash', 'slam', 'ice'];
     this.walkPhase = 0;
     this.poundTimer = 0;
-    this.cooldown = 1;
+    this.cooldown = attackTime(stats.firstPoundDelay);
     const rock = '#1d1a24';
     const edge = '#4a4258';
     part(this.body, [1.5, 1.4, 1.0], rock, [0, 1.8, 0]);
@@ -166,7 +166,7 @@ export class ObsidianGolem extends Monster {
 
   /** (For monsterXp) the pound. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(this.stats.poundCooldown), windup: this.stats.poundWindup };
+    return { damage: this.damage, cooldown: attackTime(this.stats.poundCooldown), windup: attackTime(this.stats.poundWindup) };
   }
 
   get battleHint() {
@@ -194,7 +194,7 @@ export class ObsidianGolem extends Monster {
       return;
     }
     if (chasing && toPlayer.dist < this.poundRadius && this.cooldown <= 0) {
-      this.poundTimer = this.stats.poundWindup;
+      this.poundTimer = attackTime(this.stats.poundWindup);
       this.warning.scale.setScalar(this.poundRadius);
       this.warning.visible = true;
       return;

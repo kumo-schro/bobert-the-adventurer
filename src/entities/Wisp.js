@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Monster, afterSeconds } from './Monster.js';
+import { Monster, afterSeconds, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
 import { monsterStats } from '../data/db.js';
 
@@ -22,6 +22,10 @@ export class Wisp extends Monster {
     part(this.body, [0.5, 0.3, 0.5], '#c8a8ff', [0, 0, 0], { emissive: '#b47dff' }).material.emissiveIntensity = 0.6; // wispy tail
     for (const s of [-1, 1]) part(this.body, [0.14, 0.18, 0.04], '#2a1a4a', [s * 0.15, 0.6, 0.36]); // eyes
     part(this.body, [0.2, 0.08, 0.04], '#2a1a4a', [0, 0.38, 0.36]); // mouth
+  }
+
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(S.retreat), windup: 0 };
   }
 
   think(dt, game, toPlayer) {
@@ -51,7 +55,7 @@ export class Wisp extends Monster {
   }
 
   bitPlayer() {
-    this.retreatTimer = S.retreat;
+    this.retreatTimer = attackTime(S.retreat);
   }
 
   animate(dt, game) {

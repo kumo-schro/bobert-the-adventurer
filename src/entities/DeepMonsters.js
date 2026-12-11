@@ -98,7 +98,7 @@ export class Anglerfish extends Monster {
     this.lungeTimer = 0;
     this.lureTimer = 0;
     this.touchDamage = false;
-    this.restTimer = Math.random() * 2;
+    this.restTimer = Math.random() * attackTime(ANGLER.firstLureDelay);
     const skin = '#3a3f5c';
     const belly = '#59607f';
     part(this.body, [1.0, 0.9, 1.0], skin, [0, 0, 0]);
@@ -214,7 +214,7 @@ export class GiantCrab extends Monster {
     this.awake = false;
     this.state = 'walk';
     this.timer = 0;
-    this.cooldown = 1;
+    this.cooldown = attackTime(CLAWDIA.firstAttackDelay);
     this.facing = 0;
     this.walkPhase = 0;
     this.slamAt = new THREE.Vector3();
@@ -280,7 +280,7 @@ export class GiantCrab extends Monster {
 
   /** (For monsterXp) the claw slam. */
   get strongestAttack() {
-    return { damage: CLAWDIA.slamDamage, cooldown: attackTime(CLAWDIA.slamCooldown), windup: CLAWDIA.slamWindup };
+    return { damage: CLAWDIA.slamDamage, cooldown: attackTime(CLAWDIA.slamCooldown), windup: attackTime(CLAWDIA.slamWindup) };
   }
 
   get opening() {
@@ -332,14 +332,14 @@ export class GiantCrab extends Monster {
     if (!this.snapped && this.cooldown <= 0 && toPlayer.dist < CLAWDIA.snapRange + this.radius * 0.5 && !game.player.swimming) {
       this.state = 'snapWind';
       this.snapped = true;
-      this.timer = CLAWDIA.snapWindup * speedUp;
+      this.timer = attackTime(CLAWDIA.snapWindup) * speedUp;
       return;
     }
     if (this.cooldown <= 0 && toPlayer.dist < CLAWDIA.slamReach) {
       const p = game.player.object3d.position;
       this.slamAt.set(p.x, game.heightAt(p.x, p.z), p.z);
       this.state = 'slamWind';
-      this.timer = CLAWDIA.slamWindup * speedUp;
+      this.timer = attackTime(CLAWDIA.slamWindup) * speedUp;
       this.warning.scale.setScalar(CLAWDIA.slamRadius);
       this.warning.visible = true;
       return;

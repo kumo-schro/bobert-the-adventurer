@@ -48,13 +48,13 @@ export class Kraken extends Monster {
     this.weakTo = ['slash', 'storm'];
     this.boss = 'The Kraken';
     this.slam = null; // { x, z, timer } while a slam is coming
-    this.slamCooldown = 2;
+    this.slamCooldown = attackTime(S.firstSlamDelay);
     this.buildModel();
   }
 
   /** (For monsterXp) the tentacle slam. */
   get strongestAttack() {
-    return { damage: this.damage, cooldown: attackTime(S.slamCooldown), windup: S.slamWindup };
+    return { damage: this.damage, cooldown: attackTime(S.slamCooldown), windup: attackTime(S.slamWindup) };
   }
 
   buildModel() {
@@ -126,7 +126,8 @@ export class Kraken extends Monster {
     }
     if (hunting && !this.slam && this.slamCooldown <= 0 && toPlayer.dist < S.slamRange) {
       const p = player.object3d.position;
-      this.slam = { x: p.x, z: p.z, timer: S.slamWindup, warning: S.slamWindup };
+      const warning = attackTime(S.slamWindup);
+      this.slam = { x: p.x, z: p.z, timer: warning, warning };
       this.crossNext = true;
     }
   }

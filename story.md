@@ -37,6 +37,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - **Ollie**: a kid who looks after the save stones, by the one in the village.
 
 ## Things that are true everywhere
+- The monster editor’s attack speed scales both the warning and the wait between attacks. A warning you can already see finishes normally. A monster’s recovery time stays the same, and Charibdis keeps the rhythm of the whirlpool.
 - **Weather.** Each sunrise brings a forecast for the whole day. Two days in eight bring rain and one in eight brings a thunderstorm. The other five are clear. The little weather symbol next to the coins shows the time of day. The forecast travels with a save. Caves, dungeons, the dream and the Deep stay dry.
 - **Storm gear.** Lightning weapons, the Thunder Palm and Storm Mages do ⅓ less damage in dry weather and snow, 1 more in rain and 1⅔ more in lightning. A Storm Mage with a lightning book gets the bonus once. Equipment in the shop shows the current damage in the same units as the numbers over a monster.
 - **Coins are worth 3 times the numbers written in this story** (monsters, quest rewards and treasure chests; but the merchant's 100 coins for the artifact are exactly 100). Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1), times 3. Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
@@ -73,7 +74,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 ## Chapter 1: The village in danger
 *Checkpoint: `start`*
 - **The Songbird Trail** begins beside the village well. Whistle at a nest to learn its note. The map offers clues to birds around the sea tower, jungle, dream, volcano, Deep and Tulane as those places open up. Each bird you find adds its own voice to the tune in the order you met them. The seventh brings the flock together. Each discovery earns 4 coins, the last earns 30, and you can play the tune again at any nest.
-- Bobert wakes up in a village of stone houses on a big island with bays and headlands.
+- The soldiers leave Bobert in a village of stone houses on a big island with bays and headlands. Walk straight ahead to find the merchant under the striped awning.
 - Up a lane north of the road to the dock is **Willowby**, a little village of six houses round a well. Its villagers (**Mabel**, **Tobias**, **Wren**, **Felix**, **Daisy** and **Rosie**) chat with Bobert and go to bed at night like everyone else.
 - The merchant waits at the market stall and says:
   > Help! A Gelationus Slime swallowed our village's most precious artifact. I saw it wobble all the way up to the mountain cave! Crestview's in danger. Can you defeat that slime and bring back the artifact? I'll pay you handsomely!

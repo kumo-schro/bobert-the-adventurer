@@ -57,6 +57,43 @@ test('live edits update monster and weapon stats and can be undone', async ({ pa
   });
 });
 
+test('changing attack speed updates the next warning, XP and editor previews', async ({ page }) => {
+  await openGame(page);
+  const result = await page.evaluate(async () => {
+    const { DB } = await import('/src/data/db.js');
+    const { ObsidianGolem } = await import('/src/entities/FireMonsters.js');
+    const { monsterXp } = await import('/src/entities/Monster.js');
+    const t = game.test;
+    t.teleport(-20, 30);
+    game.player.godMode = true;
+    const golem = t.spawn(ObsidianGolem, { distance: 2 });
+    const speed = DB.monsters.all.stats.attackSpeed;
+    t.step(5, () => golem.warning.visible);
+    const before = golem.poundTimer;
+    speed.value *= 2;
+    window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed: ['monsters'] } }));
+    const current = golem.poundTimer;
+    t.step(5, () => !golem.warning.visible);
+    t.step(10, () => golem.warning.visible);
+    return { before, current, next: golem.poundTimer, attack: golem.strongestAttack, xp: monsterXp(golem), speed: speed.value };
+  });
+  expect.soft(result.before).toBeGreaterThan(0);
+  expect.soft(result.current, 'keep the warning already on screen').toBe(result.before);
+  expect.soft(result.next).toBeCloseTo(result.before / 2);
+  expect.soft(result.attack.windup, 'XP uses the warning the player saw').toBeCloseTo(result.next);
+
+  await page.goto('/editor.html#/monsters/all');
+  const row = (label) => page.locator('.stats tr').filter({ has: page.locator('.stat-label', { hasText: label }) });
+  const contact = row('Time before touching you hurts again').locator('.real');
+  const old = await contact.innerText();
+  await row('Attack speed').locator('input').fill(String(result.speed));
+  expect.soft(await contact.innerText()).not.toBe(old);
+  await page.locator('a[href="#/monsters/obsidianGolem"]').click();
+  await expect(page.locator('.chips')).toContainText(`${result.xp} XP`);
+  const warning = await row('Warning before a pound').locator('.real').textContent();
+  expect(parseFloat(warning)).toBeCloseTo(result.next);
+});
+
 test('the debug menu (only when playing locally) links to the editor', async ({ page }) => {
   await openGame(page);
   await page.keyboard.press('Backquote');

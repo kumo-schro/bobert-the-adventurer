@@ -37,7 +37,7 @@ export class Velizar extends Monster {
     this.isVelizar = true;
     this.awake = false;
     this.state = 'walk';
-    this.timer = 2;
+    this.timer = 0;
     this.biteCooldown = 0;
     this.facing = Math.PI;
     this.walkPhase = 0;
@@ -47,7 +47,7 @@ export class Velizar extends Monster {
 
   /** (For monsterXp) the fire breath. */
   get strongestAttack() {
-    return { damage: S.flameDamage, cooldown: attackTime(S.flameCooldown), windup: S.flameWindup };
+    return { damage: S.flameDamage, cooldown: attackTime(S.flameCooldown), windup: attackTime(S.flameWindup) };
   }
 
   /** The red warning cone on the ground, and the fire itself (they're as big as his flames reach). */
@@ -134,7 +134,7 @@ export class Velizar extends Monster {
 
   wake(game) {
     this.awake = true;
-    this.timer = 1.5;
+    this.timer = attackTime(S.firstFlameDelay);
     game.questLog?.toast('Velizar wakes up with a ROAR!');
     game.cameraRig?.shake(0.5);
     game.sound?.play('thump', { volume: 2 });
@@ -187,7 +187,7 @@ export class Velizar extends Monster {
     if (this.state === 'walk' && inFront && !this.bit && this.biteCooldown <= 0) {
       this.state = 'bite';
       this.bit = true;
-      this.timer = S.biteWindup;
+      this.timer = attackTime(S.biteWindup);
     }
     if (this.state === 'bite') {
       this.velocity.x = this.velocity.z = 0;
@@ -197,7 +197,7 @@ export class Velizar extends Monster {
         game.sound?.play('thwack', { volume: 1.5 });
         this.biteCooldown = attackTime(S.biteCooldown);
         this.state = 'walk';
-        this.timer = Math.max(this.timer, 0.8);
+        this.timer = attackTime(S.afterBite);
       }
       return;
     }
@@ -211,7 +211,7 @@ export class Velizar extends Monster {
       this.moving = speed;
       if (this.timer <= 0 && toPlayer.dist < S.flameRange + 3 && !toPlayer.playerDown) {
         this.state = 'windup';
-        this.timer = S.flameWindup;
+        this.timer = attackTime(S.flameWindup);
         this.warning.visible = true;
       }
     } else if (this.state === 'windup') {

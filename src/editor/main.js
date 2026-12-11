@@ -353,7 +353,7 @@ function derived(id) {
     for (const key of keys) if (typeof all[key]?.value === 'number') return all[key].value;
     return fallback;
   };
-  const attackSpeed = rule(['attackSpeed'], 1.25);
+  const attackSpeed = all.attackSpeed.value;
   const seconds = (ref) => {
     if (typeof ref === 'number') return ref;
     const stat = s[ref];
@@ -460,8 +460,6 @@ function monsterOverview(content) {
 
 function monsterDetail(id, content) {
   const m = monsters()[id];
-  const all = monsters().all?.stats ?? {};
-  const attackSpeed = all.attackSpeed?.value ?? 1.25;
   const chips = h('div.chips');
   const refreshChips = () => {
     const d = derived(id);
@@ -497,12 +495,12 @@ function monsterDetail(id, content) {
         () => ({ unsaved: (m.notes ?? '') !== (savedMonster(id)?.notes ?? '') }),
       ),
     ),
-    statsPanel('monsters', id, attackSpeed),
+    statsPanel('monsters', id),
   );
 }
 
 // Both pages use the same comparison, reset button and saved/unsaved markers.
-function statsPanel(file, id, attackSpeed) {
+function statsPanel(file, id) {
   const { data, committed, saved } = db[file];
   const m = data[id];
   const rows = Object.entries(m.stats ?? {}).map(([key, stat]) => {
@@ -510,7 +508,7 @@ function statsPanel(file, id, attackSpeed) {
     const help = stat.help ?? (file === 'weapons' ? WEAPON_FIELDS[key]?.[1] : STAT_HELP[key]);
     const label = stat.label ?? (file === 'weapons' ? WEAPON_FIELDS[key]?.[0] : null) ?? key;
     const realTime = h('div.real');
-    const was = h('td.base');
+    const was = h('td.base', null, base === undefined ? '' : String(base));
     const reset = h('button.reset', {
       title: 'Put back the number from the last commit',
       onclick: () => {
@@ -518,28 +516,30 @@ function statsPanel(file, id, attackSpeed) {
         if (input.type === 'checkbox') input.checked = base;
         else input.value = String(base);
         input.classList.remove('invalid');
-        refresh();
         edited();
       },
     }, '↺');
-    const refresh = () => {
-      realTime.textContent = stat.timer && typeof stat.value === 'number' ? `${fmt(stat.value / attackSpeed)} s in the game (attacks are ×${attackSpeed} faster)` : '';
-      was.textContent = base === undefined ? '' : fmt(base);
-      reset.hidden = base === undefined || base === stat.value;
-    };
     const onValue = (v) => {
       stat.value = v;
-      refresh();
       edited();
     };
+    const field = file === 'weapons' ? weaponField(key, m) : { 'aria-label': label };
+    if (key === 'attackSpeed') field.min = 0.01;
     const input =
       typeof stat.value === 'boolean'
         ? h('input', { type: 'checkbox', checked: stat.value, onchange: (e) => onValue(e.target.checked) })
-        : numberField(stat.value, onValue, file === 'weapons' ? weaponField(key, m) : {});
-    refresh();
+        : numberField(stat.value, onValue, field);
     return watch(
       h('tr', null, h('td.stat', null, h('div.stat-label', null, label), help ? h('div.help', null, help) : null), h('td.value', null, input, realTime), was, h('td.reset-cell', null, reset)),
-      () => ({ unsaved: !same(stat.value, saved[id]?.stats?.[key]?.value), differs: base !== undefined && base !== stat.value }),
+      () => {
+        // Changing the shared speed also changes the previews in the other rows.
+        if (stat.timer) {
+          const speed = data.all.stats.attackSpeed.value;
+          realTime.textContent = `${fmt(stat.value / speed)} s in the game (×${speed} attack speed)`;
+        }
+        reset.hidden = base === undefined || base === stat.value;
+        return { unsaved: !same(stat.value, saved[id]?.stats?.[key]?.value), differs: !reset.hidden };
+      },
     );
   });
 

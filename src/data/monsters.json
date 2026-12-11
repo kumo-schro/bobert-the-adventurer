@@ -9,7 +9,7 @@
       "attackSpeed": {
         "label": "Attack speed",
         "value": 1.25,
-        "help": "Every monster attacks this many times faster than the times written in its own stats (Charibdis's whirlpool keeps its exact timing)."
+        "help": "Divides attack delays, warnings and recovery times by this number. 2 means twice as fast. Charibdis's whirlpool keeps its exact timing."
       },
       "nightSpeed": {
         "label": "Speed at night",
@@ -426,8 +426,9 @@
       },
       "lungeWindup": {
         "label": "Warning before a lunge",
-        "value": 0.6,
-        "help": "seconds it rears up high, crackling, before it lunges."
+        "value": 0.75,
+        "help": "seconds it rears up high, crackling, before it lunges.",
+        "timer": true
       },
       "lungeTime": {
         "label": "A lunge lasts",
@@ -454,6 +455,12 @@
         "label": "Size",
         "value": 1,
         "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "firstLungeDelay": {
+        "label": "Wait before the first lunge",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -495,8 +502,9 @@
       },
       "lungeWindup": {
         "label": "Warning before a lunge",
-        "value": 0.6,
-        "help": "seconds it rears up high, crackling, before it lunges."
+        "value": 0.75,
+        "help": "seconds it rears up high, crackling, before it lunges.",
+        "timer": true
       },
       "lungeTime": {
         "label": "A lunge lasts",
@@ -545,6 +553,12 @@
         "value": 3.5,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "firstLungeDelay": {
+        "label": "Wait before the first lunge",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -590,8 +604,9 @@
       },
       "slamWindup": {
         "label": "Warning before the slam",
-        "value": 1.3,
-        "help": "seconds the tentacle rises (and the red circle shows) before it slams."
+        "value": 1.625,
+        "help": "seconds the tentacle rises (and the red circle shows) before it slams.",
+        "timer": true
       },
       "slamCooldown": {
         "label": "Time between slams",
@@ -619,6 +634,12 @@
         "label": "Special move cooldown",
         "value": 3.4,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "firstSlamDelay": {
+        "label": "Wait before the first slam",
+        "value": 2.5,
+        "help": "seconds",
         "timer": true
       }
     }
@@ -746,8 +767,9 @@
       },
       "biteWindup": {
         "label": "Warning before a bite",
-        "value": 0.9,
-        "help": "seconds it opens its mouth wide first."
+        "value": 1.125,
+        "help": "seconds it opens its mouth wide first.",
+        "timer": true
       },
       "biteCooldown": {
         "label": "Time between bites",
@@ -793,6 +815,12 @@
         "label": "Water ball spread",
         "value": 0.45,
         "help": "Angle in radians to either side of the middle water ball in stage two."
+      },
+      "firstBiteDelay": {
+        "label": "Wait before the first bite",
+        "value": 1.25,
+        "help": "seconds after the whirlpool first stops.",
+        "timer": true
       }
     }
   },
@@ -829,8 +857,9 @@
       },
       "biteWindup": {
         "label": "Mouth stays open before it snaps",
-        "value": 1.4,
-        "help": "seconds"
+        "value": 1.75,
+        "help": "seconds",
+        "timer": true
       },
       "biteCooldown": {
         "label": "Time between bites",
@@ -842,6 +871,12 @@
         "label": "How many",
         "value": 8,
         "help": "Takes effect the next time the game starts."
+      },
+      "firstBiteDelay": {
+        "label": "Longest wait before the first bite",
+        "value": 1.25,
+        "help": "seconds. Each plant waits a random time up to this long.",
+        "timer": true
       }
     }
   },
@@ -1104,15 +1139,11 @@
         "value": 3.2,
         "help": "blocks"
       },
-      "spinTime": {
-        "label": "Spin lasts",
-        "value": 0.8,
-        "help": "seconds"
-      },
       "spinWindup": {
         "label": "Start of the spin before the staff can hit",
-        "value": 0.18,
-        "help": "seconds: time to roll away."
+        "value": 0.225,
+        "help": "seconds: time to roll away.",
+        "timer": true
       },
       "chargeTime": {
         "label": "Time to charge each spin",
@@ -1150,6 +1181,11 @@
         "value": 4,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "swingTime": {
+        "label": "Spin lasts after the warning",
+        "value": 0.62,
+        "help": "seconds the swinging staff can hit you."
       }
     }
   },
@@ -1191,8 +1227,9 @@
       },
       "slamWindup": {
         "label": "Warning before a slam",
-        "value": 1.1,
-        "help": "seconds the red circle shows before the arm lands."
+        "value": 1.375,
+        "help": "seconds the red circle shows before the arm lands.",
+        "timer": true
       },
       "slamEvery": {
         "label": "Time between slams",
@@ -1224,6 +1261,18 @@
         "label": "Special move cooldown",
         "value": 3.8,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "volleyRest": {
+        "label": "Rest after a set of slams",
+        "value": 1.1,
+        "help": "seconds",
+        "timer": true
+      },
+      "firstSlamDelay": {
+        "label": "Wait before the first slam",
+        "value": 2.5,
+        "help": "seconds",
         "timer": true
       }
     }
@@ -1267,8 +1316,9 @@
       },
       "jabWindup": {
         "label": "Warning before a jab",
-        "value": 0.45,
-        "help": "seconds he draws back his practice sword."
+        "value": 0.5625,
+        "help": "seconds he draws back his practice sword.",
+        "timer": true
       },
       "jabSpeed": {
         "label": "Jab speed",
@@ -1309,6 +1359,36 @@
         "label": "Special move cooldown",
         "value": 3,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "firstJabDelay": {
+        "label": "Circles before the first jab for",
+        "value": 1.875,
+        "help": "seconds",
+        "timer": true
+      },
+      "afterDodge": {
+        "label": "Wait after dodging",
+        "value": 1,
+        "help": "seconds",
+        "timer": true
+      },
+      "afterHit": {
+        "label": "Wait after taking a hit",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
+      },
+      "circleMin": {
+        "label": "Shortest time circling between jabs",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
+      },
+      "circleMax": {
+        "label": "Longest time circling between jabs",
+        "value": 2.75,
+        "help": "seconds",
         "timer": true
       }
     }
@@ -1533,8 +1613,9 @@
       },
       "poundWindup": {
         "label": "Warning before a pound",
-        "value": 0.8,
-        "help": "seconds the red circle shows first."
+        "value": 1,
+        "help": "seconds the red circle shows first.",
+        "timer": true
       },
       "poundCooldown": {
         "label": "Time between pounds",
@@ -1554,6 +1635,12 @@
         "label": "How many",
         "value": 3,
         "help": "Takes effect the next time the game starts."
+      },
+      "firstPoundDelay": {
+        "label": "Wait before the first pound",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -1596,8 +1683,9 @@
       },
       "flameWindup": {
         "label": "Warning before the flames",
-        "value": 0.5,
-        "help": "seconds he rears up first."
+        "value": 0.625,
+        "help": "seconds he rears up first.",
+        "timer": true
       },
       "flameTime": {
         "label": "Flames last",
@@ -1628,8 +1716,9 @@
       },
       "biteWindup": {
         "label": "Warning before a bite",
-        "value": 0.35,
-        "help": "seconds his jaws open first."
+        "value": 0.4375,
+        "help": "seconds his jaws open first.",
+        "timer": true
       },
       "biteCooldown": {
         "label": "Time between bites",
@@ -1670,6 +1759,18 @@
         "label": "Special move cooldown",
         "value": 4,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "firstFlameDelay": {
+        "label": "Wait before the first flames",
+        "value": 1.875,
+        "help": "seconds after waking up. He can still bite during this time.",
+        "timer": true
+      },
+      "afterBite": {
+        "label": "Wait between a bite and the flames",
+        "value": 1,
+        "help": "seconds",
         "timer": true
       }
     }
@@ -1741,7 +1842,8 @@
     "wild": true,
     "attack": {
       "damage": "damage",
-      "cooldown": "retreat"
+      "cooldown": "retreat",
+      "windup": "lureTime"
     },
     "notes": "Personality: creepy and patient; it hangs in the dark with its glowing lure, waiting to lunge.",
     "stats": {
@@ -1792,6 +1894,12 @@
         "value": 0.9,
         "help": "Seconds before it rushes straight ahead.",
         "timer": true
+      },
+      "firstLureDelay": {
+        "label": "Longest wait before the first lure",
+        "value": 2.5,
+        "help": "seconds. Each fish waits a random time up to this long.",
+        "timer": true
       }
     }
   },
@@ -1835,8 +1943,9 @@
       },
       "slamWindup": {
         "label": "Warning before a slam",
-        "value": 0.5,
-        "help": "seconds the red circle shows first."
+        "value": 0.625,
+        "help": "seconds the red circle shows first.",
+        "timer": true
       },
       "stuckTime": {
         "label": "Claws stuck in the sand after a slam",
@@ -1862,8 +1971,9 @@
       },
       "snapWindup": {
         "label": "Warning before a snap",
-        "value": 0.35,
-        "help": "seconds"
+        "value": 0.4375,
+        "help": "seconds",
+        "timer": true
       },
       "snapCooldown": {
         "label": "Time between snaps",
@@ -1920,6 +2030,12 @@
         "value": 3.8,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "firstAttackDelay": {
+        "label": "Wait before the first claw attack",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -1952,8 +2068,9 @@
       },
       "sweepWindup": {
         "label": "Warning before a sweep",
-        "value": 0.7,
-        "help": "seconds his sword is raised (and the ground glows red)."
+        "value": 0.875,
+        "help": "seconds his sword is raised (and the ground glows red).",
+        "timer": true
       },
       "rest": {
         "label": "Rests after a sweep",
@@ -2000,6 +2117,12 @@
         "label": "Special move cooldown",
         "value": 3.5,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "firstSweepDelay": {
+        "label": "Wait before the first sweep",
+        "value": 1.875,
+        "help": "seconds",
         "timer": true
       }
     }
@@ -2319,8 +2442,9 @@
       },
       "poundWindup": {
         "label": "Warning before a pound",
-        "value": 0.8,
-        "help": "seconds the red circle shows first."
+        "value": 1,
+        "help": "seconds the red circle shows first.",
+        "timer": true
       },
       "poundCooldown": {
         "label": "Time between pounds",
@@ -2340,6 +2464,12 @@
         "label": "How many",
         "value": 9,
         "help": "Takes effect the next time the game starts."
+      },
+      "firstPoundDelay": {
+        "label": "Wait before the first pound",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -2726,8 +2856,9 @@
       },
       "poundWindup": {
         "label": "Warning before a pound",
-        "value": 0.8,
-        "help": "seconds the red circle shows first."
+        "value": 1,
+        "help": "seconds the red circle shows first.",
+        "timer": true
       },
       "poundCooldown": {
         "label": "Time between pounds",
@@ -2769,6 +2900,12 @@
         "value": 3.6,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "firstPoundDelay": {
+        "label": "Wait before the first pound",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -2801,8 +2938,9 @@
       },
       "poundWindup": {
         "label": "Warning before a pound",
-        "value": 0.8,
-        "help": "seconds the red circle shows first."
+        "value": 1,
+        "help": "seconds the red circle shows first.",
+        "timer": true
       },
       "poundCooldown": {
         "label": "Time between pounds",
@@ -2817,6 +2955,12 @@
       "notice": {
         "label": "Notices you at",
         "value": 12
+      },
+      "firstPoundDelay": {
+        "label": "Wait before the first pound",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
@@ -2903,8 +3047,9 @@
       },
       "poundWindup": {
         "label": "Warning before a pound",
-        "value": 0.8,
-        "help": "seconds the red circle shows first."
+        "value": 1,
+        "help": "seconds the red circle shows first.",
+        "timer": true
       },
       "poundCooldown": {
         "label": "Time between pounds",
@@ -2945,6 +3090,12 @@
         "label": "Special move cooldown",
         "value": 3.2,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "firstPoundDelay": {
+        "label": "Wait before the first pound",
+        "value": 1.25,
+        "help": "seconds",
         "timer": true
       }
     }
@@ -3102,8 +3253,9 @@
       },
       "retreat": {
         "label": "Floats back after stinging you for",
-        "value": 1.2,
-        "help": "seconds"
+        "value": 1.5,
+        "help": "seconds",
+        "timer": true
       },
       "respawnSeconds": {
         "label": "Floats back after it's popped",
@@ -3132,6 +3284,10 @@
         "help": "Seconds from impact to the next warning.",
         "timer": true
       }
+    },
+    "attack": {
+      "damage": "damage",
+      "cooldown": "retreat"
     }
   },
   "thomage": {
@@ -3185,13 +3341,15 @@
       },
       "runeWarning": {
         "label": "Warning before a rune erupts",
-        "value": 1.3,
-        "help": "seconds"
+        "value": 1.625,
+        "help": "seconds",
+        "timer": true
       },
       "castWindup": {
         "label": "Warning before a spell",
-        "value": 0.9,
-        "help": "seconds his staff glows first."
+        "value": 1.125,
+        "help": "seconds his staff glows first.",
+        "timer": true
       },
       "spellCooldown": {
         "label": "Time between spells",
@@ -3227,6 +3385,24 @@
       "notice": {
         "label": "Wakes up when you're within",
         "value": 18
+      },
+      "firstSpellDelay": {
+        "label": "Wait before the first spell",
+        "value": 1.5,
+        "help": "seconds",
+        "timer": true
+      },
+      "afterKnockout": {
+        "label": "Wait after Bobert gets back up",
+        "value": 2.5,
+        "help": "seconds",
+        "timer": true
+      },
+      "afterRest": {
+        "label": "Wait before casting again after a rest",
+        "value": 1.25,
+        "help": "seconds",
+        "timer": true
       }
     }
   },
