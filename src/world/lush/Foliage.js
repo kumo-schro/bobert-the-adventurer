@@ -155,7 +155,7 @@ export class Foliage extends Entity {
     this.noise = createNoise2D(4242);
     this.noise2 = createNoise2D(4343);
     this.lastCam = new THREE.Vector3(1e9, 0, 0);
-    this.quality = 1; // 0.3 on a slow (software) renderer
+    this.quality = 1; // (lower it for fewer blades and leaves everywhere)
     this.object3d.name = 'foliage';
     this.layers = Object.fromEntries(LAYERS.map(([name, geo, mat]) => [name, new Layer(geo, mat)]));
   }
