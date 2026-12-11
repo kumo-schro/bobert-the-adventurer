@@ -148,6 +148,7 @@ export function saveData(game) {
     quests,
     world: {
       time: game.dayNight.time,
+      trail: game.trail.save(),
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
       boatBuilt: !!game.boat?.built,
@@ -245,6 +246,7 @@ function applyQuests(game, saved) {
 
 function applyWorld(game, world) {
   game.dayNight.time = world.time;
+  game.trail.load(world.trail);
   if (world.forgeBuilt && !FORGE_SHOP.forgeBuilt) {
     FORGE_SHOP.forgeBuilt = true;
     FORGE_SHOP.onBuilt?.(); // the forge's big new wing

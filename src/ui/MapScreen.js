@@ -33,6 +33,7 @@ export class MapScreen extends Entity {
         <div class="map-header"><div class="map-title"></div><div class="map-hint"></div></div>
         <canvas width="${SIZE}" height="${SIZE}"></canvas>
         <div class="map-legend"><span><i class="you"></i>You</span><span><i class="goal"></i>Quest</span><span><i class="save"></i>Save crystal</span></div>
+        <div class="map-trail"></div>
       </div>`;
     this.canvas = this.el.querySelector('canvas');
     this.ctx = this.canvas.getContext('2d');
@@ -106,6 +107,7 @@ export class MapScreen extends Entity {
     const game = this.game;
     const ctx = this.ctx;
     const r = this.region();
+    this.el.querySelector('.map-trail').textContent = game.trail.hint(r?.id);
     this.el.querySelector('.map-title').textContent = r ? r.name : 'No map down here!';
     this.el.querySelector('.map-hint').innerHTML = `<kbd>${keyName(game.input.bindings.map?.[0] ?? 'KeyM')}</kbd> or <kbd>Esc</kbd> close`;
     ctx.clearRect(0, 0, SIZE, SIZE);

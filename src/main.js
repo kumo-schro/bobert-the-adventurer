@@ -49,6 +49,7 @@ import { Charibdis } from './entities/Charibdis.js';
 import { Trapdoor } from './entities/Trapdoor.js';
 import { Boat } from './entities/Boat.js';
 import { CameraRig } from './entities/CameraRig.js';
+import { Trail } from './world/Trail.js';
 import { Dialog } from './ui/Dialog.js';
 import { Shop } from './ui/Shop.js';
 import { QuestLog } from './ui/QuestLog.js';
@@ -769,6 +770,7 @@ game.ida = game.add(new Npc({ name: DUNGEON_TEXT.ida.name, look: LOOKS.explorer,
 
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
+game.add(new Trail());
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
 game.add(new Dialog());

@@ -70,6 +70,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 
 ## Chapter 1: The village in danger
 *Checkpoint: `start`*
+- **The Songbird Trail** begins beside the village well. Whistle at a nest to learn its note. The map offers clues to birds around the sea tower, jungle, dream, volcano, Deep and Tulane as those places open up. Each bird you find adds its own voice to the tune in the order you met them. The seventh brings the flock together. Each discovery earns 4 coins, the last earns 30, and you can play the tune again at any nest.
 - Bobert wakes up in a village of stone houses on a big island with bays and headlands.
 - Up a lane north of the road to the dock is **Willowby**, a little village of six houses round a well. Its villagers (**Mabel**, **Tobias**, **Wren**, **Felix**, **Daisy** and **Rosie**) chat with Bobert and go to bed at night like everyone else.
 - The merchant waits at the market stall and says:
