@@ -155,11 +155,22 @@ export class Gorilla extends Monster {
     part(this.body, [0.7, 0.6, 0.6], fur, [0, 2.0, 0.1]); // head
     part(this.body, [0.5, 0.3, 0.12], '#5a4a42', [0, 1.9, 0.42]); // face
     for (const s of [-1, 1]) part(this.body, [0.08, 0.08, 0.04], '#1d1d1d', [s * 0.14, 2.05, 0.42]);
+    // Small-block details: a heavy brow, nostrils, a crest, ears and tufts of fur on the shoulders.
+    part(this.body, [0.6, 0.1, 0.14], fur, [0, 2.15, 0.42]); // brow
+    for (const s of [-1, 1]) {
+      part(this.body, [0.06, 0.05, 0.04], '#2a201c', [s * 0.06, 1.88, 0.49]); // nostrils
+      part(this.body, [0.08, 0.16, 0.12], '#5a4a42', [s * 0.37, 2.0, 0.1]); // ears
+      part(this.body, [0.3, 0.14, 0.4], '#2b2b2b', [s * 0.45, 1.78, -0.05]); // shoulder fur
+    }
+    part(this.body, [0.4, 0.14, 0.4], '#2b2b2b', [0, 2.35, 0.0]); // crest
+    part(this.body, [0.3, 0.06, 0.04], '#2a201c', [0, 1.79, 0.49]); // mouth
+    part(this.body, [0.9, 0.5, 0.1], '#4a4a4a', [0, 1.3, -0.44]); // silver-grey back
     this.arms = [-1, 1].map((s) => {
       const arm = new THREE.Group();
       arm.position.set(s * 0.7, 1.6, 0);
       this.body.add(arm);
       part(arm, [0.36, 1.3, 0.36], fur, [0, -0.6, 0]);
+      part(arm, [0.42, 0.2, 0.42], '#5a4a42', [0, -1.25, 0.02]); // knuckles
       return arm;
     });
     this.legs = [-1, 1].map((s) => {
@@ -167,6 +178,7 @@ export class Gorilla extends Monster {
       leg.position.set(s * 0.3, 0.7, 0);
       this.body.add(leg);
       part(leg, [0.36, 0.7, 0.4], fur, [0, -0.35, 0]);
+      part(leg, [0.38, 0.12, 0.5], '#5a4a42', [0, -0.66, 0.04]); // feet
       return leg;
     });
   }

@@ -96,6 +96,16 @@ const VIEWS = {
       game.test.step(1);
     },
   },
+  // Up in the dream dimension
+  dream: {
+    checkpoint: 'dream',
+    setup: async (game) => {
+      const rig = game.cameraRig;
+      rig.pitch = rig.tilt = 0.4;
+      rig.distance = rig.zoom = 14;
+      game.test.step(1);
+    },
+  },
 };
 
 function seedRandom(seed) {

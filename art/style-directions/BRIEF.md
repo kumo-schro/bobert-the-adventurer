@@ -78,3 +78,19 @@ drawn through `game.render()` (`src/core/Game.js`), so a look's post effects hoo
 
 To finish one: check out its branch, run `node art/game-shots.mjs`, measure frame cost against
 today, and run `npm run check`.
+
+## What we went with (2026-12-10)
+
+A light mix, in the game on this branch (screenshots in `art/game-shots/picked/`, with a new
+`dream` view):
+
+- **A little lush**: patches of swaying grass blades, leaves over the tree blocks, a fern or a
+  mushroom at the foot of a tree, dune grass and dry tufts (`src/world/lush/`, a lighter take on
+  `art/lush`: no ivy, vines, pebbles, haze or motes).
+- **Characters with a few more blocks** (from `art/micro-voxels`, as geometry only): a nose,
+  eyebrows, ears, a collar, cuffs, a hem, white soles and a fringe on everyone, and extra detail
+  on the slime, spider, night bat and gorilla.
+- **The dream drawn like a comic**: violet ink outlines, banded light and halftone shade, only up
+  in the dream (`src/core/DreamInk.js`).
+
+Cost: about 1.5–3 ms more per frame at 1080p on an M1 (the grass).

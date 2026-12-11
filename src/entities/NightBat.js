@@ -40,6 +40,8 @@ export class NightBat extends Monster {
       part(g, [0.1, 0.22, 0.08], EAR, [side * 0.12, 1.0, 0.04]).rotation.z = side * -0.25; // big ears
       part(g, [0.08, 0.07, 0.04], '#ffd23f', [side * 0.09, 0.8, 0.24], { emissive: '#ffb300' }); // glowing eyes
       part(g, [0.04, 0.08, 0.04], '#ffffff', [side * 0.05, 0.6, 0.25]); // little fangs
+      part(g, [0.05, 0.12, 0.04], '#ff8fa3', [side * 0.12, 1.0, 0.085]).rotation.z = side * -0.25; // pink inside the ears
+      part(g, [0.12, 0.08, 0.06], EAR, [side * 0.12, 0.16, 0.06]); // little feet
     }
     this.wings = [-1, 1].map((side) => {
       const w = new THREE.Group();
@@ -47,6 +49,8 @@ export class NightBat extends Monster {
       part(w, [0.55, 0.05, 0.5], wing, [side * 0.3, 0, 0]);
       part(w, [0.45, 0.04, 0.35], wing, [side * 0.75, 0.02, -0.08]);
       part(w, [0.06, 0.06, 0.5], EAR, [side * 0.55, 0.03, 0]); // a wing bone
+      part(w, [0.04, 0.05, 0.36], EAR, [side * 0.85, 0.04, -0.08]); // and one in the tip
+      part(w, [0.08, 0.08, 0.1], EAR, [side * 0.56, 0.04, 0.28]); // a claw on the wing
       g.add(w);
       return { wing: w, side };
     });

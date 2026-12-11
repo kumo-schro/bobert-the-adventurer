@@ -28,6 +28,7 @@ import { Village } from './world/Village.js';
 import { Cave } from './world/Cave.js';
 import { StoneCircle } from './world/StoneCircle.js';
 import { Flowers } from './world/Flowers.js';
+import { Foliage } from './world/lush/Foliage.js';
 import { Forest } from './world/Forest.js';
 import { Clouds } from './world/Clouds.js';
 import { Butterflies } from './entities/Butterflies.js';
@@ -187,6 +188,8 @@ game.route = (to) => {
   while (AREAS[there] && AREAS[there].from !== here) there = AREAS[there].from; // the first step on the way
   return AREAS[there]?.way ?? to;
 };
+
+game.add(new Foliage()); // grass and leaves over the blocks (only drawn near the camera)
 
 // Living things. The player spawns in the middle of the village plaza.
 game.add(new Particles());

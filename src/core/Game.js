@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './Input.js';
 import { FOG } from '../config.js';
+import { DreamInk } from './DreamInk.js';
 
 /**
  * Owns the renderer, scene, camera and the main loop.
@@ -14,6 +15,10 @@ export class Game {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
+    // A software renderer (like the tests' one) gets the light version: less grass and leaves.
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    this.lowPower = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
 
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
@@ -141,7 +146,14 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.renderer.render(this.scene, this.camera);
+    this.foliage?.prepare(this); // grass and leaves near the camera (world/lush/Foliage.js)
+    if (this.underwater?.mode === 'dream') {
+      // Up in the dream, the world is drawn a little like a comic book (core/DreamInk.js).
+      this.dreamInk ??= new DreamInk(this.renderer);
+      this.dreamInk.render(this.scene, this.camera);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
