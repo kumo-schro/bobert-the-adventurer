@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { cleanRecommendation } from './server/recommendations.js';
+import { gameDatabase } from './scripts/gameDatabase.js';
 
 const FILE = 'recommendations.json';
 const SCREENSHOTS = 'recommendations';
@@ -43,8 +44,11 @@ function localRecommendations() {
   };
 }
 
+// The game database editor (/editor.html) saves through the dev server too: see
+// scripts/gameDatabase.js. It only works with `npm run dev`; a production build is just the game
+// (index.html), with the database (src/data/*.json) baked in.
 export default defineConfig({
-  plugins: [localRecommendations()],
+  plugins: [localRecommendations(), gameDatabase()],
   build: {
     // three.js alone is ~500 kB (the whole game is ~1 MB, ~280 kB gzipped), so raise the warning threshold.
     chunkSizeWarningLimit: 1400,

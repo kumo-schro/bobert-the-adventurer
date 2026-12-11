@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { Monster } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-const SPEED = 2.3;
-const CHASE_RANGE = 8;
+const S = monsterStats('spider'); // its numbers: src/data/monsters.json
 
-/** A cave spider: scuttles toward you when you get close. Takes two hits. */
+/** A cave spider: scuttles toward you when you get close. */
 export class Spider extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: 2, radius: 0.55, barHeight: 1.3, colors: ['#5b3a8c', '#2b1d40', '#ff4d6d'] });
+    super({ x, z, stats: S, radius: 0.55, barHeight: 1.3, colors: ['#5b3a8c', '#2b1d40', '#ff4d6d'] });
     this.legs = [];
     this.walkPhase = Math.random() * 10;
     this.wanderAngle = Math.random() * Math.PI * 2;
@@ -39,8 +39,8 @@ export class Spider extends Monster {
   think(dt, game, toPlayer) {
     let dirX;
     let dirZ;
-    let speed = SPEED;
-    if (this.chasing(toPlayer, CHASE_RANGE, !game.player.swimming)) {
+    let speed = S.speed;
+    if (this.chasing(toPlayer, S.notice, !game.player.swimming)) {
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
     } else {
@@ -54,7 +54,7 @@ export class Spider extends Monster {
       const len = Math.hypot(dirX, dirZ) || 1;
       dirX /= len;
       dirZ /= len;
-      speed = 1.2;
+      speed = S.wanderSpeed;
     }
     this.velocity.x = dirX * speed;
     this.velocity.z = dirZ * speed;

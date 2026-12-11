@@ -3,7 +3,7 @@
 Everything the owner has asked for so far, kept as a record of how the game got here.
 
 **This is history, not a rulebook.** A line being here doesn't lock the game into it. Later
-requests, story.md and monsters.md win over anything here. Anything here can be changed, tuned
+requests, story.md and the game database (src/data/) win over anything here. Anything here can be changed, tuned
 or removed whenever that makes the game better (many of these lines have already been changed
 by later ones, like prices, health numbers and controls).
 

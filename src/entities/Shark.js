@@ -1,22 +1,20 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-const PATROL_SPEED = 1.8;
-const CHASE_SPEED = 2.9; // slower than you swim, so you can get away
-const CHASE_RANGE = 13;
+const S = monsterStats('shark'); // its numbers: src/data/monsters.json
 
 /**
  * A shark that circles its patch of sea with its fin poking out of the water.
- * Chases swimmers, bites (1 heart), then backs off for a moment. Three hits to defeat.
+ * Chases swimmers, bites, then backs off for a moment.
  */
 export class Shark extends Monster {
   constructor({ x, z }) {
     super({
       x,
       z,
-      health: 3,
-      damage: 1,
+      stats: S,
       radius: 0.9,
       barHeight: 1.5,
       colors: ['#6f8fa8', '#ffffff', '#3cc6ea'],
@@ -25,8 +23,12 @@ export class Shark extends Monster {
     this.patrolAngle = Math.random() * Math.PI * 2;
     this.patrolRadius = 6 + Math.random() * 3;
     this.retreatTimer = 0;
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.5), windup: 0 }; // (for monsterXp) a bite, then it swims off
     this.buildModel();
+  }
+
+  /** (For monsterXp) a bite, then it swims off. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(S.retreat), windup: 0 };
   }
 
   buildModel() {
@@ -56,17 +58,17 @@ export class Shark extends Monster {
 
     let dirX;
     let dirZ;
-    let speed = PATROL_SPEED;
+    let speed = S.patrolSpeed;
     if (this.retreatTimer > 0) {
       dirX = -toPlayer.x;
       dirZ = -toPlayer.z;
-    } else if (this.chasing(toPlayer, CHASE_RANGE, player.swimming)) {
+    } else if (this.chasing(toPlayer, S.notice, player.swimming)) {
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
-      speed = CHASE_SPEED;
+      speed = S.speed;
     } else {
       // Circle around home.
-      this.patrolAngle += (PATROL_SPEED / this.patrolRadius) * dt;
+      this.patrolAngle += (S.patrolSpeed / this.patrolRadius) * dt;
       const tx = this.home.x + Math.cos(this.patrolAngle) * this.patrolRadius - pos.x;
       const tz = this.home.z + Math.sin(this.patrolAngle) * this.patrolRadius - pos.z;
       const len = Math.hypot(tx, tz) || 1;
@@ -79,7 +81,7 @@ export class Shark extends Monster {
 
   /** Chomp! Then swim off for a bit so you can get away. */
   bitPlayer() {
-    this.retreatTimer = attackTime(1.5);
+    this.retreatTimer = attackTime(S.retreat);
   }
 
   animate(dt, game) {

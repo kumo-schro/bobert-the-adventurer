@@ -94,7 +94,8 @@ import { SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD,
 import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, createScroll, createGoldFlower } from './quest/isleQuests.js';
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
-import { VILLAGE, SEA, PLACES, DREAM, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE } from './config.js';
+import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE } from './config.js';
+import { monsterStats } from './data/db.js';
 
 const game = new Game(document.getElementById('app'));
 
@@ -151,7 +152,7 @@ const deep = game.add(new DeepWorld()); // the Deep: a sunken Tulane ship at the
 const diveSpot = game.add(new DiveSpot()); // ...and where you dive down to it, out at sea
 game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
 const dream = game.add(new DreamWorld());
-dream.addWanderingWisps(game, (spot) => new Wisp(spot), { respawnSeconds: DREAM.wispRespawn });
+dream.addWanderingWisps(game, (spot) => new Wisp(spot)); // (they float back a while after they're popped: see wisp in src/data/monsters.json)
 
 // The quest arrow never points across the sea (or through a mountain): when what you're after
 // is somewhere else, it points at the way there first (see QuestLog). Areas far from home are
@@ -184,7 +185,11 @@ game.route = (to) => {
 game.add(new Particles());
 game.add(new Butterflies());
 const player = game.add(new Player({ x: 0, z: 0 }));
-for (const spot of SEA.sharks) addWild(game, () => new Shark(spot));
+for (const spot of SEA.sharks.slice(0, monsterStats('shark').count)) addWild(game, () => new Shark(spot));
+// When the editor saves new monster numbers (src/data/monsters.json), monsters already out take them too.
+window.addEventListener('gamedata', () => {
+  for (const m of game.monsters) m.refreshStats?.();
+});
 game.add(new Grayson(game)); // a friendly fish who gives free buffs (and turns up all over the sea)
 
 // Shops (their menus open when you talk to the shopkeeper).

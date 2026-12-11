@@ -1,0 +1,682 @@
+{
+  "Narrator": {
+    "role": "The storyteller's voice: the intro and the ending, told in the bar at the bottom of the screen, and the big place captions",
+    "place": "The intro and the ending",
+    "look": "",
+    "personality": "Calm and simple, like reading a bedtime story aloud. Short sentences, a little dramatic at the big moments (\"Because your story starts... NOW.\"). Talks about Bobert as \"Bobert\", and to the player as \"you\".",
+    "backstory": "The intro's narration is the owner's own words, so keep it exactly as written.",
+    "notes": "Not a character in the world: nobody in the game can see the narrator."
+  },
+  "Message": {
+    "role": "The game's own messages: the toasts that pop up and the objectives in the quest panel",
+    "place": "Everywhere",
+    "look": "",
+    "personality": "Short and clear, often with an exclamation mark. Says what just happened or what to do next (\"Slay the Gelationus Slime in the mountain cave\"). No jokes needed, but kind and exciting.",
+    "backstory": "",
+    "notes": "Not a character. Most toasts and objectives still live in the code next to what they announce; only the ones that sat with the story text are here."
+  },
+  "Any villager": {
+    "role": "Lines that several characters share (like \"come back later\")",
+    "place": "Everywhere",
+    "look": "",
+    "personality": "Friendly and general, so they fit anyone who says them. No names, no catchphrases.",
+    "backstory": "",
+    "notes": "The \"when\" of each line lists who says it."
+  },
+  "Bobert": {
+    "role": "The hero (you). Banished from Tulane Kingdom after a juggling accident; works his way back to fame by helping people",
+    "place": "Everywhere",
+    "look": "Chosen by the player (the customizer)",
+    "personality": "Never speaks in the game: the player is Bobert. Other characters call him hero, adventurer, matey, dearie, dreamer, juggler...",
+    "backstory": "Bobert juggled for King Stuart in Tulane Kingdom until one sword (or fireball, or stone, depending on his class) flew off and hit the king's son. He was banished to Crestview Village, and sets out to become a hero again through acts of kindness. He can be a warrior, a mage or a monk.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "King Stuart": {
+    "role": "The king of Tulane Kingdom, and the last boss of the story",
+    "place": "Tulane Kingdom",
+    "look": "king",
+    "personality": "Proud, stern and grumpy, speaks in short royal commands. Shouts in CAPITALS when he is upset (\"GUARDS!\"). Grumbles \"Hmph!\". Underneath he is a sad father.",
+    "backstory": "King Stuart banished Bobert after the juggling accident with his son, the prince. He wanted Winston's map to Amberfall and locked him in a cage when Winston said no. His townsfolk say he likes very crispy toast, blue and gold flowers, and that he cried at sad songs when he was little.",
+    "notes": ""
+  },
+  "The Prince": {
+    "role": "King Stuart's son, hit by Bobert's juggling accident",
+    "place": "The intro",
+    "look": "prince",
+    "personality": "Never speaks.",
+    "backstory": "He watched Bobert juggle in the throne room when one of the juggled things hit him. The game never says more about him.",
+    "notes": "Doesn't speak: no lines. Keep what happened to him vague and gentle."
+  },
+  "Tulane Soldier": {
+    "role": "The two soldiers who march Bobert from Tulane to Crestview Village in the intro",
+    "place": "The intro",
+    "look": "soldier",
+    "personality": "Gruff and curt, a bit mocking. Calls Bobert \"juggler\".",
+    "backstory": "Two of King Stuart's soldiers, ordered to take the banished juggler to Crestview Village and leave him there.",
+    "notes": ""
+  },
+  "Merchant": {
+    "role": "Runs the market stall in Crestview Village; gives the first quest of the game, and later the Deep quest",
+    "place": "Crestview Village",
+    "look": "merchant",
+    "personality": "Excited and a bit theatrical, loves a good story (\"A true one... probably.\"). Calls Bobert \"hero\". Their very first line is the owner's exact words, odd punctuation and all.",
+    "backstory": "The merchant wears a purple robe and has a white beard, and travels with a big backpack. They look after the village's precious artifact, and they know all the old sailors' tales, like the one about the Tulane treasure ship that sank into the Deep.",
+    "notes": "Keep the first quest's offer word for word."
+  },
+  "Hana": {
+    "role": "The baker: sells food that heals you",
+    "place": "Crestview Village",
+    "look": "baker",
+    "personality": "Warm and cheerful, proud of her baking (\"Fresh from the oven!\"). Short, helpful lines that remind you how to eat (press F).",
+    "backstory": "Hana bakes bread, apples and berry pie for the whole island; everyone agrees her pie is the best. Rosie in Willowby secretly says her bread is the best on the island too.",
+    "notes": ""
+  },
+  "Blacksmith": {
+    "role": "Sells a warrior's weapons and gear at the forge",
+    "place": "Crestview Village",
+    "look": "blacksmith",
+    "personality": "Hearty and proud of his work (\"Look at this beauty!\"). Plain, strong words.",
+    "backstory": "He runs the forge in Crestview Village. Help him build a bigger forge and he can make the best weapons and armor. Once King Stuart is beaten, Tulane's royal treasures come to his forge.",
+    "notes": "Only there when you play a warrior."
+  },
+  "Bookseller": {
+    "role": "In a mage's adventure, sells spell books at the forge instead of the blacksmith",
+    "place": "Crestview Village",
+    "look": "bookseller",
+    "personality": "Bookish and delighted by magic. Wears spectacles; talks about shelves, books and spells.",
+    "backstory": "The Bookseller wears a long blue coat and always carries an armful of books. Help build a bigger library and the really powerful spell books come out.",
+    "notes": "Only there when you play a mage."
+  },
+  "Mentor": {
+    "role": "In a monk's adventure, teaches techniques at the forge instead of the blacksmith",
+    "place": "Crestview Village",
+    "look": "mentor",
+    "personality": "Calm, wise and few words. Talks about body and mind, like a patient teacher.",
+    "backstory": "A calm old master in a grey robe and a red sash. Help build a training hall and the Mentor teaches the hardest techniques.",
+    "notes": "Only there when you play a monk."
+  },
+  "Pip": {
+    "role": "A kid who loses things and collects crystals; later runs the crystal shop",
+    "place": "Crestview Village",
+    "look": "kid",
+    "personality": "Excitable, talks in bursts, says \"Oh no, oh no!\" and \"Guess what?\". LOVES crystals and shiny things, a bit careless (he juggles gems!). Uses CAPS for excitement (\"SO pretty\", \"a LOT of magic\").",
+    "backstory": "Pip is a village kid who collects shiny things: gems, seashells and, most of all, crystals. He knows the grown-ups' rumours about Old Man Keegan under the trapdoor. Once he sees the mystery crystal he opens his own crystal shop at a stall on the plaza.",
+    "notes": ""
+  },
+  "Jonah": {
+    "role": "A farmer with a slime problem and a broken fence",
+    "place": "Crestview Village",
+    "look": "farmer",
+    "personality": "Friendly country farmer: \"Howdy!\", drops his g's (\"squishin'\", \"somethin'\"), calls Bobert \"partner\". Easygoing and grateful.",
+    "backstory": "Jonah grows cabbages at the edge of the village. Blue slimes keep squishing his crops and flattened his fence, and the wind blew his red fence planks all over the island.",
+    "notes": ""
+  },
+  "Elda": {
+    "role": "An old lady who knows the riddles of the rainbow stones",
+    "place": "Crestview Village",
+    "look": "elder",
+    "personality": "Gentle grandmotherly storyteller. Calls Bobert \"dearie\". Quotes old rhymes in quotation marks and loves a riddle.",
+    "backstory": "Elda has an old book of riddles about the ring of rainbow standing stones past the trees. She remembers when the stones last glowed, a hundred years ago (or so she says).",
+    "notes": ""
+  },
+  "Julian": {
+    "role": "A friendly villager who gives handy tips",
+    "place": "Crestview Village",
+    "look": "villager",
+    "personality": "Cheerful and helpful, starts with \"Lovely day!\". Slips game tips into chat (camera keys, Tab for quests).",
+    "backstory": "Julian looks after the old well in the village, whose blue stones glow a little like the well water. He likes walks and passes on news, like an old sailor looking for a brave swimmer.",
+    "notes": ""
+  },
+  "Ollie": {
+    "role": "A kid who looks after the save stones, by the one in the village",
+    "place": "Crestview Village",
+    "look": "ollie",
+    "personality": "Earnest and a bit proud of the job, then honest about it (\"Well... I polish them.\"). Says \"I heard\" about faraway places.",
+    "backstory": "Ollie is new in town, and looks after (well, polishes) the glowing save crystals. Ollie has heard there is one on every island, even up in the clouds.",
+    "notes": ""
+  },
+  "Clara": {
+    "role": "A villager in the outer houses who grows the island's flowers",
+    "place": "Crestview Village",
+    "look": "gardener",
+    "personality": "Sweet and chatty, a little dreamy. Talks to her flowers.",
+    "backstory": "Clara grows all the flowers around the island. Her secret is talking to them every morning, and keeping the slimes away.",
+    "notes": ""
+  },
+  "Emi": {
+    "role": "A villager in the outer houses who wants to be a famous fisherman",
+    "place": "Crestview Village",
+    "look": "fisher",
+    "personality": "Big dreams, a little nervous about sharks. Honest (\"I am not so sure.\").",
+    "backstory": "Emi plans to be a famous fisherman one day, but isn't sure about the sharks out past the dock.",
+    "notes": ""
+  },
+  "Hatty": {
+    "role": "A grandma in the outer houses",
+    "place": "Crestview Village",
+    "look": "grandma",
+    "personality": "Old-timer who says \"Back in my day...\" and \"And we liked it!\". Bossy but kind; recommends Hana's pie.",
+    "backstory": "Hatty has lived in Crestview longer than anyone can remember, back when heroes made do with a stick instead of a shield.",
+    "notes": ""
+  },
+  "Eve": {
+    "role": "A guard in the outer houses who keeps watch over the village",
+    "place": "Crestview Village",
+    "look": "guard",
+    "personality": "Serious, then honest with a little joke (\"Well... mostly day.\"). Gives safety warnings.",
+    "backstory": "Eve keeps watch over Crestview Village. She knows monsters get stronger at night.",
+    "notes": ""
+  },
+  "Evie": {
+    "role": "A painter in the outer houses",
+    "place": "Crestview Village",
+    "look": "painter",
+    "personality": "Artsy and enthusiastic, a little silly (\"I need a very long brush\").",
+    "backstory": "Evie is painting the sea tower from the shore. She has heard there are gargoyles at the top but has never been.",
+    "notes": "Not to be mixed up with Eve the guard."
+  },
+  "Ward": {
+    "role": "A woodcutter on the way from the village to the mountain cave",
+    "place": "Crestview Village",
+    "look": "ward",
+    "personality": "Big, friendly and practical. Gives warnings in a matter-of-fact way.",
+    "backstory": "Ward has a big beard and a green wool hat and chops the wood for every fireplace in Crestview. He has heard big spiders skittering in the mountain cave.",
+    "notes": ""
+  },
+  "Mabel": {
+    "role": "Stands by the well in Willowby and welcomes visitors",
+    "place": "Willowby",
+    "look": "grandma",
+    "personality": "Warm and welcoming, proud of her little village.",
+    "backstory": "Mabel thinks Willowby, only six houses round a well, is the friendliest village on the island. She is friends with Hana in Crestview.",
+    "notes": ""
+  },
+  "Tobias": {
+    "role": "A farmer in Willowby who once walked all the way round the island",
+    "place": "Willowby",
+    "look": "farmer",
+    "personality": "Matter-of-fact, likes to tell how far he walked.",
+    "backstory": "Tobias once walked all the way round the island in a single day, and knows the monsters like the far side.",
+    "notes": ""
+  },
+  "Wren": {
+    "role": "A kid in Willowby who wants to be an adventurer",
+    "place": "Willowby",
+    "look": "kid",
+    "personality": "Admires Bobert, playful (\"Want to hear? ...Shhh!\").",
+    "backstory": "Wren wants to be an adventurer just like Bobert one day, and has a seashell that sounds like the sea.",
+    "notes": ""
+  },
+  "Felix": {
+    "role": "A retired sailor in Willowby",
+    "place": "Willowby",
+    "look": "sailor",
+    "personality": "Wistful old sailor, a little scared of heights.",
+    "backstory": "Felix used to sail with Captain Finn. Now he watches the boats from up in Willowby, and has never dared to climb the sea tower.",
+    "notes": ""
+  },
+  "Daisy": {
+    "role": "A painter in Willowby who planted the willows",
+    "place": "Willowby",
+    "look": "painter",
+    "personality": "Cheerful, then admits the funny truth (\"Well, they are very small willows.\").",
+    "backstory": "Daisy planted a willow by every house, and that is how Willowby got its name. They are still very small.",
+    "notes": ""
+  },
+  "Rosie": {
+    "role": "A villager in Willowby",
+    "place": "Willowby",
+    "look": "villager",
+    "personality": "Gossipy in a nice way (\"Do not tell her I said so!\"), sensible about the night.",
+    "backstory": "Rosie thinks Hana makes the best bread on the island, but would never tell her. Everyone in Willowby goes inside at night.",
+    "notes": ""
+  },
+  "Captain Finn": {
+    "role": "A sailor with an eye patch who lives by the dock; sails Bobert to faraway islands",
+    "place": "The dock",
+    "look": "sailor",
+    "personality": "Pirate-y sailor talk: \"Ahoy!\", \"matey\", \"Shiver me timbers!\", \"Hold on tight!\". Jolly and brave, but has creaky knees.",
+    "backstory": "Captain Finn runs the dock on the east beach and knows the secret sea currents to the jungle island and beyond. He is teaching Max to be a sailor, and he sometimes sails all the way to Tulane, always bringing fish.",
+    "notes": "There are several Captain Finns in the game (at the dock, on the jungle beach, on the fire island and at Tulane's pier): it's the same Finn."
+  },
+  "Max": {
+    "role": "Captain Finn's young deckhand, who fishes beside the dock",
+    "place": "The dock",
+    "look": "max",
+    "personality": "Eager and funny about his chores (\"So far I mostly scrub the dock.\"). Passes on sailors' stories and is NOT going near the scary ones.",
+    "backstory": "Max wears a red bandana and is learning to be a sailor from Captain Finn. He fishes on the beach every day and knows the stories about the Kraken and the sea serpent.",
+    "notes": ""
+  },
+  "Old Man Keegan": {
+    "role": "Lives in a cellar under an old trapdoor; knows the secrets of the sea",
+    "place": "Keegan's cellar",
+    "look": "oldMan",
+    "personality": "Dramatic old storyteller: \"Well, well!\", \"Listen close.\", lots of \"...\" and big reveals. Hints at secrets instead of saying them straight out.",
+    "backstory": "Nobody has opened Keegan's trapdoor in fifty years, and the village kids think he lives under the ground. He knows all about Charibdis and the great beasts of the deep, and the whirlpool keeps him up at night.",
+    "notes": ""
+  },
+  "Grayson": {
+    "role": "A friendly fish who turns up all over the sea and gives free buffs",
+    "place": "The sea",
+    "look": "a fish (its own model)",
+    "personality": "Bubbly and sweet: \"Blub blub!\", \"Hello, friend!\", \"Bye now!\".",
+    "backstory": "Grayson swims all over the sea and loves giving presents. After every visit he swims off somewhere else.",
+    "notes": ""
+  },
+  "Master Oak": {
+    "role": "An old jungle master who teaches the spin attack and the Sky Strike",
+    "place": "The jungle",
+    "look": "oak",
+    "personality": "Slow, wise and a little proud, starts with \"Hmm.\" and laughs \"Ha!\". Calls Bobert \"young one\". Speaks in short, solemn sentences, with CAPITALS for the names of moves (SPIN ATTACK, SKY STRIKE).",
+    "backstory": "Master Oak has a leafy beard and a glowing staff and lives deep in the jungle. He only teaches those who can beat him in battle. Long ago he trained with Master Jackson, under old Master Zach.",
+    "notes": ""
+  },
+  "Barrett": {
+    "role": "A gecko in the jungle who loves coins and sells buffs",
+    "place": "The jungle",
+    "look": "a gecko (its own model)",
+    "personality": "Giddy and greedy in a cute way: \"Coins! Shiny, shiny coins!\", giggles \"Hee hee!\".",
+    "backstory": "Barrett lives near the jungle beach and collects coins. Pay him and he gives you a little boost for five minutes.",
+    "notes": ""
+  },
+  "Master Jackson": {
+    "role": "The second master: nobody has ever landed a hit on him; teaches the Perfect Dodge",
+    "place": "Master Jackson's island",
+    "look": "jackson",
+    "personality": "Bouncy, boastful and full of energy (\"nobody has ever hit Master Jackson!\"), but a good sport when he loses (\"Oof! ... Well fought!\"). Calls Oak \"that old tree\".",
+    "backstory": "Master Jackson trains alone on a speck of sand far east of the village, doing push-ups on the beach. He and Master Oak were students of Master Zach together, and he only trains Oak's students.",
+    "notes": ""
+  },
+  "Master Zach": {
+    "role": "The old grandmaster who taught Master Oak and Master Jackson",
+    "place": "Master Zach's island",
+    "look": "zach",
+    "personality": "Kind, amused old teacher who chuckles (\"Ha!\") at memories. Speaks fondly of his old students.",
+    "backstory": "Master Zach lives alone on a little island toward the sunset. Long ago he taught a quiet student who loved trees (Oak) and one who could not stand still (Jackson). They say he could dodge raindrops.",
+    "notes": ""
+  },
+  "Dream Keeper": {
+    "role": "Guards the dream dimension and its stars; teaches the dream abilities",
+    "place": "The dream dimension",
+    "look": "dreamKeeper",
+    "personality": "Soft, gentle and caring. Calls Bobert \"dreamer\". Talks about stars, dreams and nightmares; says \"Sweet dreams\".",
+    "backstory": "The Dream Keeper looks after the floating islands where dreams are made. Her stars sometimes fall, and Thomage, once a dream wizard, now wants the whole dream for himself.",
+    "notes": ""
+  },
+  "Aleli": {
+    "role": "A little star sprite who runs the dream shrine",
+    "place": "The dream dimension",
+    "look": "sprite",
+    "personality": "Bright and sparkly, short excited sentences. Calls Bobert \"dreamer\".",
+    "backstory": "Aleli keeps the dream shrine and sells magic conduits, which hold the dream magic that lets you call down the Star Burst.",
+    "notes": ""
+  },
+  "Thomage": {
+    "role": "The Nightmare Mage, the dream dimension's boss",
+    "place": "The dream dimension",
+    "look": "",
+    "personality": "Never speaks in the game.",
+    "backstory": "Thomage was once a dream wizard, but now he only makes nightmares and wants the whole dream for himself. He floats out of reach and gets tired after casting.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Ani": {
+    "role": "Studies the volcano on the fire island (from a safe distance)",
+    "place": "The fire island",
+    "look": "ember",
+    "personality": "Excited, nerdy scientist; talks fast with lots of exclamation marks and practical warnings (\"It burns!\"). A little funny about staying safe.",
+    "backstory": "Ani came to the fire island to study its volcano. When the Viniac fell, the volcano woke up, and so did Velizar the dragon. Ani hears the news from passing sailors.",
+    "notes": ""
+  },
+  "Velizar": {
+    "role": "The dragon of the fire island",
+    "place": "The fire island",
+    "look": "",
+    "personality": "Never speaks: he ROARS.",
+    "backstory": "Velizar sleeps in his lair in the volcano's shadow, inside a ring of black stones. He woke up with the volcano when the Viniac fell.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Gelationus Slime": {
+    "role": "The first boss: a big slime that swallowed the village's precious artifact",
+    "place": "The mountain cave",
+    "look": "",
+    "personality": "Never speaks.",
+    "backstory": "The slime crawled away into the dark of the mountain cave with the village's precious artifact stuck inside it.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Charibdis": {
+    "role": "A fish with a huge mouth, covered in eyes, whose whirlpool sinks ships",
+    "place": "The sea",
+    "look": "",
+    "personality": "Never speaks.",
+    "backstory": "Charibdis lives in a locked, flooded sea cave far out at sea. Its whirlpool has to rest sometimes. The key to its cave was swallowed by the Kraken or the Sea Serpent.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Viniac": {
+    "role": "The boss of the jungle: a giant carnivorous plant",
+    "place": "The jungle",
+    "look": "",
+    "personality": "Never speaks.",
+    "backstory": "The Viniac took root where the morning sun first touches the jungle. When it falls, a portal to the dream dimension opens where it grew, and the old volcano wakes up.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Clawdia the Giant Crab": {
+    "role": "Guards the sunken Tulane ship in the Deep",
+    "place": "The Deep",
+    "look": "",
+    "personality": "Never speaks.",
+    "backstory": "Clawdia sleeps half buried in the sand in front of the wreck of the Tulane treasure ship, which carried the Star of Tulane.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Tulane Herald": {
+    "role": "Comes to Crestview once the tale of Bobert and the Star of Tulane reaches Tulane",
+    "place": "Crestview Village",
+    "look": "herald",
+    "personality": "Formal and grand: \"Hear ye, hear ye!\". Speaks like a royal announcement, but kindly.",
+    "backstory": "The herald brings Tulane's news. When the songs of Bobert's kindness reach the kingdom, he sails to Crestview with a ship to take Bobert back to face King Stuart.",
+    "notes": ""
+  },
+  "Tulane Guard": {
+    "role": "The guards in the courtyard of Tulane castle",
+    "place": "Tulane Kingdom",
+    "look": "soldier",
+    "personality": "Stiff and formal, but a bit confused about who's in charge.",
+    "backstory": "King Stuart's guards stand in the castle courtyard. At half health in his fight, the king calls two of them to help.",
+    "notes": ""
+  },
+  "Winston": {
+    "role": "An old wayfinder locked in a cage by King Stuart; sails Bobert to Amberfall",
+    "place": "Tulane Kingdom",
+    "look": "winston",
+    "personality": "Whispers \"Psst!\", dramatic and grateful (\"Thank you, thank you!\"). A proud traveller who boasts a little (\"and a few that are not\"). Calls Bobert \"my friend\".",
+    "backstory": "Winston has a big white moustache, a wide hat and a spyglass, and has sailed to every island on the map. King Stuart wanted his map to Amberfall, and when Winston said no, he was locked in a cage in the courtyard.",
+    "notes": ""
+  },
+  "Agnes": {
+    "role": "Looks after the royal library; stands by the well in Westgate and gives two quests",
+    "place": "Tulane Kingdom",
+    "look": "grandma",
+    "personality": "Flustered and kind, calls Bobert \"dear\", a little dramatic about what the king might do.",
+    "backstory": "Agnes looks after Tulane's royal library. She left a window open and the wind blew six old scrolls out over the fields.",
+    "notes": ""
+  },
+  "Bertram": {
+    "role": "A farmer in Westgate who grows turnips for the king",
+    "place": "Tulane Kingdom",
+    "look": "farmer",
+    "personality": "Grumbly and cheeky about the king.",
+    "backstory": "Bertram grows the turnips for the king's soup, and thinks the king should just chew more.",
+    "notes": ""
+  },
+  "Lottie": {
+    "role": "A kid in Westgate who wants to juggle swords",
+    "place": "Tulane Kingdom",
+    "look": "kid",
+    "personality": "Bouncy and a bit cheeky, complains that Mum always says no.",
+    "backstory": "Lottie wants to juggle swords when she grows up. Her mum says no.",
+    "notes": ""
+  },
+  "Percy": {
+    "role": "A fisher in Westgate",
+    "place": "Tulane Kingdom",
+    "look": "fisher",
+    "personality": "Knowledgeable and steady.",
+    "backstory": "Percy knows the currents round Tulane are far too strong to swim, so only ships come and go.",
+    "notes": ""
+  },
+  "Ivy": {
+    "role": "A painter in Westgate",
+    "place": "Tulane Kingdom",
+    "look": "painter",
+    "personality": "Funny and very honest (\"I am a very honest painter.\").",
+    "backstory": "Ivy once painted the king. He said his nose was too big, so she painted it bigger.",
+    "notes": ""
+  },
+  "Cedric": {
+    "role": "A villager in Westgate who knows about Winston",
+    "place": "Tulane Kingdom",
+    "look": "villager",
+    "personality": "Curious and a bit gossipy, shares rumours.",
+    "backstory": "Cedric knows about the old man in the cage at the castle, and has heard he has a map to a faraway island.",
+    "notes": ""
+  },
+  "Hazel": {
+    "role": "The castle's gardener; stands by the well in Eastgate and gives two quests",
+    "place": "Tulane Kingdom",
+    "look": "gardener",
+    "personality": "Busy and a little exasperated with the king (\"As if blue ones were not enough.\"), but kind. Her knees are not what they were.",
+    "backstory": "Hazel keeps the castle's flowers blue and gold, just how the king likes them. Nobody dares pick berries in the woods any more, because of the panthers.",
+    "notes": ""
+  },
+  "Gideon": {
+    "role": "An off-duty guard in Eastgate",
+    "place": "Tulane Kingdom",
+    "look": "guard",
+    "personality": "Deadpan and stiff, trying very hard to smile.",
+    "backstory": "Gideon guards the castle. On his day off he is allowed to smile, but his face isn't used to it.",
+    "notes": ""
+  },
+  "Millie": {
+    "role": "The baker in Eastgate",
+    "place": "Tulane Kingdom",
+    "look": "baker",
+    "personality": "Chirpy, proud of her bread.",
+    "backstory": "Millie bakes fresh bread for the castle every morning. The king likes his toast almost black.",
+    "notes": ""
+  },
+  "Rupert": {
+    "role": "An old man in Eastgate",
+    "place": "Tulane Kingdom",
+    "look": "elder",
+    "personality": "Old and amazed by how things have changed (\"Whatever next?\").",
+    "backstory": "Rupert remembers when Tulane was a little fishing village, long before the castle and the pier.",
+    "notes": ""
+  },
+  "Tilly": {
+    "role": "A kid in Eastgate",
+    "place": "Tulane Kingdom",
+    "look": "kid",
+    "personality": "Fast and playful, always racing.",
+    "backstory": "Tilly is always racing someone to the castle gate, and always gets left behind.",
+    "notes": ""
+  },
+  "Oswin": {
+    "role": "A sailor in Eastgate",
+    "place": "Tulane Kingdom",
+    "look": "sailor",
+    "personality": "Easygoing old sailor.",
+    "backstory": "Oswin watches the ships come into Tulane's pier from all over the sea, including Captain Finn now and then.",
+    "notes": ""
+  },
+  "Barnaby": {
+    "role": "Tulane's town crier, strolling the road",
+    "place": "Tulane Kingdom",
+    "look": "herald",
+    "personality": "Loud and formal even when there is nothing to say (\"Hear ye, hear ye! Nothing has happened today!\").",
+    "backstory": "Barnaby is the town crier. He shouts the news every day, even when there isn't any.",
+    "notes": ""
+  },
+  "Clementine": {
+    "role": "An old lady strolling Tulane's road who knew the king as a boy",
+    "place": "Tulane Kingdom",
+    "look": "grandma",
+    "personality": "Fond, knowing and a little gossipy (\"Do not tell him I said so!\").",
+    "backstory": "Clementine has known King Stuart since he was little, when he cried at sad songs.",
+    "notes": ""
+  },
+  "Pippa": {
+    "role": "A kid strolling Tulane's road",
+    "place": "Tulane Kingdom",
+    "look": "kid",
+    "personality": "Wide-eyed and amazed by everything.",
+    "backstory": "Pippa has seen the man in the cage at the castle and thinks he has the biggest moustache in the world.",
+    "notes": ""
+  },
+  "Ambrose": {
+    "role": "An old man strolling Tulane's road",
+    "place": "Tulane Kingdom",
+    "look": "oldMan",
+    "personality": "Proud of Tulane, but warns about the prices.",
+    "backstory": "Ambrose thinks Tulane's shops are the finest across the sea, and the dearest.",
+    "notes": ""
+  },
+  "Martha": {
+    "role": "Runs the market stall in Westgate (food, for more coins)",
+    "place": "Tulane Kingdom",
+    "look": "baker",
+    "personality": "Proud and jokey about her royal prices.",
+    "backstory": "Martha sells bread, apples and pie fit for a king, and priced for one too.",
+    "notes": ""
+  },
+  "Silas": {
+    "role": "Sells potions in Westgate (Barrett's buffs, for more coins)",
+    "place": "Tulane Kingdom",
+    "look": "oldMan",
+    "personality": "A rhyming showman (\"Potions! Lotions! Notions!\"), honest that they taste bad.",
+    "backstory": "Silas brews quick feet, tough scales and lucky tails in Tulane. Each potion lasts five minutes.",
+    "notes": ""
+  },
+  "Godfrey": {
+    "role": "The royal smith in Eastgate",
+    "place": "Tulane Kingdom",
+    "look": "blacksmith",
+    "personality": "Proud and formal, \"at your service!\", boasts that Tulane's work is the finest.",
+    "backstory": "Godfrey is the royal smith of Tulane. He has everything the forge in Crestview has, at royal prices.",
+    "notes": ""
+  },
+  "A rune stone": {
+    "role": "The rune stones in front of the shrines on Amberfall",
+    "place": "Amberfall – Hall of Paths",
+    "look": "",
+    "personality": "Old and mysterious: speaks in a carved, quoted line, then a plain explanation.",
+    "backstory": "Each of Amberfall's fifteen shrines has a rune stone in front of it, for one path. Touch one of your own class's and you can choose that path.",
+    "notes": "Not a person."
+  },
+  "Rowan": {
+    "role": "The elder of Maplewood; gives three quests",
+    "place": "Amberfall – Maplewood",
+    "look": "farmer",
+    "personality": "Friendly and down-to-earth, calls Bobert \"traveller\" and \"friend\". A bit jokey (too sticky-handed to shake hands).",
+    "backstory": "Rowan is the elder of Maplewood, where the leaves are always orange. Amber slimes keep rolling out of the meadows, and their king, Gloopus, sits in a clearing past the village.",
+    "notes": ""
+  },
+  "Fern": {
+    "role": "A gardener in Maplewood",
+    "place": "Amberfall – Maplewood",
+    "look": "gardener",
+    "personality": "Puzzled and chatty about the mysteries of Maplewood.",
+    "backstory": "Fern has noticed the leaves in Maplewood are always orange, even in spring, and nobody knows why.",
+    "notes": ""
+  },
+  "Tobin": {
+    "role": "A kid in Maplewood",
+    "place": "Amberfall – Maplewood",
+    "look": "kid",
+    "personality": "Excited and a bit indignant that nobody believes him.",
+    "backstory": "Tobin once saw a slime wearing a crown, past the houses where the grass gets squishy. Nobody believes him.",
+    "notes": ""
+  },
+  "Tamsin": {
+    "role": "Runs the market stall in Maplewood",
+    "place": "Amberfall – Maplewood",
+    "look": "farmer",
+    "personality": "Shares the market stall lines with Corwin and Juniper (see \"Any villager\").",
+    "backstory": "Tamsin sells Hana's kind of food in Maplewood. It came a long way across the sea.",
+    "notes": "No lines of their own yet."
+  },
+  "Willa": {
+    "role": "The elder of Hollowmere; gives three quests",
+    "place": "Amberfall – Hollowmere",
+    "look": "elder",
+    "personality": "Gentle and very old, calls Bobert \"dear\". Remembers when she was a girl.",
+    "backstory": "Willa is the oldest person in Hollowmere, probably on the whole island. She remembers when the old bells rang every evening.",
+    "notes": ""
+  },
+  "Nell": {
+    "role": "A grandma in Hollowmere",
+    "place": "Amberfall – Hollowmere",
+    "look": "grandma",
+    "personality": "Careful and a little spooky (\"there is one that is not little at all\").",
+    "backstory": "Nell locks her door at sundown because of the bats, and knows about the big one, the Bat Queen.",
+    "notes": ""
+  },
+  "Otis": {
+    "role": "A fisher in Hollowmere",
+    "place": "Amberfall – Hollowmere",
+    "look": "fisher",
+    "personality": "Quiet and nostalgic, repeats his grandpa's sayings.",
+    "backstory": "Otis misses the old bells ringing. His grandpa used to say \"Low to high.\"",
+    "notes": ""
+  },
+  "Corwin": {
+    "role": "Runs the market stall in Hollowmere",
+    "place": "Amberfall – Hollowmere",
+    "look": "fisher",
+    "personality": "Shares the market stall lines with Tamsin and Juniper (see \"Any villager\").",
+    "backstory": "Corwin sells food in Hollowmere that came a long way across the sea.",
+    "notes": "No lines of their own yet."
+  },
+  "Bram": {
+    "role": "The elder of Emberbrook; gives three quests",
+    "place": "Amberfall – Emberbrook",
+    "look": "villager",
+    "personality": "Hearty and punny (\"Bram is the name, acorns are the game.\"). Loves his golden acorns and hums all day.",
+    "backstory": "Bram is the elder of Emberbrook, where golden acorns fall from the old trees. Lately the ground shakes because the Amber Colossus has woken up past the village.",
+    "notes": ""
+  },
+  "Poppy": {
+    "role": "A painter in Emberbrook",
+    "place": "Amberfall – Emberbrook",
+    "look": "painter",
+    "personality": "Cheerful and a bit silly (\"Same thing.\").",
+    "backstory": "Poppy thinks the golden acorns of Emberbrook are lucky. Or maybe they just look lucky.",
+    "notes": ""
+  },
+  "Hugo": {
+    "role": "A nervous guard in Emberbrook",
+    "place": "Amberfall – Emberbrook",
+    "look": "guard",
+    "personality": "Nervous and honest about it (\"I do not like it when the ground shakes.\").",
+    "backstory": "Hugo knows something big and made of stone sleeps past the houses, and doesn't go that way.",
+    "notes": ""
+  },
+  "Juniper": {
+    "role": "Runs the market stall in Emberbrook",
+    "place": "Amberfall – Emberbrook",
+    "look": "gardener",
+    "personality": "Shares the market stall lines with Tamsin and Corwin (see \"Any villager\").",
+    "backstory": "Juniper sells food in Emberbrook that came a long way across the sea.",
+    "notes": "No lines of their own yet."
+  },
+  "Greta": {
+    "role": "The blacksmith in Emberbrook",
+    "place": "Amberfall – Emberbrook",
+    "look": "blacksmith",
+    "personality": "Tough and proud that she hauled everything across the sea herself.",
+    "backstory": "Greta carried a whole forge's worth of weapons and gear across the sea to Emberbrook, so everything costs double.",
+    "notes": ""
+  },
+  "Gloopus the Slime King": {
+    "role": "Maplewood's boss: a huge slime wearing a crown",
+    "place": "Amberfall – Maplewood",
+    "look": "",
+    "personality": "Never speaks.",
+    "backstory": "Gloopus is as big as a house and wears a crown. He sits in a clearing past Maplewood making more slimes, and bits of him break off when he is hit.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Duskwing the Bat Queen": {
+    "role": "Hollowmere's boss: a giant bat with a silver crown",
+    "place": "Amberfall – Hollowmere",
+    "look": "",
+    "personality": "Never speaks: she screeches.",
+    "backstory": "Duskwing's wings are wider than a cart. She roosts in the meadow past Hollowmere and calls her bats when she is angry.",
+    "notes": "Doesn't speak: no lines."
+  },
+  "Amber Colossus": {
+    "role": "Emberbrook's boss: an old stone giant with amber crystals",
+    "place": "Amberfall – Emberbrook",
+    "look": "",
+    "personality": "Never speaks.",
+    "backstory": "The Amber Colossus is older than the village. It has woken up in the meadow past Emberbrook, and the ground shakes when it moves.",
+    "notes": "Doesn't speak: no lines."
+  }
+}

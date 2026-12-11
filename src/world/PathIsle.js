@@ -8,14 +8,15 @@ import { part } from '../models/character.js';
 import { Chest } from '../entities/Chest.js';
 import { Gargoyle } from '../entities/Gargoyle.js';
 import { NightBat } from '../entities/NightBat.js';
-import { amberSlime, toughen } from '../entities/IsleBosses.js';
+import { amberSlime } from '../entities/IsleBosses.js';
 import { addWild } from '../entities/Monster.js';
 import { Gorilla, Panther } from '../entities/JungleMonsters.js';
 import { ObsidianGolem } from '../entities/FireMonsters.js';
 import { IsleVillage } from './IsleVillage.js';
 import { LanternRing, BellFrame, ChimeStones } from './IslePuzzles.js';
-import { SEED, PLACES, SEA, ISLE, CLASSES, QUEST } from '../config.js';
+import { SEED, PLACES, SEA, ISLE, CLASSES } from '../config.js';
 import { AMBERFALL } from '../story.js';
+import { lines, fill, monsterStats } from '../data/db.js';
 import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 
 const GRASS = ['#9bbf45', '#a8c84f', '#8fb23e', '#b3cf5a']; // a sunny, golden meadow
@@ -309,10 +310,16 @@ export class PathIsle extends Entity {
     if (id && !mine[id]) {
       const shrine = this.shrines.find((s) => s.id === id);
       const side = this.shrines.find((s) => s.owner === p.classDef)?.side;
-      game.dialog.show('A rune stone', [
-        `"The path of the ${shrine?.path.name ?? '???'}. ${shrine?.path.tagline ?? ''}"`,
-        `Only a ${shrine?.owner.name.toLowerCase() ?? 'stranger'} can walk this path. You are a ${p.classDef.name.toLowerCase()}: your paths are in the ${side ?? 'other part'} of the island.`,
-      ]);
+      game.dialog.show(
+        'A rune stone',
+        fill(lines('runeStone.otherPath'), {
+          path: shrine?.path.name ?? '???',
+          tagline: shrine?.path.tagline ?? '',
+          owner: shrine?.owner.name.toLowerCase() ?? 'stranger',
+          mine: p.classDef.name.toLowerCase(),
+          side: side ?? 'other part',
+        }),
+      );
       return;
     }
     // Turn our back to the stone, so the picker's view of Bobert has the open meadow behind it.
@@ -510,15 +517,20 @@ export class PathIsle extends Entity {
     spots.forEach((spot, i) => game.add(new Chest(spot, { coins: ISLE.chests[i + ISLE.chests.length - spots.length], facing: spot.facing })));
   }
 
-  /** Gargoyles on the tall pillars; panthers, gorillas and golems in the meadows (not near the landing). */
+  /**
+   * Gargoyles on the tall pillars; panthers, gorillas, golems and amber slimes in the meadows (not
+   * near the landing). They're much tougher than anywhere else: their numbers (and how many there
+   * are) are amberGargoyle, amberPanther... in src/data/monsters.json.
+   */
   spawnMonsters(game) {
     const rng = createRng(SEED + 173);
     const { x: X, z: Z } = this.center;
     const nearVillage = (x, z, d) => this.villages.some((v) => Math.hypot(x - v.center.x, z - v.center.z) < v.radius + d);
     const tall = this.pillars.filter((p) => p.top && Math.hypot(p.x - this.arrive.x, p.z - this.arrive.z) > 30 && !nearVillage(p.x, p.z, 18));
-    for (let i = 0; i < ISLE.monsters.gargoyles && tall.length; i++) {
+    const gargoyles = monsterStats('amberGargoyle');
+    for (let i = 0; i < gargoyles.count && tall.length; i++) {
       const p = tall.splice(rng.int(0, tall.length - 1), 1)[0];
-      addWild(game, () => toughen(new Gargoyle({ x: p.x, y: p.top, z: p.z })));
+      addWild(game, () => new Gargoyle({ x: p.x, y: p.top, z: p.z }, gargoyles));
     }
     const spots = [];
     const pick = (fromBeach) => {
@@ -535,16 +547,17 @@ export class PathIsle extends Entity {
       }
       return null;
     };
-    for (const [Kind, count, from] of [[Panther, ISLE.monsters.panthers, 34], [Gorilla, ISLE.monsters.gorillas, 40], [ObsidianGolem, ISLE.monsters.golems, 46]]) {
-      for (let i = 0; i < count; i++) {
+    for (const [Kind, id, from] of [[Panther, 'amberPanther', 34], [Gorilla, 'amberGorilla', 40], [ObsidianGolem, 'amberGolem', 46]]) {
+      const stats = monsterStats(id);
+      for (let i = 0; i < stats.count; i++) {
         const s = pick(from);
-        if (s) addWild(game, () => toughen(new Kind(s)));
+        if (s) addWild(game, () => new Kind(s, stats));
       }
     }
-    // Amber slimes: the Gelationus Slime's stats, out in the meadows.
-    for (let i = 0; i < ISLE.monsters.slimes; i++) {
+    // Amber slimes, out in the meadows.
+    for (let i = 0; i < monsterStats('amberSlime').count; i++) {
       const s = pick(30);
-      if (s) addWild(game, () => amberSlime(s, QUEST.slimeHealth));
+      if (s) addWild(game, () => amberSlime(s));
     }
   }
 
@@ -574,8 +587,8 @@ export class PathIsle extends Entity {
 
   /**
    * Night bats: while it's night and you're on the island, now and then a bat comes flapping out
-   * of the dark somewhere near you (never in a village), up to ISLE.bats.most at once. At dawn
-   * they all fly away. Sail away and they're gone.
+   * of the dark somewhere near you (never in a village), up to nightBat's `most` at once (see
+   * src/data/monsters.json). At dawn they all fly away. Sail away and they're gone.
    */
   updateBats(dt, game) {
     const p = game.player.object3d.position;
@@ -592,17 +605,17 @@ export class PathIsle extends Entity {
     }
     this.batTimer = (this.batTimer ?? 2) - dt;
     if (this.batTimer > 0 || game.player.dead || game.isUiOpen()) return;
-    const [lo, hi] = ISLE.bats.every;
-    this.batTimer = lo + Math.random() * (hi - lo);
-    if (game.monsters.filter((m) => m.isNightBat && !m.leaving).length >= ISLE.bats.most) return;
-    const [near, far] = ISLE.bats.near;
+    const bats = monsterStats('nightBat'); // (how often they come, and how many: src/data/monsters.json)
+    this.batTimer = bats.everyMin + Math.random() * (bats.everyMax - bats.everyMin);
+    if (game.monsters.filter((m) => m.isNightBat && !m.leaving).length >= bats.most) return;
+    const [near, far] = [bats.nearMin, bats.nearMax];
     for (let attempt = 0; attempt < 20; attempt++) {
       const a = Math.random() * Math.PI * 2;
       const d = near + Math.random() * (far - near);
       const x = p.x + Math.cos(a) * d;
       const z = p.z + Math.sin(a) * d;
       if (!this.isInside(x, z, 4) || this.villages.some((v) => v.contains(x, z, 8))) continue;
-      game.add(toughen(new NightBat({ x, y: game.heightAt(x, z) + 2.5 + Math.random() * 1.5, z })));
+      game.add(new NightBat({ x, y: game.heightAt(x, z) + 2.5 + Math.random() * 1.5, z }));
       this.batsOut = true;
       return;
     }

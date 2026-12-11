@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 // Central place for tweakable world settings. Change these to restyle the game.
+// Every monster's numbers (health, damage, speed, attack timings, how many there are...) are in
+// src/data/monsters.json instead: edit them with the editor (`npm run dev`, then /editor.html).
 
 // Cheats (the debug menu, ?checkpoint=... story jumps, and `game` in the browser console) only
 // work when the game runs locally with `npm run dev`. The website (a production build) has none.
@@ -383,13 +385,12 @@ export const CLASSES = {
       keeper: 'Blacksmith',
       look: 'blacksmith',
       title: "Blacksmith's Forge",
-      greeting: 'Welcome to my forge! Take a look at my wares.',
       rack: { name: 'Weapon rack', title: '⚔️ Weapon rack', about: 'Swords, axes, hammers and spears. Buy new ones, or pick which one to use.', kind: 'weapon', kinds: 'weapons', simple: 'Simple weapons' },
       bag: '🎒 Your weapons',
       shield: { name: 'Shield', icon: '🛡️', about: 'Hold J to block attacks from the front. (You can’t swing while blocking.)' },
       ironShield: { name: 'Iron Shield', icon: '🔰', about: 'Walk at full speed while blocking, and monsters bounce off it.' },
       armor: { name: 'Knight Armor', icon: '🦺', about: 'Sturdy steel armor' },
-      bigger: { name: 'Bigger Forge', icon: '🔥', section: 'From the big forge', needs: 'Needs the big forge', bought: 'Look at this beauty! With a forge this big, I can make anything. Have a look at the upgrades!' },
+      bigger: { name: 'Bigger Forge', icon: '🔥', section: 'From the big forge', needs: 'Needs the big forge' },
     },
     subclasses: {
       knight: {
@@ -467,13 +468,12 @@ export const CLASSES = {
       keeper: 'Bookseller',
       look: 'bookseller',
       title: "The Bookseller's Spell Books",
-      greeting: 'Ah, a young mage! Every spell you could want is in one of these books. Read one, and your staff learns its magic.',
       rack: { name: 'Spell books', title: '📚 Spell books', about: 'Books of magic. Buy new ones, or pick which one your staff reads from.', kind: 'spell book', kinds: 'spell books', simple: 'First spell books' },
       bag: '📚 Your spell books',
       shield: { name: 'Book of Warding', icon: '🔵', about: 'Hold J to raise a magic ward that blocks attacks from the front. (You can’t cast while warding.)' },
       ironShield: { name: 'Book of Strong Warding', icon: '🟡', about: 'Walk at full speed while warding, and monsters bounce off it.' },
       armor: { name: 'Book of Stoneskin', icon: '🪨', about: 'Skin as tough as stone' },
-      bigger: { name: 'Bigger Library', icon: '📚', section: 'From the big library', needs: 'Needs the big library', bought: 'More shelves, more books! Now I can sell you the really powerful spells. Have a look!' },
+      bigger: { name: 'Bigger Library', icon: '📚', section: 'From the big library', needs: 'Needs the big library' },
     },
     subclasses: {
       fire: {
@@ -551,13 +551,12 @@ export const CLASSES = {
       keeper: 'Mentor',
       look: 'mentor',
       title: "The Mentor's Training Yard",
-      greeting: 'A strong body starts with a calm mind. What shall I teach you today?',
       rack: { name: 'Techniques', title: '🥋 Techniques', about: 'Ways to punch and kick. Learn new ones, or pick which one to use.', kind: 'technique', kinds: 'techniques', simple: 'First techniques' },
       bag: '🥋 Your techniques',
       shield: { name: 'Iron Guard', icon: '🤚', about: 'Hold J to guard with your arms and block attacks from the front. (You can’t punch while guarding.)' },
       ironShield: { name: 'Stone Guard', icon: '🪨', about: 'Walk at full speed while guarding, and monsters bounce off you.' },
       armor: { name: 'Inner Strength', icon: '🧘', about: 'A mind as strong as steel' },
-      bigger: { name: 'Training Hall', icon: '🏯', section: 'From the training hall', needs: 'Needs the training hall', bought: 'A fine hall for training! Now I can teach you the hardest techniques. Have a look!' },
+      bigger: { name: 'Training Hall', icon: '🏯', section: 'From the training hall', needs: 'Needs the training hall' },
     },
     subclasses: {
       tiger: {
@@ -824,20 +823,13 @@ export const ISLE = {
   villageRing: 165, // how far the three villages are from the Hall
   chests: [60, 60, 80, 80, 100], // coins in the treasure chests around the island (the last one is at the far north; the others are behind shrines)
   wildChests: [70, 70, 90, 70, 70], // more, out in the wilds past the villages (west round to east)
-  monsters: { gargoyles: 14, panthers: 14, gorillas: 10, golems: 9, slimes: 16 },
-  // Amberfall's monsters are far tougher than anywhere else: every one (gargoyles, panthers,
-  // gorillas, obsidian golems, amber slimes, night bats, and the little ones the bosses bring) has
-  // this many times its usual health and damage. (The bosses' own numbers are below.)
-  tough: { health: 3, damage: 2 },
-  // Amber slimes: the same stats as the Gelationus Slime (QUEST.slimeHealth, size 0.7, notices you at 11), but wild.
-  slime: { size: 0.7, chaseRange: 11, color: '#ffb347', glow: '#c2611a' },
-  // Night bats: the same stats as a gargoyle, but they fly about from the start (no statues). They
-  // only come out at night, near you, and fly away at dawn.
-  bats: { most: 7, every: [3, 7], near: [16, 32] },
-  // The bosses (one for each village).
-  slimeKing: { health: 120, damage: 4, size: 1.4, splitEvery: 20, reward: 150 }, // throws off two little slimes every 20 health it loses
-  batQueen: { health: 105, damage: 4, callEvery: 5, reward: 150 }, // calls two night bats every 5 s
-  colossus: { health: 140, damage: 6, scale: 1.8, poundRadius: 5.5, reward: 150 }, // the Amber Colossus (a giant amber golem)
+  // Amberfall's monsters (far tougher than anywhere else), how many there are, and the night bats:
+  // amberGargoyle, amberPanther, amberGorilla, amberGolem, amberSlime and nightBat in src/data/monsters.json.
+  slime: { color: '#ffb347', glow: '#c2611a' }, // amber slimes' colors
+  // The bosses (one for each village: their numbers are in monsters.json). Coins for beating them:
+  slimeKing: { reward: 150 }, // Gloopus the Slime King
+  batQueen: { reward: 150 }, // Duskwing the Bat Queen
+  colossus: { reward: 150 }, // the Amber Colossus (a giant amber golem)
 };
 
 // What the blacksmith's forge sells. Pay to build a bigger forge to unlock the upgraded things.
@@ -910,7 +902,8 @@ export const SEA = {
   swimDepth: 3.4, // swimming is underwater: your feet are this far below the surface
   monsterDepth: 2.4, // sea monsters swim this far down too
   floor: -12, // the sandy seabed
-  // Sharks are common, eels are rare (two live by the tower island).
+  // Sharks are common, eels are rare (two live by the tower island). Where the sharks live (how many
+  // of these spots get one: shark `count` in src/data/monsters.json).
   sharks: [
     { x: 211, z: 4 },
     { x: 218, z: 86 },
@@ -963,15 +956,6 @@ export const PLACES = {
   deepDive: { x: -72, z: -360 }, // where you dive down to the Deep, out at sea south of the island
 };
 
-// All monsters attack this many times faster than their base timings below and in their files
-// (Charibdis's whirlpool keeps its own exact timing).
-export const MONSTERS = {
-  attackSpeed: 1.25,
-  respawnPerXp: 2, // a beaten wild monster comes back after (its xp × this) seconds (bosses and quest monsters don't)...
-  respawnMin: 30, // ...but never sooner than this many seconds
-  respawnNotNear: 12, // ...but not while you're standing this close to where it lives
-};
-
 // Little power-ups that last a few minutes: Barrett the gecko sells them in the jungle, and
 // Grayson the fish gives one away free when you find him at sea.
 export const BUFFS = {
@@ -1004,11 +988,10 @@ export const SKY_STRIKE = {
 };
 
 // Master Jackson, Oak's old friend: he dodges every attack except a spin attack. Beat him in a
-// duel and he teaches you the Perfect Dodge (see DODGE).
+// duel and he teaches you the Perfect Dodge (see DODGE). (His numbers in the duel: masterJackson
+// in src/data/monsters.json.)
 export const JACKSON = {
   island: { x: 247, z: -104 }, // he trains on this little island
-  health: 6, // spin attacks it takes to beat him (each spin does at least 2)
-  damage: 2, // his quick jabs
   reward: 60,
 };
 
@@ -1016,7 +999,6 @@ export const JACKSON = {
 // a ring of starlight that knocks back and hurts every monster around you, and wraps you in a
 // star shield. Each Dream Keeper quest teaches one more dream ability.
 export const DREAM = {
-  wispRespawn: 30, // seconds before a popped wandering wisp floats back (MONSTERS.respawnMin)
   burstRadius: 6, // Star Burst: how far it reaches...
   burstDamage: 3, // ...how hard it hits...
   burstCooldown: 1.2,
@@ -1059,52 +1041,27 @@ export const CRYSTALS = {
 export const FIRE = {
   lavaDamage: 1, // on lava, you get burned for this much...
   lavaEvery: 0.8, // ...every this many seconds
-  lavaMonsters: { most: 2, every: [12, 28] }, // at most 2 at a time, one every 12-28 s when you're near a lava flow
-};
-
-// King Stuart of Tulane, the last boss. He blocks hits from the front with his shield (a spin
-// attack or a Sky Strike gets round it, or hit him from behind), sweeps his big sword, and calls
-// his guards when he's hurt.
-export const KING = {
-  health: 40,
-  damage: 3, // his sword sweep
-  sweepRange: 3.4,
-  guards: 2, // guards he calls (once, at half health)
+  // (Lava monsters, and how often they climb out of the lava: lavaMonster in src/data/monsters.json.)
 };
 
 // Thomage, the Nightmare Mage: the boss of the dream dimension (the Dream Keeper's last quest).
+// Coins from the quest (his numbers in the fight: thomage in src/data/monsters.json).
 export const THOMAGE = {
-  health: 40,
-  damage: 2, // his star bolts and rune circles
-  boltSpeed: 9,
   reward: 200,
 };
 
-// Velizar, the dragon boss of the fire island.
+// Velizar, the dragon boss of the fire island. Coins from Ani's quest (his numbers in the fight:
+// velizar in src/data/monsters.json).
 export const VELIZAR = {
-  health: 30,
-  flameDamage: 4, // his fire breath, to anyone in front of him
-  biteDamage: 2, // a quick bite when you're close in front of him
-  biteRange: 3.8,
-  damage: 2, // bumping into him
-  flameRange: 9,
-  flameWidth: 0.55, // half-angle of the flames (radians)
   reward: 200,
 };
 
 // The Deep: the merchant's last quest (once Velizar is beaten). Dive down where the bubbles rise,
 // out at sea, find the sunken Tulane ship, beat the giant crab that guards it, and bring the Star
-// of Tulane back. Then Tulane's herald comes to Crestview.
+// of Tulane back. Then Tulane's herald comes to Crestview. (Its monsters, and how many there are:
+// sandCrab, anglerfish and clawdia in src/data/monsters.json.)
 export const DEEP = {
-  crabs: 8, // sand crabs scuttling round the seabed
-  anglers: 6, // anglerfish floating in the dark, with glowing lures
   reward: 150, // coins from the merchant
-  boss: {
-    health: 30,
-    damage: 2, // its quick claw snap, up close (and bumping into it)
-    slamDamage: 4, // its big claw slam, after a red circle shows where
-    slamRadius: 3.2,
-  },
 };
 
 // The sailboat: unlocked once you've been to the jungle, built at the dock.
@@ -1114,27 +1071,6 @@ export const BOAT = {
   fastSpeed: 14,
 };
 
-export const CHARIBDIS = {
-  health: 30,
-  damage: 5, // to anyone in the whirlpool...
-  tickSeconds: 3, // ...every this many seconds
-  whirlpoolRadius: 6,
-  onSeconds: 5, // whirlpool spins this long...
-  offSeconds: 9, // ...then stops this long, then starts again
-  summonsHelpers: false, // true: calls 3 sharks or an eel each time the whirlpool starts
-  maxHelpers: 6,
-  // Extra ways it fights back (so it isn't too easy):
-  pull: 2.2, // how hard the whirlpool drags you in
-  shieldedWhileSpinning: true, // the spinning water protects it: attacks only work while it's stopped
-  biteDamage: 3, // when the whirlpool is stopped, it lunges and bites anyone close...
-  biteRange: 4.8,
-  biteWindup: 0.9, // ...after opening its mouth wide for this long
-  biteCooldown: 2.2,
-  spitDamage: 1, // while the whirlpool spins, it spits water balls at you if you stay outside it
-  spitEvery: 2,
-  spitRange: 22,
-};
-
 // Saved games (press Esc in the game). Bump `version` after a big change to the game:
 // saves made with a different version can't be loaded any more (they're not converted).
 export const SAVES = {
@@ -1142,17 +1078,15 @@ export const SAVES = {
 };
 
 export const QUEST = {
-  slimeHealth: 10, // sword hits (with the starting sword) to defeat the Gelationus Slime
   rewardCoins: 100, // (exactly: the merchant says "Here are 100 gold coins!", so COINS.earn doesn't change it)
 };
 
 // Tulane Kingdom's wilds and quests (the town and castle are in world/Tulane.js; the words in
 // TULANE_TOWN and TULANE_QUESTS in story.js). Two townsfolk have two quests each, once you've
-// sailed there with the herald. Royal slimes and panthers live out past the town.
+// sailed there with the herald. Royal slimes and panthers live out past the town (their numbers,
+// and how many there are: royalSlime and panther in src/data/monsters.json).
 export const TULANE = {
-  monsters: { slimes: 10, panthers: 6 },
-  // Royal slimes: blue and gold, from the king's gardens (a Slime, wild).
-  slime: { health: 8, size: 0.65, chaseRange: 11, color: '#4f8fe8', glow: '#ffcf3f' },
+  slime: { color: '#4f8fe8', glow: '#ffcf3f' }, // royal slimes' colors: blue and gold, from the king's gardens
   rewards: { scrolls: 60, slimes: 80, flowers: 60, panthers: 100 }, // coins (× COINS.earn)
 };
 

@@ -1,32 +1,34 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-// The same numbers as a gargoyle (see Gargoyle.js): only the look and the "not a statue" are new.
-const FLY_SPEED = 3.2;
-const WAKE_RANGE = 9;
 const FUR = '#3b2f4a';
 const WING = '#2a2236';
 const EAR = '#5a4670';
 
 /**
- * A night bat on Amberfall: the same stats as a gargoyle (1 health, nips for 1, then flies off
- * for a moment), but it's never a statue: it flutters around in the air from the moment it
- * appears. Bats only come out at night (see PathIsle.updateBats); at dawn they fly up and away.
- * `y` is how high it flutters.
+ * A night bat on Amberfall: like a gargoyle (it nips, then flies off for a moment), but it's never
+ * a statue: it flutters around in the air from the moment it appears. Bats only come out at night
+ * (see PathIsle.updateBats); at dawn they fly up and away. `y` is how high it flutters.
+ * `stats`: its numbers in src/data/monsters.json (nightBat; Duskwing the Bat Queen has her own).
  */
 export class NightBat extends Monster {
-  constructor({ x, y = 3, z }, { health = 1, damage = 1, size = 1, colors = [FUR, WING, '#ffd23f'] } = {}) {
-    super({ x, y, z, health, damage, radius: 0.5 * size, barHeight: 1.3 * size, colors, flying: true, hitSound: 'squish' });
+  constructor({ x, y = 3, z }, { stats = monsterStats('nightBat'), size = 1, colors = [FUR, WING, '#ffd23f'] } = {}) {
+    super({ x, y, z, stats, radius: 0.5 * size, barHeight: 1.3 * size, colors, flying: true, hitSound: 'squish' });
     this.size = size;
     this.awake = false;
     this.retreatTimer = 0;
     this.leaving = false; // dawn: flying up and away
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.2), windup: 0 }; // (for monsterXp) a nip, then it flies off
     this.flap = Math.random() * 10;
     this.phase = Math.random() * 10;
     this.isNightBat = true;
     this.buildModel(colors);
+  }
+
+  /** (For monsterXp) a nip, then it flies off. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(this.stats.retreat), windup: 0 };
   }
 
   buildModel([fur, wing]) {
@@ -63,7 +65,7 @@ export class NightBat extends Monster {
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const dist3 = target.distanceTo(pos);
     this.retreatTimer -= dt;
-    this.awake = this.chasing({ ...toPlayer, dist: dist3 }, WAKE_RANGE);
+    this.awake = this.chasing({ ...toPlayer, dist: dist3 }, this.stats.notice);
 
     let goal;
     if (!this.awake) {
@@ -75,7 +77,7 @@ export class NightBat extends Monster {
 
     const to = goal.sub(pos);
     const d = to.length() || 1;
-    const speed = this.awake ? FLY_SPEED : 2;
+    const speed = this.awake ? this.stats.speed : 2;
     this.velocity.lerp(to.multiplyScalar(Math.min(speed, d * 3) / d), 1 - Math.exp(-4 * dt));
   }
 
@@ -87,7 +89,7 @@ export class NightBat extends Monster {
   }
 
   bitPlayer() {
-    this.retreatTimer = attackTime(1.2);
+    this.retreatTimer = attackTime(this.stats.retreat);
   }
 
   animate(dt, game) {

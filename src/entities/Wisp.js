@@ -1,18 +1,17 @@
 import * as THREE from 'three';
 import { Monster, afterSeconds } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-const FLOAT_SPEED = 2.6;
-
-const NOTICE = 10;
+const S = monsterStats('wisp'); // its numbers: src/data/monsters.json
 
 /**
  * A nightmare wisp from the dream dimension: a little glowing ghost that drifts after you
- * and stings for 1 heart. Two hits.
+ * and stings.
  */
 export class Wisp extends Monster {
   constructor({ x, y, z }) {
-    super({ x, y, z, health: 2, damage: 1, radius: 0.5, barHeight: 1.3, colors: ['#b47dff', '#ffffff', '#3b1d6e'], flying: true });
+    super({ x, y, z, stats: S, radius: 0.5, barHeight: 1.3, colors: ['#b47dff', '#ffffff', '#3b1d6e'], flying: true });
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
     const glow = part(this.body, [0.7, 0.8, 0.7], '#c8a8ff', [0, 0.5, 0], { emissive: '#b47dff' });
@@ -29,14 +28,14 @@ export class Wisp extends Monster {
     const p = game.player.object3d.position;
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
-    const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, NOTICE);
+    const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, S.notice);
     let goal;
     if (!chasing) goal = this.home.clone().add(new THREE.Vector3(Math.sin(game.elapsed + this.phase) * 2, Math.sin(game.elapsed * 1.3) * 0.5, Math.cos(game.elapsed + this.phase) * 2));
     else if (this.retreatTimer > 0) goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 1.5, -toPlayer.z * 3));
     else goal = target;
     const to = goal.sub(pos);
     const d = to.length() || 1;
-    this.velocity.lerp(to.multiplyScalar(Math.min(FLOAT_SPEED, d * 2) / d), 1 - Math.exp(-3 * dt));
+    this.velocity.lerp(to.multiplyScalar(Math.min(S.speed, d * 2) / d), 1 - Math.exp(-3 * dt));
   }
 
   /** Wandering wisps (not quest ones) float back a while after they're popped. */
@@ -44,13 +43,13 @@ export class Wisp extends Monster {
     const make = this.respawn;
     if (make) {
       const { x, y, z } = this.home;
-      afterSeconds(game, this.respawnSeconds, () => make({ x, y, z }));
+      afterSeconds(game, S.respawnSeconds, () => make({ x, y, z }));
     }
     super.defeat(game);
   }
 
   bitPlayer() {
-    this.retreatTimer = 1.2;
+    this.retreatTimer = S.retreat;
   }
 
   animate(dt, game) {

@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 
-// The jungle's monsters: giant Venus fly traps, snakes and gorillas.
-
-const TRAP_NOTICE = 5; // starts opening its mouth when you come this close
-const TRAP_BITE_RANGE = 2.8; // the bite reaches this far
-const TRAP_WINDUP = 1.4; // seconds the mouth hangs open before it snaps (slow!)
-const TRAP_COOLDOWN = attackTime(2.4);
+// The jungle's monsters: giant Venus fly traps, snakes, gorillas, frogs and panthers, the Viniac,
+// and Master Oak in his duel. Their numbers are in src/data/monsters.json.
+const TRAP = monsterStats('flyTrap');
+const SNAKE = monsterStats('snake');
+const FROG = monsterStats('frog');
+const VINE = monsterStats('viniac');
+const OAK = monsterStats('masterOak');
 
 /**
  * A giant Venus fly trap. It can't move, and it attacks slowly: its jaws creak open (they glow
- * red), then SNAP shut for 5 hearts if you're still close. One hit defeats it.
+ * red), then SNAP shut if you're still close.
  */
 export class FlyTrap extends Monster {
   constructor({ x, z }) {
@@ -19,19 +21,22 @@ export class FlyTrap extends Monster {
       hitSound: 'squish',
       x,
       z,
-      health: 1,
-      damage: 5,
+      stats: TRAP,
       radius: 0.9,
       barHeight: 3.6,
       colors: ['#3fae3a', '#d9293f', '#ffffff'],
       touchDamage: false,
     });
     this.isFlyTrap = true;
-    this.strongestAttack = { damage: this.damage, cooldown: TRAP_COOLDOWN, windup: TRAP_WINDUP }; // (for monsterXp) the snap
     this.windup = 0; // > 0 while the mouth is open, about to snap
     this.cooldown = Math.random();
     this.snap = 0; // jaw closing animation
     this.buildModel();
+  }
+
+  /** (For monsterXp) the snap. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(TRAP.biteCooldown), windup: TRAP.biteWindup };
   }
 
   buildModel() {
@@ -65,16 +70,16 @@ export class FlyTrap extends Monster {
     if (this.windup > 0) {
       this.windup -= dt;
       if (this.windup <= 0) this.bite(game, toPlayer);
-    } else if (this.cooldown <= 0 && !toPlayer.playerDown && toPlayer.dist < TRAP_NOTICE && !game.player.swimming) {
-      this.windup = TRAP_WINDUP;
+    } else if (this.cooldown <= 0 && !toPlayer.playerDown && toPlayer.dist < TRAP.notice && !game.player.swimming) {
+      this.windup = this.windupTime = TRAP.biteWindup;
     }
   }
 
   bite(game, toPlayer) {
     this.snap = 1;
-    this.cooldown = TRAP_COOLDOWN;
+    this.cooldown = attackTime(TRAP.biteCooldown);
     const player = game.player;
-    if (!player.dead && toPlayer.dist < TRAP_BITE_RANGE + this.radius * 0.5) {
+    if (!player.dead && toPlayer.dist < TRAP.biteRange + this.radius * 0.5) {
       player.takeDamage(game, this.power, this.object3d.position.x, this.object3d.position.z);
     }
     game.particles?.burst(this.object3d.position.clone().setY(2), { count: 10, colors: ['#3fae3a', '#ffffff'], speed: 3, size: 0.12 });
@@ -86,7 +91,7 @@ export class FlyTrap extends Monster {
     const turn = Math.atan2(p.x - pos.x, p.z - pos.z) - this.body.rotation.y;
     this.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-2 * dt));
     this.snap = Math.max(0, this.snap - dt * 3);
-    const open = this.windup > 0 ? Math.min(1, (TRAP_WINDUP - this.windup) / 0.6) : 0;
+    const open = this.windup > 0 ? Math.min(1, (this.windupTime - this.windup) / 0.6) : 0;
     for (const { jaw, side, inside } of this.jaws) {
       jaw.rotation.x = -side * (0.12 + open * 0.75);
       inside.material.emissiveIntensity = open * (0.6 + Math.sin(game.elapsed * 20) * 0.3);
@@ -96,10 +101,10 @@ export class FlyTrap extends Monster {
   }
 }
 
-/** A jungle snake: slithers after you and bites for 1 heart. Two hits. */
+/** A jungle snake: slithers after you and bites. */
 export class Snake extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: 2, damage: 1, radius: 0.5, barHeight: 1, colors: ['#e0c22e', '#2f8f3a', '#1d1d1d'] });
+    super({ x, z, stats: SNAKE, radius: 0.5, barHeight: 1, colors: ['#e0c22e', '#2f8f3a', '#1d1d1d'] });
     this.segments = [];
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.phase = Math.random() * 10;
@@ -115,8 +120,8 @@ export class Snake extends Monster {
   think(dt, game, toPlayer) {
     let dirX;
     let dirZ;
-    let speed = 2.6;
-    if (this.chasing(toPlayer, 9, !game.player.swimming)) {
+    let speed = SNAKE.speed;
+    if (this.chasing(toPlayer, SNAKE.notice, !game.player.swimming)) {
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
     } else {
@@ -127,7 +132,7 @@ export class Snake extends Monster {
       const len = Math.hypot(dirX, dirZ) || 1;
       dirX /= len;
       dirZ /= len;
-      speed = 1;
+      speed = SNAKE.wanderSpeed;
     }
     this.velocity.x = dirX * speed;
     this.velocity.z = dirZ * speed;
@@ -144,10 +149,13 @@ export class Snake extends Monster {
   }
 }
 
-/** A big grumpy gorilla: lumbers after you, pounds its chest, and swats for 2 hearts. Four hits. */
+/**
+ * A big grumpy gorilla: lumbers after you, pounds its chest, and swats. `stats`: its numbers in
+ * src/data/monsters.json (Amberfall's are much tougher: amberGorilla).
+ */
 export class Gorilla extends Monster {
-  constructor({ x, z }) {
-    super({ x, z, health: 4, damage: 2, radius: 0.8, barHeight: 2.6, colors: ['#3b3b3b', '#5a4a42', '#ffffff'] });
+  constructor({ x, z }, stats = monsterStats('gorilla')) {
+    super({ x, z, stats, radius: 0.8, barHeight: 2.6, colors: ['#3b3b3b', '#5a4a42', '#ffffff'] });
     this.walkPhase = 0;
     const fur = '#3b3b3b';
     part(this.body, [1.1, 1.1, 0.8], fur, [0, 1.2, 0]); // chest
@@ -172,8 +180,8 @@ export class Gorilla extends Monster {
   }
 
   think(dt, game, toPlayer) {
-    const chasing = this.chasing(toPlayer, 10, !game.player.swimming);
-    const speed = chasing ? 2.4 : 0;
+    const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
+    const speed = chasing ? this.stats.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
     this.moving = speed;
@@ -200,10 +208,10 @@ export class Gorilla extends Monster {
   }
 }
 
-/** A poison dart frog: hops after you like a little slime and nips for 1 heart. Two hits. */
+/** A poison dart frog: hops after you like a little slime and nips. */
 export class Frog extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: 2, damage: 1, radius: 0.45, barHeight: 1, colors: ['#3fd0ff', '#1d1d1d', '#ffd23f'], hitSound: 'squish' });
+    super({ x, z, stats: FROG, radius: 0.45, barHeight: 1, colors: ['#3fd0ff', '#1d1d1d', '#ffd23f'], hitSound: 'squish' });
     this.hopTimer = Math.random();
     const color = ['#3fd0ff', '#ff3b8d', '#ffd23f'][Math.floor(Math.random() * 3)];
     part(this.body, [0.6, 0.35, 0.7], color, [0, 0.25, 0]);
@@ -218,13 +226,13 @@ export class Frog extends Monster {
   think(dt, game, toPlayer) {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
-    const chasing = this.chasing(toPlayer, 8, !game.player.swimming);
+    const chasing = this.chasing(toPlayer, FROG.notice, !game.player.swimming);
     const a = Math.random() * Math.PI * 2;
     const dirX = chasing ? toPlayer.x : Math.cos(a) * 0.4;
     const dirZ = chasing ? toPlayer.z : Math.sin(a) * 0.4;
-    this.velocity.set(dirX * 3.2, 6, dirZ * 3.2);
+    this.velocity.set(dirX * FROG.speed, 6, dirZ * FROG.speed);
     this.onGround = false;
-    this.hopTimer = chasing ? 0.9 : 2.2;
+    this.hopTimer = chasing ? FROG.hopEvery : 2.2;
   }
 
   animate(dt) {
@@ -237,10 +245,13 @@ export class Frog extends Monster {
   }
 }
 
-/** A sleek black panther: prowls fast and swipes for 2 hearts. Three hits. */
+/**
+ * A sleek black panther: prowls fast and swipes. `stats`: its numbers in src/data/monsters.json
+ * (Amberfall's are much tougher: amberPanther).
+ */
 export class Panther extends Monster {
-  constructor({ x, z }) {
-    super({ x, z, health: 3, damage: 2, radius: 0.7, barHeight: 1.6, colors: ['#1d1d1d', '#3b3b3b', '#ffd23f'] });
+  constructor({ x, z }, stats = monsterStats('panther')) {
+    super({ x, z, stats, radius: 0.7, barHeight: 1.6, colors: ['#1d1d1d', '#3b3b3b', '#ffd23f'] });
     this.walkPhase = 0;
     const black = '#202028';
     part(this.body, [0.6, 0.6, 1.5], black, [0, 0.75, 0]); // body
@@ -261,8 +272,8 @@ export class Panther extends Monster {
   }
 
   think(dt, game, toPlayer) {
-    const chasing = this.chasing(toPlayer, 11, !game.player.swimming);
-    const speed = chasing ? 3.4 : 0;
+    const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
+    const speed = chasing ? this.stats.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
     this.moving = speed;
@@ -302,15 +313,9 @@ function vineArm(parent, length) {
   return { root, joints };
 }
 
-const VINE_SLAMS = 3; // arms that can be coming down at once
-const VINE_SLAM_EVERY = attackTime(0.8);
-const VINE_WARNING = 1.1; // seconds the red circle shows before the arm lands
-const VINE_SLAM_RADIUS = 2.6;
-
 /**
  * The Viniac: the boss of the jungle. A giant carnivorous plant rooted to the spot. Its huge thorny
- * arms rise up and SLAM down where you are (a red circle shows where), up to three at once, for 5.
- * 70 health.
+ * arms rise up and SLAM down where you are (a red circle shows where), several at once.
  */
 export class Vine extends Monster {
   constructor({ x, z }) {
@@ -318,8 +323,7 @@ export class Vine extends Monster {
       hitSound: 'wood',
       x,
       z,
-      health: 70,
-      damage: 5,
+      stats: VINE,
       radius: 2.6,
       barHeight: 7.5,
       colors: [VINE_GREEN, '#ff3b8d', '#ffd23f'],
@@ -327,10 +331,14 @@ export class Vine extends Monster {
     });
     this.boss = 'The Viniac';
     this.isVine = true;
-    this.strongestAttack = { damage: this.damage, cooldown: VINE_SLAM_EVERY, windup: VINE_WARNING }; // (for monsterXp) an arm slamming down
     this.slams = [];
     this.slamTimer = 2;
     this.buildModel();
+  }
+
+  /** (For monsterXp) an arm slamming down. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(VINE.slamEvery), windup: VINE.slamWindup };
   }
 
   buildModel() {
@@ -371,16 +379,17 @@ export class Vine extends Monster {
 
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0; // rooted
-    const awake = this.chasing(toPlayer, 20, !game.player.swimming);
+    const awake = this.chasing(toPlayer, VINE.notice, !game.player.swimming);
     this.slamTimer -= dt;
-    if (awake && this.slamTimer <= 0 && this.slams.length < VINE_SLAMS && toPlayer.dist < 22) {
-      this.slamTimer = VINE_SLAM_EVERY;
+    if (awake && this.slamTimer <= 0 && this.slams.length < VINE.slams && toPlayer.dist < VINE.slamReach) {
+      this.slamTimer = attackTime(VINE.slamEvery);
       const p = game.player.object3d.position;
       const arm = vineArm(this.object3d, 8);
-      const warning = new THREE.Mesh(new THREE.CircleGeometry(VINE_SLAM_RADIUS, 24), vineWarning);
+      const radius = VINE.slamRadius;
+      const warning = new THREE.Mesh(new THREE.CircleGeometry(radius, 24), vineWarning);
       warning.rotation.x = -Math.PI / 2;
       this.object3d.add(warning);
-      this.slams.push({ x: p.x + (Math.random() - 0.5), z: p.z + (Math.random() - 0.5), timer: VINE_WARNING, arm, warning });
+      this.slams.push({ x: p.x + (Math.random() - 0.5), z: p.z + (Math.random() - 0.5), timer: VINE.slamWindup, radius, arm, warning });
     }
   }
 
@@ -403,7 +412,7 @@ export class Vine extends Monster {
         s.landed = true;
         game.particles?.burst(new THREE.Vector3(s.x, 0.3, s.z), { count: 30, colors: ['#5a4632', '#2e7d32', '#ffffff'], speed: 6, size: 0.2 });
         const p = player.object3d.position;
-        if (!player.dead && !player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < VINE_SLAM_RADIUS) player.takeDamage(game, this.power, pos.x, pos.z);
+        if (!player.dead && !player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < s.radius) player.takeDamage(game, this.power, pos.x, pos.z);
       }
       if (s.timer < -0.5) {
         this.object3d.remove(s.arm.root, s.warning);
@@ -424,21 +433,15 @@ export class Vine extends Monster {
 }
 
 /**
- * Master Oak in battle: very strong (one hit hurts a LOT) but slow, and only 8 hit points.
+ * Master Oak in battle: very strong (one hit hurts a LOT) but slow, and not much health.
  * He has to charge up every spin, even the first one (his staff glows brighter and brighter and
  * sparkles). Once it's charged, he spins the moment you come close. Hit him
  * while he's charging, then get out of reach before the spin! He doesn't flinch when hit.
  * When beaten he doesn't vanish: he bows, and the duel is over.
  */
-const OAK_SPIN_TIME = 0.8;
-const OAK_SPIN_WINDUP = 0.18; // the start of the spin, before the staff can hit
-const OAK_CHARGE_TIME = attackTime(3); // seconds to charge the next spin
-const OAK_SPIN_REACH = 3.2;
-const OAK_LEAP = 9; // how hard he leaps back after every second hit
-
 export class OakFighter extends Monster {
   constructor({ x, z }, model) {
-    super({ x, z, health: 8, damage: 10, radius: 0.6, barHeight: 2.6, colors: ['#3fae3a', '#8a5a35', '#ffd23f'], touchDamage: false });
+    super({ x, z, stats: OAK, radius: 0.6, barHeight: 2.6, colors: ['#3fae3a', '#8a5a35', '#ffd23f'], touchDamage: false });
     this.boss = 'Master Oak';
     this.model = model;
     this.body.add(model.root);
@@ -450,21 +453,31 @@ export class OakFighter extends Monster {
     this.sparkTimer = 0;
   }
 
+  /** Seconds to charge a spin. */
+  get chargeTime() {
+    return attackTime(OAK.chargeTime);
+  }
+
   get charged() {
-    return this.charge >= OAK_CHARGE_TIME;
+    return this.charge >= this.chargeTime;
+  }
+
+  /** (For monsterXp: masters give none, but it's his strongest.) The spin. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: this.chargeTime, windup: OAK.spinWindup };
   }
 
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0;
     if (this.spinTimer > 0) return; // busy spinning
-    if (!toPlayer.playerDown) this.charge = Math.min(OAK_CHARGE_TIME, this.charge + dt);
-    if (this.charged && !toPlayer.playerDown && toPlayer.dist < OAK_SPIN_REACH) {
-      this.spinTimer = OAK_SPIN_TIME;
+    if (!toPlayer.playerDown) this.charge = Math.min(this.chargeTime, this.charge + dt);
+    if (this.charged && !toPlayer.playerDown && toPlayer.dist < OAK.spinReach) {
+      this.spinTimer = this.spinTime = OAK.spinTime;
       this.hitThisSpin = false;
       return;
     }
     // Walk slowly toward you (but not right on top of you).
-    const speed = toPlayer.playerDown || toPlayer.dist < 1.8 ? 0 : 1.5;
+    const speed = toPlayer.playerDown || toPlayer.dist < 1.8 ? 0 : OAK.speed;
     this.velocity.x = toPlayer.x * speed;
     this.velocity.z = toPlayer.z * speed;
     this.moving = speed;
@@ -482,8 +495,8 @@ export class OakFighter extends Monster {
     const player = game.player;
     const p = player.object3d.position;
     // The staff only hurts once it's swinging round (a split second to roll away, or through it).
-    const swinging = this.spinTimer < OAK_SPIN_TIME - OAK_SPIN_WINDUP;
-    if (swinging && !this.hitThisSpin && !player.dead && Math.hypot(p.x - pos.x, p.z - pos.z) < OAK_SPIN_REACH && Math.abs(p.y - pos.y) < 2) {
+    const swinging = this.spinTimer < this.spinTime - OAK.spinWindup;
+    if (swinging && !this.hitThisSpin && !player.dead && Math.hypot(p.x - pos.x, p.z - pos.z) < OAK.spinReach && Math.abs(p.y - pos.y) < 2) {
       this.hitThisSpin = true;
       player.takeDamage(game, this.power, pos.x, pos.z);
     }
@@ -508,10 +521,10 @@ export class OakFighter extends Monster {
     super.hit(game, toPlayer, damage, how);
     this.hitsTaken = (this.hitsTaken ?? 0) + 1;
     if (this.health > 0 && this.hitsTaken % 2 === 0 && this.spinTimer === 0) {
-      this.velocity.set(-toPlayer.x * OAK_LEAP, 6, -toPlayer.z * OAK_LEAP);
+      this.velocity.set(-toPlayer.x * OAK.leap, 6, -toPlayer.z * OAK.leap);
       this.onGround = false;
       this.stunTimer = 0.45; // in the air
-      this.charge = Math.min(OAK_CHARGE_TIME, this.charge + OAK_CHARGE_TIME * 0.4);
+      this.charge = Math.min(this.chargeTime, this.charge + this.chargeTime * 0.4);
       game.sound?.play('dodge');
       return;
     }
@@ -538,7 +551,7 @@ export class OakFighter extends Monster {
     const glow = this.model.staffGlow.material;
     if (this.spinTimer > 0) {
       // Spinning: staff held straight out, whirling round twice.
-      const t = 1 - this.spinTimer / OAK_SPIN_TIME;
+      const t = 1 - this.spinTimer / this.spinTime;
       root.rotation.y = face + t * Math.PI * 4;
       armR.rotation.x = -1.5;
       armR.rotation.y = -1.3;
@@ -548,7 +561,7 @@ export class OakFighter extends Monster {
     }
     root.rotation.y = face;
     // Charging: staff raised, glowing brighter and brighter; fully charged it sparkles.
-    const c = this.charge / OAK_CHARGE_TIME;
+    const c = Math.min(1, this.charge / this.chargeTime);
     armR.rotation.x = -0.4 - c * 2.3;
     armR.rotation.y = 0;
     armL.rotation.x = -0.3;

@@ -131,12 +131,7 @@ export class SlimeHuntQuest extends Quest {
     const { game } = this;
     for (let i = 0; i < this.count; i++) {
       const a = (i / this.count) * Math.PI * 2;
-      const slime = game.add(
-        new Slime(
-          { x: this.where.x + Math.cos(a) * 5, z: this.where.z + Math.sin(a) * 5 },
-          { size: 0.38, color: '#4cc9f0', glow: '#1f6fa8', health: 3, chaseRange: 10 },
-        ),
-      );
+      const slime = game.add(Slime.blue({ x: this.where.x + Math.cos(a) * 5, z: this.where.z + Math.sin(a) * 5 })); // (its numbers: blueSlime in src/data/monsters.json)
       slime.onDefeated = () => this.defeated(slime);
       this.slimes.push(slime);
     }

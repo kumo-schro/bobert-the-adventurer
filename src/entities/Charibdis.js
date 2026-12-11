@@ -4,10 +4,9 @@ import { Monster, attackTime } from './Monster.js';
 import { Shark } from './Shark.js';
 import { Eel } from './Eel.js';
 import { part } from '../models/character.js';
-import { CHARIBDIS, SEA } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
-const WAKE_RANGE = 16;
-const LEFT_RANGE = 45; // further away than this, it all waits until you come back
+const S = monsterStats('charibdis'); // its numbers (whirlpool, bite, spit...): src/data/monsters.json
 const TEAL = '#1f6f78';
 const DARK = '#164f56';
 const swirlMaterial = new THREE.MeshLambertMaterial({ color: '#e8fbff', transparent: true, opacity: 0.7, emissive: '#bfe6ff', emissiveIntensity: 0.3 });
@@ -47,21 +46,20 @@ class WaterBall extends Entity {
  * Charibdis: a giant fish with a huge mouth, covered in eyes, living in the flooded sea cave.
  * It spins a whirlpool around itself: anyone swimming in it gets dragged round and takes
  * hurt every few seconds. The whirlpool spins for a few seconds, then stops for a while, then
- * starts again (see CHARIBDIS in config.js; it can also call sharks and eels for help).
+ * starts again (it can also call sharks and eels for help: see monsters.json).
  *
  * It's tough:
  *  - While the whirlpool spins, the water shields it: your sword and arrows bounce off.
  *  - While it spins, it spits water balls at you if you hang around outside the whirlpool.
  *  - When the whirlpool stops it's open to attack, but it opens its mouth wide and bites
- *    (3 hearts) anyone who comes close. Hit it, then back off before it bites!
+ *    anyone who comes close. Hit it, then back off before it bites!
  */
 export class Charibdis extends Monster {
   constructor({ x, z }) {
     super({
       x,
       z,
-      health: CHARIBDIS.health,
-      damage: CHARIBDIS.damage,
+      stats: S,
       radius: 2.4,
       barHeight: 4.2,
       colors: [TEAL, '#ffffff', '#d9293f'],
@@ -72,15 +70,28 @@ export class Charibdis extends Monster {
     this.awake = false;
     this.whirling = false;
     this.phaseTimer = 0;
-    this.tickTimer = CHARIBDIS.tickSeconds;
-    this.strongestAttack = { damage: CHARIBDIS.damage, cooldown: CHARIBDIS.tickSeconds, windup: 0 }; // (for monsterXp) the whirlpool
+    this.tickTimer = S.tickSeconds;
     this.helpers = [];
     this.biteWindup = 0; // > 0 while the mouth is wide open, about to bite
     this.biteCooldown = 1;
-    this.spitTimer = attackTime(CHARIBDIS.spitEvery);
+    this.spitTimer = attackTime(S.spitEvery);
     this.shieldToastAt = -99;
     this.buildModel();
     this.buildWhirlpool();
+  }
+
+  /** (For monsterXp) the whirlpool (its exact timing: not sped up). */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: S.tickSeconds, windup: 0 };
+  }
+
+  refreshStats() {
+    super.refreshStats();
+    if (this.whirlpoolRadius === S.whirlpoolRadius) return;
+    const visible = this.whirlpool.visible; // a new size: build the swirl again
+    this.object3d.remove(this.whirlpool);
+    this.buildWhirlpool();
+    this.whirlpool.visible = visible;
   }
 
   buildModel() {
@@ -127,11 +138,12 @@ export class Charibdis extends Monster {
 
   buildWhirlpool() {
     this.whirlpool = new THREE.Group();
+    this.whirlpoolRadius = S.whirlpoolRadius;
     this.rings = [];
     const geo = new THREE.BoxGeometry(0.5, 0.08, 0.18);
     for (let r = 0; r < 4; r++) {
       const ring = new THREE.Group();
-      const radius = 2.8 + r * ((CHARIBDIS.whirlpoolRadius - 2.8) / 3);
+      const radius = 2.8 + r * ((S.whirlpoolRadius - 2.8) / 3);
       const count = 10 + r * 5;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2;
@@ -158,11 +170,11 @@ export class Charibdis extends Monster {
     const pos = this.object3d.position;
     const p = player.object3d.position;
     const dist = Math.hypot(p.x - pos.x, p.z - pos.z);
-    if (dist > LEFT_RANGE) return; // Bobert swam off: the whirlpool waits for him (and keeps quiet)
+    if (dist > S.leftRange) return; // Bobert swam off: the whirlpool waits for him (and keeps quiet)
 
     if (!this.awake) {
-      if (dist < WAKE_RANGE && !player.dead) {
-        if (CHARIBDIS.summonsHelpers) this.summonHelpers(game); // it doesn't fight alone
+      if (dist < S.notice && !player.dead) {
+        if (S.summonsHelpers) this.summonHelpers(game); // it doesn't fight alone
         this.startWhirlpool(game, false);
       }
       return;
@@ -172,29 +184,29 @@ export class Charibdis extends Monster {
     if (this.whirling) {
       if (this.phaseTimer <= 0) this.stopWhirlpool();
       // Drag swimmers round and in, and hurt them every few seconds.
-      const inside = player.swimming && !player.dead && dist < CHARIBDIS.whirlpoolRadius;
+      const inside = player.swimming && !player.dead && dist < S.whirlpoolRadius;
       if (inside) {
         const ix = (pos.x - p.x) / (dist || 1);
         const iz = (pos.z - p.z) / (dist || 1);
-        p.x += (ix * CHARIBDIS.pull - iz * 3) * dt;
-        p.z += (iz * CHARIBDIS.pull + ix * 3) * dt;
+        p.x += (ix * S.pull - iz * 3) * dt;
+        p.z += (iz * S.pull + ix * 3) * dt;
       }
       this.tickTimer -= dt;
       if (this.tickTimer <= 0) {
-        this.tickTimer = CHARIBDIS.tickSeconds;
+        this.tickTimer = S.tickSeconds;
         if (inside) player.takeDamage(game, this.power, pos.x, pos.z);
       }
       // Spit water at anyone keeping their distance.
       this.spitTimer -= dt;
       if (this.spitTimer <= 0) {
-        this.spitTimer = attackTime(CHARIBDIS.spitEvery);
-        if (!inside && !player.dead && dist < CHARIBDIS.spitRange) this.spit(game);
+        this.spitTimer = attackTime(S.spitEvery);
+        if (!inside && !player.dead && dist < S.spitRange) this.spit(game);
       }
     } else {
       this.updateBite(dt, game, dist);
       if (this.phaseTimer <= 0) {
         this.biteWindup = 0;
-        if (CHARIBDIS.summonsHelpers) this.summonHelpers(game);
+        if (S.summonsHelpers) this.summonHelpers(game);
         this.startWhirlpool(game, true);
       }
     }
@@ -207,25 +219,25 @@ export class Charibdis extends Monster {
     if (this.biteWindup > 0) {
       this.biteWindup -= dt;
       if (this.biteWindup <= 0) {
-        this.biteCooldown = attackTime(CHARIBDIS.biteCooldown);
+        this.biteCooldown = attackTime(S.biteCooldown);
         const pos = this.object3d.position;
         game.particles?.burst(pos.clone().setY(pos.y + 1), { count: 25, colors: ['#ffffff', '#bfe6ff'], speed: 6, size: 0.18 });
-        if (!player.dead && dist < CHARIBDIS.biteRange) player.takeDamage(game, CHARIBDIS.biteDamage + (this.power - this.damage), pos.x, pos.z);
+        if (!player.dead && dist < S.biteRange) player.takeDamage(game, S.biteDamage + (this.power - this.damage), pos.x, pos.z);
       }
-    } else if (this.biteCooldown <= 0 && !player.dead && dist < CHARIBDIS.biteRange) {
-      this.biteWindup = CHARIBDIS.biteWindup;
+    } else if (this.biteCooldown <= 0 && !player.dead && dist < S.biteRange) {
+      this.biteWindup = S.biteWindup;
     }
   }
 
   spit(game) {
     const from = this.object3d.position.clone().add(new THREE.Vector3(Math.sin(this.fish.rotation.y) * 2, 1.2, Math.cos(this.fish.rotation.y) * 2));
     const p = game.player.object3d.position;
-    game.add(new WaterBall(from, new THREE.Vector3(p.x, p.y + 1, p.z), CHARIBDIS.spitDamage));
+    game.add(new WaterBall(from, new THREE.Vector3(p.x, p.y + 1, p.z), S.spitDamage));
   }
 
   /** The spinning whirlpool shields it: hits only count while it's stopped. */
   hit(game, toPlayer, damage, how) {
-    if (this.whirling && CHARIBDIS.shieldedWhileSpinning) {
+    if (this.whirling && S.shieldedWhileSpinning) {
       const pos = this.object3d.position;
       game.particles?.burst(pos.clone().setY(pos.y + 1.5), { count: 12, colors: ['#ffffff', '#bfe6ff'], speed: 5, size: 0.14, life: 0.5 });
       if (game.elapsed - this.shieldToastAt > 4) {
@@ -240,15 +252,15 @@ export class Charibdis extends Monster {
   startWhirlpool(game, announce) {
     this.awake = true;
     this.whirling = true;
-    this.phaseTimer = CHARIBDIS.onSeconds;
-    this.tickTimer = CHARIBDIS.tickSeconds;
+    this.phaseTimer = S.onSeconds;
+    this.tickTimer = S.tickSeconds;
     this.whirlpool.visible = true;
     if (announce) game.questLog?.toast('The whirlpool is back! Swim out of it!');
   }
 
   stopWhirlpool() {
     this.whirling = false;
-    this.phaseTimer = CHARIBDIS.offSeconds;
+    this.phaseTimer = S.offSeconds;
     this.whirlpool.visible = false;
   }
 
@@ -257,7 +269,7 @@ export class Charibdis extends Monster {
     this.helpers = this.helpers.filter((h) => game.monsters.includes(h));
     const pos = this.object3d.position;
     const sharks = Math.random() < 0.5;
-    const count = Math.min(sharks ? 3 : 1, CHARIBDIS.maxHelpers - this.helpers.length);
+    const count = Math.min(sharks ? 3 : 1, S.maxHelpers - this.helpers.length);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const spot = { x: pos.x + Math.cos(a) * 7, z: pos.z + Math.sin(a) * 7 };

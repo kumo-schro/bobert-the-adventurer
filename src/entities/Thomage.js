@@ -2,15 +2,9 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
-import { THOMAGE } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
-const WAKE_RANGE = 18;
-const HOVER = 4.2; // how high he floats while casting (out of reach of a sword)
-const CAST_WINDUP = 0.9; // the staff glows this long before a spell
-const RUNE_WARNING = 1.3; // rune circles glow this long before they erupt
-const RUNE_RADIUS = 1.9;
-const TIRED_TIME = 3.6; // seconds he rests on the ground after his spells (hit him now!)
-const SPELLS_BEFORE_REST = 3;
+const S = monsterStats('thomage'); // his numbers (spells, how high he floats...): src/data/monsters.json
 
 const ROBE = '#3b1f6e';
 const ROBE_DARK = '#25124a';
@@ -60,10 +54,11 @@ class RuneCircle extends Entity {
   constructor(at, damage) {
     super();
     this.damage = damage;
-    this.timer = RUNE_WARNING;
+    this.timer = this.warning = S.runeWarning;
+    this.radius = S.runeRadius;
     this.object3d.position.copy(at);
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(RUNE_RADIUS - 0.18, RUNE_RADIUS, 32), runeMaterial());
-    this.fill = new THREE.Mesh(new THREE.CircleGeometry(RUNE_RADIUS, 32), runeMaterial());
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(this.radius - 0.18, this.radius, 32), runeMaterial());
+    this.fill = new THREE.Mesh(new THREE.CircleGeometry(this.radius, 32), runeMaterial());
     for (const m of [this.ring, this.fill]) {
       m.rotation.x = -Math.PI / 2;
       this.object3d.add(m);
@@ -76,7 +71,7 @@ class RuneCircle extends Entity {
   update(dt, game) {
     if (game.isUiOpen()) return;
     this.timer -= dt;
-    const t = 1 - Math.max(0, this.timer) / RUNE_WARNING;
+    const t = 1 - Math.max(0, this.timer) / this.warning;
     this.fill.scale.setScalar(Math.max(0.01, t));
     this.ring.rotation.z += dt * 2;
     if (this.timer > 0) return;
@@ -84,12 +79,12 @@ class RuneCircle extends Entity {
     const pos = this.object3d.position;
     const player = game.player;
     const p = player.object3d.position;
-    if (!player.dead && Math.hypot(p.x - pos.x, p.z - pos.z) < RUNE_RADIUS + 0.3 && Math.abs(p.y - pos.y) < 1.6) {
+    if (!player.dead && Math.hypot(p.x - pos.x, p.z - pos.z) < this.radius + 0.3 && Math.abs(p.y - pos.y) < 1.6) {
       player.takeDamage(game, this.damage, pos.x, pos.z);
     }
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      game.particles?.burst(new THREE.Vector3(pos.x + Math.cos(a) * RUNE_RADIUS * 0.7, pos.y + 0.2, pos.z + Math.sin(a) * RUNE_RADIUS * 0.7), {
+      game.particles?.burst(new THREE.Vector3(pos.x + Math.cos(a) * this.radius * 0.7, pos.y + 0.2, pos.z + Math.sin(a) * this.radius * 0.7), {
         count: 3,
         colors: ['#c04bff', '#ff8fe0', '#ffffff'],
         speed: 4,
@@ -113,22 +108,26 @@ class RuneCircle extends Entity {
  */
 export class Thomage extends Monster {
   constructor({ x, y, z }) {
-    super({ x, z, y, health: THOMAGE.health, damage: THOMAGE.damage, radius: 0.8, barHeight: 3.4, flying: true, touchDamage: false, colors: ['#7b4dff', '#ff8fe0', '#ffffff'] });
+    super({ x, z, y, stats: S, radius: 0.8, barHeight: 3.4, flying: true, touchDamage: false, colors: ['#7b4dff', '#ff8fe0', '#ffffff'] });
     this.boss = 'Thomage, the Nightmare Mage';
-    this.strongestAttack = { damage: THOMAGE.damage, cooldown: attackTime(2.1), windup: CAST_WINDUP }; // (for monsterXp) a spell
     this.ground = y; // the floor of the arena
     this.arena = { x, z };
     this.awake = false;
     this.state = 'float';
     this.timer = 1.5;
     this.spells = 0;
-    this.spot = new THREE.Vector3(x, y + HOVER, z);
-    this.object3d.position.set(x, y + HOVER, z);
+    this.spot = new THREE.Vector3(x, y + S.hover, z);
+    this.object3d.position.set(x, y + S.hover, z);
     this.buildModel();
   }
 
   get angry() {
     return this.health <= this.maxHealth / 2;
+  }
+
+  /** (For monsterXp) a spell. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(S.spellCooldown), windup: S.castWindup };
   }
 
   buildModel() {
@@ -168,7 +167,7 @@ export class Thomage extends Monster {
     this.awake = false;
     this.state = 'float';
     this.spells = 0;
-    this.spot.set(this.arena.x, this.ground + HOVER, this.arena.z);
+    this.spot.set(this.arena.x, this.ground + S.hover, this.arena.z);
     this.velocity.set(0, 0, 0);
   }
 
@@ -182,7 +181,7 @@ export class Thomage extends Monster {
     const p = game.player.object3d.position;
     if (!this.awake) {
       this.velocity.set(0, 0, 0);
-      if (toPlayer.dist < WAKE_RANGE && !toPlayer.playerDown && Math.abs(p.y - this.ground) < 4) {
+      if (toPlayer.dist < S.notice && !toPlayer.playerDown && Math.abs(p.y - this.ground) < 4) {
         this.awake = true;
         this.timer = 1.2;
         game.questLog?.toast('Thomage rises from the nightmare!', { icon: '🌙' });
@@ -202,7 +201,7 @@ export class Thomage extends Monster {
     }
     this.timer -= dt;
     this.facing = Math.atan2(toPlayer.x, toPlayer.z);
-    const speed = this.angry ? 1.35 : 1;
+    const speed = this.angry ? S.angryCastSpeed : 1;
 
     if (this.state === 'float') {
       // Drift around the arena, keeping some distance from you.
@@ -210,20 +209,20 @@ export class Thomage extends Monster {
       this.spot.x += toPlayer.x * away * 2.5 * dt;
       this.spot.z += toPlayer.z * away * 2.5 * dt;
       this.keepInArena(this.spot, 9);
-      this.spot.y = this.ground + HOVER + Math.sin(game.elapsed * 1.6) * 0.3;
+      this.spot.y = this.ground + S.hover + Math.sin(game.elapsed * 1.6) * 0.3;
       if (this.timer <= 0 && !toPlayer.playerDown) {
-        if (this.spells >= SPELLS_BEFORE_REST) {
+        if (this.spells >= S.spellsBeforeRest) {
           this.state = 'descend';
           this.timer = 0.7;
         } else {
           this.state = 'cast';
           this.spell = this.spells % 2 === 0 ? 'bolts' : 'runes';
-          this.timer = CAST_WINDUP / speed;
+          this.timer = this.castTime = S.castWindup / speed;
         }
       }
     } else if (this.state === 'cast') {
       // The staff glows brighter and brighter, then the spell goes off.
-      const t = 1 - this.timer / (CAST_WINDUP / speed);
+      const t = 1 - this.timer / this.castTime;
       this.orb.material.emissiveIntensity = 0.6 + t * 3;
       this.orb.scale.setScalar(1 + t * 0.6);
       if (game.elapsed % 0.08 < dt) {
@@ -236,13 +235,13 @@ export class Thomage extends Monster {
         this.orb.material.emissiveIntensity = 0.6;
         this.orb.scale.setScalar(1);
         this.state = 'float';
-        this.timer = attackTime(this.angry ? 1.4 : 2.1);
+        this.timer = attackTime(this.angry ? S.angrySpellCooldown : S.spellCooldown);
       }
     } else if (this.state === 'descend') {
       this.spot.y = this.ground + 0.2;
       if (this.timer <= 0) {
         this.state = 'tired';
-        this.timer = TIRED_TIME;
+        this.timer = S.tiredTime;
         game.particles?.burst(pos.clone(), { count: 16, colors: ['#7b4dff', '#ffffff'], speed: 3, size: 0.15, life: 0.6 });
       }
     } else if (this.state === 'tired') {
@@ -276,11 +275,11 @@ export class Thomage extends Monster {
     const p = game.player.object3d.position;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const dir = target.sub(from).normalize();
-    const count = this.angry ? 5 : 3;
+    const count = this.angry ? S.angryBolts : S.bolts;
     const spread = 0.28;
     for (let i = 0; i < count; i++) {
       const a = (i - (count - 1) / 2) * spread;
-      const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(THOMAGE.boltSpeed);
+      const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(S.boltSpeed);
       game.add(new StarBolt(from.clone(), v, this.damage));
     }
     game.sound?.play('bow', { volume: 1.2 });
@@ -290,7 +289,7 @@ export class Thomage extends Monster {
   castRunes(game) {
     const p = game.player.object3d.position;
     const spots = [[0, 0]];
-    const count = this.angry ? 5 : 3;
+    const count = this.angry ? S.angryRunes : S.runes;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random();
       spots.push([Math.cos(a) * 3.4, Math.sin(a) * 3.4]);
@@ -308,7 +307,7 @@ export class Thomage extends Monster {
     const pos = this.object3d.position;
     game.particles?.burst(pos.clone(), { count: 24, colors: ['#7b4dff', '#ff8fe0', '#ffffff'], speed: 5, size: 0.16, life: 0.5 });
     const a = Math.random() * Math.PI * 2;
-    this.spot.set(this.arena.x + Math.cos(a) * 7, this.ground + HOVER, this.arena.z + Math.sin(a) * 7);
+    this.spot.set(this.arena.x + Math.cos(a) * 7, this.ground + S.hover, this.arena.z + Math.sin(a) * 7);
     pos.copy(this.spot);
     game.particles?.burst(pos.clone(), { count: 24, colors: ['#7b4dff', '#ff8fe0', '#ffffff'], speed: 5, size: 0.16, life: 0.5 });
     game.sound?.play('dash');

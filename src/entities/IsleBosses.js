@@ -1,49 +1,41 @@
 import { Slime } from './Slime.js';
 import { NightBat } from './NightBat.js';
 import { ObsidianGolem } from './FireMonsters.js';
-import { attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { monsterStats } from '../data/db.js';
 import { ISLE, TULANE } from '../config.js';
 
-/**
- * Makes one of Amberfall's monsters tougher than anywhere else: ISLE.tough times the health and
- * damage (its strongest attack too, so its xp and coins go up with it). Returns the monster.
- */
-export function toughen(monster) {
-  const { health, damage } = ISLE.tough;
-  monster.maxHealth = monster.health = Math.round(monster.maxHealth * health);
-  monster.damage = Math.round(monster.damage * damage);
-  if (monster.strongestAttack) monster.strongestAttack = { ...monster.strongestAttack, damage: monster.damage };
-  return monster;
-}
+// Amberfall's (and Tulane's) slimes, and Amberfall's three bosses. Their numbers are in
+// src/data/monsters.json; Amberfall's ordinary monsters are much tougher than anywhere else
+// (amberGargoyle, amberPanther... there).
+const SLIME_KING = monsterStats('slimeKing');
+const QUEEN = monsterStats('batQueen');
 
-/** An amber slime from Amberfall's meadows: the Gelationus Slime's stats (10 health, 1 damage), made Amberfall-tough. */
-export function amberSlime(spot, health) {
-  const { size, chaseRange, color, glow } = ISLE.slime;
-  const slime = new Slime(spot, { size, health, chaseRange, color, glow });
+/** An amber slime from Amberfall's meadows: as big as the Gelationus Slime, but wild and far tougher. */
+export function amberSlime(spot) {
+  const { color, glow } = ISLE.slime;
+  const slime = new Slime(spot, { stats: monsterStats('amberSlime'), color, glow });
   slime.isAmberSlime = true;
-  return toughen(slime);
+  return slime;
 }
 
-/** A royal slime from Tulane's gardens: blue and gold, wild, out past the town (TULANE.slime). */
+/** A royal slime from Tulane's gardens: blue and gold, wild, out past the town. */
 export function royalSlime(spot) {
-  const { size, health, chaseRange, color, glow } = TULANE.slime;
-  const slime = new Slime(spot, { size, health, chaseRange, color, glow });
+  const { color, glow } = TULANE.slime;
+  const slime = new Slime(spot, { stats: monsterStats('royalSlime'), color, glow });
   slime.isRoyalSlime = true;
   return slime;
 }
 
 /**
- * Gloopus the Slime King: a huge amber slime with a crown. Every ISLE.slimeKing.splitEvery health
- * it loses, two little slimes splat off it. The elder of Maplewood's last quest.
+ * Gloopus the Slime King: a huge amber slime with a crown. Every `splitEvery` health it loses,
+ * little slimes splat off it. The elder of Maplewood's last quest.
  */
 export class SlimeKing extends Slime {
   constructor(spot) {
-    const def = ISLE.slimeKing;
-    super(spot, { size: def.size, health: def.health, chaseRange: 14, color: '#ff9a2e', glow: '#b8480f' });
-    this.damage = def.damage;
+    super(spot, { stats: SLIME_KING, color: '#ff9a2e', glow: '#b8480f' });
     this.boss = 'Gloopus the Slime King';
-    this.nextSplit = def.health - def.splitEvery;
+    this.nextSplit = this.maxHealth - SLIME_KING.splitEvery;
     this.minions = [];
     // A gold crown (in the slime's own scale, so it sits on its head).
     const gold = '#ffcf3f';
@@ -55,10 +47,12 @@ export class SlimeKing extends Slime {
   hit(game, toPlayer, damage, how) {
     super.hit(game, toPlayer, damage, how);
     while (this.health > 0 && this.health <= this.nextSplit) {
-      this.nextSplit -= ISLE.slimeKing.splitEvery;
+      this.nextSplit -= SLIME_KING.splitEvery;
       const pos = this.object3d.position;
-      for (const side of [-1, 1]) {
-        const little = toughen(new Slime({ x: pos.x + side * 2.5, z: pos.z + 1.5 }, { size: 0.38, health: 2, color: '#ffc46b', glow: '#c2611a', chaseRange: 14 }));
+      const count = SLIME_KING.splitCount;
+      for (let i = 0; i < count; i++) {
+        const side = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // spread out from -1 (left) to 1 (right)
+        const little = new Slime({ x: pos.x + side * 2.5, z: pos.z + 1.5 }, { stats: monsterStats('slimeKingSlime'), color: '#ffc46b', glow: '#c2611a' });
         little.velocity.set(side * 4, 7, 2);
         little.onGround = false;
         this.minions.push(game.add(little));
@@ -70,18 +64,16 @@ export class SlimeKing extends Slime {
 }
 
 /**
- * Duskwing the Bat Queen: a huge night bat. Every ISLE.batQueen.callEvery seconds while she's
- * after you she calls two night bats (no more than four at once). The elder of Hollowmere's last quest.
+ * Duskwing the Bat Queen: a huge night bat. Every `callEvery` seconds while she's after you she
+ * calls night bats (only so many at once). The elder of Hollowmere's last quest.
  */
 export class BatQueen extends NightBat {
   constructor(spot) {
-    const def = ISLE.batQueen;
-    super({ ...spot, y: 4 }, { health: def.health, damage: def.damage, size: 2.4, colors: ['#4a2f6b', '#2a1840', '#ff5ec4'] });
+    super({ ...spot, y: 4 }, { stats: QUEEN, size: QUEEN.size, colors: ['#4a2f6b', '#2a1840', '#ff5ec4'] });
     this.boss = 'Duskwing the Bat Queen';
     this.isNightBat = false; // (dawn doesn't send her away)
-    this.callTimer = def.callEvery / 2;
+    this.callTimer = QUEEN.callEvery / 2;
     this.minions = [];
-    this.strongestAttack = { damage: this.damage, cooldown: attackTime(1.2), windup: 0 };
     // A little silver crown between her ears.
     const g = this.body.children[0];
     part(g, [0.3, 0.08, 0.26], '#d9dde6', [0, 0.95, 0.06]);
@@ -93,11 +85,13 @@ export class BatQueen extends NightBat {
     if (!this.awake) return;
     this.callTimer -= dt;
     this.minions = this.minions.filter((m) => game.monsters.includes(m));
-    if (this.callTimer > 0 || this.minions.length > 2) return;
-    this.callTimer = ISLE.batQueen.callEvery;
+    const count = QUEEN.callCount;
+    if (this.callTimer > 0 || this.minions.length > QUEEN.callMost - count) return;
+    this.callTimer = QUEEN.callEvery;
     const pos = this.object3d.position;
-    for (const side of [-1, 1]) {
-      const bat = toughen(new NightBat({ x: pos.x + side * 3, y: pos.y + 1, z: pos.z }));
+    for (let i = 0; i < count; i++) {
+      const side = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // spread out from -1 (left) to 1 (right)
+      const bat = new NightBat({ x: pos.x + side * 3, y: pos.y + 1, z: pos.z });
       bat.aggro = true; // straight after you
       this.minions.push(game.add(bat));
     }
@@ -112,16 +106,11 @@ export class BatQueen extends NightBat {
  */
 export class AmberColossus extends ObsidianGolem {
   constructor(spot) {
-    super(spot);
-    const def = ISLE.colossus;
-    this.maxHealth = this.health = def.health;
-    this.damage = def.damage;
-    this.radius = 0.9 * def.scale;
+    const stats = monsterStats('amberColossus');
+    super(spot, stats);
+    this.radius = 0.9 * stats.size;
     this.collider.radius = this.radius;
-    this.poundRadius = def.poundRadius;
-    this.warning.scale.setScalar(def.poundRadius / 2.8); // (the circle was made for a golem's pound)
-    this.strongestAttack = { ...this.strongestAttack, damage: this.damage };
-    this.body.scale.setScalar(def.scale);
+    this.body.scale.setScalar(stats.size);
     this.colors = ['#1d1a24', '#ffb347', '#ffe08a'];
     this.boss = 'The Amber Colossus';
     // Amber crystals on its shoulders and back.

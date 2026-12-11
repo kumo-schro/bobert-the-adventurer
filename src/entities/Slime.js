@@ -2,28 +2,27 @@ import * as THREE from 'three';
 import { Monster } from './Monster.js';
 import { part } from '../models/character.js';
 import { createArtifact } from '../models/gear.js';
-import { QUEST } from '../config.js';
-
-const HOP_SPEED = 3.2; // slowed down so slimes are easier to dodge
+import { monsterStats } from '../data/db.js';
 
 /**
  * A wobbly jelly cube that hops around its home and chases the player.
- * `size` 0.7 is the Gelationus Slime; the little blue slimes are ~0.38.
+ * `stats` are its numbers in src/data/monsters.json (health, damage, hop speed, size...): every
+ * kind of slime has its own (the Gelationus Slime, blue slimes, amber slimes, royal slimes...).
  * With `artifact: true` the stolen artifact is stuck inside it.
  */
 export class Slime extends Monster {
-  constructor({ x, z }, { size = 1, color = '#5fe36a', glow = '#2a8f30', health = 2, artifact = false, chaseRange = 12 } = {}) {
+  constructor({ x, z }, { stats, color = '#5fe36a', glow = '#2a8f30', artifact = false }) {
+    const size = stats.size;
     super({
       x,
       z,
-      health,
+      stats,
       radius: 1.3 * size,
       barHeight: 3.1 * size,
       hitSound: 'squish',
       colors: [color, '#ffffff', glow],
     });
     this.size = size;
-    this.chaseRange = chaseRange;
     this.hopTimer = 1;
     this.squash = 0;
     this.buildModel(color, glow, artifact);
@@ -31,9 +30,14 @@ export class Slime extends Monster {
 
   /** The Gelationus Slime from the merchant's quest: big, tough, and carrying the artifact. */
   static boss(position) {
-    const slime = new Slime(position, { size: 0.7, health: QUEST.slimeHealth, artifact: true, chaseRange: 11 });
+    const slime = new Slime(position, { stats: monsterStats('gelationusSlime'), artifact: true });
     slime.boss = 'The Gelationus Slime';
     return slime;
+  }
+
+  /** A little blue slime from the farmer's slime hunt. */
+  static blue(position) {
+    return new Slime(position, { stats: monsterStats('blueSlime'), color: '#4cc9f0', glow: '#1f6fa8' });
   }
 
   buildModel(color, glow, hasArtifact) {
@@ -76,7 +80,7 @@ export class Slime extends Monster {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
 
-    const chasing = this.chasing(toPlayer, this.chaseRange, !game.player.swimming);
+    const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
     let dirX;
     let dirZ;
     if (chasing) {
@@ -91,10 +95,10 @@ export class Slime extends Monster {
       dirX = homeDist > 4 ? hx / homeDist : Math.cos(a) * 0.5;
       dirZ = homeDist > 4 ? hz / homeDist : Math.sin(a) * 0.5;
     }
-    const speed = HOP_SPEED * (0.6 + this.size * 0.4);
+    const speed = this.stats.speed * (0.6 + this.size * 0.4); // bigger slimes hop further
     this.velocity.set(dirX * speed, 8 * (0.7 + this.size * 0.3), dirZ * speed);
     this.onGround = false;
-    this.hopTimer = chasing ? 1 : 2.4;
+    this.hopTimer = chasing ? this.stats.hopEvery : 2.4;
   }
 
   landed() {

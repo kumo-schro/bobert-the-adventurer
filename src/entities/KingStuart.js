@@ -2,14 +2,13 @@ import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part, createCharacter, poseWalk } from '../models/character.js';
 import { LOOKS } from '../models/people.js';
-import { KING } from '../config.js';
+import { monsterStats } from '../data/db.js';
 
-const WALK_SPEED = 2.1;
-const WINDUP = 0.7; // sword raised (and the ground in front glows red)...
-const SWEEP = 0.3; // ...then the big sideways sweep
-const REST = attackTime(1.3);
-const SHIELD_ANGLE = 1.2; // his shield covers this far either side of straight ahead (radians)
-const SWEEP_ANGLE = 1.25;
+// His numbers (and his guards'): kingStuart and tulaneGuard in src/data/monsters.json.
+const S = monsterStats('kingStuart');
+const GUARD = monsterStats('tulaneGuard');
+const SWEEP = 0.3; // the big sideways sweep, after the wind-up
+const SWEEP_ANGLE = 1.25; // how far round it reaches either side (radians)
 
 const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
 
@@ -21,9 +20,8 @@ const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transpar
  */
 export class KingStuart extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: KING.health, damage: KING.damage, radius: 0.7, barHeight: 2.9, colors: ['#ffcf3f', '#c0392b', '#ffffff'], touchDamage: false });
+    super({ x, z, stats: S, radius: 0.7, barHeight: 2.9, colors: ['#ffcf3f', '#c0392b', '#ffffff'], touchDamage: false });
     this.boss = 'King Stuart';
-    this.strongestAttack = { damage: KING.damage, cooldown: attackTime(1.6), windup: WINDUP }; // (for monsterXp) the sword sweep
     this.model = createCharacter(LOOKS.king.colors);
     LOOKS.king.decorate(this.model);
     part(this.model.handR, [0.14, 1.5, 0.08], '#e8edf2', [0, -0.1, 0.75]).rotation.x = Math.PI / 2; // big sword
@@ -37,15 +35,20 @@ export class KingStuart extends Monster {
     this.walkPhase = 0;
     this.calledGuards = false;
     this.blocked = 0;
-    this.warning = new THREE.Mesh(new THREE.CircleGeometry(KING.sweepRange, 24, -SWEEP_ANGLE, SWEEP_ANGLE * 2), warningMaterial);
+    this.warning = new THREE.Mesh(new THREE.CircleGeometry(1, 24, -SWEEP_ANGLE, SWEEP_ANGLE * 2), warningMaterial);
     this.warning.rotation.x = -Math.PI / 2;
     this.warning.position.y = 0.06;
     this.warning.visible = false;
     this.object3d.add(this.warning);
   }
 
+  /** (For monsterXp) the sword sweep. */
+  get strongestAttack() {
+    return { damage: this.damage, cooldown: attackTime(S.sweepCooldown), windup: S.sweepWindup };
+  }
+
   /** Is the player in front of him (inside his shield)? */
-  inFront(game, angle = SHIELD_ANGLE) {
+  inFront(game, angle = S.shieldAngle) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
     const toward = Math.atan2(p.x - pos.x, p.z - pos.z);
@@ -85,8 +88,9 @@ export class KingStuart extends Monster {
     this.calledGuards = true;
     game.questLog?.toast('King Stuart calls his guards!');
     const pos = this.object3d.position;
-    for (let i = 0; i < KING.guards; i++) {
-      const a = this.facing + Math.PI + (i - (KING.guards - 1) / 2) * 1.2;
+    const guards = S.guards;
+    for (let i = 0; i < guards; i++) {
+      const a = this.facing + Math.PI + (i - (guards - 1) / 2) * 1.2;
       this.guards.push(game.add(new TulaneGuard({ x: pos.x + Math.sin(a) * 5, z: pos.z + Math.cos(a) * 5 })));
     }
   }
@@ -98,13 +102,14 @@ export class KingStuart extends Monster {
     this.moving = 0;
     if (this.state === 'walk') {
       this.facing += turn * (1 - Math.exp(-4 * dt));
-      const speed = toPlayer.dist > 2 && !toPlayer.playerDown ? WALK_SPEED : 0;
+      const speed = toPlayer.dist > 2 && !toPlayer.playerDown ? S.speed : 0;
       this.velocity.x = Math.sin(this.facing) * speed;
       this.velocity.z = Math.cos(this.facing) * speed;
       this.moving = speed;
-      if (this.timer <= 0 && toPlayer.dist < KING.sweepRange + 0.5 && !toPlayer.playerDown) {
+      if (this.timer <= 0 && toPlayer.dist < S.sweepRange + 0.5 && !toPlayer.playerDown) {
         this.state = 'windup';
-        this.timer = WINDUP;
+        this.timer = S.sweepWindup;
+        this.warning.scale.setScalar(S.sweepRange);
         this.warning.visible = true;
       }
     } else if (this.state === 'windup') {
@@ -118,21 +123,21 @@ export class KingStuart extends Monster {
     } else if (this.state === 'sweep') {
       this.velocity.x = this.velocity.z = 0;
       const player = game.player;
-      if (!this.hitThisSweep && !player.dead && toPlayer.dist < KING.sweepRange && this.inFront(game, SWEEP_ANGLE)) {
+      if (!this.hitThisSweep && !player.dead && toPlayer.dist < S.sweepRange && this.inFront(game, SWEEP_ANGLE)) {
         this.hitThisSweep = true;
         const pos = this.object3d.position;
         player.takeDamage(game, this.power, pos.x, pos.z);
       }
       if (this.timer <= 0) {
         this.state = 'rest';
-        this.timer = REST;
+        this.timer = attackTime(S.rest);
         this.warning.visible = false;
       }
     } else {
       this.velocity.x = this.velocity.z = 0;
       if (this.timer <= 0) {
         this.state = 'walk';
-        this.timer = attackTime(1.6);
+        this.timer = attackTime(S.sweepCooldown);
       }
     }
   }
@@ -175,10 +180,10 @@ export class KingStuart extends Monster {
   }
 }
 
-/** A Tulane guard: a soldier with a spear, called by King Stuart. Four hits; 2 damage. */
+/** A Tulane guard: a soldier with a spear, called by King Stuart. */
 export class TulaneGuard extends Monster {
   constructor({ x, z }) {
-    super({ x, z, health: 4, damage: 2, radius: 0.5, barHeight: 2.3, colors: ['#2f5fb8', '#b0b6bd', '#ffcf3f'] });
+    super({ x, z, stats: GUARD, radius: 0.5, barHeight: 2.3, colors: ['#2f5fb8', '#b0b6bd', '#ffcf3f'] });
     this.model = createCharacter(LOOKS.soldier.colors);
     LOOKS.soldier.decorate(this.model);
     this.body.add(this.model.root);
@@ -186,8 +191,8 @@ export class TulaneGuard extends Monster {
   }
 
   think(dt, game, toPlayer) {
-    const chasing = this.chasing(toPlayer, 18, !game.player.swimming);
-    const speed = chasing ? 2.5 : 0;
+    const chasing = this.chasing(toPlayer, GUARD.notice, !game.player.swimming);
+    const speed = chasing ? GUARD.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
     this.moving = speed;
