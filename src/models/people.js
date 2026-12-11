@@ -265,6 +265,20 @@ export const LOOKS = {
     },
   },
 
+  // Ida the explorer, at the Hall of Paths on Amberfall: a wide hat, a backpack with a map, and a lantern.
+  explorer: {
+    colors: { skin: '#c68e5b', shirt: '#c9a86a', pants: '#5e4a32', shoes: '#3b2a1a', hair: '#3b2416' },
+    decorate({ head, root, handL }) {
+      part(head, [1.0, 0.08, 1.0], '#8a6a3a', [0, 0.66, 0]); // wide brim
+      part(head, [0.58, 0.3, 0.58], '#8a6a3a', [0, 0.84, 0]);
+      part(head, [0.6, 0.08, 0.6], '#d9493f', [0, 0.74, 0]); // red band
+      part(root, [0.5, 0.6, 0.28], '#6b4a2e', [0, 1.1, -0.32]); // backpack
+      part(root, [0.12, 0.6, 0.12], '#efe9dc', [0.22, 1.3, -0.5]); // a rolled-up map
+      part(handL, [0.24, 0.3, 0.24], '#3b3b3b', [0, -0.1, 0.05]); // a lantern
+      part(handL, [0.16, 0.2, 0.16], '#ffd23f', [0, -0.1, 0.05], { emissive: '#ffb300' });
+    },
+  },
+
   // Ani, who studies the volcano on the fire island: a heat-proof coat and big goggles.
   ember: {
     colors: { skin: '#e0ac69', shirt: '#d9732f', pants: '#4a3a28', shoes: '#2b2b2b', hair: '#ff6a1f' },

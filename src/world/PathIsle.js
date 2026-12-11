@@ -108,7 +108,7 @@ export class PathStone extends Entity {
  * Amber slimes roam the meadows, and at night bats come out (updateBats).
  * A shrine is built by SHRINES[<subclass id>] at the bottom of this file (a plain glowing stone if
  * a subclass has none yet).
- * Exposes `arrive`, `winstonSpot`, `hall`, `hallStone`, `shrines`, `villages`, `puzzles`; `travel(game)` takes you there.
+ * Exposes `arrive`, `winstonSpot`, `hall`, `hallStone`, `shrines`, `villages`, `puzzles`, `dungeonDoors`; `travel(game)` takes you there.
  */
 export class PathIsle extends Entity {
   constructor({ x, z, radius } = PLACES.pathIsle) {
@@ -163,6 +163,7 @@ export class PathIsle extends Entity {
       s.stone = { x: s.x + s.toHall.x * 5.5, z: s.z + s.toHall.z * 5.5 };
     }
     this.placeVillages();
+    this.placeDungeonDoors();
     // The roads: beach to Hall, Hall to each shrine, and Hall to each village.
     this.roads = [
       [[this.arrive.x, this.arrive.z - 2], [this.hall.x, this.hall.z]],
@@ -187,6 +188,7 @@ export class PathIsle extends Entity {
     f.keepFlat(this.arrive.x, this.arrive.z, 12);
     for (const s of this.shrines) f.keepFlat(s.x, s.z, 11);
     f.keepFlat(this.winstonSpot.x, this.winstonSpot.z, 5);
+    for (const d of this.dungeonDoors) f.keepFlat(d.x, d.z, 9);
     this.field.compute();
   }
 
@@ -211,6 +213,24 @@ export class PathIsle extends Entity {
       village.toHall = toHall;
       village.def = def;
       return village;
+    });
+  }
+
+  /**
+   * Where the doors down to the dungeons are (see Dungeon.js): one out in the wilds past each
+   * village, straight on from the road in, facing back toward the village. Each { x, z, toward }.
+   */
+  placeDungeonDoors() {
+    this.dungeonDoors = this.villages.map((v) => {
+      const out = { x: -v.toHall.x, z: -v.toHall.z };
+      let spot = null;
+      for (let d = v.radius + 34; d >= v.radius + 16 && !spot; d -= 2) {
+        const x = v.center.x + out.x * d;
+        const z = v.center.z + out.z * d;
+        if (this.isInside(x, z, 16)) spot = { x, z };
+      }
+      spot ??= { x: v.center.x + out.x * (v.radius + 16), z: v.center.z + out.z * (v.radius + 16) };
+      return { ...spot, toward: { ...v.toHall } };
     });
   }
 
@@ -252,6 +272,7 @@ export class PathIsle extends Entity {
     }
     if (Math.hypot(x - this.hall.x, z - this.hall.z) < PLAZA + 3 + margin) return true;
     if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < 10 + margin) return true;
+    if (this.dungeonDoors.some((d) => Math.hypot(x - d.x, z - d.z) < 7 + margin)) return true;
     return this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 9 + margin);
   }
 

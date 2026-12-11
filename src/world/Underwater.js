@@ -64,10 +64,11 @@ export class Underwater extends Entity {
     const water = game.entities.find((e) => e.constructor.name === 'Water');
     const surface = water ? water.mesh.position.y : SEA.level;
     const cam = game.camera.position;
-    // 'under' the sea, down in the 'deep', up in the 'dream' dimension, or 'normal'.
+    // 'under' the sea, down in the 'deep', up in the 'dream' dimension, down a 'dungeon', or 'normal'.
     let mode = 'normal';
     if (game.dream?.contains(cam.x, cam.y, cam.z)) mode = 'dream';
     else if (game.deep?.contains(cam.x, cam.z)) mode = 'deep';
+    else if (game.dungeons?.some((d) => d.contains(cam.x, cam.z))) mode = 'dungeon';
     else if (cam.y < surface) mode = 'under';
     const fog = game.scene.fog;
     const look = LOOKS[mode];
@@ -108,5 +109,6 @@ const LOOKS = {
   under: { color: DEEP, near: 1, far: 55, night: 0.6 },
   deep: { color: ABYSS, near: 4, far: 62, night: 0.4 },
   dream: { color: DREAMY, near: 30, far: 260, night: 0 },
+  dungeon: { color: new THREE.Color('#120d0a'), near: 14, far: 60, night: 0 }, // underground, in Amberfall's dungeons
 };
 

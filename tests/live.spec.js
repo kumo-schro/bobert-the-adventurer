@@ -17,9 +17,17 @@ test('the game loads and a new adventure starts', async ({ page }) => {
   await page.locator('.customizer [data-done]').click(); // how Bobert looks
   await expect(page.locator('body')).toHaveClass(/in-cutscene/, { timeout: 15_000 }); // the intro
   await expect(async () => {
-    await page.keyboard.press('Escape'); // skip it (once it lets you)
+    // Skip it (once it lets you). Only while it's still playing: a press after it ends pauses the game.
+    if (await page.locator('body.in-cutscene').count()) await page.keyboard.press('Escape');
     await expect(page.locator('body')).not.toHaveClass(/in-cutscene/, { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
+  // (A press that landed just as the intro ended opens the pause menu: close it again.)
+  const pause = page.locator('.pause:not(.hidden)');
+  await page.waitForTimeout(300);
+  if (await pause.count()) {
+    await page.keyboard.press('Escape');
+    await expect(pause).toHaveCount(0);
+  }
   await expect(page.locator('.quest-objective').first()).toContainText('merchant', { timeout: 15_000 });
   // Walk to the merchant with the keyboard, following the quest arrow, and talk to him.
   await page.locator('#app canvas').click({ position: { x: 10, y: 10 } });

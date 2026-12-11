@@ -63,6 +63,7 @@ export class DebugMenu extends Entity {
       { id: 'tp-cellar', label: "Go: Keegan's cellar", run: place(game.cellar.arrive.x, game.cellar.arrive.z) },
       { id: 'tp-charibdis', label: "Go: Charibdis's cave", run: place(gate.x, gate.z - 3) },
       { id: 'tp-jungle', label: 'Go: jungle', run: () => game.jungle.travel(game) },
+      ...(game.dungeons ?? []).map((d) => ({ id: `tp-${d.id}`, label: `Go: ${d.name}`, run: () => d.enter(game) })),
     ];
   }
 

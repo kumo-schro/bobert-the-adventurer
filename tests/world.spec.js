@@ -60,6 +60,9 @@ const PLACES = {
   Amberfall: { go: () => game.pathIsle.travel(game) },
   'the Deep': { go: () => game.deep.travel(game) },
   'the dream': { go: () => game.dreamPortal.enter(game), area: 'the dream dimension' },
+  'the Old Amber Mine': { go: () => game.dungeons[0].enter(game), walk: 6, area: 'the Old Amber Mine' },
+  'the Echo Caves': { go: () => game.dungeons[1].enter(game), walk: 6, area: 'the Echo Caves' },
+  'the Sunstone Vault': { go: () => game.dungeons[2].enter(game), walk: 6, area: 'the Sunstone Vault' },
 };
 
 // Visited in groups (one game each), to keep the tests quick.
@@ -67,6 +70,7 @@ const TOURS = {
   'home: the village and the tower top': ['the village', 'the tower top'],
   'across the sea: the jungle, the fire island and Tulane': ['the jungle', 'the fire island', 'Tulane Kingdom'],
   'far away: Amberfall, the Deep and the dream': ['Amberfall', 'the Deep', 'the dream'],
+  "down in Amberfall's dungeons": ['the Old Amber Mine', 'the Echo Caves', 'the Sunstone Vault'],
 };
 
 for (const [tour, places] of Object.entries(TOURS)) {

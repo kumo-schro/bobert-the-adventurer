@@ -204,3 +204,24 @@ export class IsleBossQuest extends Quest {
     game.questLog.remove(this.id);
   }
 }
+
+/**
+ * Explore one of Amberfall's dungeons (world/Dungeon.js) and open the treasure chest at the
+ * bottom. The arrow points at its door, then at each room you have to get through. Already found
+ * its treasure before Ida asked? Then it's done straight away.
+ */
+export class DungeonQuest extends Quest {
+  constructor(game, { story, dungeon, ...rest }) {
+    super(game, { title: story.title, text: story.text, ...rest });
+    this.objective = story.objective;
+    this.dungeon = dungeon;
+    dungeon.onCleared = () => {
+      if (this.stage === 'active') this.readyToTurnIn();
+    };
+  }
+
+  onStart() {
+    if (this.dungeon.cleared) this.readyToTurnIn();
+    else this.setObjective(this.objective, () => this.dungeon.nextTarget(this.game));
+  }
+}

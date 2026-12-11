@@ -150,6 +150,7 @@ export function saveData(game) {
       trapdoorOpen: !!game.quests.crystal.trapdoor.open,
       caveUnlocked: !game.charibdisCave.locked,
       chests: worldChests(game).flatMap((c, i) => (c.opened ? [i] : [])),
+      dungeons: Object.fromEntries((game.dungeons ?? []).map((d) => [d.id, d.saveState()])), // the rooms done in each (fights won, puzzles solved)
     },
   };
 }
@@ -259,6 +260,7 @@ function applyWorld(game, world) {
   if (world.caveUnlocked && game.charibdisCave.locked) game.charibdisCave.unlock(game);
   const chests = worldChests(game);
   for (const i of world.chests) if (chests[i]) chests[i].opened = true;
+  for (const d of game.dungeons ?? []) d.restore(game, world.dungeons?.[d.id]);
   if (world.pipCrystalShown && game.pip) {
     game.pip.openShop();
     if (game.quests.crystal.stage === 'complete') game.quests.crystal.pointToTrapdoor();

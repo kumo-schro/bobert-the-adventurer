@@ -709,6 +709,79 @@ Notes:
 
 -
 
+## Amberfall's dungeons
+
+Three dungeons under Amberfall (see `story.md`), one past each village. Their rooms are in `src/world/dungeonLayouts.js`: a fight room's doors shut until its monsters are beaten. Besides **amber golems** (below), the fight rooms hold **amber slimes**, **spiders** and **panthers**, all made Amberfall-tough (× 3 health, × 2 damage: `ISLE.tough`); a spider down here has 6 health and does 2 damage. They don't come back once beaten (the room is done), but a fight you lose (knocked out) starts over next time. The guardians at the bottom have their own numbers (not made tougher). The monsters are in `src/entities/DungeonMonsters.js`, their numbers in `DUNGEONS` in `src/config.js`.
+
+### Amber Golem
+
+`AmberGolem` in `src/entities/DungeonMonsters.js` (an `ObsidianGolem` made of brown stone, with amber crystals): a smaller cousin of the Amber Colossus. It walks and pounds like an obsidian golem, over a smaller circle. In the fight rooms of all three dungeons.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 18 (6 × 3) | `config.js`, `DUNGEONS.amberGolem.health` × `ISLE.tough.health` |
+| XP when defeated | 20 | `monsterXp()` in `Monster.js`: 18 health, plus a pound: 4 damage every 1.76 s + 0.8 s warning |
+| Coins | 66 ((health + damage) × 3) | `coinsFor()` in `Monster.js` |
+| Pound damage | 4 (2 × 2) | `config.js`, `DUNGEONS.amberGolem.damage` × `ISLE.tough.damage` |
+| Pound circle | 2.4 | `config.js`, `DUNGEONS.amberGolem.poundRadius` |
+| Warning, time between pounds, speed, notices you at | as an obsidian golem | `ObsidianGolem` in `FireMonsters.js` |
+
+Notes:
+
+-
+
+### Old Rumble (the Old Amber Mine's guardian)
+
+`OldRumble` in `src/entities/DungeonMonsters.js`: a huge amber golem.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 110 | `config.js`, `DUNGEONS.guardians.rumble.health` |
+| XP when defeated | 137 | `monsterXp()` in `Monster.js`: 110 health, plus a pound: 5 damage every 1.76 s + 0.8 s warning, plus 25 for a boss |
+| Coins | 345 | `coinsFor()` in `Monster.js` |
+| Pound damage | 5 | `config.js`, `DUNGEONS.guardians.rumble.damage` |
+| Pound circle | 3.6 | `config.js`, `DUNGEONS.guardians.rumble.poundRadius` |
+| Size | × 1.45 | `config.js`, `DUNGEONS.guardians.rumble.scale` |
+
+Notes:
+
+-
+
+### Queen Skitter (the Echo Caves' guardian)
+
+`QueenSkitter` in `src/entities/DungeonMonsters.js`: a giant spider with a silver crown. While you fight her, two spiders (Amberfall-tough) scuttle out of the walls every 7 seconds, while fewer than 4 are about. They scatter when she's beaten.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 95 | `config.js`, `DUNGEONS.guardians.skitter.health` |
+| XP when defeated | 125 | `monsterXp()` in `Monster.js`: 95 health, plus a touch: 4 damage every 0.8 s, plus 25 for a boss |
+| Coins | 297 | `coinsFor()` in `Monster.js` |
+| Damage | 4 | `config.js`, `DUNGEONS.guardians.skitter.damage` |
+| Calls spiders every | 7 s (2 at a time, at most 4 about) | `config.js`, `DUNGEONS.guardians.skitter.callEvery` and `most` |
+| Size | × 2.2 | `config.js`, `DUNGEONS.guardians.skitter.scale` |
+| Speed, notices you at | as a spider | `Spider.js` |
+
+Notes:
+
+-
+
+### Goldfang (the Sunstone Vault's guardian)
+
+`Goldfang` in `src/entities/DungeonMonsters.js`: a great golden panther.
+
+| Stat | Value | Code |
+| --- | --- | --- |
+| Health | 120 | `config.js`, `DUNGEONS.guardians.goldfang.health` |
+| XP when defeated | 151 | `monsterXp()` in `Monster.js`: 120 health, plus a touch: 5 damage every 0.8 s, plus 25 for a boss |
+| Coins | 375 | `coinsFor()` in `Monster.js` |
+| Damage | 5 | `config.js`, `DUNGEONS.guardians.goldfang.damage` |
+| Size | × 1.7 | `config.js`, `DUNGEONS.guardians.goldfang.scale` |
+| Speed, notices you at | as a panther | `Panther` in `JungleMonsters.js` |
+
+Notes:
+
+-
+
 ## The dream dimension
 
 ### Wisp
