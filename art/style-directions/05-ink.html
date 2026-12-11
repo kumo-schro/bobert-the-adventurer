@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+  05 · Comic-book ink
+
+  Pitch: Bobert's island as a Saturday-morning comic: chunky ink lines, flat bright colours with
+  purple-blue shadows, Ben-Day dots and scratchy hatching, and a sun that bursts with speed lines.
+  It looks like the game is a comic that someone is colouring in live.
+
+  Techniques:
+  - Smooth terrain mesh + round primitives rendered once into a 4-target float G-buffer
+    (albedo+material id, normal+sun shadow, world position+linear depth, prim/group ids+water depth),
+    with a hand-rolled 4096² sun shadow map (hard-ish PCF) and SSAO.
+  - "Tiny planet" sea: the vertex shader bends the sea down beyond the island so a horizon and sky
+    enter the shared camera's frame.
+  - Edge pass: silhouettes from world-space plane distance (robust at grazing angles), creases from
+    normal angle, colour edges from material id changes; each edge pixel stores a line width
+    (silhouettes ~2.5x crease width, thicker when closer, wobbled by low-frequency "brush pressure").
+  - Ink pass: 11x11 dilation turning the widths into anti-aliased variable-width lines.
+  - Cel pass: 3 hard bands (shadow / lit / specular pop), shadows hue-shifted toward violet and
+    re-saturated, Ben-Day halftone dots inside the shadow band, wobbly cross-hatching in AO cavities.
+  - Water: flat colour bands by water depth, inked shoreline contours (fwidth), wave squiggles drawn
+    as distance fields in world space, aerial band toward the horizon.
+  - Graphic sky: halftone gradient, analytic cloud SDFs with flat lavender undersides and outlines,
+    a sun disc with alternating ray wedges and speed lines; starburst on the lantern, "ting" sparkle
+    on the sword; paper tint and grain over everything.
+
+  For the game: yes, very doable. All passes are screen-space over one G-buffer: on a mid laptop
+  (Iris Xe / M1) at 1080p roughly 4–7 ms total, the 11x11 ink dilation being the biggest part (can be
+  replaced by a jump-flood or a 2-pass separable max). Effort: medium (a G-buffer path for the voxel
+  renderer, ~400 lines of shaders). Risks: the line widths need tuning for the voxel geometry (every
+  block edge becomes a crease line: probably only ink silhouettes + material edges on blocks), and
+  thin far-away detail can turn into ink mush without the distance-based width falloff.
+-->
+<meta charset="utf-8" />
+<title>05 · Comic-book ink</title>
+<script type="module">
+  import { renderGBuffer, ambientOcclusion, pass, target, toPixel, THREE, W, H } from './05-07-kit.js';
+  import { BOBERT, PRIMS, terrainHeight } from './scene.js';
+  import { ready } from './common.js';
+
+  const SUN = [0.5, 0.75, 0.55];
+  const { renderer, camera, gbuf, sunDir } = renderGBuffer({ sunDir: SUN, shadowSoft: 0.8, bend: 0.0065, bendStart: 25, tuftScale: 1.1, flowerScale: 1.6, tuftEvery: 3 });
+  const [g0, g1, g2, g3] = gbuf.textures;
+  const ao = ambientOcclusion(renderer, camera, gbuf, { radius: 0.7, strength: 1.1 });
+
+  const groupNames = [...new Set(PRIMS.map((p) => p.group))];
+  const gid = (n) => groupNames.indexOf(n) + 1;
+  const lanternPx = toPixel(camera, [3.2, terrainHeight(3.2, 2.0) + 2.75, 2.0]);
+  const swordPx = toPixel(camera, [BOBERT.x + 0.47, BOBERT.y + 2.24, BOBERT.z + 0.12]);
+  const camPos = camera.position.clone();
+
+  // 1. Edges: per pixel, the ink width it asks for (0 = none) and what kind of edge it is
+  const edges = target({ type: THREE.HalfFloatType, filter: THREE.NearestFilter });
+  pass(/* glsl */ `
+uniform sampler2D g0, g1, g2, g3;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 P = texelFetch(g2, p, 0);
+  if (P.w <= 0.0) { fragColor = vec4(0); return; }
+  vec3 N = normalize(texelFetch(g1, p, 0).xyz);
+  float mat = texelFetch(g0, p, 0).a;
+  vec4 I = texelFetch(g3, p, 0);
+  float sil = 0.0, cre = 0.0, col = 0.0, gap = 0.0;
+  ivec2 O[8] = ivec2[](ivec2(1,0), ivec2(-1,0), ivec2(0,1), ivec2(0,-1), ivec2(1,1), ivec2(-1,-1), ivec2(1,-1), ivec2(-1,1));
+  float thr = 0.12 + 0.006 * P.w;
+  for (int i = 0; i < 8; i++) {
+    ivec2 q = p + O[i];
+    vec4 Q = texelFetch(g2, q, 0);
+    if (Q.w <= 0.0) { sil = 1.0; gap = 1.0; continue; }
+    vec3 Nq = normalize(texelFetch(g1, q, 0).xyz);
+    float pd = abs(dot(Q.xyz - P.xyz, N));
+    if (pd > thr && Q.w > P.w) { sil = 1.0; gap = max(gap, (Q.w - P.w) / P.w); }
+    float d = dot(N, Nq);
+    if (d < 0.75) cre = max(cre, 1.0);
+    float mq = texelFetch(g0, q, 0).a;
+    vec4 Iq = texelFetch(g3, q, 0);
+    if (abs(mq - mat) > 0.5 && (mq > mat)) col = 1.0;
+    if (abs(Iq.x - I.x) > 0.5 && Iq.x > I.x) cre = max(cre, 0.7);
+  }
+  // Water: no crease/colour lines inside it (only its contours, drawn later)
+  if (I.w == 1.0) { cre = 0.0; col = 0.0; }
+  // Grass tufts: no ink of their own
+  if (I.w == 2.0) { fragColor = vec4(0); return; }
+  float closeness = clamp(42.0 / P.w, 0.7, 1.3);
+  float pressure = 0.75 + 0.5 * vnoise(gl_FragCoord.xy / 38.0 + I.x * 3.7);
+  float silW = mix(0.75, 1.75, smoothstep(0.015, 0.15, gap));
+  float w = max(sil * silW, max(cre * 0.55, col * 0.62)) * closeness * pressure;
+  fragColor = vec4(sil, cre, col, w);
+}`, { g0, g1, g2, g3 }).render(renderer, edges);
+
+  // 2. Ink: dilate each edge pixel into a disc of its width (anti-aliased)
+  const ink = target({ type: THREE.HalfFloatType });
+  pass(/* glsl */ `
+uniform sampler2D edges;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  float cov = 0.0;
+  for (int y = -5; y <= 5; y++) for (int x = -5; x <= 5; x++) {
+    float w = texelFetch(edges, p + ivec2(x, y), 0).a;
+    if (w <= 0.05) continue;
+    float d = length(vec2(x, y));
+    cov = max(cov, 1.0 - smoothstep(w - 0.8, w + 0.8, d));
+  }
+  fragColor = vec4(cov);
+}`, { edges: edges.texture }).render(renderer, ink);
+
+  // 3. Colour: cel bands, coloured shadows, halftone, hatching, water, sky, ink and paper
+  pass(/* glsl */ `
+uniform sampler2D g0, g1, g2, g3, ao, ink;
+uniform vec3 sunDir, camPos;
+uniform vec2 sunPx, lanternPx, swordPx;
+uniform float lanternGroup;
+const vec3 INK = vec3(0.11, 0.07, 0.22);
+const vec3 PAPER = vec3(1.0, 0.965, 0.88);
+float stripe(vec2 px, float ang, float spacing, float th) {
+  vec2 d = vec2(cos(ang), sin(ang));
+  float t = dot(px, d) + 1.6 * vnoise(px / 23.0 + ang);
+  float f = abs(fract(t / spacing) - 0.5) * spacing;
+  return 1.0 - smoothstep(th - 0.6, th + 0.6, f);
+}
+float halftone(vec2 px, float cell, float amount) {
+  mat2 r = mat2(0.7071, 0.7071, -0.7071, 0.7071);
+  vec2 q = r * px / cell;
+  vec2 f = fract(q) - 0.5;
+  float rad = sqrt(clamp(amount, 0.0, 1.0)) * 0.62;
+  float d = length(f);
+  return 1.0 - smoothstep(rad - 0.07, rad + 0.07, d);
+}
+vec3 punch(vec3 c) { vec3 h = rgb2hsv(c); h.y = clamp(h.y * 1.18 + 0.04, 0.0, 1.0); h.z = clamp(h.z * 1.08 + 0.03, 0.0, 1.0); return hsv2rgb(h); }
+vec3 shadowTint(vec3 c) {
+  vec3 h = rgb2hsv(c);
+  float target = 0.70; // violet-blue
+  float dh = target - h.x; dh -= floor(dh + 0.5);
+  h.x = fract(h.x + dh * 0.22);
+  h.y = clamp(h.y * 1.1 + 0.18, 0.0, 1.0);
+  h.z *= 0.6;
+  return hsv2rgb(h);
+}
+float sdCircle(vec2 p, vec2 c, float r) { return length(p - c) - r; }
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// A comic cumulus: bumps along the top, flat bottom. Returns sdf in pixels.
+float cloud(vec2 p, vec2 c, float s) {
+  vec2 q = (p - c) / s;
+  float d = sdCircle(q, vec2(0.0, 0.25), 0.62);
+  d = smin(d, sdCircle(q, vec2(-0.75, 0.0), 0.45), 0.08);
+  d = smin(d, sdCircle(q, vec2(0.78, 0.02), 0.5), 0.08);
+  d = smin(d, sdCircle(q, vec2(-0.32, 0.45), 0.4), 0.08);
+  d = smin(d, sdCircle(q, vec2(1.35, -0.12), 0.32), 0.08);
+  d = smin(d, sdCircle(q, vec2(-1.25, -0.15), 0.28), 0.08);
+  d = max(d, -(q.y + 0.32));
+  return d * s;
+}
+vec3 sky(vec2 px, inout float skyInk) {
+  float t = clamp((px.y - 620.0) / 280.0, 0.0, 1.0);
+  vec3 lo = vec3(0.62, 0.90, 1.0), hi = vec3(0.24, 0.66, 1.0);
+  vec3 c = lo;
+  // Ben-Day gradient: dots of the deeper blue, growing toward the top
+  c = mix(c, hi, halftone(px, 9.0, t * 1.15));
+  // Sun rays: alternating wedges + speed lines
+  vec2 d = px - sunPx;
+  float r = length(d), a = atan(d.y, d.x);
+  float wedge = step(0.5, fract(a * 18.0 / 6.2831));
+  c = mix(c, mix(c, vec3(1.0, 0.97, 0.75), 0.55), wedge * smoothstep(900.0, 150.0, r));
+  float bucket = floor(a * 220.0 / 6.2831);
+  float hb = hash12(vec2(bucket, 3.0));
+  float ang = (bucket + 0.5) * 6.2831 / 220.0;
+  float lineD = abs(sin(a - ang)) * r;
+  float r0 = 150.0 + hb * 160.0, r1 = r0 + 120.0 + hash12(vec2(bucket, 9.0)) * 260.0;
+  float speed = step(0.72, hb) * (1.0 - smoothstep(0.6, 1.4, lineD)) * step(r0, r) * step(r, r1);
+  c = mix(c, vec3(1.0, 1.0, 0.92), speed * 0.9);
+  // Sun disc
+  float sd = r - 95.0;
+  vec3 sunC = mix(vec3(1.0, 0.78, 0.18), vec3(1.0, 0.93, 0.45), smoothstep(10.0, -60.0, sd + (d.x + d.y) * 0.12));
+  c = mix(c, sunC, 1.0 - smoothstep(-0.8, 0.8, sd));
+  skyInk = max(skyInk, 1.0 - smoothstep(2.2, 3.4, abs(sd)));
+  // Clouds
+  vec2 C[4] = vec2[](vec2(230.0, 760.0), vec2(690.0, 820.0), vec2(1120.0, 745.0), vec2(1540.0, 655.0));
+  float S[4] = float[](110.0, 85.0, 100.0, 70.0);
+  for (int i = 0; i < 4; i++) {
+    float cd = cloud(px, C[i], S[i]);
+    float under = smoothstep(-0.05, -0.15, (px.y - C[i].y) / S[i]);
+    vec3 cc = mix(vec3(1.0), vec3(0.78, 0.75, 1.0), under);
+    // a few halftone dots in the underside band
+    cc = mix(cc, vec3(0.66, 0.62, 0.95), under * halftone(px, 6.0, 0.35));
+    c = mix(c, cc, 1.0 - smoothstep(-0.8, 0.8, cd));
+    skyInk = max(skyInk, 1.0 - smoothstep(1.6, 2.8, abs(cd)));
+  }
+  return c;
+}
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  ivec2 ip = ivec2(px);
+  vec4 A = texelFetch(g0, ip, 0), N4 = texelFetch(g1, ip, 0), P = texelFetch(g2, ip, 0), I = texelFetch(g3, ip, 0);
+  float inkCov = texelFetch(ink, ip, 0).r;
+  vec3 col;
+  float extraInk = 0.0;
+  if (P.w <= 0.0) {
+    col = sky(px, extraInk);
+  } else if (I.w == 1.0) {
+    // ---- Water ----
+    float wd = I.z;
+    float far = length(P.xz);
+    vec3 deep = vec3(0.12, 0.52, 0.93), mid = vec3(0.22, 0.72, 0.97), shallow = vec3(0.45, 0.88, 0.95);
+    col = deep;
+    col = mix(col, mid, 1.0 - smoothstep(1.5, 1.6, wd));
+    col = mix(col, shallow, 1.0 - smoothstep(0.75, 0.85, wd));
+    float foamEdge = 0.28 + 0.08 * sin(P.x * 2.3 + P.z * 1.7);
+    col = mix(col, vec3(1.0), 1.0 - smoothstep(foamEdge - 0.02, foamEdge + 0.02, wd));
+    // horizon band: lighter, flatter
+    col = mix(col, vec3(0.55, 0.85, 1.0), smoothstep(70.0, 72.0, far));
+    // island shadow on water
+    float sh = N4.w;
+    col = mix(shadowTint(col) * 1.35, col, smoothstep(0.35, 0.65, sh));
+    // contours
+    float fw = max(fwidth(wd), 1e-4);
+    float cont = 1.0 - smoothstep(0.6, 1.6, abs(wd - foamEdge) / fw);
+    cont = max(cont, 0.6 * (1.0 - smoothstep(0.4, 1.2, abs(wd - 0.8) / fw)));
+    extraInk = max(extraInk, cont * step(far, 60.0));
+    // wave squiggles in world space, laid out along screen-horizontal
+    vec3 fwd = normalize(vec3(P.x, 0.0, P.z) - vec3(camPos.x, 0.0, camPos.z));
+    vec2 V = normalize(vec2(-20.0, -28.5)), U = vec2(-V.y, V.x);
+    vec2 uv = vec2(dot(P.xz, U), dot(P.xz, V));
+    vec2 cs = vec2(3.6, 1.9);
+    vec2 cid = floor(uv / cs);
+    vec2 f = uv - cid * cs;
+    vec2 h = hash22(cid);
+    vec2 c = cs * (0.3 + 0.4 * h);
+    float x = f.x - c.x;
+    float len = 0.55 + 0.25 * h.x;
+    float y = 0.09 * sin(x * 3.14159 / 0.28);
+    float dist = abs(f.y - c.y - y) / sqrt(1.0 + pow(0.09 * 3.14159 / 0.28 * cos(x * 3.14159 / 0.28), 2.0));
+    float pxs = max(fwidth(uv.y), 1e-4);
+    float on = step(abs(x), len) * step(0.3, h.y) * step(1.3, wd) * step(far, 80.0);
+    float wave = (1.0 - smoothstep(0.7, 1.5, dist / pxs)) * on * (1.0 - smoothstep(0.06, 0.12, pxs));
+    extraInk = max(extraInk, wave * 0.9);
+    // little white highlight dash above each squiggle
+    float hi = (1.0 - smoothstep(0.8, 1.6, abs(f.y - c.y - 0.16) / pxs)) * step(abs(x - 0.1), len * 0.35) * on * (1.0 - smoothstep(0.06, 0.12, pxs));
+    col = mix(col, vec3(1.0), hi);
+  } else {
+    // ---- Solid things: cel shading ----
+    vec3 n = normalize(N4.xyz);
+    float mat = A.a;
+    vec3 base = punch(A.rgb);
+    float occ = texelFetch(ao, ip, 0).r;
+    float ndl = dot(n, sunDir);
+    float L = max(ndl, 0.0) * N4.w;
+    float lit = smoothstep(0.12, 0.14, L * mix(0.7, 1.0, occ));
+    vec3 V = normalize(camPos - P.xyz);
+    vec3 H = normalize(sunDir + V);
+    float spec = pow(max(dot(n, H), 0.0), 60.0) * N4.w;
+    bool emissive = mat > 12.5 && mat < 13.5 || mat > 24.5 && mat < 25.5;
+    vec3 shade = shadowTint(base);
+    float dark = clamp((0.25 - L) * 2.2 + (1.0 - occ) * 1.4, 0.0, 1.0);
+    shade = mix(shade, shade * vec3(0.72, 0.7, 0.85), halftone(px, 6.5, 0.25 + dark * 0.6));
+    col = mix(shade, base, lit);
+    // a lighter top band on the brightest faces (third cel band)
+    col = mix(col, mix(base, vec3(1.0, 1.0, 0.7), 0.3), smoothstep(0.9, 0.91, L));
+    // specular pop on round, shiny things (slime, hair, steel, gold, eyes)
+    bool shiny = (mat > 19.5 && mat < 24.5) || (mat > 17.5 && mat < 18.5) || (mat > 27.5 && mat < 28.5);
+    if (shiny) col = mix(col, vec3(1.0), smoothstep(0.45, 0.5, spec));
+    // cross-hatching in cavities and deep shadow
+    float hatch = stripe(px, 0.8, 5.5, 0.55) * smoothstep(0.55, 0.7, dark);
+    hatch = max(hatch, stripe(px, -0.75, 5.5, 0.55) * smoothstep(0.82, 0.95, dark));
+    extraInk = max(extraInk, hatch * 0.75 * (1.0 - lit));
+    // stone: little clusters of hatch strokes, like an inker roughing in texture
+    if (mat > 3.5 && mat < 4.5) {
+      float cluster = smoothstep(0.62, 0.7, vnoise(px / 26.0 + 4.0));
+      extraInk = max(extraInk, stripe(px, 1.2, 4.5, 0.5) * cluster * 0.7);
+    }
+    if (emissive) col = mat < 20.0 ? vec3(1.0, 0.86, 0.32) : vec3(1.0, 0.72, 0.2);
+    // flowers: always bright; grass tufts: lighter blades with a darker green base
+    if (I.w == 3.0 && mat > 25.5) col = mix(base, col, 0.4);
+    if (I.w == 2.0) col = mix(vec3(0.1, 0.42, 0.3), vec3(0.2, 0.62, 0.22), lit);
+  }
+  // Lantern starburst (behind the lantern itself)
+  {
+    vec2 d = px - lanternPx; float r = length(d), a = atan(d.y, d.x);
+    float R = 34.0 * (0.72 + 0.28 * cos(a * 8.0));
+    float sd = r - R;
+    float notLantern = abs(I.y - lanternGroup) > 0.5 ? 1.0 : 0.0;
+    float fill = (1.0 - smoothstep(-0.8, 0.8, sd)) * notLantern;
+    col = mix(col, mix(vec3(1.0, 0.92, 0.45), vec3(1.0, 0.98, 0.8), smoothstep(R, 0.0, r)), fill * 0.92);
+    extraInk = max(extraInk * (1.0 - fill), (1.0 - smoothstep(1.0, 2.0, abs(sd))) * notLantern);
+    inkCov *= 1.0 - fill * notLantern;
+  }
+  // Sword "ting" sparkle
+  {
+    vec2 d = px - swordPx - vec2(6.0, 4.0);
+    float s = min(abs(d.x) * 0.22 + abs(d.y), abs(d.y) * 0.22 + abs(d.x)) - 4.0;
+    s = min(s, length(d) - 5.0);
+    float fill = 1.0 - smoothstep(-0.6, 0.6, s);
+    col = mix(col, vec3(1.0, 1.0, 0.9), fill);
+    extraInk = max(extraInk * (1.0 - fill), 1.0 - smoothstep(0.6, 1.6, abs(s)));
+    inkCov *= 1.0 - fill;
+  }
+  float inkAll = max(inkCov, extraInk);
+  // paper: tint, fibres, slight print grain
+  float grain = vnoise(px * 0.9) * 0.5 + vnoise(px * 0.23) * 0.5;
+  vec3 paper = PAPER * (0.97 + 0.03 * grain);
+  col = col * paper;
+  col = mix(col, INK, inkAll * (0.9 + 0.1 * grain));
+  fragColor = vec4(col, 1.0);
+}`, {
+    g0, g1, g2, g3, ao, ink: ink.texture, sunDir, camPos, sunPx: new THREE.Vector2(1480, 880), lanternPx, swordPx,
+    lanternGroup: gid('lantern'),
+  }).render(renderer, null);
+
+  renderer.getContext().finish();
+  ready();
+</script>

@@ -100,6 +100,14 @@ export function createCharacter({
   part(head, [0.1, 0.06, 0.02], '#ff8fa3', [-0.21, 0.2, 0.305]);
   part(head, [0.1, 0.06, 0.02], '#ff8fa3', [0.21, 0.2, 0.305]);
   part(head, [0.16, 0.05, 0.02], '#b5523b', [0, 0.16, 0.305]);
+  // Small-block details: a nose, eyebrows, ears, a collar, cuffs, white soles and a shirt hem.
+  tagged('skin', head, [0.1, 0.08, 0.06], skin, [0, 0.26, 0.32]).castShadow = false; // nose
+  for (const x of [-0.13, 0.13]) tagged('hair', head, [0.13, 0.035, 0.02], hair, [x, 0.415, 0.305]).castShadow = false; // eyebrows
+  for (const x of [-0.31, 0.31]) tagged('skin', head, [0.04, 0.14, 0.1], skin, [x, 0.3, 0.02]).castShadow = false; // ears
+  tagged('shirt', root, [0.34, 0.06, 0.4], shirt, [0, 1.45, 0]).castShadow = false; // collar
+  tagged('shirt', root, [0.64, 0.05, 0.38], shirt, [0, 0.86, 0]).castShadow = false; // hem
+  for (const arm of [armL, armR]) tagged('shirt', arm, [0.24, 0.06, 0.28], shirt, [0, -0.44, 0]).castShadow = false; // cuffs
+  for (const leg of [legL, legR]) part(leg, [0.31, 0.04, 0.37], '#e8e1d2', [0, -0.73, 0.03]).castShadow = false; // soles
 
   return { root, head, hair: hairGroup, hairStyle: 'classic', armL, armR, legL, legR, handL, handR };
 }
@@ -140,6 +148,8 @@ function buildHair(group, style, color) {
     add([0.24, 0.2, 0.24], [0, 0.76, 0]);
   } else {
     add([0.64, 0.4, 0.14], [0, 0.42, -0.26]); // classic: a short back
+    // a ragged fringe of little locks over the forehead
+    for (const [x, h] of [[-0.25, 0.09], [-0.13, 0.05], [0.0, 0.08], [0.13, 0.06], [0.25, 0.09]]) add([0.12, h, 0.06], [x, 0.54 - h / 2, 0.29]);
   }
 }
 

@@ -1,0 +1,329 @@
+<!doctype html>
+<!--
+Pitch: Bobert's island as a lovingly hand-pixeled 16-bit adventure: a chunky 400x225 screen,
+a cosy 27-colour palette, crisp dark outlines, checkerboard dithering in the shadows, and a
+sparkly sea with foam rings and drifting cloud reflections.
+
+Techniques:
+- The 3D scene (terrain voxels at step 0.5, PRIMS as low-poly meshes, flowers and tufts as tiny
+  boxes) is rendered at 400 x 225 into a "G-buffer" render target instead of colours:
+  R = material id, G = light level (N.L x hard sun shadow x voxel AO + cloud shadows + small
+  per-texel grass/stone texture), B = object id, A = water flags; plus a depth texture.
+  Bobert and the slime are drawn 1.3x bigger (as pixel-art games do with characters) so they
+  stay readable at 16-20 px tall.
+- Hard pixel shadows from a hand-rolled sun depth map (ortho camera, 2048^2, sampled in the
+  G-buffer shader).
+- Post pass in GLSL at low resolution: each material maps to a hand-picked ramp of 1-5 palette
+  colours (27-colour palette); the light level picks a position on the ramp and a 4x4 Bayer
+  matrix dithers between neighbouring ramp colours, only in the middle of each step so most
+  areas stay flat (characters are never dithered). Water levels are chosen to land on whole steps.
+- Outlines from the low-res depth + object id buffers: a pixel becomes outline when a neighbour
+  is a different object and further away, at big terrain ledges, and where land meets the sea
+  (selective outline: each material has its own outline colour, most of them near-black).
+- Water: depth from scene.GLSL terrainHeight gives a foam edge, a broken second foam ring and
+  shallow-to-deep ramps; world-space streaks make wave highlights; dithered cloud reflections;
+  four-point sparkles placed by a per-pixel hash.
+- Nearest-neighbour upscale x4 to 1600 x 900 (the final pass reads texels by integer coords).
+
+For the game: Very feasible and cheap: the 3D pass draws 1/16 of the pixels, far cheaper than
+today, the post pass is one full-screen shader (< 1 ms). The work is in art direction: palette
+and ramps per material, and keeping thin things (swords, lantern posts) from shimmering when
+the camera moves (snap the camera to whole low-res pixels, like "pixel-perfect" 3D games such as
+t3ssel8r's). Effort: about a week for the pipeline, then tuning. Risks: UI text and small
+pickups must be drawn at the low resolution too, and motion can look crawly without camera snapping.
+-->
+<meta charset="utf-8" />
+<title>09 · Pixel-art dither</title>
+<script type="module">
+  import * as THREE from 'three';
+  import { renderer, camera, ready, voxelGeometry, primMeshes, WIDTH, HEIGHT } from './common.js';
+  import { voxelize, PRIMS, FLOWERS, TUFTS, M, GLSL, BOBERT, SLIME } from './scene.js';
+
+  const LW = 400, LH = 225; // the "screen": x4 nearest upscale to 1600 x 900
+  const SUN = new THREE.Vector3(-0.62, 0.74, 0.26).normalize(); // from the upper left of the screen, like pixel art
+
+  // ---- palette (sRGB) and ramps (dark -> light) per material
+  const PALETTE = [
+    '#140c1c', '#3b2230', '#6b3f2a', '#a2673c', '#d8a06a', '#f4e3a8', // 0-5 darks, browns, sand
+    '#1e4a2c', '#2f7a3a', '#4ea64a', '#8fd45a', '#d4ee82', //             6-10 greens
+    '#3a3a52', '#6a6f88', '#a4aabc', //                                    11-13 stone
+    '#2c1e4f', '#5a3aa8', '#9a7ae8', //                                    14-16 roof purples
+    '#162a5c', '#2160b0', '#3aa0e0', '#9ae4ff', '#ffffff', //              17-21 blues, white
+    '#a8203f', '#ff5060', '#ffcfa0', '#ffd040', '#e08a20', //              22-26 red, skin, yellow, orange
+  ];
+  // ramp: palette indices dark -> light; o = outline colour
+  const RAMPS = {
+    [M.GRASS]: { r: [6, 7, 8, 9, 10], o: 6 },
+    [M.DIRT]: { r: [1, 2, 3], o: 1 },
+    [M.SAND]: { r: [3, 4, 5], o: 2 },
+    [M.STONE]: { r: [11, 12, 13], o: 0 },
+    [M.PATH]: { r: [3, 4, 5], o: 2 },
+    [M.WATER]: { r: [17, 18, 19, 20, 21], o: 17 },
+    [M.BARK]: { r: [1, 2, 3], o: 0 },
+    [M.LEAVES]: { r: [6, 7, 8, 9, 10], o: 0 },
+    [M.PINE]: { r: [17, 6, 7, 8], o: 0 },
+    [M.PLANK]: { r: [1, 2, 3, 4], o: 0 },
+    [M.ROOF]: { r: [14, 15, 16], o: 0 },
+    [M.WALLSTONE]: { r: [11, 12, 13], o: 0 },
+    [M.WINDOW]: { r: [26, 25, 5], o: 1 },
+    [M.DOOR]: { r: [1, 2], o: 0 },
+    [M.SKIN]: { r: [4, 24], o: 0 },
+    [M.SHIRT]: { r: [22, 23], o: 0 },
+    [M.PANTS]: { r: [17, 18, 19], o: 0 },
+    [M.HAIR]: { r: [1, 2], o: 0 },
+    [M.SHOE]: { r: [0, 11], o: 0 },
+    [M.STEEL]: { r: [12, 13, 21], o: 0 },
+    [M.GOLD]: { r: [26, 25], o: 0 },
+    [M.SLIME]: { r: [7, 8, 9, 10], o: 0 },
+    [M.EYEWHITE]: { r: [21], o: 0 },
+    [M.EYEBLACK]: { r: [0], o: 0 },
+    [M.GLOW]: { r: [25, 5], o: 0 },
+    [M.FLOWER_RED]: { r: [22, 23], o: 22 },
+    [M.FLOWER_YELLOW]: { r: [26, 25], o: 26 },
+    [M.IRON]: { r: [0, 11], o: 0 },
+    [M.BRICK]: { r: [1, 22], o: 0 },
+    [M.CHEEK]: { r: [23], o: 0 },
+  };
+  // Ramp texture: row = material, texel 0..4 = colours, texel 7 = (length, outline index)
+  const rampData = new Uint8Array(8 * 32 * 4);
+  const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  for (const [id, { r, o }] of Object.entries(RAMPS)) {
+    r.forEach((p, i) => rampData.set([...hex(PALETTE[p]), 255], (id * 8 + i) * 4));
+    rampData.set([...hex(PALETTE[o]), r.length], (id * 8 + 7) * 4);
+  }
+  const rampTex = new THREE.DataTexture(rampData, 8, 32, THREE.RGBAFormat);
+  rampTex.needsUpdate = true;
+
+  // ---- renderer, cameras
+  const r = renderer({ antialias: false });
+  const cam = camera();
+  const scene = new THREE.Scene();
+
+  const sunCam = new THREE.OrthographicCamera(-30, 30, 26, -26, 1, 120);
+  sunCam.position.copy(SUN).multiplyScalar(60);
+  sunCam.lookAt(0, 0, 0);
+  sunCam.updateMatrixWorld();
+  const shadowRT = new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048) });
+  const sunVP = new THREE.Matrix4().multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse);
+
+  // ---- G-buffer material: R = material, G = light, B = object id, A = water flags
+  const common = `
+    uniform vec3 sunDir; uniform sampler2D shadowMap; uniform mat4 sunVP;
+    float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+    float sunShadow(vec3 w, vec3 n) {
+      vec4 s = sunVP * vec4(w + n * 0.06, 1.0);
+      vec3 q = s.xyz / s.w * 0.5 + 0.5;
+      if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return 1.0;
+      return q.z - 0.0015 > texture2D(shadowMap, q.xy).r ? 0.0 : 1.0;
+    }
+    // soft blobs drifting over the island (and reflected in the sea)
+    float clouds(vec2 p) { return smoothstep(0.58, 0.7, vn(p * 0.07 + vec2(3.0, 1.0)) * 0.7 + vn(p * 0.16) * 0.3); }
+  `;
+  const vert = `
+    varying vec3 vW; varying vec3 vN; varying float vAO;
+    void main() {
+      vec4 w = modelMatrix * vec4(position, 1.0);
+      vW = w.xyz;
+      vN = normalize(mat3(modelMatrix) * normal);
+      #ifdef USE_COLOR
+      vAO = color.r;
+      #else
+      vAO = 1.0;
+      #endif
+      gl_Position = projectionMatrix * viewMatrix * w;
+    }`;
+  function gMaterial(mat, obj, { ao = false, bias = 0 } = {}) {
+    return new THREE.ShaderMaterial({
+      defines: ao ? { USE_COLOR: '' } : {},
+      uniforms: { sunDir: { value: SUN }, shadowMap: { value: shadowRT.depthTexture }, sunVP: { value: sunVP }, mat: { value: mat }, obj: { value: obj }, bias: { value: bias } },
+      vertexShader: vert,
+      fragmentShader: `
+        uniform float mat, obj, bias; varying vec3 vW; varying vec3 vN; varying float vAO;
+        ${common}
+        void main() {
+          vec3 n = normalize(vN);
+          float ndl = max(dot(n, sunDir), 0.0);
+          float sh = sunShadow(vW, n);
+          float light = 0.3 + 0.62 * ndl * sh + 0.12 * max(n.y, 0.0);
+          light *= mix(0.55, 1.0, vAO);
+          light *= 1.0 - 0.28 * clouds(vW.xz + sunDir.xz * vW.y / sunDir.y);
+          // a little hand-pixeled texture on the big surfaces
+          vec2 cell = floor(vW.xz * 8.0 + vW.y * 3.0);
+          if (mat == 1.0) light = light * 0.84 + (vn(vW.xz * 0.3) - 0.5) * 0.3 + (h2(floor(vW.xz * 2.0)) > 0.93 ? 0.12 : 0.0);
+          if (mat == 4.0) light += (h2(floor(vW.xz * 3.0 + vW.y * 2.0)) > 0.8 ? -0.16 : 0.0);
+          gl_FragColor = vec4(mat / 255.0, clamp(light + bias, 0.0, 1.0), obj / 255.0, 0.0);
+        }`,
+    });
+  }
+
+  // ---- terrain: 0.5 voxels, per-corner AO in the colour attribute
+  const terrainVox = voxelize(0.5, { water: false, objects: false });
+  const tGeo = voxelGeometry(terrainVox, { color: () => new THREE.Color(1, 1, 1), ao: 0.5 });
+  // one mesh per material so each can have its own uniform
+  const tMats = new Set(tGeo.getAttribute('mat').array);
+  for (const m of tMats) {
+    const g = tGeo.clone();
+    const idx = tGeo.index.array, matArr = tGeo.getAttribute('mat').array;
+    const keep = [];
+    for (let i = 0; i < idx.length; i += 6) if (matArr[idx[i]] === m) keep.push(...idx.subarray(i, i + 6));
+    g.setIndex(keep);
+    const mesh = new THREE.Mesh(g, gMaterial(m, 1, { ao: true }));
+    scene.add(mesh);
+  }
+
+  // ---- objects: low-poly meshes, characters 1.3x so they read at this size
+  const groupId = { house: 2, tree: 3, pine: 4, rock: 5, lantern: 6, bobert: 7, sword: 7, slime: 8 };
+  const prims = PRIMS.map((p) => {
+    if (p.group !== 'bobert' && p.group !== 'sword' && p.group !== 'slime') return p;
+    const o = p.group === 'slime' ? SLIME : BOBERT;
+    const k = 1.3;
+    const c = [o.x + (p.c[0] - o.x) * k, o.y + (p.c[1] - o.y) * k, o.z + (p.c[2] - o.z) * k];
+    const q = { ...p, c };
+    if (p.h) q.h = p.h.map((v) => v * k);
+    if (p.r && Array.isArray(p.r)) q.r = p.r.map((v) => v * k);
+    // eyes and the smile at least a pixel big
+    if (p.mat === M.EYEBLACK && p.group === 'bobert') q.h = [Math.max(q.h[0], 0.075), Math.max(q.h[1], 0.09), 0.03];
+    return q;
+  });
+  const objects = primMeshes(prims, { segments: 7, material: (mat, prim) => gMaterial(mat, groupId[prim.group] ?? 9) });
+  scene.add(objects);
+
+  // flowers and tufts: single-pixel-ish blobs
+  const flowerGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+  for (const f of FLOWERS) {
+    const m = new THREE.Mesh(flowerGeo, gMaterial(f.mat, 10, { bias: 0.25 }));
+    m.position.set(f.x, f.y + 0.22, f.z);
+    scene.add(m);
+  }
+  const tuftGeo = new THREE.ConeGeometry(0.13, 0.4, 4);
+  const tuftMat = gMaterial(M.GRASS, 1, { bias: 0.22 });
+  for (const t of TUFTS) {
+    const m = new THREE.Mesh(tuftGeo, tuftMat);
+    m.position.set(t.x, t.y + 0.2, t.z);
+    scene.add(m);
+  }
+
+  // ---- water: depth from the terrain gives foam, flags in alpha
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: { sunDir: { value: SUN }, shadowMap: { value: shadowRT.depthTexture }, sunVP: { value: sunVP } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `
+      varying vec3 vW;
+      ${common}
+      ${GLSL}
+      void main() {
+        vec2 p = vW.xz;
+        float depth = max(0.0, -terrainHeight(p));
+        float wob = vn(p * 1.3) - 0.5;
+        // shallow water is bright, deep water dark
+        // levels chosen to land on whole ramp steps (flat colour), dithered only in between
+        float light = mix(0.7, 0.3, smoothstep(0.4, 2.4, depth));
+        // wave streaks, long in x
+        float streak = vn(vec2(p.x * 0.35, p.y * 2.2) + 4.0);
+        if (streak > 0.77) light += 0.2;
+        // reflected clouds
+        light += 0.2 * clouds(p * 0.8 + vec2(9.0, -4.0));
+        float flag = 0.0;
+        if (depth < 0.28 + 0.12 * wob) flag = 1.0;                                // foam edge
+        else if (abs(depth - 0.85 - 0.25 * wob) < 0.07 && vn(p * 2.0) > 0.45) flag = 1.0; // second ring
+        else if (depth < 0.55 + 0.1 * wob) flag = 0.5;                             // pale band
+        gl_FragColor = vec4(6.0 / 255.0, clamp(light, 0.0, 1.0), 0.0, flag);
+      }`,
+  }));
+  scene.add(water);
+
+  // ---- passes
+  r.setRenderTarget(shadowRT);
+  water.visible = false;
+  scene.overrideMaterial = new THREE.MeshBasicMaterial();
+  r.render(scene, sunCam);
+  scene.overrideMaterial = null;
+  water.visible = true;
+
+  const gRT = new THREE.WebGLRenderTarget(LW, LH, {
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(LW, LH),
+  });
+  r.setRenderTarget(gRT);
+  r.setClearColor(0x000000, 0);
+  r.clear();
+  r.render(scene, cam);
+  r.setRenderTarget(null);
+
+  // ---- palette post pass, drawn straight to the 1600 x 900 canvas
+  const post = new THREE.ShaderMaterial({
+    uniforms: { gTex: { value: gRT.texture }, dTex: { value: gRT.depthTexture }, ramps: { value: rampTex }, near: { value: cam.near }, far: { value: cam.far } },
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      uniform sampler2D gTex, dTex, ramps; uniform float near, far;
+      const ivec2 LOW = ivec2(${LW}, ${LH});
+      float bayer(ivec2 p) {
+        int x = p.x & 3, y = p.y & 3;
+        int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+        return (float(m[y * 4 + x]) + 0.5) / 16.0;
+      }
+      float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+      vec4 G(ivec2 p) { return texelFetch(gTex, clamp(p, ivec2(0), LOW - 1), 0); }
+      float Z(ivec2 p) { return lin(texelFetch(dTex, clamp(p, ivec2(0), LOW - 1), 0).r); }
+      int matOf(vec4 g) { return int(g.r * 255.0 + 0.5); }
+      int objOf(vec4 g) { return int(g.b * 255.0 + 0.5); }
+      vec3 ramp(int m, int i) { return texelFetch(ramps, ivec2(i, m), 0).rgb; }
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
+      bool sparkle(ivec2 q) {
+        vec4 g = G(q);
+        return matOf(g) == 6 && g.a < 0.25 && g.g > 0.45 && h1(vec2(q)) > 0.9955;
+      }
+      void main() {
+        ivec2 p = ivec2(gl_FragCoord.xy) / 4;
+        vec4 g = G(p);
+        int m = matOf(g), obj = objOf(g);
+        float z = Z(p);
+        vec4 meta = texelFetch(ramps, ivec2(7, m), 0);
+        int len = int(meta.a * 255.0 + 0.5);
+        vec3 col;
+        if (m == 0 || len == 0) { col = vec3(0.08, 0.16, 0.36); gl_FragColor = vec4(col, 1.0); return; }
+
+        // light -> ramp position, ordered dither between neighbouring colours
+        // (only the middle of each step is dithered, so most areas stay flat like hand-pixeled art)
+        float t = g.g * float(len) - 0.5;
+        float f = fract(t);
+        float dw = obj >= 7 && obj <= 8 ? 0.0 : 0.55; // characters stay flat and clean
+        int i = clamp(int(floor(t)) + (f > 0.5 + (bayer(p) - 0.5) * dw ? 1 : 0), 0, len - 1);
+        col = ramp(m, i);
+
+        if (m == 6) {
+          if (g.a > 0.75) col = vec3(1.0);                                  // foam
+          else if (g.a > 0.25) col = bayer(p) > 0.5 ? ramp(6, 4) : ramp(6, 3); // pale band, dithered
+          // four-point sparkles
+          if (sparkle(p)) col = vec3(1.0);
+          else if (sparkle(p + ivec2(1, 0)) || sparkle(p - ivec2(1, 0)) || sparkle(p + ivec2(0, 1)) || sparkle(p - ivec2(0, 1))) col = ramp(6, 4);
+        }
+
+        // outlines: this pixel sits on the edge of something in front of its neighbour
+        if (m != 6) {
+          bool edge = false;
+          ivec2 nb[4] = ivec2[4](ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1));
+          for (int k = 0; k < 4; k++) {
+            ivec2 q = p + nb[k];
+            vec4 gq = G(q);
+            float zq = Z(q);
+            int oq = objOf(gq), mq = matOf(gq);
+            if (oq != obj && zq > z + 0.35) edge = true;                     // silhouette against something behind
+            else if (obj == 1 && oq == 1 && zq > z + 1.6) edge = true;      // terrain ledges
+            else if (mq == 6 && obj != 0) edge = true;                      // against the sea
+          }
+          if (edge) col = meta.rgb;
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post);
+  quad.frustumCulled = false;
+  const postScene = new THREE.Scene();
+  postScene.add(quad);
+  r.outputColorSpace = THREE.LinearSRGBColorSpace; // palette colours are written as-is
+  r.render(postScene, new THREE.Camera());
+  ready();
+</script>

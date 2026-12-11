@@ -69,6 +69,20 @@ export class Slime extends Monster {
       part(this.shape, [0.5, 0.1, 0.06], dark, [side * 0.5, 1.7, 1.23]).rotation.z = side * 0.25; // angry brows
     }
     part(this.shape, [0.7, 0.14, 0.06], dark, [0, 0.78, 1.23]);
+    // Small-block details: two little fangs, a shine on the jelly, and bubbles floating inside.
+    for (const side of [-1, 1]) part(this.shape, [0.1, 0.12, 0.04], '#ffffff', [side * 0.2, 0.67, 1.24]);
+    const shine = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 });
+    for (const [size, pos] of [[[0.36, 0.16, 0.04], [-0.72, 1.62, 1.21]], [[0.14, 0.14, 0.04], [-0.42, 1.7, 1.21]]]) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), shine);
+      mesh.position.set(...pos);
+      this.shape.add(mesh);
+    }
+    const bubble = new THREE.MeshLambertMaterial({ color: new THREE.Color(color).offsetHSL(0, 0, 0.2), transparent: true, opacity: 0.5, emissive: glow, emissiveIntensity: 0.3 });
+    for (const [s, x, y, z] of [[0.22, 0.6, 0.6, -0.4], [0.16, -0.5, 1.1, -0.6], [0.12, 0.3, 1.5, -0.2], [0.18, -0.7, 0.45, 0.3]]) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), bubble);
+      mesh.position.set(x, y, z);
+      this.shape.add(mesh);
+    }
 
     if (hasArtifact) {
       this.artifact = createArtifact(); // visible through the jelly

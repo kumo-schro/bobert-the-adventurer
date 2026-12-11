@@ -1,0 +1,231 @@
+<!doctype html>
+<!--
+Pitch: The same island, but built from voxels eight times smaller: Bobert is 16 tiny blocks tall,
+every blade of grass, cobble, plank and roof shingle is its own little block, and the whole place
+glows in warm late-afternoon sun like a toy diorama you could pick up.
+
+Techniques:
+- Custom per-column voxelizer at step 0.125 (384 x 144 x 352 = 19M cells, ~0.5 s), see
+  01-microvoxel-vox.js, plus sculpted detail that only exists at this size: grass blades and
+  tufts, flowers (stem + petal cross), raised cobbles with sunken joints, plank grooves, stone
+  courses with mortar, overlapping roof shingles, bark grooves, noise-lumpy leaf clusters, jagged
+  pine skirts, knobbly mossy rocks. Sub-voxel shapes (eyes, mullion, sword) are inflated and drawn last.
+- Face-culled mesher on typed arrays (01-microvoxel-mesh.js): ~230k quads, because faces that
+  point away from both the camera and the sun (-x, -y, -z) are skipped and the shadow map draws
+  the sun-facing faces; per-corner voxel AO, per-voxel colour jitter and per-plank / per-shingle /
+  per-cobble / per-stone tints (01-microvoxel-colors.js), 20 bytes per vertex.
+- MeshLambertMaterial patched with onBeforeCompile: AO darkens sky light strongly and sunlight
+  a little; emissive windows and lantern.
+- Low warm sun with a 4096 PCF shadow map fitted to the island (blades and flowers cast shadows),
+  cool hemisphere fill, GTAO post for contact shadows between blades, a bloom pass for the glow,
+  a two-pass tilt-shift blur (sharp band through Bobert and the cottage) so it reads as a toy
+  diorama, vignette, ACES tone mapping.
+- Water: one shader plane using scene.GLSL's terrainHeight for depth tint, shoreline foam bands,
+  noise wave normals, Fresnel sky reflection and sun glints.
+
+For the game: Very doable, and the most "same game, much richer" option. A full world at this
+density is ~500x more voxels, so keep 1-unit blocks as the game data and generate the micro-detail
+procedurally per chunk when it comes into view (as this page does: voxelize 0.3 s + mesh ~1 s for
+the whole island in JS; per 16^3 chunk it would be a few ms in a worker). In the game all 6 face
+directions are needed (the camera turns), so add greedy meshing (colour from a world-space hash
+in the shader so faces can merge) and coarser LOD chunks in the distance. Measured here on an
+M1 at 1600x900: ~35 ms per frame with everything (4096 shadow map redrawn each frame, GTAO,
+bloom, tilt-shift, 4x MSAA), ~20 ms without GTAO and with a cached shadow map; a game build
+would use a smaller shadow map with cascades and half-res AO. Effort: a few weeks (chunked
+micro-mesher in workers, LOD, re-meshing on edits, characters re-authored as micro-voxel models).
+Risks: memory and meshing time on low-end laptops, and visual noise when everything is detailed.
+-->
+<meta charset="utf-8" />
+<title>01 · Micro-voxel world</title>
+<script type="module">
+  import * as THREE from 'three';
+  import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+  import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+  import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+  import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+  import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+  import { renderer, camera, ready, WIDTH, HEIGHT } from './common.js';
+  import { GLSL } from './scene.js';
+  import { buildVoxels } from './01-microvoxel-vox.js';
+  import { makeColorOf } from './01-microvoxel-colors.js';
+  import { meshVoxels } from './01-microvoxel-mesh.js';
+
+  const STEP = 0.125;
+  // Warm late-afternoon sun from the right and a little behind: lights the +x walls, throws long
+  // shadows across the meadow towards the camera's left.
+  const SUN = new THREE.Vector3(0.82, 0.44, 0.24).normalize();
+
+  const r = renderer();
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 0.95;
+
+  const scene = new THREE.Scene();
+  const cam = camera();
+
+  // ---- voxels
+  const vox = buildVoxels(STEP);
+  console.log(`voxelized in ${vox.ms.toFixed(0)} ms`);
+
+  const colorOf = makeColorOf(vox);
+
+  // Camera and sun are both on the +x/+y/+z side: -x, -y and -z faces are never seen nor lit, so
+  // skip them (the shadow map draws the sun-facing faces: shadowSide = FrontSide).
+  const geo = meshVoxels(vox, colorOf, { faces: [true, false, true, false, true, false] });
+  console.log(`${geo.userData.faces} faces`);
+  vox.data = null;
+
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.shadowSide = THREE.FrontSide;
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute vec4 aux;\nvarying vec4 vAux;\n' + sh.vertexShader.replace(
+      '#include <color_vertex>',
+      'vColor = vec4(pow(color.rgb, vec3(2.2)), 1.0); vAux = aux;',
+    );
+    sh.fragmentShader = 'varying vec4 vAux;\n' + sh.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+      float ao = vAux.x;
+      reflectedLight.indirectDiffuse *= ao * ao;
+      reflectedLight.directDiffuse *= mix(0.5, 1.0, ao);
+      totalEmissiveRadiance += diffuseColor.rgb * vAux.y * 6.0;`,
+    );
+  };
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  // ---- sky dome (mostly seen in the water's reflection) and haze
+  const skyGLSL = `
+    vec3 skyColor(vec3 d) {
+      float up = clamp(d.y, 0.0, 1.0);
+      vec3 zen = vec3(0.12, 0.34, 0.8), hor = vec3(0.62, 0.78, 0.95);
+      vec3 c = mix(hor, zen, pow(up, 0.55));
+      float s = max(dot(d, sunDir), 0.0);
+      c = mix(c, vec3(1.0, 0.78, 0.55), pow(s, 4.0) * 0.6 * (1.0 - up)); c += vec3(1.0, 0.7, 0.4) * pow(s, 400.0) * 6.0;
+      return c;
+    }`;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { sunDir: { value: SUN } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 sunDir; varying vec3 vD; ${skyGLSL} void main(){ gl_FragColor = vec4(skyColor(normalize(vD)), 1.0); }`,
+  }));
+  scene.add(sky);
+
+  // ---- water
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { sunDir: { value: SUN } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `
+      precision highp float;
+      uniform vec3 sunDir; varying vec3 vW;
+      ${GLSL}
+      ${skyGLSL}
+      float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+      float waves(vec2 p) { return vn(p*0.9) * 0.5 + vn(p*2.3 + 3.1) * 0.3 + vn(p*5.7 - 1.7) * 0.2; }
+      void main() {
+        vec2 p = vW.xz;
+        float g = terrainHeight(p);
+        float depth = max(0.0, -g);
+        float e = 0.04;
+        float dist = length(cameraPosition - vW);
+        float amp = 0.22 * clamp(1.4 - dist / 60.0, 0.12, 1.0); // calmer far away (less shimmer)
+        vec3 n = normalize(vec3(-(waves(p+vec2(e,0))-waves(p-vec2(e,0)))/(2.0*e)*amp, 1.0, -(waves(p+vec2(0,e))-waves(p-vec2(0,e)))/(2.0*e)*amp));
+        vec3 V = normalize(cameraPosition - vW);
+        float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+        vec3 refl = skyColor(reflect(-V, n));
+        vec3 shallow = vec3(0.18, 0.72, 0.68), deep = vec3(0.02, 0.17, 0.38);
+        vec3 body = mix(shallow, deep, smoothstep(0.0, 3.2, depth));
+        float alpha = mix(0.22, 0.94, smoothstep(0.05, 3.0, depth));
+        vec3 col = mix(body, refl, fres);
+        float spec = pow(max(dot(reflect(-sunDir, n), V), 0.0), 300.0);
+        col += vec3(1.0, 0.8, 0.55) * spec * 14.0;
+        // shoreline foam: a solid edge plus a couple of soft bands further out
+        float wob = vn(p * 3.0) - 0.5;
+        float foam = smoothstep(0.32, 0.12, depth + 0.12 * wob);
+        float band = smoothstep(0.08, 0.0, abs(depth - 0.65 - 0.15 * wob)) * 0.7 + smoothstep(0.06, 0.0, abs(depth - 1.15 + 0.2 * wob)) * 0.4;
+        foam = max(foam, band * step(0.5, vn(p * 6.0)));
+        col = mix(col, vec3(1.0, 0.98, 0.92), foam * 0.9);
+        alpha = max(alpha, foam * 0.95);
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  }));
+  water.position.y = -0.02;
+  scene.add(water);
+
+  // ---- lights
+  scene.add(new THREE.HemisphereLight('#9cc4ff', '#6e6040', 1.05));
+  const sun = new THREE.DirectionalLight('#ffc98a', 4.6);
+  sun.position.copy(SUN).multiplyScalar(60);
+  sun.target.position.set(0, 0, 0);
+  scene.add(sun.target);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 20, far: 110 });
+  sun.shadow.bias = -0.0002;
+  sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 2;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight('#c4d2ff', 0.55); // soft bounce from the camera side
+  fill.position.set(0.2, 0.6, 1);
+  scene.add(fill);
+  scene.fog = new THREE.Fog('#bcd6ee', 80, 220);
+  sky.material.fog = false;
+
+  // ---- post
+  const target = new THREE.WebGLRenderTarget(WIDTH, HEIGHT, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(r, target);
+  composer.addPass(new RenderPass(scene, cam));
+  const gtao = new GTAOPass(scene, cam, WIDTH, HEIGHT);
+  gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1, thickness: 1, scale: 1.2, samples: 16 });
+  gtao.blendIntensity = 0.8;
+  // Hide the water while GTAO renders its normals/depth, so it occludes the land, not the sea.
+  const gtaoRender = gtao.render.bind(gtao);
+  gtao.render = (...a) => { water.visible = false; sky.visible = false; gtaoRender(...a); water.visible = true; sky.visible = true; };
+  composer.addPass(gtao);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(WIDTH, HEIGHT), 0.35, 0.5, 1.6));
+  // Tilt-shift: blur grows away from a band through Bobert and the cottage, so the island reads
+  // as a little toy diorama. Two separable passes, then a soft vignette.
+  const tilt = (dir) => new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, dir: { value: dir }, res: { value: new THREE.Vector2(WIDTH, HEIGHT) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform vec2 dir, res; varying vec2 vUv;
+      void main() {
+        float y = vUv.y;
+        float blur = smoothstep(0.1, 0.42, abs(y - 0.54)) * 5.5;
+        vec4 acc = vec4(0.0); float wsum = 0.0;
+        for (int i = -6; i <= 6; i++) {
+          float t = float(i) / 6.0;
+          float w = exp(-t * t * 2.5);
+          acc += texture2D(tDiffuse, vUv + dir / res * t * blur) * w; wsum += w;
+        }
+        vec4 c = acc / wsum;
+        if (dir.y > 0.0) { vec2 q = vUv - 0.5; c.rgb *= 1.0 - dot(q, q) * 0.55; }
+        gl_FragColor = c;
+      }`,
+  });
+  composer.addPass(tilt(new THREE.Vector2(1, 0)));
+  composer.addPass(tilt(new THREE.Vector2(0, 1)));
+  composer.addPass(new OutputPass());
+
+  composer.render();
+  // A second frame so everything (shadow map, GTAO) is settled.
+  requestAnimationFrame(() => {
+    composer.render();
+    if (location.search.includes('bench')) { // ?bench: time 30 frames (readPixels forces the GPU to finish)
+      const px = new Uint8Array(4), gl = r.getContext();
+      if (location.search.includes('lite')) { gtao.enabled = false; r.shadowMap.autoUpdate = false; } // ?bench&lite: no GTAO, cached shadows
+      const t0 = performance.now();
+      for (let i = 0; i < 30; i++) { composer.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+      console.warn(`frame: ${((performance.now() - t0) / 30).toFixed(1)} ms`);
+    }
+    ready();
+  });
+</script>

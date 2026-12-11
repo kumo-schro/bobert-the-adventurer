@@ -1,0 +1,511 @@
+<!doctype html>
+<!--
+Pitch: Golden hour on the island, lit like a real photo of a tiny voxel model: the low sun
+paints everything orange and throws long shadows, the cottage windows and the lantern glow and
+spill warm light onto the walls and path, and the sea glows turquoise over the sandy shallows.
+
+Techniques:
+- Raw WebGL2, no three.js. The scene is voxelized at step 0.125 (384 x 144 x 352, the same
+  sculpted micro-voxels as 01: grass blades, cobbles, shingles...) and uploaded as one RGBA8 3D
+  texture (rgb = per-voxel color, a = material id), plus an 8^3-brick occupancy texture.
+- Fragment-shader path tracer: two-level Amanatides-Woo DDA (skip empty 8^3 bricks, then walk
+  voxels inside occupied ones), up to 3 diffuse bounces with cosine sampling and Russian roulette.
+- Next-event estimation for the sun (soft, 2.2 degree cone), the lantern (small sphere light)
+  and the two windows (rectangular area lights), so the emissive voxels light the scene with little
+  noise; emission is only counted directly on camera / mirror paths to avoid double counting.
+- Water is an analytic plane with procedural wave normals: stochastic Fresnel choice between a
+  glossy reflection and refraction into an absorbing, in-scattering water body (Beer-Lambert),
+  so the sea floor shows through near the beach and the sky reflects further out.
+- Golden-hour analytic sky, thin-lens depth of field focused on Bobert, per-pixel jitter AA.
+- Progressive accumulation into RGBA32F ping-pong targets, paced with GPU fences, until a 32 s
+  budget runs out (~560 samples per pixel on an M1, ~57 ms per full-res sample), then a bright
+  pass into a mipmapped half-float texture for bloom, ACES tone map, vignette, dither.
+  (?budget=ms changes the budget, ?debug=1 shows sun visibility, ?debug=2 normals.)
+
+For the game: Not as-is: one sample per pixel at full resolution already costs ~57 ms on an M1,
+and a clean image needs hundreds. A real-time version would trace 1 sample per pixel at half
+resolution (~15 ms here), reuse samples over time (temporal accumulation with reprojection,
+ReSTIR-style light sampling) and denoise (SVGF / a-trous), and voxel edits would need the 3D
+texture and brick map updated per chunk. That is a big, risky project (several weeks, ongoing
+tuning, ghosting when things move, and too slow for low-end laptops). A cheaper way to most of
+this look: keep raster rendering and bake the expensive part (sky light, bounce light, window
+and lantern light) into per-voxel lighting whenever a chunk changes, then add a low warm sun
+with a real-time shadow map and bloom.
+-->
+<meta charset="utf-8" />
+<title>04 · Path-traced golden hour</title>
+<script type="module">
+  import { CAMERA, PRIMS, M, BOBERT } from './scene.js';
+  import { canvas, ready, WIDTH, HEIGHT } from './common.js';
+  import { buildVoxels } from './01-microvoxel-vox.js';
+  import { makeColorOf } from './01-microvoxel-colors.js';
+
+  const start = performance.now();
+  const BUDGET_MS = 32000, MAX_SPP = 2048;
+  const params = new URLSearchParams(location.search);
+  const budget = +(params.get('budget') ?? BUDGET_MS);
+
+  // ---- voxels -> RGBA8 3D texture (rgb color, a = material id)
+  const vox = buildVoxels(0.125);
+  const { nx, ny, nz, data, step, origin } = vox;
+  const colorOf = makeColorOf(vox);
+  const rgba = new Uint8Array(nx * ny * nz * 4);
+  const NB = [nx / 8, ny / 8, nz / 8];
+  const occ = new Uint8Array(NB[0] * NB[1] * NB[2]);
+  const rgb = [0, 0, 0];
+  const sy = nx, sz = nx * ny;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0, idx = j * sy + k * sz; i < nx; i++, idx++) {
+    const m = data[idx];
+    if (!m) continue;
+    const surface = i === 0 || j === 0 || k === 0 || i === nx - 1 || j === ny - 1 || k === nz - 1 ||
+      !data[idx - 1] || !data[idx + 1] || !data[idx - sy] || !data[idx + sy] || !data[idx - sz] || !data[idx + sz];
+    if (surface) colorOf(m, i, j, k, rgb); else rgb[0] = rgb[1] = rgb[2] = 90;
+    rgba[idx * 4] = rgb[0]; rgba[idx * 4 + 1] = rgb[1]; rgba[idx * 4 + 2] = rgb[2]; rgba[idx * 4 + 3] = m;
+    occ[(i >> 3) + NB[0] * ((j >> 3) + NB[1] * (k >> 3))] = 255;
+  }
+
+  // ---- lights from the scene
+  const glow = PRIMS.find((p) => p.mat === M.GLOW);
+  const windows = PRIMS.filter((p) => p.mat === M.WINDOW).map((p) => {
+    const thinAxis = p.h.indexOf(Math.min(...p.h));
+    const n = [0, 0, 0]; n[thinAxis] = 1;
+    const c = p.c.map((v, a) => v + n[a] * (p.h[a] + 0.07));
+    const u = thinAxis === 0 ? [0, 0, p.h[2]] : [p.h[0], 0, 0];
+    const v = [0, p.h[1], 0];
+    return { c, n, u, v };
+  });
+
+  // Golden hour: the sun low over the right-hand side, a little behind the island.
+  const SUN = (() => { const d = [0.9, 0.22, -0.06]; const l = Math.hypot(...d); return d.map((x) => x / l); })();
+
+  // ---- camera
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  const norm = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const F = norm(sub(CAMERA.target, CAMERA.position));
+  const R = norm(cross(F, [0, 1, 0]));
+  const U = cross(R, F);
+  const focus = Math.hypot(...sub([BOBERT.x, BOBERT.y + 1, BOBERT.z], CAMERA.position));
+
+  // ---- GL
+  const c = canvas();
+  const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+  if (!gl.getExtension('EXT_color_buffer_float')) console.error('no EXT_color_buffer_float');
+
+  const VS = `#version 300 es
+  in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+
+  const TRACE = `#version 300 es
+  precision highp float; precision highp int; precision highp sampler3D;
+  uniform sampler3D uVox, uOcc;
+  uniform sampler2D uPrev;
+  uniform ivec3 uN, uNB;
+  uniform vec3 uOrigin; uniform float uStep;
+  uniform int uFrame; uniform vec2 uRes;
+  uniform vec3 uCamPos, uCamF, uCamR, uCamU; uniform float uTanHalf, uFocus, uAperture;
+  uniform vec3 uSun, uLantern; uniform int uDebug;
+  uniform vec3 uWinC[2], uWinN[2], uWinU[2], uWinV[2];
+  out vec4 outColor;
+
+  const float PI = 3.14159265;
+  const vec3 SUN_E = vec3(1.0, 0.56, 0.27) * 5.2;      // sun irradiance (warm, low)
+  const vec3 LANTERN_I = vec3(1.0, 0.62, 0.28) * 3.2;  // lantern intensity
+  const vec3 WINDOW_L = vec3(1.0, 0.7, 0.36) * 4.5;    // window radiance
+  const vec3 WATER_SIGMA = vec3(0.55, 0.16, 0.11);     // absorption per unit
+  const vec3 WATER_SCATTER = vec3(0.03, 0.16, 0.22);   // in-scattered colour of deep water
+  const float COS_SUN = 0.99926;                        // ~2.2 degree cone: soft shadows
+
+  uint seed;
+  uint pcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
+  float rnd() { seed = pcg(seed); return float(seed) * (1.0 / 4294967296.0); }
+
+  vec3 sky(vec3 d) {
+    float up = clamp(d.y, 0.0, 1.0);
+    float s = max(dot(d, uSun), 0.0);
+    vec3 zen = vec3(0.09, 0.2, 0.55);
+    vec3 horSun = vec3(1.0, 0.55, 0.3), horAway = vec3(0.75, 0.48, 0.66); // orange by the sun, pink-violet away
+    vec3 hor = mix(horAway, horSun, pow(s, 1.5));
+    vec3 c = mix(hor, zen, pow(up, 0.38));
+    c += vec3(1.0, 0.5, 0.18) * pow(s, 12.0) * 2.0 * (1.0 - up * 0.6);
+    return c * 0.36;
+  }
+
+  // ---- two-level DDA through the voxel grid (coordinates in voxel units)
+  bool trace(vec3 ro, vec3 rd, float tMax, out float tHit, out vec3 nHit, out vec4 vHit) {
+    rd = vec3(abs(rd.x) < 1e-6 ? 1e-6 : rd.x, abs(rd.y) < 1e-6 ? 1e-6 : rd.y, abs(rd.z) < 1e-6 ? 1e-6 : rd.z);
+    vec3 inv = 1.0 / rd;
+    vec3 ta = -ro * inv, tb = (vec3(uN) - ro) * inv;
+    vec3 tmn = min(ta, tb), tmx = max(ta, tb);
+    float tn = max(max(tmn.x, tmn.y), tmn.z);
+    float tf = min(min(min(tmx.x, tmx.y), tmx.z), tMax);
+    ivec3 st = ivec3(sign(rd));
+    vec3 stf = vec3(st);
+    vec3 nb = vec3(0.0);
+    if (tn > 0.0) nb = tn == tmn.x ? vec3(-stf.x, 0, 0) : tn == tmn.y ? vec3(0, -stf.y, 0) : vec3(0, 0, -stf.z);
+    tn = max(tn, 0.0);
+    if (tn >= tf) return false;
+    vec3 pos = ro + rd * (tn + 1e-4);
+    ivec3 bc = clamp(ivec3(floor(pos / 8.0)), ivec3(0), uNB - 1);
+    vec3 bDelta = abs(inv) * 8.0;
+    vec3 bNext = ((vec3(bc) + max(stf, 0.0)) * 8.0 - ro) * inv;
+    vec3 cDelta = abs(inv);
+    float tb0 = tn;
+    for (int i = 0; i < 200; i++) {
+      if (texelFetch(uOcc, bc, 0).r > 0.0) {
+        vec3 p = ro + rd * (tb0 + 1e-4);
+        ivec3 lo = bc * 8, hi = lo + 7;
+        ivec3 c = clamp(ivec3(floor(p)), lo, hi);
+        vec3 cNext = ((vec3(c) + max(stf, 0.0)) - ro) * inv;
+        float tc = tb0; vec3 nc = nb;
+        for (int j = 0; j < 26; j++) {
+          vec4 v = texelFetch(uVox, c, 0);
+          if (v.a > 0.0) { tHit = tc; nHit = nc; vHit = v; return true; }
+          if (cNext.x < cNext.y && cNext.x < cNext.z) { c.x += st.x; tc = cNext.x; cNext.x += cDelta.x; nc = vec3(-stf.x, 0, 0); }
+          else if (cNext.y < cNext.z) { c.y += st.y; tc = cNext.y; cNext.y += cDelta.y; nc = vec3(0, -stf.y, 0); }
+          else { c.z += st.z; tc = cNext.z; cNext.z += cDelta.z; nc = vec3(0, 0, -stf.z); }
+          if (tc > tf) return false;
+          if (any(lessThan(c, lo)) || any(greaterThan(c, hi))) break;
+        }
+      }
+      if (bNext.x < bNext.y && bNext.x < bNext.z) { bc.x += st.x; tb0 = bNext.x; bNext.x += bDelta.x; nb = vec3(-stf.x, 0, 0); }
+      else if (bNext.y < bNext.z) { bc.y += st.y; tb0 = bNext.y; bNext.y += bDelta.y; nb = vec3(0, -stf.y, 0); }
+      else { bc.z += st.z; tb0 = bNext.z; bNext.z += bDelta.z; nb = vec3(0, 0, -stf.z); }
+      if (tb0 > tf) return false;
+      if (any(lessThan(bc, ivec3(0))) || any(greaterThanEqual(bc, uNB))) return false;
+    }
+    return false;
+  }
+
+  // world-space helpers
+  bool occluded(vec3 p, vec3 d, float dist) {
+    float t; vec3 n; vec4 v;
+    return trace((p - uOrigin) / uStep, d, dist / uStep, t, n, v);
+  }
+
+  vec3 cosineDir(vec3 n) {
+    float a = 2.0 * PI * rnd(), r = sqrt(rnd());
+    vec3 t = abs(n.y) < 0.9 ? normalize(cross(n, vec3(0, 1, 0))) : normalize(cross(n, vec3(1, 0, 0)));
+    vec3 b = cross(n, t);
+    return normalize(t * cos(a) * r + b * sin(a) * r + n * sqrt(1.0 - r * r));
+  }
+  vec3 coneDir(vec3 d, float cosMax) {
+    float cz = 1.0 - rnd() * (1.0 - cosMax), a = 2.0 * PI * rnd();
+    float s = sqrt(1.0 - cz * cz);
+    vec3 t = normalize(cross(d, abs(d.y) < 0.9 ? vec3(0, 1, 0) : vec3(1, 0, 0)));
+    vec3 b = cross(d, t);
+    return normalize(t * cos(a) * s + b * sin(a) * s + d * cz);
+  }
+
+  float wave(vec2 p) {
+    float h = 0.0;
+    h += sin(dot(p, vec2(0.71, 0.32)) * 1.3 + 0.5) * 0.5;
+    h += sin(dot(p, vec2(-0.42, 0.88)) * 2.1 + 1.7) * 0.3;
+    h += sin(dot(p, vec2(0.93, -0.55)) * 3.9 + 4.1) * 0.16;
+    h += sin(dot(p, vec2(-0.2, -0.98)) * 6.3 + 2.2) * 0.09;
+    h += sin(dot(p, vec2(0.6, 0.8)) * 9.7 + 0.3) * 0.05;
+    return h;
+  }
+  vec3 waterNormal(vec2 p, float dist) {
+    float e = 0.03, amp = 0.09 * clamp(1.5 - dist / 70.0, 0.25, 1.0);
+    float hx = (wave(p + vec2(e, 0)) - wave(p - vec2(e, 0))) / (2.0 * e);
+    float hz = (wave(p + vec2(0, e)) - wave(p - vec2(0, e))) / (2.0 * e);
+    return normalize(vec3(-hx * amp, 1.0, -hz * amp));
+  }
+
+  // Direct light at a diffuse point: sun, lantern, one of the windows.
+  vec3 direct(vec3 p, vec3 n, bool under) {
+    vec3 L = coneDir(uSun, COS_SUN);
+    vec3 res = vec3(0.0);
+    vec3 po = p + n * (0.002 * uStep);
+    float c = dot(n, L);
+    if (c > 0.0 && !occluded(po, L, 80.0)) {
+      vec3 e = SUN_E * c;
+      if (under) e *= 0.9 * exp(-WATER_SIGMA * (-p.y / max(L.y, 0.05)));
+      res += e;
+    }
+    if (under) return res / PI;
+    // lantern: a small sphere
+    vec3 q = uLantern + 0.16 * normalize(vec3(rnd(), rnd(), rnd()) * 2.0 - 1.0 + 1e-4);
+    vec3 Lv = q - p; float d = length(Lv); L = Lv / d; c = dot(n, L);
+    if (c > 0.0 && d < 16.0 && !occluded(po, L, d - 0.3)) res += LANTERN_I * c / (d * d);
+    // a window: a rectangle
+    int w = rnd() < 0.5 ? 0 : 1;
+    q = uWinC[w] + uWinU[w] * (rnd() * 2.0 - 1.0) + uWinV[w] * (rnd() * 2.0 - 1.0);
+    Lv = q - p; d = length(Lv); L = Lv / d; c = dot(n, L);
+    float cl = dot(-L, uWinN[w]);
+    if (c > 0.0 && cl > 0.0 && d < 18.0 && !occluded(po, L, d - 0.1)) {
+      float area = 4.0 * length(uWinU[w]) * length(uWinV[w]);
+      res += WINDOW_L * c * cl * area / (d * d) * 2.0;
+    }
+    return res / PI;
+  }
+
+  void main() {
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    seed = uint(px.x) * 1973u + uint(px.y) * 9277u + uint(uFrame) * 26699u;
+    seed = pcg(seed ^ pcg(uint(uFrame) + 7u));
+
+    // camera ray with pixel jitter and a thin lens
+    vec2 uv = (gl_FragCoord.xy + vec2(rnd(), rnd()) - 0.5 * uRes) / uRes.y;
+    vec3 dir = normalize(uCamF + (uv.x * uCamR + uv.y * uCamU) * 2.0 * uTanHalf);
+    vec3 fp = uCamPos + dir * (uFocus / dot(dir, uCamF));
+    float la = 2.0 * PI * rnd(), lr = sqrt(rnd()) * uAperture;
+    vec3 ro = uCamPos + (uCamR * cos(la) + uCamU * sin(la)) * lr;
+    vec3 rd = normalize(fp - ro);
+
+    vec3 col = vec3(0.0), thr = vec3(1.0);
+    bool under = false, mirror = true;
+    int diffuse = 0;
+    for (int seg = 0; seg < 9; seg++) {
+      // water surface
+      float tW = 1e9;
+      if (!under && rd.y < 0.0 && ro.y > 0.0) tW = -ro.y / rd.y;
+      if (under && rd.y > 0.0) tW = -ro.y / rd.y;
+      float t; vec3 n; vec4 v;
+      bool hit = trace((ro - uOrigin) / uStep, rd, min(tW, 400.0) / uStep, t, n, v);
+      float tw = hit ? t * uStep : tW;
+      if (under) {
+        float len = min(tw, 60.0);
+        vec3 tr = exp(-WATER_SIGMA * len);
+        col += thr * WATER_SCATTER * (1.0 - tr);
+        thr *= tr;
+      }
+      if (!hit) {
+        if (tW < 1e8) {
+          vec3 p = ro + rd * tW;
+          if (!under) {
+            vec3 wn = waterNormal(p.xz, length(p - uCamPos));
+            float ci = clamp(dot(-rd, wn), 0.0, 1.0);
+            float fr = 0.02 + 0.98 * pow(1.0 - ci, 5.0);
+            if (rnd() < fr) {
+              rd = reflect(rd, wn); if (rd.y < 0.0) rd.y = -rd.y;
+              ro = p + vec3(0, 1e-3, 0);
+            } else {
+              rd = refract(rd, wn, 1.0 / 1.33);
+              ro = p - vec3(0, 1e-3, 0);
+              under = true;
+            }
+          } else {
+            // leaving the water from below: go straight on (good enough for bounce light)
+            ro = p + vec3(0, 1e-3, 0);
+            under = false;
+          }
+          continue;
+        }
+        vec3 s = sky(rd);
+        if (mirror && dot(rd, uSun) > COS_SUN) s += SUN_E * 20.0;
+        col += thr * s;
+        break;
+      }
+      vec3 p = ro + rd * tw;
+      int m = int(v.a * 255.0 + 0.5);
+      vec3 alb = pow(v.rgb, vec3(2.2));
+      // greens a little calmer and darker (real foliage albedo), so the low sun turns them gold, not neon
+      if (m == 1 || m == 31 || m == 32 || m == 8 || m == 9 || m == 36) alb = mix(alb, vec3(dot(alb, vec3(0.3, 0.6, 0.1))), 0.3) * 0.78;
+      if (m == 13 || m == 25) { // window, lantern
+        if (mirror || diffuse == 0) col += thr * alb * (m == 25 ? 9.0 : 5.0);
+        break;
+      }
+      // a little gloss on the slime, the sword and the gold
+      bool shiny = (m == 22 && rnd() < 0.22) || m == 20 || m == 21;
+      if (shiny) {
+        vec3 rr = reflect(rd, n);
+        rd = normalize(rr + (vec3(rnd(), rnd(), rnd()) - 0.5) * (m == 22 ? 0.12 : 0.3));
+        if (dot(rd, n) < 0.0) rd = rr;
+        if (m != 22) thr *= alb;
+        ro = p + n * (0.002 * uStep);
+        continue;
+      }
+      if (uDebug == 1) { col = occluded(p + n * (0.002 * uStep), uSun, 80.0) ? vec3(0.05) : vec3(1.0); break; }
+      if (uDebug == 2) { col = n * 0.5 + 0.5; break; }
+      col += thr * alb * direct(p, n, under);
+      if (diffuse >= 3) break;
+      diffuse++;
+      mirror = false;
+      thr *= alb;
+      if (diffuse >= 2) {
+        float q = clamp(max(thr.r, max(thr.g, thr.b)), 0.1, 0.95);
+        if (rnd() > q) break;
+        thr /= q;
+      }
+      ro = p + n * (0.002 * uStep);
+      rd = cosineDir(n);
+    }
+    // tame the odd firefly
+    float lum = dot(col, vec3(0.3, 0.6, 0.1));
+    if (lum > 24.0) col *= 24.0 / lum;
+    outColor = texelFetch(uPrev, px, 0) + vec4(col, 1.0);
+  }`;
+
+  // Bright pass: whatever is brighter than 1, into a mipmapped half-float texture (bloom source).
+  const BRIGHT = `#version 300 es
+  precision highp float;
+  uniform sampler2D uAcc;
+  out vec4 o;
+  void main() {
+    vec4 a = texelFetch(uAcc, ivec2(gl_FragCoord.xy), 0);
+    o = vec4(max(a.rgb / max(a.a, 1.0) - 1.0, 0.0), 1.0);
+  }`;
+
+  const PRESENT = `#version 300 es
+  precision highp float;
+  uniform sampler2D uAcc, uBright; uniform vec2 uRes;
+  out vec4 o;
+  vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+  void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    vec4 a = texelFetch(uAcc, p, 0);
+    vec3 c = a.rgb / max(a.a, 1.0);
+    vec2 uv = gl_FragCoord.xy / uRes;
+    // bloom: blurry mip levels of the bright pass, wide and soft
+    vec3 bloom = textureLod(uBright, uv, 2.0).rgb * 0.3 + textureLod(uBright, uv, 3.0).rgb * 0.3 +
+                 textureLod(uBright, uv, 4.0).rgb * 0.25 + textureLod(uBright, uv, 5.0).rgb * 0.2 + textureLod(uBright, uv, 6.0).rgb * 0.15;
+    c += bloom * 2.2;
+    c *= 1.08; // exposure
+    c = aces(c);
+    vec2 q = uv - 0.5;
+    c *= 1.0 - dot(q, q) * 0.5;
+    c = pow(c, vec3(1.0 / 2.2));
+    c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+    o = vec4(c, 1.0);
+  }`;
+
+  function program(fs) {
+    const pr = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      gl.attachShader(pr, s);
+    }
+    gl.bindAttribLocation(pr, 0, 'p');
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(pr));
+    return pr;
+  }
+  const trace = program(TRACE), present = program(PRESENT), bright = program(BRIGHT);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  function tex3d(unit, w, h, d, internal, format, src) {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_3D, t);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(gl.TEXTURE_3D, 0, internal, w, h, d, 0, format, gl.UNSIGNED_BYTE, src);
+    return t;
+  }
+  tex3d(0, nx, ny, nz, gl.RGBA8, gl.RGBA, rgba);
+  tex3d(1, NB[0], NB[1], NB[2], gl.R8, gl.RED, occ);
+
+  const targets = [0, 1].map(() => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, WIDTH, HEIGHT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    return { t, fb };
+  });
+
+  gl.useProgram(trace);
+  const u = (n) => gl.getUniformLocation(trace, n);
+  gl.uniform1i(u('uVox'), 0); gl.uniform1i(u('uOcc'), 1); gl.uniform1i(u('uPrev'), 2);
+  gl.uniform3i(u('uN'), nx, ny, nz); gl.uniform3i(u('uNB'), ...NB);
+  gl.uniform3f(u('uOrigin'), ...origin); gl.uniform1f(u('uStep'), step);
+  gl.uniform2f(u('uRes'), WIDTH, HEIGHT);
+  gl.uniform3f(u('uCamPos'), ...CAMERA.position); gl.uniform3f(u('uCamF'), ...F); gl.uniform3f(u('uCamR'), ...R); gl.uniform3f(u('uCamU'), ...U);
+  gl.uniform1f(u('uTanHalf'), Math.tan((CAMERA.fov * Math.PI) / 360));
+  gl.uniform1f(u('uFocus'), focus); gl.uniform1f(u('uAperture'), 0.16);
+  gl.uniform3f(u('uSun'), ...SUN);
+  gl.uniform3f(u('uLantern'), ...glow.c);
+  gl.uniform3fv(u('uWinC'), windows.flatMap((w) => w.c));
+  gl.uniform3fv(u('uWinN'), windows.flatMap((w) => w.n));
+  gl.uniform3fv(u('uWinU'), windows.flatMap((w) => w.u));
+  gl.uniform3fv(u('uWinV'), windows.flatMap((w) => w.v));
+  const uFrame = u('uFrame');
+  gl.uniform1i(u('uDebug'), +(params.get('debug') ?? 0));
+
+  gl.viewport(0, 0, WIDTH, HEIGHT);
+  let frame = 0, cur = 0;
+  function sample() {
+    gl.useProgram(trace);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targets[1 - cur].fb);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, targets[cur].t);
+    gl.uniform1i(uFrame, frame);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    cur = 1 - cur;
+    frame++;
+  }
+  const brightTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, brightTex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(WIDTH)), gl.RGBA16F, WIDTH, HEIGHT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const brightFb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, brightFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, brightTex, 0);
+  function show() {
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, targets[cur].t);
+    gl.useProgram(bright);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, brightFb);
+    gl.uniform1i(gl.getUniformLocation(bright, 'uAcc'), 2);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, brightTex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.useProgram(present);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.uniform1i(gl.getUniformLocation(present, 'uAcc'), 2);
+    gl.uniform1i(gl.getUniformLocation(present, 'uBright'), 3);
+    gl.uniform2f(gl.getUniformLocation(present, 'uRes'), WIDTH, HEIGHT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  // Pace the GPU with fences (gl.finish doesn't block in Chrome): a batch of samples, wait for
+  // it to finish, size the next batch to ~150 ms so the GPU never gets a huge queue.
+  let perFrame = 1;
+  function waitFence() {
+    const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    return new Promise((resolve) => {
+      const poll = () => {
+        const st = gl.clientWaitSync(f, 0, 0);
+        if (st === gl.TIMEOUT_EXPIRED) setTimeout(poll, 2);
+        else { gl.deleteSync(f); resolve(); }
+      };
+      poll();
+    });
+  }
+  async function run() {
+    await waitFence(); // uploads
+    console.warn(`setup ${((performance.now() - start) / 1000).toFixed(1)} s`);
+    const t1 = performance.now();
+    while (performance.now() - start < budget && frame < MAX_SPP) {
+      const t0 = performance.now();
+      for (let i = 0; i < perFrame; i++) sample();
+      await waitFence();
+      const dt = performance.now() - t0;
+      if (frame < 3) console.warn(`batch of ${perFrame}: ${dt.toFixed(0)} ms`);
+      perFrame = Math.max(1, Math.min(16, Math.round((perFrame * 150) / Math.max(dt, 1))));
+    }
+    show();
+    await waitFence();
+    const secs = (performance.now() - t1) / 1000;
+    console.warn(`${frame} spp in ${secs.toFixed(1)} s (${((secs * 1000) / frame).toFixed(0)} ms per sample)`);
+    document.title += ` (${frame} spp)`;
+    ready();
+  }
+  run();
+</script>

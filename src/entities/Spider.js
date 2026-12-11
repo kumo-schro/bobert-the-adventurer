@@ -19,6 +19,17 @@ export class Spider extends Monster {
     part(this.body, [0.7, 0.42, 0.8], purple, [0, 0.45, -0.15]); // abdomen
     part(this.body, [0.5, 0.36, 0.42], dark, [0, 0.42, 0.42]); // head
     part(this.body, [0.3, 0.1, 0.3], '#ff9f43', [0, 0.68, -0.2]); // orange stripe
+    // Small-block details: fangs, an hourglass spot, a fuzz of bristles and a pointed spinneret.
+    for (const side of [-1, 1]) {
+      part(this.body, [0.08, 0.16, 0.08], '#1a1228', [side * 0.09, 0.26, 0.6]); // fangs
+      part(this.body, [0.05, 0.06, 0.05], '#e8e1d2', [side * 0.09, 0.16, 0.62]); // their white tips
+    }
+    part(this.body, [0.16, 0.06, 0.12], '#ff9f43', [0, 0.68, 0.02]); // hourglass spot
+    part(this.body, [0.1, 0.06, 0.08], '#ff9f43', [0, 0.68, -0.4]);
+    for (const [x, z] of [[-0.25, 0.05], [0.24, -0.1], [-0.2, -0.42], [0.22, -0.4], [0, -0.5], [-0.05, 0.15]]) {
+      part(this.body, [0.05, 0.07, 0.05], dark, [x, 0.69, z]); // bristles
+    }
+    part(this.body, [0.22, 0.18, 0.12], dark, [0, 0.38, -0.6]); // spinneret
     for (const side of [-1, 1]) {
       part(this.body, [0.1, 0.1, 0.04], '#ff3b3b', [side * 0.12, 0.5, 0.64], { emissive: '#ff3b3b' }); // eyes
       part(this.body, [0.07, 0.07, 0.04], '#ff3b3b', [side * 0.2, 0.42, 0.64], { emissive: '#ff3b3b' });
@@ -28,6 +39,8 @@ export class Spider extends Monster {
         hip.rotation.y = side * (0.3 - i * 0.35);
         part(hip, [0.5, 0.08, 0.08], dark, [side * 0.25, 0.08, 0]); // upper leg
         part(hip, [0.08, 0.45, 0.08], dark, [side * 0.48, -0.15, 0]); // lower leg
+        part(hip, [0.12, 0.12, 0.12], purple, [side * 0.48, 0.08, 0]); // knee
+        part(hip, [0.06, 0.08, 0.06], '#ff9f43', [side * 0.48, -0.36, 0]); // a band near the foot
         this.body.add(hip);
         this.legs.push({ hip, side, phase: i * 1.6 });
       }

@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>03 · Claymation</title>
+<!--
+  Pitch: The whole island sculpted from squishy plasticine, like a stop-motion film set:
+  Bobert and the slime are hand-made clay figures with thumbprints, sitting on a lumpy clay
+  island in a swirly clay sea, under warm studio lights on a paper backdrop.
+
+  Techniques:
+  - Raw WebGL2, no three.js: one fragment shader ray-marches a signed-distance version of the scene.
+  - The SDF is generated in JS from scene.js PRIMS: every group's parts are joined with smooth-min
+    (Bobert's limbs melt into his body, the tree blobs into one puff, the slime and rocks into
+    the ground), boxes are rounded, and a low-frequency "lump" wobble makes them hand-made.
+  - Land and sea are one heightfield (smooth-max of terrain and sculpted wave ridges), cut into
+    a lumpy round slab that melts onto a seamless paper sweep (a quarter-cylinder SDF).
+  - Bump mapping from a procedural relief: Voronoi-scattered thumbprints with fine ridges,
+    sculpting-tool strokes, shingle/plank/pine-layer grooves; marbled colour variation.
+  - Lighting: wrap diffuse with a warm subsurface tint, warm key + cool fill + back rim,
+    soft ray-marched shadows from a jittered area light, 6-tap SDF AO, glossy Blinn specular.
+  - Progressive: 48 jittered frames (~15 s) (pixel, thin-lens aperture, light position) accumulated into
+    a float buffer, so edges are clean and there is a slight depth of field focused on Bobert.
+    ACES tonemap, vignette and a little film grain.
+
+  For the game: not as-is. A full-screen SDF march of the whole scene costs ~60-150 ms per
+  frame on a mid laptop at 1600x900 (and the game's world is far bigger than this diorama).
+  The look can be approximated in a mesh renderer: smooth (marching-cubes / surface-nets) meshes
+  instead of blocks, a tileable thumbprint normal map, wrap diffuse + soft studio lights, and
+  stepped 12 fps "stop motion" animation for characters. Effort: large (new mesher + models);
+  risk: smooth terrain changes how block building/digging reads.
+-->
+<script type="module">
+  import { run } from './03-clay.js';
+  run({ frames: 48 });
+</script>

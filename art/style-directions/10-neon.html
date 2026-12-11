@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>10 · Bioluminescent night</title>
+<!--
+  Pitch: Night falls on Bobert's island and everything starts to glow: the block edges shine
+  like glow-sticks, mushrooms and grass tips light up, thousands of fireflies drift about,
+  and the still sea mirrors a dancing aurora. Cosy and magical, with warm windows and a
+  lantern to show the way home.
+
+  Techniques:
+  - three.js, scene.voxelize(0.5) through a custom mesher that stores, for every face, which of
+    its four edges is a convex block edge; the terrain shader (MeshStandardMaterial +
+    onBeforeCompile) turns those into thin HDR emissive outlines (colour by material, brighter
+    near the water) plus glowing moss speckles on the grass.
+  - Objects via primMeshes with a fresnel-rim emissive material (glowing leaf/pine/roof rims),
+    a glowing sword, emissive windows/lantern, and a custom slime shader (bright core, glowing
+    skin, bubbles) with a green point light inside.
+  - Sky dome shader: violet gradient, three layers of hashed stars and a ray-marched
+    triangle-noise aurora (40 layered samples). The camera looks down, so it's seen mirrored.
+  - Sea: three.js Reflector with a custom shader: ripple-distorted projective reflection,
+    fresnel, glowing plankton wave bands driven by the GLSL terrainHeight (depth), shore foam,
+    random plankton sparks, slight transparency over shallows.
+  - 1,600 instanced grass blades with glowing tips, glowing peg flowers, 12 mushroom clusters
+    (each with a small point light), 2,200 additive GPU-point fireflies with soft sprites.
+  - Lights: dim blue moon with shadows, a shadow-casting warm lantern, window lights, slime light.
+  - HDR (half-float, 4x MSAA) -> UnrealBloomPass -> cool grade + vignette -> ACES -> sRGB.
+
+  For the game: yes, this one runs in real time as is (one frame, ~4-7 ms on a mid laptop:
+  the mirror re-renders the scene, and there's bloom and ~20 point lights). The edge-glow
+  needs the mesher to emit edge flags (cheap, done at chunk build). A night mode or "glow
+  biome" is a natural fit. Risks: Reflector doubles draw calls (could use SSR or a lower-res
+  mirror), many point lights need clustered/forward+ lighting at game scale, and kids must
+  still be able to see enemies: keep monsters brightly rimmed.
+-->
+<script type="module">
+  import { run } from './10-neon.js';
+  run();
+</script>

@@ -1,0 +1,341 @@
+<!doctype html>
+<!--
+  06 · Oil painting
+
+  Pitch: Bobert's island as a living oil painting: thick buttery brush strokes you could almost
+  touch, golden late-afternoon light and soft violet shadows, a big glowing sky full of clouds.
+  Like stepping into a picture hanging in a cosy museum.
+
+  Techniques:
+  - Smooth terrain mesh + round primitives into a float G-buffer (kit 05-07), soft PCF sun shadow
+    map from a lower golden-hour sun, SSAO.
+  - Lighting pass in linear light: warm sun, violet sky fill, green ground bounce, world-space noise
+    that varies the "paint mix" (yellow-greens to blue-greens), painted sky (belt-of-Venus gradient,
+    domain-warped fbm cumulus lit from behind the viewer), sea that mirrors the sky with sun glints.
+  - Structure tensor (Sobel → separable Gaussian smoothing → eigenvectors: flow direction and
+    anisotropy).
+  - Anisotropic Kuwahara filter with polynomial sector weights (8 sectors, Kyprianidis et al.),
+    radius ~14 px on the landscape, shrinking to ~3 px around Bobert, the slime and the lantern (a
+    detail mask from the group ids), so faces stay readable.
+  - Brush strokes: line integral convolution of two noise octaves along the flow field gives bristle
+    streaks and stroke-sized dabs; they modulate the colour slightly and form a paint height map.
+  - Impasto: the height (luminance + streaks + canvas) is lit with a raking light: relief shading and
+    glossy highlights on the thick light strokes. Procedural canvas weave shows through thin dark
+    paint. Warm varnish grade and a soft vignette.
+
+  For the game: possible but heavy. The Kuwahara pass dominates: at 1080p with radius 14 it's
+  ~20–40 ms on a mid laptop GPU, so it would need half resolution (strokes look fine at half res with radius ~7, ~8x
+  cheaper) or the faster non-anisotropic generalized Kuwahara. Total maybe 6–10 ms at half
+  res. Effort: medium-high. Risks: temporal stability (strokes "boil" when the camera moves: lock the
+  LIC noise to world space or accept it as a feature), small UI-relevant things (monsters, pickups)
+  getting smeared, and text/health bars must be drawn after the filter.
+-->
+<meta charset="utf-8" />
+<title>06 · Oil painting</title>
+<script type="module">
+  import { renderGBuffer, ambientOcclusion, pass, target, THREE, W, H } from './05-07-kit.js';
+  import { PRIMS } from './scene.js';
+  import { ready } from './common.js';
+
+  const SUN = [0.72, 0.4, 0.48];
+  const { renderer, camera, gbuf, sunDir } = renderGBuffer({ sunDir: SUN, shadowSoft: 3.5, bend: 0.0055, bendStart: 25, tuftScale: 1.2, flowerScale: 1.9 });
+  const [g0, g1, g2, g3] = gbuf.textures;
+  const ao = ambientOcclusion(renderer, camera, gbuf, { radius: 1.6, strength: 1.2 });
+  const groupNames = [...new Set(PRIMS.map((p) => p.group))];
+  const detailGroups = ['bobert', 'sword', 'slime', 'lantern'].map((n) => groupNames.indexOf(n) + 1);
+
+  // 1. Lit colour (display-referred, 0..1)
+  const lit = target();
+  pass(/* glsl */ `
+uniform sampler2D g0, g1, g2, g3, ao;
+uniform vec3 sunDir, camPos;
+vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }
+float cloudDens(vec2 px) {
+  // a few big cumulus heaps (soft ellipses), eroded by fbm
+  vec3 B[7] = vec3[](vec3(180.0, 690.0, 170.0), vec3(420.0, 760.0, 150.0), vec3(330.0, 830.0, 110.0),
+                     vec3(1050.0, 720.0, 190.0), vec3(1280.0, 800.0, 150.0), vec3(1480.0, 700.0, 120.0), vec3(780.0, 860.0, 120.0));
+  float d = 0.0;
+  for (int i = 0; i < 7; i++) {
+    vec2 q = (px - B[i].xy) / vec2(B[i].z * 1.5, B[i].z * 0.75);
+    q.y = q.y < 0.0 ? q.y * 2.2 : q.y; // flatter bellies
+    d += exp(-dot(q, q) * 1.6);
+  }
+  d += (fbm(px / 140.0 + 2.0) - 0.5) * 0.9 + (vnoise(px / 40.0) - 0.5) * 0.25;
+  return d;
+}
+vec3 skyCol(vec2 px) {
+  float y = px.y / res.y;
+  vec3 horizon = vec3(1.0, 0.82, 0.62), mid = vec3(0.68, 0.78, 0.98), top = vec3(0.36, 0.55, 0.95);
+  vec3 c = mix(horizon, mid, smoothstep(0.64, 0.82, y));
+  c = mix(c, top, smoothstep(0.8, 1.0, y));
+  // warm glow toward the sun side (right)
+  c = mix(c, vec3(1.0, 0.86, 0.6), smoothstep(0.6, 1.0, px.x / res.x) * (1.0 - smoothstep(0.6, 0.95, y)) * 0.5);
+  float d = cloudDens(px);
+  float cl = smoothstep(0.42, 0.62, d);
+  // light from above-right: compare with the density a little toward the light
+  float toward = cloudDens(px + vec2(28.0, 34.0));
+  float lit = clamp(0.6 + (d - toward) * 1.6, 0.0, 1.0);
+  vec3 cloudLit = vec3(1.0, 0.94, 0.8), cloudShade = vec3(0.66, 0.6, 0.86), rim = vec3(1.0, 0.8, 0.55);
+  vec3 cc = mix(cloudShade, cloudLit, smoothstep(0.25, 0.75, lit));
+  cc = mix(cc, rim, smoothstep(0.62, 0.42, d) * 0.6);
+  c = mix(c, cc, cl);
+  return toLin(c);
+}
+void main() {
+  vec2 px = gl_FragCoord.xy; ivec2 ip = ivec2(px);
+  vec4 A = texelFetch(g0, ip, 0), N4 = texelFetch(g1, ip, 0), P = texelFetch(g2, ip, 0), I = texelFetch(g3, ip, 0);
+  vec3 col;
+  if (P.w <= 0.0) { col = skyCol(px); }
+  else if (I.w == 1.0) {
+    // Sea: reflects the sky, deeper near the island, glints of sun
+    vec3 V = normalize(P.xyz - camPos);
+    float wob = fbm(P.xz * vec2(0.35, 1.2)) - 0.5;
+    vec3 n = normalize(vec3(wob * 0.25, 1.0, (fbm(P.xz * 0.5 + 9.0) - 0.5) * 0.25));
+    vec3 R = reflect(V, n);
+    float fres = 0.06 + 0.94 * pow(1.0 - max(dot(-V, n), 0.0), 5.0);
+    // fake sky reflection: map R.y to the sky colours
+    vec3 refl = toLin(mix(vec3(1.0, 0.8, 0.64), vec3(0.6, 0.7, 0.96), smoothstep(0.05, 0.9, R.y)));
+    vec3 deep = toLin(vec3(0.1, 0.42, 0.72)), shallow = toLin(vec3(0.18, 0.72, 0.7));
+    float wd = I.z;
+    vec3 body = mix(shallow, deep, smoothstep(0.3, 2.6, wd));
+    body = mix(body, toLin(vec3(0.85, 0.78, 0.55)), (1.0 - smoothstep(0.1, 0.5, wd)) * 0.6);
+    col = mix(body, refl, fres);
+    col *= mix(0.55, 1.0, N4.w);
+    float foam = 1.0 - smoothstep(0.08, 0.35 + 0.15 * vnoise(P.xz * 3.0), wd);
+    col = mix(col, toLin(vec3(1.0, 0.96, 0.88)), foam * 0.85);
+    col *= 1.0 + (vnoise(px / vec2(16.0, 5.0)) - 0.5) * 0.35;
+    float glint = smoothstep(0.62, 0.8, vnoise(P.xz * vec2(1.5, 5.0))) * fres;
+    col += toLin(vec3(1.0, 0.85, 0.6)) * glint * 0.5;
+    col = mix(col, toLin(vec3(1.0, 0.82, 0.7)), smoothstep(40.0, 110.0, P.w) * 0.55);
+  } else {
+    vec3 n = normalize(N4.xyz);
+    float mat = A.a;
+    vec3 alb = toLin(A.rgb);
+    // paint mixing: low-frequency hue/value variation in world space
+    float v1 = fbm3(P.xz * 0.18 + P.y * 0.1), v2 = vnoise(P.xz * 0.9 + 3.0);
+    if (mat < 1.5 || I.w == 2.0) { // grass: yellow-green to blue-green
+      alb = mix(toLin(vec3(0.5, 0.64, 0.24)), toLin(vec3(0.2, 0.48, 0.36)), v1);
+      alb *= 0.85 + 0.3 * v2;
+      if (I.w == 2.0) alb *= vec3(0.75, 0.9, 0.7);
+    } else if (mat > 7.5 && mat < 9.5) { // foliage
+      alb = mat < 8.5 ? mix(toLin(vec3(0.3, 0.6, 0.22)), toLin(vec3(0.16, 0.45, 0.32)), v2) : toLin(vec3(0.13, 0.36, 0.3));
+    } else {
+      alb *= 0.9 + 0.2 * v2;
+    }
+    // leafy clumps: wobble the normals of the foliage so it breaks into lit and shaded masses
+    if (mat > 7.5 && mat < 9.5) {
+      vec3 j = vec3(vnoise(P.xy * 1.4 + 1.0), vnoise(P.zy * 1.4 + 5.0), vnoise(P.xz * 1.4 + 9.0)) - 0.5;
+      n = normalize(n + j * 1.6);
+    }
+    // stroke-scale jitter in the paint (screen space) so the Kuwahara filter forms dabs
+    vec3 jit = vec3(vnoise(px / 9.0), vnoise(px / 9.0 + 31.0), vnoise(px / 13.0 + 57.0)) - 0.5;
+    alb *= 1.0 + vec3(jit.x * 0.22, jit.y * 0.16, jit.z * 0.2) + (vnoise(px / 26.0 + 3.0) - 0.5) * 0.25;
+    float occ = texelFetch(ao, ip, 0).r;
+    float sh = N4.w;
+    float ndl = dot(n, sunDir);
+    float diff = max(ndl, 0.0) * sh;
+    float wrap = max(ndl * 0.5 + 0.5, 0.0);
+    vec3 sunC = vec3(1.0, 0.68, 0.34) * 3.3;
+    vec3 skyC = vec3(0.45, 0.4, 0.85) * 0.7;
+    vec3 bounce = vec3(0.45, 0.5, 0.22) * 0.35;
+    vec3 amb = mix(bounce, skyC, n.y * 0.5 + 0.5) * occ * (0.6 + 0.4 * wrap);
+    col = alb * (sunC * diff + amb);
+    // violet shadow glaze: the unlit side picks up the sky's colour
+    col += vec3(0.07, 0.04, 0.15) * (1.0 - diff) * occ;
+    // flowers: dabs of pure colour (poppies and buttercups)
+    if (I.w == 3.0 && mat > 25.5) col = alb * (sunC * 0.55 + vec3(0.5)) * 1.1;
+    // emissive windows and lantern
+    if (mat > 12.5 && mat < 13.5) col = toLin(vec3(1.0, 0.8, 0.42)) * 1.6;
+    if (mat > 24.5 && mat < 25.5) col = toLin(vec3(1.0, 0.82, 0.5)) * 3.0;
+    // specular on slime and steel
+    vec3 V = normalize(camPos - P.xyz);
+    if ((mat > 19.5 && mat < 20.5) || (mat > 21.5 && mat < 22.5)) col += sunC * pow(max(dot(n, normalize(sunDir + V)), 0.0), 40.0) * sh * 0.6;
+    // aerial perspective: distant things drift toward the sky colour
+    col = mix(col, toLin(vec3(0.85, 0.72, 0.75)), smoothstep(30.0, 75.0, P.w) * 0.35);
+  }
+  // lantern glow halo
+  // tone map (soft shoulder) and back to display
+  col = col / (1.0 + col * 0.45);
+  col = pow(col * 1.2, vec3(1.0 / 2.2));
+  fragColor = vec4(col, 1.0);
+}`, { g0, g1, g2, g3, ao, sunDir, camPos: camera.position }).render(renderer, lit);
+
+  // 2. Structure tensor (Sobel on colour) and detail mask
+  const tensor = target({ type: THREE.FloatType });
+  pass(/* glsl */ `
+uniform sampler2D src, g3; uniform vec4 detail;
+void main() {
+  vec2 t = 1.0 / res;
+  vec3 a = texture(src, vUv + t * vec2(-1, -1)).rgb, b = texture(src, vUv + t * vec2(0, -1)).rgb, c = texture(src, vUv + t * vec2(1, -1)).rgb;
+  vec3 d = texture(src, vUv + t * vec2(-1, 0)).rgb, f = texture(src, vUv + t * vec2(1, 0)).rgb;
+  vec3 g = texture(src, vUv + t * vec2(-1, 1)).rgb, h = texture(src, vUv + t * vec2(0, 1)).rgb, i = texture(src, vUv + t * vec2(1, 1)).rgb;
+  vec3 gx = (c + 2.0 * f + i - a - 2.0 * d - g) / 4.0;
+  vec3 gy = (g + 2.0 * h + i - a - 2.0 * b - c) / 4.0;
+  // detail mask: is a character/lantern within ~14 px?
+  float m = 0.0;
+  for (int k = 0; k < 24; k++) {
+    float fk = float(k);
+    vec2 o = vec2(cos(fk * 2.39996), sin(fk * 2.39996)) * sqrt((fk + 0.5) / 24.0) * 14.0;
+    float gid = texelFetch(g3, ivec2(gl_FragCoord.xy + o), 0).y;
+    if (abs(gid - detail.x) < 0.5 || abs(gid - detail.y) < 0.5 || abs(gid - detail.z) < 0.5 || abs(gid - detail.w) < 0.5) m += 1.0 / 6.0;
+  }
+  fragColor = vec4(dot(gx, gx), dot(gy, gy), dot(gx, gy), clamp(m, 0.0, 1.0));
+}`, { src: lit.texture, g3, detail: new THREE.Vector4(...detailGroups) }).render(renderer, tensor);
+
+  const blurT = /* glsl */ `
+uniform sampler2D src; uniform vec2 dir; uniform float sigma; uniform int final;
+void main() {
+  vec4 s = vec4(0.0); float ws = 0.0;
+  int R = int(ceil(sigma * 2.5));
+  for (int i = -R; i <= R; i++) { float w = exp(-float(i * i) / (2.0 * sigma * sigma)); s += texture(src, vUv + dir * float(i) / res) * w; ws += w; }
+  s /= ws;
+  if (final == 1) {
+    // eigenvectors: t = flow (along edges), A = anisotropy
+    float E = s.x, F = s.z, G = s.y;
+    float disc = sqrt((E - G) * (E - G) + 4.0 * F * F);
+    float l1 = 0.5 * (E + G + disc), l2 = 0.5 * (E + G - disc);
+    vec2 v = vec2(l1 - E, -F);
+    vec2 t = length(v) > 0.0 ? normalize(v) : vec2(0.0, 1.0);
+    float A = l1 + l2 > 0.0 ? (l1 - l2) / (l1 + l2) : 0.0;
+    fragColor = vec4(t, A, s.w);
+  } else fragColor = s;
+}`;
+  const tmpT = target({ type: THREE.FloatType });
+  const flow = target({ type: THREE.FloatType });
+  pass(blurT, { src: tensor.texture, dir: new THREE.Vector2(1, 0), sigma: 3.0, final: 0 }).render(renderer, tmpT);
+  pass(blurT, { src: tmpT.texture, dir: new THREE.Vector2(0, 1), sigma: 3.0, final: 1 }).render(renderer, flow);
+
+  // 3. Anisotropic Kuwahara (polynomial sector weights)
+  const kuwa = target();
+  pass(/* glsl */ `
+uniform sampler2D src, flow; uniform float radius, minRadius;
+void main() {
+  vec4 fl = texture(flow, vUv);
+  vec2 t = fl.xy; float A = fl.z;
+  float r = mix(radius, minRadius, fl.w) * (0.85 + 0.3 * vnoise(gl_FragCoord.xy / 60.0));
+  float alpha = 1.0;
+  float a = r * clamp((alpha + A) / alpha, 0.1, 2.0);
+  float b = r * clamp(alpha / (alpha + A), 0.1, 2.0);
+  float cphi = t.x, sphi = -t.y; // rotate so the long axis follows the flow
+  mat2 R = mat2(cphi, sphi, -sphi, cphi);
+  mat2 S = mat2(0.5 / a, 0.0, 0.0, 0.5 / b);
+  mat2 SR = S * R;
+  int maxX = int(sqrt(a * a * cphi * cphi + b * b * sphi * sphi));
+  int maxY = int(sqrt(a * a * sphi * sphi + b * b * cphi * cphi));
+  float zeta = 0.33;
+  float zeroCross = 0.58;
+  float sinZ = sin(zeroCross);
+  float eta = (zeta + cos(zeroCross)) / (sinZ * sinZ);
+  vec4 m[8]; vec3 s[8];
+  for (int k = 0; k < 8; k++) { m[k] = vec4(0.0); s[k] = vec3(0.0); }
+  for (int y = -maxY; y <= maxY; y++) for (int x = -maxX; x <= maxX; x++) {
+    vec2 v = SR * vec2(float(x), float(y));
+    if (dot(v, v) > 0.25) continue;
+    vec3 c = texture(src, vUv + vec2(float(x), float(y)) / res).rgb;
+    float w[8]; float sum = 0.0, z, vxx, vyy;
+    vxx = zeta - eta * v.x * v.x; vyy = zeta - eta * v.y * v.y;
+    z = max(0.0, v.y + vxx); w[0] = z * z; sum += w[0];
+    z = max(0.0, -v.x + vyy); w[2] = z * z; sum += w[2];
+    z = max(0.0, -v.y + vxx); w[4] = z * z; sum += w[4];
+    z = max(0.0, v.x + vyy); w[6] = z * z; sum += w[6];
+    vec2 v2 = 0.70710678 * vec2(v.x - v.y, v.x + v.y);
+    vxx = zeta - eta * v2.x * v2.x; vyy = zeta - eta * v2.y * v2.y;
+    z = max(0.0, v2.y + vxx); w[1] = z * z; sum += w[1];
+    z = max(0.0, -v2.x + vyy); w[3] = z * z; sum += w[3];
+    z = max(0.0, -v2.y + vxx); w[5] = z * z; sum += w[5];
+    z = max(0.0, v2.x + vyy); w[7] = z * z; sum += w[7];
+    float g = exp(-3.125 * dot(v, v)) / max(sum, 1e-6);
+    for (int k = 0; k < 8; k++) { float wk = w[k] * g; m[k] += vec4(c * wk, wk); s[k] += c * c * wk; }
+  }
+  vec4 o = vec4(0.0);
+  for (int k = 0; k < 8; k++) {
+    if (m[k].w <= 0.0) continue;
+    vec3 mu = m[k].rgb / m[k].w;
+    vec3 sg = abs(s[k] / m[k].w - mu * mu);
+    float sigma2 = sg.r + sg.g + sg.b;
+    float w = pow(sigma2 + 2e-4, -4.0);
+    o += vec4(mu * w, w);
+  }
+  fragColor = vec4(o.rgb / max(o.w, 1e-6), 1.0);
+}`, { src: lit.texture, flow: flow.texture, radius: 14.0, minRadius: 2.5 }).render(renderer, kuwa);
+
+  // 4. Brush strokes: LIC of noise along the flow → streaks; paint height
+  const strokes = target();
+  pass(/* glsl */ `
+uniform sampler2D src, flow, g2;
+vec2 dirAt(vec2 p) {
+  vec4 f = texture(flow, p / res);
+  vec2 hand = normalize(vec2(0.8, 0.6 + 0.5 * (vnoise(p / 90.0) - 0.5)));
+  vec2 t = f.xy; if (dot(t, hand) < 0.0) t = -t;
+  return normalize(mix(hand, t, smoothstep(0.08, 0.4, f.z)));
+}
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  vec3 c = texture(src, vUv).rgb;
+  float fine = 0.0, coarse = 0.0, wsum = 0.0;
+  for (int sgn = -1; sgn <= 1; sgn += 2) {
+    vec2 p = px; vec2 d = dirAt(px) * float(sgn);
+    for (int i = 0; i < 20; i++) {
+      float w = 1.0 - float(i) / 20.0;
+      fine += vnoise(p * 0.55) * w;
+      coarse += vnoise(p * 0.09 + 17.0) * w;
+      wsum += w;
+      vec2 dn = dirAt(p);
+      if (dot(dn, d) < 0.0) dn = -dn;
+      d = normalize(mix(d, dn, 0.6));
+      p += d * 1.5;
+    }
+  }
+  fine /= wsum; coarse /= wsum;
+  float streak = (fine - 0.5) * 3.2 + (coarse - 0.5) * 1.8;
+  if (texture(g2, vUv).w <= 0.0) streak *= 0.55; // smoother, blended sky
+  float L = luma(c);
+  vec3 col = c * (1.0 + streak * 0.05);
+  float height = L * 0.45 + streak * 0.2;
+  fragColor = vec4(col, height);
+}`, { src: kuwa.texture, flow: flow.texture, g2 }).render(renderer, strokes);
+
+  // 5. Impasto relief, canvas, varnish
+  pass(/* glsl */ `
+uniform sampler2D src;
+float canvasH(vec2 px) {
+  vec2 q = px / 3.4;
+  vec2 c = floor(q), f = fract(q);
+  float over = mod(c.x + c.y, 2.0);
+  float tx = sin(f.y * 3.14159) * (0.7 + 0.3 * vnoise(q * vec2(0.3, 2.0)));
+  float ty = sin(f.x * 3.14159) * (0.7 + 0.3 * vnoise(q * vec2(2.0, 0.3)));
+  return mix(tx, ty, over) * 0.8 + vnoise(px * 0.6) * 0.2;
+}
+void main() {
+  vec2 px = gl_FragCoord.xy;
+  vec4 C = texture(src, vUv);
+  vec2 t = 1.0 / res;
+  float hl = texture(src, vUv - vec2(t.x, 0)).a, hr = texture(src, vUv + vec2(t.x, 0)).a;
+  float hd = texture(src, vUv - vec2(0, t.y)).a, hu = texture(src, vUv + vec2(0, t.y)).a;
+  float thin = 1.0 - smoothstep(0.15, 0.55, luma(C.rgb));
+  float cw = canvasH(px);
+  float cx = canvasH(px + vec2(1, 0)) - canvasH(px - vec2(1, 0));
+  float cy = canvasH(px + vec2(0, 1)) - canvasH(px - vec2(0, 1));
+  vec3 n = normalize(vec3(-(hr - hl) * 2.6 - cx * 0.3 * (0.5 + thin), -(hu - hd) * 2.6 - cy * 0.3 * (0.5 + thin), 1.0));
+  vec3 L = normalize(vec3(-0.5, 0.6, 0.62));
+  float relief = dot(n, L) / dot(vec3(0, 0, 1), L);
+  vec3 col = C.rgb * mix(1.0, relief, 0.55);
+  // glossy highlights on thick light paint
+  vec3 H = normalize(L + vec3(0, 0, 1));
+  float spec = pow(max(dot(n, H), 0.0), 60.0) * smoothstep(0.45, 0.85, C.a);
+  col += vec3(1.0, 0.95, 0.85) * spec * 0.35;
+  // canvas shows through in the thin darks
+  col *= 1.0 - (1.0 - cw) * 0.12 * thin;
+  // varnish: warm the lights a touch, deepen the darks toward umber, soft vignette
+  col = mix(col, col * vec3(1.04, 1.0, 0.92), 0.6);
+  float lu = luma(col);
+  col = clamp(mix(vec3(lu), col, 1.08), 0.0, 1.0);
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.35);
+  vec2 q = vUv - 0.5;
+  col *= mix(vec3(1.0), vec3(0.72, 0.62, 0.55), smoothstep(0.45, 0.95, length(q * vec2(1.0, 1.25))));
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`, { src: strokes.texture }).render(renderer, null);
+
+  renderer.getContext().finish();
+  ready();
+</script>
