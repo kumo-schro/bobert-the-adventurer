@@ -227,7 +227,7 @@ export class QuestLog extends Entity {
     game.camera.getWorldDirection(_forward);
     const ahead = dx * _forward.x + dz * _forward.z;
     const right = dx * -_forward.z + dz * _forward.x;
-    const distance = Math.round(Math.hypot(dx, dz));
+    const distance = Math.round(Math.hypot(dx, dz) + (to.remaining ?? 0));
     const angle = Math.round(Math.atan2(right, ahead) * 1000) / 1000;
     if (angle !== entry.angle) {
       entry.angle = angle;

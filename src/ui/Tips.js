@@ -73,7 +73,7 @@ export class Tips extends Entity {
 
   update(dt, game) {
     this.cooldown -= dt;
-    if (this.cooldown > 0 || game.questLog.toasts.length || game.bossBar.boss || game.isUiOpen() || game.player.dead || document.body.classList.contains('title-open')) return;
+    if (game.windmill.active || this.cooldown > 0 || game.questLog.toasts.length || game.bossBar.boss || game.isUiOpen() || game.player.dead || document.body.classList.contains('title-open')) return;
     const tip = TIPS.find((t) => !this.seen.has(t.id) && t.when(game));
     if (!tip) return;
     const key = (action) => `${keyName(game.input.bindings[action]?.[0] ?? '?')}`;

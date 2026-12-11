@@ -151,6 +151,7 @@ export function saveData(game) {
       weather: game.weather.save(),
       crystals: [...game.crystals.visited],
       windRoad: game.windRoad.save(),
+      windmill: { ...game.windmill.scores },
       lanternDay: game.fair.spentDay,
       trail: game.trail.save(),
       forgeBuilt: FORGE_SHOP.forgeBuilt,
@@ -187,6 +188,7 @@ function apply(game, data) {
     placePlayer(game, data.player);
     for (const point of game.savePoints) point.resumeAt(game.player.object3d.position);
     game.windRoad.load(data.world.windRoad);
+    game.windmill.load(data.world.windmill);
   } finally {
     game.questLog.toast = toast;
   }

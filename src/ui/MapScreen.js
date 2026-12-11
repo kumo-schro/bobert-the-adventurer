@@ -292,7 +292,8 @@ export class MapScreen extends Entity {
     const entry = log?.entries.get(log.tracked);
     const target = typeof entry?.target === 'function' ? entry.target() : entry?.target;
     const goal = target?.questPosition ?? target?.object3d?.position;
-    const to = goal && this.game.route(goal);
+    const next = goal && this.game.route(goal);
+    const to = next?.destination ?? next;
     if (!to) return;
     const [x, y] = this.toMap(r, to.x, to.z);
     if (x >= 8 && y >= 8 && x <= SIZE - 8 && y <= SIZE - 8) this.star(x, y, 11, '#ffc93c');

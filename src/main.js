@@ -31,6 +31,7 @@ import { Underwater } from './world/Underwater.js';
 import { DreamWorld, DreamPortal } from './world/Dream.js';
 import { Wisp } from './entities/Wisp.js';
 import { Village } from './world/Village.js';
+import { CavePath } from './world/CavePath.js';
 import { Cave } from './world/Cave.js';
 import { StoneCircle } from './world/StoneCircle.js';
 import { Flowers } from './world/Flowers.js';
@@ -209,6 +210,7 @@ game.route = (to) => {
   const here = areaOf(p.x, p.z);
   let there = areaOf(to.x, to.z);
   if (here === there) return to;
+  if (here === 'home' && there === 'cave') return game.windmill?.nextBend(p) ?? cave.entrance;
   if (here !== 'home' && AREAS[there]?.from !== here) return AREAS[here].out; // leave this place first
   while (AREAS[there] && AREAS[there].from !== here) there = AREAS[there].from; // the first step on the way
   return AREAS[there]?.way ?? to;
@@ -809,6 +811,7 @@ game.add(new Npc({ name: FROST.fenn.name, look: LOOKS.angler, lines: FROST.fenn.
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
 game.add(new Trail());
+game.add(new CavePath());
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
 game.add(new Dialog());

@@ -82,6 +82,8 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 
 ## Chapter 2: The mountain cave
 *Checkpoints: `merchant-quest`, `slime-fight`*
+- Green splats and trail signs lead from the market around the forge and up to the cave. The quest arrow follows the lane and the map marks the entrance.
+- At the windmill, stand in the ring and press T to try your weapon’s combo. Try the first attack again, wait for the gold cue, then attack once more. The mill remembers the first lesson and awards a ribbon and 15 coins once per class. Both lessons can be replayed.
 - A tunnel leads into the big mountain on the island.
 - The tunnel has treasure chests and cave spiders (one good slash or two ordinary hits).
 - At the end lives the Gelationus Slime (7 basic hits, fewer if caught resting), with the artifact stuck inside it.

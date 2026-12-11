@@ -117,7 +117,7 @@
     "kind": "message",
     "place": "Crestview Village",
     "when": "Pops up when you take the merchant's quest.",
-    "text": "The Gelationus Slime is hiding in the mountain cave!"
+    "text": "Follow the green splats past the forge and the windmill!"
   },
   "quest.main.toast.slimeDefeated": {
     "speaker": "Message",

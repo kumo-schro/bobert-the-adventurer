@@ -1,0 +1,5 @@
+body.wind-practice .toasts:not(.wind-coach) { visibility: hidden; }
+.wind-coach .toast { background: #172334f2; color: #fff8ea; border: 2px solid #b9efe9; padding: 7px 12px; }
+.drill-lap { font-family: var(--heading); color: #8aebdc; white-space: nowrap; }
+.wind-coach.ready .toast { background: #ffcf53; border-color: #fff5b8; color: #2f213b; }
+.wind-coach.ready .drill-lap { color: #623515; }

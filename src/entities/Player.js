@@ -1479,6 +1479,7 @@ export class Player extends Entity {
 
   /** Sparks trace a wide move's edge. The Sage and Dragon can reach beyond their fists. */
   releaseStrike(game) {
+    game.windmill.beat(this);
     const { move } = this;
     const pos = this.object3d.position;
     if (move.arc === 180) {
@@ -1522,6 +1523,7 @@ export class Player extends Entity {
 
   /** The bolt leaves the staff, straight at the monster we aimed at (or straight ahead). */
   castBolt(game) {
+    game.windmill.beat(this);
     const pos = this.object3d.position;
     let angle = this.model.root.rotation.y;
     const target = this.castTarget?.health > 0 && game.monsters.includes(this.castTarget) ? this.castTarget : null;

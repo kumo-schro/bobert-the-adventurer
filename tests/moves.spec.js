@@ -319,3 +319,69 @@ test('each weapon, book and technique plays the sequence shown in the bag', asyn
   });
   expect(issues).toEqual([]);
 });
+
+test('learn a combo on the cave path, come back for the late beat and earn one ribbon', async ({ page }) => {
+  await openGame(page, { checkpoint: 'merchant-quest', cls: 'mage' });
+  // Stay on the arrow from the merchant. It should guide us around the buildings,
+  // without claiming we've arrived at every turn in the lane.
+  const walk = await page.evaluate(() => {
+    const t = game.test, pos = game.player.object3d.position, stall = game.village.merchantSpot;
+    t.teleport(stall.x + 1.7, stall.z + 1);
+    t.step(.4);
+    const entry = game.questLog.entries.get(game.questLog.tracked);
+    const cave = game.cave.entrance;
+    let early = false, passedMill = false;
+    t.hold('forward');
+    for (let i = 0; i < 1500 && game.areaOf(pos.x, pos.z) !== 'cave'; i++) {
+      const goal = game.route(game.cave.bossSpot);
+      t.aimAt(goal.x, goal.z);
+      t.frame();
+      if (game.windmill.pad.distanceTo(pos) < 3) passedMill = true;
+      if (entry.distanceEl.textContent === 'Here!' && Math.hypot(cave.x - pos.x, cave.z - pos.z) > 5) early = true;
+    }
+    t.releaseAll();
+    return { early, passedMill, area: game.areaOf(pos.x, pos.z) };
+  });
+  expect(walk).toEqual({ early: false, passedMill: true, area: 'cave' });
+  const first = await page.evaluate(() => {
+    const t = game.test, p = game.player, yard = game.windmill;
+    if (!yard) return { active: false };
+    const spot = yard.pad;
+    t.teleport(spot.x, spot.z);
+    t.step(.2);
+    const tracked = game.questLog.tracked;
+    const coins = p.coins;
+    t.press('interact');
+    for (let i = 0; i < p.moves.length; i++) {
+      t.press('swing');
+      t.step(2, () => !p.isAttacking);
+    }
+    return { active: yard.active, combo: yard.progress, stayed: game.questLog.tracked === tracked, coins: p.coins - coins };
+  });
+  expect(first).toEqual({ active: true, combo: 1, stayed: true, coins: 0 });
+  await saveAndLoad(page);
+  const end = await page.evaluate(() => {
+    const t = game.test, p = game.player, yard = game.windmill;
+    t.closeMenus();
+    const resume = yard.progress;
+    t.press('interact');
+    const late = () => {
+      t.press('swing');
+      const cue = t.step(2, () => p.followUp);
+      t.press('swing');
+      t.step(1.5);
+      return cue && !yard.active;
+    };
+    const coins = p.coins;
+    const won = late();
+    const paid = p.coins;
+    t.press('interact');
+    for (let i = 0; i < p.moves.length; i++) {
+      t.press('swing');
+      t.step(2, () => !p.isAttacking);
+    }
+    const replay = late();
+    return { resume, won, paid: paid > coins, replay, once: p.coins === paid };
+  });
+  expect(end).toEqual({ resume: 1, won: true, paid: true, replay: true, once: true });
+});

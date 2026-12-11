@@ -9,7 +9,7 @@ doesn't require changing the test.
 | `start.spec.js` | Start a new adventure as a mage, choose a look, watch the intro to the end and arrive home with the first quest. |
 | `controls.spec.js` | Walk, run, jump, roll, fight, block, charge a bow, swim, sail, recover from a knockout and level up. Switching windows pauses the game and releases input. Phone controls cover movement, dialogue, held attacks, the quest tracker and menus. |
 | `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths. |
-| `moves.spec.js` | Weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. Fast shots hit nearby targets, walls stop shots and splash damage leaves piercing and fan attacks intact. |
+| `moves.spec.js` | The guided path to the cave, a windmill lesson across a reload, weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. Fast shots hit nearby targets, walls stop shots and splash damage leaves piercing and fan attacks intact. |
 | `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. The slime boss changes attacks and shows a hint in the second stage. |
 | `frost.spec.js` | Sail both ways, skate, check local snowfall, guide Mira’s flock, save midway through a bell, resume from the roost crystal, fight the owl and glide. |
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
