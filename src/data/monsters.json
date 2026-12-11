@@ -18,8 +18,8 @@
       },
       "nightDamage": {
         "label": "Extra damage at night",
-        "value": 1,
-        "help": "Every hit a monster does at night takes this much more health."
+        "value": 3,
+        "help": "Every hit a monster does at night takes this much more health (3 is one heart, 1 is a third of a heart)."
       },
       "contactCooldown": {
         "label": "Time before touching you hurts again",
@@ -108,12 +108,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 10,
-        "help": "Sword hits (with the starting sword) to beat it."
+        "value": 30,
+        "help": "Sword hits to beat it: the starting sword does 3 damage per hit, so 30 health is 10 hits."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Hop speed",
@@ -146,11 +146,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 2
+        "value": 6,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Speed",
@@ -176,11 +177,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Hop speed",
@@ -217,11 +219,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Chasing speed",
@@ -265,11 +268,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 5
+        "value": 15,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 3,
+        "value": 9,
         "help": "Its zap. It only zaps you during a lunge, not by bumping into you."
       },
       "speed": {
@@ -333,11 +337,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 10
+        "value": 30,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 3,
+        "value": 9,
         "help": "Its zap. It only zaps you during a lunge, not by bumping into you."
       },
       "speed": {
@@ -401,11 +406,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 10
+        "value": 30,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Slam damage",
-        "value": 5
+        "value": 15
       },
       "speed": {
         "label": "Speed",
@@ -452,11 +458,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 1
+        "value": 3,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Flying speed",
@@ -488,11 +495,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 30
+        "value": 90,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Whirlpool damage",
-        "value": 5,
+        "value": 15,
         "help": "To anyone swimming in the whirlpool..."
       },
       "tickSeconds": {
@@ -527,7 +535,7 @@
       },
       "biteDamage": {
         "label": "Bite damage",
-        "value": 3,
+        "value": 9,
         "help": "When the whirlpool is stopped, it lunges and bites anyone close."
       },
       "biteRange": {
@@ -548,7 +556,7 @@
       },
       "spitDamage": {
         "label": "Water ball damage",
-        "value": 1,
+        "value": 3,
         "help": "While the whirlpool spins, it spits water balls at you if you stay outside it."
       },
       "spitEvery": {
@@ -597,11 +605,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 1
+        "value": 3,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Bite damage",
-        "value": 5
+        "value": 15
       },
       "notice": {
         "label": "Opens its mouth when you're within",
@@ -640,11 +649,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 2
+        "value": 6,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Speed",
@@ -676,11 +686,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 4
+        "value": 12,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Speed",
@@ -707,11 +718,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 2
+        "value": 6,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Hop speed",
@@ -743,11 +755,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Speed",
@@ -785,11 +798,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 8
+        "value": 24,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Spin damage",
-        "value": 10
+        "value": 30
       },
       "spinReach": {
         "label": "Spin reaches",
@@ -838,11 +852,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 70
+        "value": 210,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Slam damage",
-        "value": 5
+        "value": 15
       },
       "notice": {
         "label": "Wakes up when you're within",
@@ -891,12 +906,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 6,
-        "help": "Spin attacks it takes to beat him (each spin does at least 2)."
+        "value": 18,
+        "help": "Health. Each spin attack does at least 6, so 18 is three spins."
       },
       "damage": {
         "label": "Jab damage",
-        "value": 2
+        "value": 6
       },
       "circleDistance": {
         "label": "Circles you at",
@@ -947,11 +962,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 4
+        "value": 12,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Speed",
@@ -996,11 +1012,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 2
+        "value": 6,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Flying speed",
@@ -1033,11 +1050,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Hop speed",
@@ -1074,11 +1092,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 8
+        "value": 24,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Pound damage",
-        "value": 3,
+        "value": 9,
         "help": "To anyone in the circle."
       },
       "poundRadius": {
@@ -1127,15 +1146,16 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 30
+        "value": 90,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Bumping into him",
-        "value": 2
+        "value": 6
       },
       "flameDamage": {
         "label": "Flame damage",
-        "value": 4,
+        "value": 12,
         "help": "His fire breath, to anyone in front of him (once per breath)."
       },
       "flameRange": {
@@ -1172,7 +1192,7 @@
       },
       "biteDamage": {
         "label": "Bite damage",
-        "value": 2,
+        "value": 6,
         "help": "A quick bite when you're close in front of him."
       },
       "biteRange": {
@@ -1216,11 +1236,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Chasing speed",
@@ -1256,11 +1277,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 4
+        "value": 12,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Swimming speed",
@@ -1312,16 +1334,17 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 30
+        "value": 90,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Snap damage",
-        "value": 2,
+        "value": 6,
         "help": "Her quick claw snap, close in front of her (and bumping into her)."
       },
       "slamDamage": {
         "label": "Claw slam damage",
-        "value": 4,
+        "value": 12,
         "help": "Her big claw slam, after a red circle shows where."
       },
       "slamRadius": {
@@ -1417,11 +1440,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 40
+        "value": 120,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Sword sweep damage",
-        "value": 3
+        "value": 9
       },
       "sweepRange": {
         "label": "Sweep reaches",
@@ -1469,11 +1493,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 4
+        "value": 12,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Speed",
@@ -1495,11 +1520,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 8
+        "value": 24,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Hop speed",
@@ -1541,11 +1567,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Flying speed",
@@ -1578,11 +1605,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 9
+        "value": 27,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 4
+        "value": 12
       },
       "speed": {
         "label": "Speed",
@@ -1609,11 +1637,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 12
+        "value": 36,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 4
+        "value": 12
       },
       "speed": {
         "label": "Speed",
@@ -1645,11 +1674,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 24
+        "value": 72,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Pound damage",
-        "value": 6,
+        "value": 18,
         "help": "To anyone in the circle."
       },
       "poundRadius": {
@@ -1693,11 +1723,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 30
+        "value": 90,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Hop speed",
@@ -1738,11 +1769,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 3
+        "value": 9,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Flying speed",
@@ -1794,11 +1826,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 120
+        "value": 360,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 4
+        "value": 12
       },
       "speed": {
         "label": "Hop speed",
@@ -1821,7 +1854,7 @@
       },
       "splitEvery": {
         "label": "Little slimes split off every",
-        "value": 20,
+        "value": 60,
         "help": "health it loses..."
       },
       "splitCount": {
@@ -1839,11 +1872,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 6
+        "value": 18,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Hop speed",
@@ -1880,11 +1914,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 105
+        "value": 315,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 4
+        "value": 12
       },
       "speed": {
         "label": "Flying speed",
@@ -1936,11 +1971,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 140
+        "value": 420,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Pound damage",
-        "value": 6,
+        "value": 18,
         "help": "To anyone in the circle."
       },
       "poundRadius": {
@@ -1988,11 +2024,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 18
+        "value": 54,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Pound damage",
-        "value": 4,
+        "value": 12,
         "help": "To anyone in the circle."
       },
       "poundRadius": {
@@ -2030,11 +2067,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 6
+        "value": 18,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 2
+        "value": 6
       },
       "speed": {
         "label": "Speed",
@@ -2066,11 +2104,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 110
+        "value": 330,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Pound damage",
-        "value": 5,
+        "value": 15,
         "help": "To anyone in the circle."
       },
       "poundRadius": {
@@ -2114,11 +2153,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 95
+        "value": 285,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 4
+        "value": 12
       },
       "speed": {
         "label": "Speed",
@@ -2164,11 +2204,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 120
+        "value": 360,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 5
+        "value": 15
       },
       "speed": {
         "label": "Speed",
@@ -2194,11 +2235,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 2
+        "value": 6,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Damage",
-        "value": 1
+        "value": 3
       },
       "speed": {
         "label": "Floating speed",
@@ -2235,11 +2277,12 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 40
+        "value": 120,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
         "label": "Spell damage",
-        "value": 2,
+        "value": 6,
         "help": "His star bolts and rune circles."
       },
       "boltSpeed": {

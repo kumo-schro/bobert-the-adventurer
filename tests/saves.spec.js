@@ -161,9 +161,9 @@ test('saving at a crystal, then Continue on the title screen, with a new sword i
     const after = describeSave(game);
     // The sword still works.
     const { Slime } = await import('/src/entities/Slime.js');
-    const slime = t.spawn(Slime, { distance: 4, health: 50 });
+    const slime = t.spawn(Slime, { distance: 4, health: 150 });
     t.fight(slime, { seconds: 4 });
-    return { after, hit: 50 - slime.health, title: document.body.classList.contains('title-open') };
+    return { after, hit: 150 - slime.health, title: document.body.classList.contains('title-open') };
   });
   expect(r.title, 'still on the title screen').toBe(false);
   expect(differences(before, r.after)).toEqual([]);

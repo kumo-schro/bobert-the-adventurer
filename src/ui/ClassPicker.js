@@ -1,10 +1,10 @@
 import { Entity } from '../core/Entity.js';
-import { CLASSES, DEFAULT_CLASS, PLAYER, ISLE } from '../config.js';
+import { CLASSES, DEFAULT_CLASS, PLAYER, ISLE, HEART, healthText } from '../config.js';
 import { abilitiesOf } from '../leveling.js';
 
 const coins = (n) => n.toLocaleString('en-US');
 
-const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
+const HEART_SVG = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
 
 /**
  * Pick a class (when a new adventure starts) or a subclass (at the Hall of Paths, after King
@@ -77,7 +77,7 @@ export class ClassPicker extends Entity {
     const p = this.game.player;
     if (this.forSubclass) p.setSubclass(id);
     else p.setClass(id);
-    p.health = Math.max(1, p.maxHealth - this.missing);
+    p.health = Math.max(Math.min(HEART, p.health), p.maxHealth - this.missing);
   }
 
   /** Try a choice on: Bobert changes straight away. */
@@ -129,7 +129,7 @@ export class ClassPicker extends Entity {
     if (!this.forSubclass) {
       p.setClass(this.before);
       p.setSubclass(this.beforeSubclass);
-      p.health = Math.max(1, p.maxHealth - this.missing);
+      p.health = Math.max(Math.min(HEART, p.health), p.maxHealth - this.missing);
     } else this.wear(this.before);
     p.smiteKills = this.smiteBefore.kills;
     p.smiteReady = this.smiteBefore.ready;
@@ -159,7 +159,7 @@ export class ClassPicker extends Entity {
       const health = this.healthWith(c);
       const chosen = id === this.chosen;
       const details = `
-          <span class="class-health" title="${health} health">${HEART.repeat(health)}</span>
+          <span class="class-health" title="${healthText(health)} health">${HEART_SVG.repeat(Math.ceil(health / HEART))}</span>
           <ul>${c.perks.map((perk) => `<li>${perk}</li>`).join('')}</ul>`;
       if (compact) {
         return `

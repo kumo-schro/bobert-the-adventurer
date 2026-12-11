@@ -1,7 +1,7 @@
 // What each shop sells. Each function gets the player and returns the items for the Shop menu
 // (see ui/Shop.js for the fields). Add a new item by adding an entry to a list.
 
-import { FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
+import { healthText, FORGE, FOOD, BOW, BOLT, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
 import { BAKER, PIP_CRYSTAL, WINSTON, ISLE_SHOPS } from './story.js';
 import { text, fill } from './data/db.js';
 
@@ -134,7 +134,7 @@ export const FORGE_SHOP = {
       upgrade({
         name: shop.armor.name,
         icon: shop.armor.icon,
-        description: `${shop.armor.about}: ${FORGE.armorHearts} more health.`,
+        description: `${shop.armor.about}: ${healthText(FORGE.armorHearts)} more health.`,
         price: U.armor,
         owned: player.armor,
         buy: () => player.giveArmor(),
@@ -159,7 +159,7 @@ export function describeWeapon(w, staff) {
     if (w.cooldown && w.cooldown < BOLT.cooldown) bits.push('a shorter rest');
     if (w.range) bits.push('bolts fly twice as far');
   }
-  if (w.heal) bits.push(`beating a monster heals ${w.heal} health`);
+  if (w.heal) bits.push(`beating a monster heals ${healthText(w.heal)} health`);
   if (w.burn) bits.push('burns every monster nearby');
   if (w.freeze) bits.push('freezes monsters');
   if (w.chain) bits.push('lightning jumps to a second monster');
@@ -246,7 +246,7 @@ export const BAKERY_SHOP = {
       name: food.name,
       article: 'a',
       icon: food.icon,
-      description: `${food.heals >= 99 ? 'Heals you all the way' : `Heals ${food.heals} health`}. (You have ${player.food.length}/${FOOD.carry} food.)`,
+      description: `${food.heals >= 99 ? 'Heals you all the way' : `Heals ${healthText(food.heals)} health`}. (You have ${player.food.length}/${FOOD.carry} food.)`,
       price: food.price,
       locked: player.food.length >= FOOD.carry ? 'Bag full' : null,
       lockedMessage: `Your bag is full! You can carry ${FOOD.carry} things. Eat something first (press F).`,

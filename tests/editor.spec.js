@@ -30,6 +30,15 @@ test('a changed monster number reaches monsters that are already out, and new on
   expect(r.back, 'and back to normal when changed back').toEqual(r.before);
 });
 
+test('the debug menu (only when playing locally) links to the editor', async ({ page }) => {
+  await openGame(page);
+  await page.keyboard.press('Backquote');
+  await page.evaluate(() => game.test.step(0.1));
+  const link = page.locator('.debug-menu a.debug-editor');
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('href', '/editor.html');
+});
+
 test('every page of the editor opens', async ({ page }) => {
   await page.goto('/editor.html');
   await expect(page.locator('.tab.active')).toHaveText(/Monsters/);

@@ -72,7 +72,7 @@ test('every class beats a slime with its attack', async ({ page }) => {
     for (const id of Object.keys(CLASSES)) {
       game.player.setClass(id);
       t.step(0.5);
-      const slime = t.spawn(Slime, { distance: 3, health: 3 });
+      const slime = t.spawn(Slime, { distance: 3, health: 9 });
       const fight = t.fight(slime, { seconds: 20 });
       out[id] = fight.beaten;
       t.step(1);
@@ -92,7 +92,7 @@ test('blocking with the shield stops a monster hurting you', async ({ page }) =>
     const standNear = (shield) => {
       t.teleport(-20, 30);
       p.health = p.maxHealth;
-      const slime = t.spawn(Slime, { distance: 2.5, health: 99 });
+      const slime = t.spawn(Slime, { distance: 2.5, health: 297 });
       if (shield) t.hold('shield');
       for (let i = 0; i < 60 * 8; i++) t.face(slime.object3d.position.x, slime.object3d.position.z);
       t.releaseAll();
@@ -112,12 +112,12 @@ test('the bow shoots an arrow that hits', async ({ page }) => {
     const t = game.test;
     t.teleport(-20, 30);
     game.player.giveBow();
-    const slime = t.spawn(Slime, { distance: 7, health: 20 });
+    const slime = t.spawn(Slime, { distance: 7, health: 60 });
     slime.chaseRange = 0; // (stay put)
     t.face(slime.object3d.position.x, slime.object3d.position.z);
     t.press('bow');
     t.step(2);
-    return { hurt: 20 - slime.health };
+    return { hurt: 60 - slime.health };
   });
   expect(r.hurt).toBeGreaterThan(0);
 });
@@ -191,8 +191,8 @@ test('knocked out, then back at the save crystal with full health', async ({ pag
     const t = game.test;
     const p = game.player;
     t.teleport(-20, 30);
-    p.health = 1;
-    const slime = t.spawn(Slime, { distance: 2, health: 99 });
+    p.health = 3;
+    const slime = t.spawn(Slime, { distance: 2, health: 297 });
     const knockedOut = t.step(10, () => p.dead);
     game.remove(slime);
     const back = t.step(10, () => !p.dead);

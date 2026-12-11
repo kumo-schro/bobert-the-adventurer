@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
-import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS } from '../config.js';
+import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART } from '../config.js';
 import { monsterStats } from '../data/db.js';
 import { Pickup } from './Pickup.js';
 
@@ -10,11 +10,13 @@ import { Pickup } from './Pickup.js';
 const ALL = monsterStats('all');
 
 const GRAVITY = 25;
-/** Coins a monster drops: its health plus its damage (at least 1), times COINS.earn. (Masters in a duel drop none: noCoins.) */
-export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, monster.maxHealth + monster.damage) * COINS.earn);
+// Health and damage are counted in thirds of a heart (HEART = 3 is one heart), so rewards divide them by HEART to stay the same as when they were whole hearts.
 
-/** Magic points a monster gives when it's defeated: (its health + its damage) / 4, at least 1. */
-export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / 4));
+/** Coins a monster drops: its health plus its damage (in hearts, at least 1), times COINS.earn. (Masters in a duel drop none: noCoins.) */
+export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, Math.round((monster.maxHealth + monster.damage) / HEART)) * COINS.earn);
+
+/** Magic points a monster gives when it's defeated: (its health + its damage, in hearts) / 4, at least 1. */
+export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / HEART / 4));
 
 /** How long to wait between attacks, sped up by the "all" monsters' attack speed (use it for every attack timer). */
 export const attackTime = (seconds) => seconds / ALL.attackSpeed;
@@ -24,7 +26,7 @@ const MONSTER_STEP_UP = 0.6; // the tallest step a walking monster can climb (a 
 const contactCooldown = () => attackTime(ALL.contactCooldown);
 
 /**
- * The xp a monster gives when it's beaten: its health, plus how much damage its strongest attack
+ * The xp a monster gives when it's beaten: its health (in hearts), plus how much damage its strongest attack
  * does every second (the damage divided by the time between attacks plus the warning before it
  * lands), plus LEVELING.bossBonus for a boss (a monster with a big health bar), rounded, at least 1.
  * A monster that only hurts you by touching uses a touch's damage and contactCooldown(); one that
@@ -34,8 +36,8 @@ const contactCooldown = () => attackTime(ALL.contactCooldown);
 export const monsterXp = (monster) => {
   if (monster.noCoins) return 0;
   const { damage, cooldown, windup } = monster.strongestAttack ?? { damage: monster.damage, cooldown: contactCooldown(), windup: 0 };
-  const perSecond = damage / Math.max(0.1, cooldown + windup);
-  return Math.max(1, Math.round(monster.maxHealth + perSecond + (monster.boss ? LEVELING.bossBonus : 0)));
+  const perSecond = damage / HEART / Math.max(0.1, cooldown + windup);
+  return Math.max(1, Math.round(monster.maxHealth / HEART + perSecond + (monster.boss ? LEVELING.bossBonus : 0)));
 };
 
 /** Run `fn` after `seconds` of game time (a tiny helper entity counts down). */
@@ -110,9 +112,9 @@ export class Monster extends Entity {
     x,
     z,
     y = 0,
-    health = stats ? stats.health : 2,
+    health = stats ? stats.health : 2 * HEART,
     radius = 0.6,
-    damage = stats ? stats.damage : 1,
+    damage = stats ? stats.damage : HEART,
     barHeight = 1.6,
     colors = ['#ffffff'],
     aquatic = false,
@@ -370,12 +372,12 @@ export class Monster extends Entity {
    * Hurt by the player (a sword, an arrow, a Sky Strike...). toPlayer points from us to them.
    * `how.knockback` is how hard it's pushed away (the "all" monsters' otherKnockback if not given).
    */
-  hit(game, toPlayer, damage = 1, how = {}) {
+  hit(game, toPlayer, damage = HEART, how = {}) {
     // Bosses stand their ground: a hit only makes them flinch, so you can't keep them stuck.
     const knockback = (how.knockback ?? ALL.otherKnockback) * (this.boss ? ALL.bossKnockback : 1);
     this.health -= damage;
     this.lastHitAt = game.elapsed;
-    game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), `${damage}`, damage >= 3 ? 'big' : 'damage');
+    game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), `${damage}`, damage >= 3 * HEART ? 'big' : 'damage');
     this.flashTimer = 0.15;
     this.stunTimer = this.boss ? ALL.bossStunTime : ALL.stunTime;
     this.velocity.set(-toPlayer.x * knockback, this.aquatic ? 0 : this.flying ? 2 : knockback > 5 ? 5 : 2.5, -toPlayer.z * knockback); // knocked back
@@ -417,7 +419,7 @@ export class Monster extends Entity {
     // When you're hurt, now and then a little health too.
     const player = game.player;
     if (player.health < player.maxHealth && !this.noCoins && Math.random() < DROPS.healthChance) {
-      game.add(new Pickup('health', where.clone().setY(where.y + 0.6), 1));
+      game.add(new Pickup('health', where.clone().setY(where.y + 0.6), HEART)); // one heart
     }
     // A paladin (and some weapons) get a little health back for every monster beaten.
     const blessing = player.healOnDefeat ?? 0;
@@ -429,7 +431,7 @@ export class Monster extends Entity {
       player.addXp(xp);
       game.floatText?.(player.object3d.position.clone().setY(player.object3d.position.y + 2.2), `+${xp} xp`, 'xp');
     }
-    // Magic points for the dream abilities: (health + damage) / 4, at least 1 (with a magic conduit).
+    // Magic points for the dream abilities: (health + damage, in hearts) / 4, at least 1 (with a magic conduit).
     if (game.player.hasConduit) {
       game.player.addMagic(magicPoints(this));
       game.particles?.burst(where.clone().setY(where.y + 1.2), { count: 10, colors: ['#b47dff', '#7af0ff', '#ffffff'], speed: 3, size: 0.12, gravity: -3 });

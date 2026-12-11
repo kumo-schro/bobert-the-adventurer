@@ -353,6 +353,41 @@ button {
 }
 
 /* Debug menu */
+.debug-editor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 -3px 0 rgba(31, 39, 66, 0.14), 0 0 0 1.5px var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.08s, box-shadow 0.12s;
+}
+
+.debug-editor:hover {
+  transform: translateY(-1px);
+  box-shadow: inset 0 -3px 0 rgba(31, 39, 66, 0.14), 0 0 0 2px var(--gold);
+}
+
+.debug-editor-icon {
+  font-size: 26px;
+}
+
+.debug-editor b {
+  display: block;
+  font-size: 15px;
+}
+
+.debug-editor small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
 .debug-list,
 .debug-cheats {
   display: grid;
@@ -917,6 +952,7 @@ body.picking #app canvas {
 }
 
 .heart {
+  position: relative;
   display: block;
   width: 26px;
   height: 23px;
@@ -924,8 +960,8 @@ body.picking #app canvas {
 
 .heart svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 26px;
+  height: 23px;
   fill: var(--red);
   stroke: #7a0d24;
   stroke-width: 1.1;
@@ -933,17 +969,27 @@ body.picking #app canvas {
   transition: fill 0.2s, transform 0.2s;
 }
 
-.heart.empty svg {
+/* Every heart is three thirds of health: an empty heart underneath, and the red one on top,
+   clipped to the thirds you have left (0, 1/3, 2/3 or all of it). */
+.heart .heart-base {
   fill: rgba(255, 255, 255, 0.12);
   stroke: rgba(255, 255, 255, 0.35);
   filter: none;
+}
+
+.heart-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .hearts.shake {
   animation: shake 0.35s;
 }
 
-.hearts.glow .heart:not(.empty) svg {
+.hearts.glow .heart-fill svg {
   animation: heart-glow 0.5s;
 }
 

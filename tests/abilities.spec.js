@@ -24,7 +24,7 @@ test("knight's Shield Bash: tap block twice to charge, nothing gets through, mon
     const { Slime } = await import('/src/entities/Slime.js');
     const t = game.test;
     const p = game.player;
-    const slime = t.spawn(Slime, { distance: 3, health: 20 });
+    const slime = t.spawn(Slime, { distance: 3, health: 60 });
     t.face(slime.object3d.position.x, slime.object3d.position.z);
     t.press('shield');
     t.step(4 / 60);
@@ -37,7 +37,7 @@ test("knight's Shield Bash: tap block twice to charge, nothing gets through, mon
     const keptGoing = p.velocity.length() >= speed * 0.9;
     const lost = health - p.health;
     t.step(0.6);
-    return { bashing, hurt, lost, keptGoing, slimeLost: 20 - slime.health };
+    return { bashing, hurt, lost, keptGoing, slimeLost: 60 - slime.health };
   });
   expect(r.bashing).toBe(true);
   expect(r.hurt).toBe('blocked');
@@ -61,7 +61,7 @@ test("rogue's Sneak Attack: double damage on a monster that hasn't noticed you (
       return h - m.health;
     };
     // Creep up on a slime, and hit it before it notices.
-    const slime = t.spawn(Slime, { distance: 14, health: 50 });
+    const slime = t.spawn(Slime, { distance: 14, health: 150 });
     t.walkTo(slime.object3d.position.x, slime.object3d.position.z, { within: slime.radius + 1.6 });
     const unaware = !slime.aggro;
     const sneak = hit(slime);
@@ -85,7 +85,7 @@ test("paladin's Divine Smite: every 10th attack that lands (arrows too) does ext
   const r = await page.evaluate(async () => {
     const { Slime } = await import('/src/entities/Slime.js');
     const t = game.test;
-    const slime = t.spawn(Slime, { distance: 2.5, health: 200 });
+    const slime = t.spawn(Slime, { distance: 2.5, health: 600 });
     slime.chaseRange = 0;
     const hits = [];
     const p = game.player.object3d.position;
@@ -151,7 +151,7 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
     // Sky Strike (Master Oak taught it): jump, swing in the air, and slam down on a slime.
     t.walkTo(p.object3d.position.x + 6, p.object3d.position.z, { seconds: 3 });
     t.closeMenus(); // (a save crystal asks for a name)
-    const slime = t.spawn(Slime, { distance: 1.5, health: 50 });
+    const slime = t.spawn(Slime, { distance: 1.5, health: 150 });
     slime.chaseRange = 0;
     t.press('jump');
     t.step(0.3);
@@ -160,7 +160,7 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
     t.press('swing');
     const struck = p.skyStriking;
     t.step(1.5);
-    out.skyStrike = { high, struck, slimeLost: 50 - slime.health };
+    out.skyStrike = { high, struck, slimeLost: 150 - slime.health };
     game.remove(slime);
     // Change path (it costs coins).
     p.coins += 20000; // (coins to spare: earning them isn't what this checks)

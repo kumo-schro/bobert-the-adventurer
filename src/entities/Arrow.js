@@ -18,7 +18,7 @@ export class Arrow extends Entity {
     this.damage = damage;
     this.object3d.position.copy(position);
     this.velocity = velocity.clone();
-    this.object3d.add(createArrow(damage > 1));
+    this.object3d.add(createArrow(damage > BOW.damage));
     this.travelled = 0;
     this.stuck = 0; // > 0 once it has hit something: sits there for a moment, then vanishes
   }

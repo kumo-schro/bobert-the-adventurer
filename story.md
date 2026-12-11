@@ -4,6 +4,9 @@ Edit anything here (add details, change what happens, add new chapters) and ask 
 "update the game from story.md". Each chapter's **checkpoint** is where the debug menu
 (press ` when the game runs locally with `npm run dev`; the website has no cheats) can jump you.
 
+Health, hits and damage here are counted in whole hearts. The game counts them in thirds of a heart, so
+its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" here is 18 there.
+
 ## Characters
 - **Bobert** (you): banished from Tulane Kingdom after a juggling accident. Starts as a **warrior** (a sword, 6 health), a **mage** (a staff that fires magic bolts, a spell book, a wizard hat, 3 health) or a **monk** (no sword and no spells: punches and kicks, a red headband, 5 health, and a calm mind that heals twice as fast): you pick when a new adventure starts. No shield yet. He can roll out of the way of anything from the very start.
 - **King Stuart**: the king of Tulane Kingdom. His son, the prince, was hit by Bobert's juggling sword.

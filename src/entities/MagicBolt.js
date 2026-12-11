@@ -3,7 +3,7 @@ import { Entity } from '../core/Entity.js';
 import { colliderAt } from '../core/collision.js';
 import { createBolt } from '../models/gear.js';
 import { disposeModel } from '../models/character.js';
-import { BOLT, SEA } from '../config.js';
+import { BOLT, SEA, HEART } from '../config.js';
 import { freezeMonster, burnNearby, chainLightning } from './effects.js';
 
 const _step = new THREE.Vector3();
@@ -21,7 +21,7 @@ const _step = new THREE.Vector3();
  */
 export class MagicBolt extends Entity {
   /** `velocity` is a Vector3; aim with MagicBolt.aim(). */
-  constructor(position, velocity, damage = 1, { big = false, counter = false, colors = null, shape = null, splash = 0, bigSplash = 0, splashDamage = 1, freeze = 0, chain = 0, heal = 0, healEvery = 5, range = BOLT.range } = {}) {
+  constructor(position, velocity, damage = HEART, { big = false, counter = false, colors = null, shape = null, splash = 0, bigSplash = 0, splashDamage = HEART, freeze = 0, chain = 0, heal = 0, healEvery = 5, range = BOLT.range } = {}) {
     super();
     this.damage = damage;
     this.big = big;

@@ -1,3 +1,4 @@
+import { HEART } from '../config.js';
 import { pickedBoost, abilitiesOf } from '../leveling.js';
 
 /**
@@ -21,8 +22,8 @@ export function describeSave(game) {
     boosts,
     abilities: abilitiesOf(p).map((a) => a.name),
     coins: p.coins,
-    health: p.health,
-    maxHealth: p.maxHealth,
+    health: p.health / HEART, // in hearts (the old saves in tests/saves were made when health was whole hearts)
+    maxHealth: p.maxHealth / HEART,
     weapon: p.weapon.id,
     weapons: [...p.weapons].sort(),
     gear: { shield: p.shieldTier, bow: p.bowTier, armor: !!p.armor },

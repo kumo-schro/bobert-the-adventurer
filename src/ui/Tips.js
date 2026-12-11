@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { keyName } from '../controls.js';
+import { HEART } from '../config.js';
 
 const STORAGE_KEY = 'bobert-tips-seen';
 
@@ -29,7 +30,7 @@ const TIPS = [
     id: 'swim',
     when: (g) => g.player.swimming,
     text: (k, touch, g) =>
-      `Swimming! Eels hide by the rocky spots in the sea, and their zap hurts a lot. Swim wide around the rocks, and keep moving when one rears up.${g.player.maxHealth <= 3 ? ' (A mage can zap them from the shore first!)' : ''}`,
+      `Swimming! Eels hide by the rocky spots in the sea, and their zap hurts a lot. Swim wide around the rocks, and keep moving when one rears up.${g.player.maxHealth <= 3 * HEART ? ' (A mage can zap them from the shore first!)' : ''}`,
   },
   { id: 'hurt', when: (g) => g.player.health < g.player.maxHealth && g.player.food.length > 0, text: (k, touch) => (touch ? 'Hurt? Tap the apple to eat.' : `Hurt? Press ${k('eat')} to eat some food.`) },
   { id: 'shield', when: (g) => g.player.hasShield, text: (k, touch, g) => `${touch ? 'Hold the shield button' : `Hold ${k('shield')}`} to block attacks with your ${g.player.casts ? 'magic ward' : g.player.classDef.attack === 'fists' ? 'guard' : 'shield'}.` },

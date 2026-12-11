@@ -16,8 +16,8 @@ const TABS = [
 ];
 // Help for the stats most monsters have (a stat's own `help` in monsters.json wins).
 const STAT_HELP = {
-  health: 'Hits it takes to beat it with a 1-damage weapon.',
-  damage: 'Health one touch or basic attack takes from you (a warrior starts with 6, a monk 5, a mage 3). +1 at night.',
+  health: 'Health, in thirds of a heart (3 = one heart, 1 = a third). Hits to beat it = health ÷ the damage of your weapon (the starting sword does 3).',
+  damage: 'Health one touch or basic attack takes from you, in thirds of a heart: 3 is one heart, 1 is a third (a warrior starts with 18, a monk 15, a mage 9). +3 at night.',
   speed: 'Blocks per second when it comes after you. You walk at 6.5, run at 11 and swim at 4.5. 20% faster at night.',
   notice: 'How close you can get before it comes after you.',
   size: 'How big it is (1 = normal).',
@@ -359,8 +359,9 @@ function derived(id) {
     ? { damage: typeof m.attack.damage === 'number' ? m.attack.damage : s[m.attack.damage]?.value ?? damage, cooldown: seconds(m.attack.cooldown), windup: seconds(m.attack.windup) }
     : { damage, cooldown: rule(['contactCooldown', 'touchCooldown'], 1) / attackSpeed, windup: 0 };
   const noReward = m.noCoins || m.duel;
-  const xp = noReward ? 0 : Math.max(1, Math.round(health + attack.damage / Math.max(0.1, attack.cooldown + attack.windup) + (m.boss ? LEVELING.bossBonus : 0)));
-  const coins = noReward ? 0 : Math.max(1, health + damage) * COINS.earn;
+  // Health and damage are in thirds of a heart: rewards count whole hearts (÷ 3), the same as Monster.js.
+  const xp = noReward ? 0 : Math.max(1, Math.round(health / 3 + attack.damage / 3 / Math.max(0.1, attack.cooldown + attack.windup) + (m.boss ? LEVELING.bossBonus : 0)));
+  const coins = noReward ? 0 : Math.max(1, Math.round((health + damage) / 3)) * COINS.earn;
   const respawn = m.wild ? Math.max(rule(['respawnMin'], 30), xp * rule(['respawnPerXp'], 2)) : null;
   return { xp, coins, respawn };
 }
@@ -460,7 +461,7 @@ function monsterDetail(id, content) {
       ...(d
         ? [
             h('span.chip', { title: 'XP for beating it (worked out from its health and its strongest attack)' }, `⭐ ${d.xp} XP`),
-            h('span.chip', { title: '(health + damage) × ' + COINS.earn }, `🪙 ${d.coins} coins`),
+            h('span.chip', { title: '(health + damage, in hearts) × ' + COINS.earn }, `🪙 ${d.coins} coins`),
             d.respawn != null ? h('span.chip', { title: 'How long before a new one comes back' }, `⏱ comes back after ${fmt(d.respawn)} s`) : null,
           ].filter(Boolean)
         : []),

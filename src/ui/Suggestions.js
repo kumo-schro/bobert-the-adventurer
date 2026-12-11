@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
+import { healthText } from '../config.js';
 
 // What to call things people click on (by entity class). Entities can also have their own
 // describe(point) or a `name` (townsfolk).
@@ -169,7 +170,7 @@ export class Suggestions extends Entity {
     if (entity?.describe) label = entity.describe(point) ?? label;
     else if (entity?.name && kind === 'Npc') label = entity.name;
     else if (kind === 'Slime' && entity.artifact) label = 'the Gelationus Slime';
-    else if (kind === 'Eel' && entity.kind?.health >= 10) label = 'the Sea Serpent';
+    else if (kind === 'Eel' && entity.kind?.health >= 30) label = 'the Sea Serpent';
     else if (kind === 'Ground') label = this.game.terrain.isGrass(point.x, point.z) ? 'the grass' : 'the beach';
     return { label, entity: kind, point: roundVector(point), distance: Math.round(hit.distance) };
   }
@@ -210,7 +211,7 @@ export class Suggestions extends Entity {
       player: {
         position: roundVector(pos),
         swimming: p.swimming,
-        health: `${p.health}/${p.maxHealth}`,
+        health: `${healthText(p.health)}/${healthText(p.maxHealth)} hearts`,
         coins: p.coins,
         gear: [
           p.hasShield && (p.shieldTier >= 1 ? 'iron shield' : 'shield'),

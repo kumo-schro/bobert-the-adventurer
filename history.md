@@ -154,3 +154,5 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - Underground dungeons and puzzles in Amberfall (asked in chat): Ida's three dungeons, with amber golems.
 - A game database (asked in chat): every monster's stats, all the dialogue (with who says it and when) and a card for every character (personality, backstory) live in `src/data/`, with an editor at `/editor.html` that changes the running game straight away. It replaces monsters.md.
 - An Ideas tab in the editor (asked in chat): type ideas any time, even while Claude is busy, then ask Claude to build them. It replaces typing requests into theme.md.
+- A link to the game database editor in the debug menu (asked in chat).
+- Hearts split into thirds (asked in chat): every health and damage number is 3 times bigger, so a 1-damage hit takes a third of a heart. The game plays the same as before.

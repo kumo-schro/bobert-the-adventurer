@@ -11,7 +11,7 @@ import { freezeMonster, burnNearby, chainLightning } from './effects.js';
 import { keyName } from '../controls.js';
 import { SwordTrail } from './SwordTrail.js';
 import { MOVES, STRIKES, CASTS, poseAt } from './swordMoves.js';
-import { PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, LEVELING, SHIELD_BASH } from '../config.js';
+import { HEART, healthText, PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, LEVELING, SHIELD_BASH } from '../config.js';
 import { emptyEffects, resolveEffects, xpForNext, pendingChoice } from '../leveling.js';
 import { monsterStats } from '../data/db.js';
 
@@ -314,7 +314,7 @@ export class Player extends Entity {
     if (id !== this.class) this.setSubclass(null); // a subclass belongs to its class
     const missing = this.maxHealth - this.health;
     this.maxHealth += CLASSES[id].health - this.classDef.health;
-    this.health = Math.max(1, this.maxHealth - missing);
+    this.health = Math.max(Math.min(HEART, this.health), this.maxHealth - missing); // (never knocked out by it, never healed by it)
     this.class = id;
     this.refreshLevelStats(); // (a royal treasure only works for the class it was made for)
     this.attackTimer = 0;
@@ -353,7 +353,7 @@ export class Player extends Entity {
     }
     this.subclass = id;
     this.maxHealth += this.subclassDef?.health ?? 0;
-    this.health = Math.max(1, this.maxHealth - missing);
+    this.health = Math.max(Math.min(HEART, this.health), this.maxHealth - missing); // (never knocked out by it, never healed by it)
     if (this.subclassDef?.bow?.free && this.bowTier < 0) {
       this.giveBow(); // a ranger's path comes with a bow
       this.subclassBow = this.bowTier === 0;
@@ -409,7 +409,7 @@ export class Player extends Entity {
     const change = this.fx.health - this.levelHealth;
     this.levelHealth = this.fx.health;
     this.maxHealth += change;
-    this.health = Math.min(this.maxHealth, Math.max(1, this.health + Math.max(0, change)));
+    this.health = Math.min(this.maxHealth, Math.max(Math.min(HEART, this.health), this.health + Math.max(0, change)));
     this.castsLeft = Math.min(this.castsLeft, this.maxCasts);
   }
 
@@ -571,7 +571,7 @@ export class Player extends Entity {
     const bonus = (this.subclassDef?.bow?.damage ?? 0) + this.fx.arrow; // a ranger's arrows hit harder
     if (this.bowTier < 1) return BOW.damage + bonus;
     const charged = Math.max(0, this.charge - this.drawTime);
-    return THREE.MathUtils.clamp(1 + Math.floor(charged / BOW.secondsPerDamage), 1, BOW.maxDamage) + bonus;
+    return THREE.MathUtils.clamp(HEART * (1 + Math.floor(charged / BOW.secondsPerDamage)), HEART, BOW.maxDamage) + bonus;
   }
 
   /** Seconds to pull the bowstring back before the arrow flies (a ranger is quicker). */
@@ -609,7 +609,7 @@ export class Player extends Entity {
     const counter = this.counterSwing === this.swingId;
     const bonus = counter ? this.counterBonus : 0;
     const crit = this.critSwing ? 2 : 1;
-    if (this.spinning) return { id: this.swingId, damage: (this.attackDamage + 1 + bonus) * crit, counter, knockback: MONSTERS.spinKnockback };
+    if (this.spinning) return { id: this.swingId, damage: (this.attackDamage + HEART + bonus) * crit, counter, knockback: MONSTERS.spinKnockback };
     if (!this.move.strike) return null; // casting a bolt: the bolt does the hitting
     const t = this.swingProgress;
     if (t < this.move.strike[0] || t > this.move.strike[1]) return null;
@@ -644,8 +644,8 @@ export class Player extends Entity {
   /** A heart crystal from Pip: one more health to your max. */
   addHeartCrystal() {
     this.heartCrystals++;
-    this.maxHealth++;
-    this.health = Math.min(this.maxHealth, this.health + 1);
+    this.maxHealth += CRYSTALS.heart.health;
+    this.health = Math.min(this.maxHealth, this.health + CRYSTALS.heart.health);
   }
 
   /** Magic points (only if you have a magic conduit to hold them). */
@@ -756,8 +756,10 @@ export class Player extends Entity {
   eat(game) {
     const missing = this.maxHealth - this.health;
     if (missing <= 0) return null;
+    // (In whole hearts: a third or two still missing after a snack comes back by itself soon.)
+    const hearts = Math.max(HEART, Math.floor(missing / HEART) * HEART);
     const items = this.food.map((id) => FOOD.menu.find((f) => f.id === id)).filter(Boolean);
-    const fits = items.filter((f) => f.heals >= missing).sort((a, b) => a.heals - b.heals)[0];
+    const fits = items.filter((f) => f.heals >= hearts).sort((a, b) => a.heals - b.heals)[0];
     const item = fits ?? [...items].sort((a, b) => b.heals - a.heals)[0];
     if (!item) return null;
     this.food.splice(this.food.indexOf(item.id), 1);
@@ -837,11 +839,12 @@ export class Player extends Entity {
       return 'blocked';
     }
 
-    if (this.buffs.toughScales) amount = Math.max(1, amount - 1);
-    if (this.fx.guard > 0) amount = Math.max(1, amount - this.fx.guard); // Iron Skin, Hard Shell, Frost Armor
+    // Tough Scales and the guard boosts take off whole hearts, but never below one heart (a smaller hit stays as it is).
+    if (this.buffs.toughScales) amount = Math.min(amount, Math.max(HEART, amount - HEART));
+    if (this.fx.guard > 0) amount = Math.min(amount, Math.max(HEART, amount - this.fx.guard)); // Iron Skin, Hard Shell, Frost Armor
     // Last Stand, Divine Shield and Solid as a Rock: the hit that would knock us out leaves us on 1 health, once in a while.
     if (amount >= this.health && this.fx.secondWind > 0 && this.secondWindTimer <= 0) {
-      amount = this.health - 1;
+      amount = Math.max(0, this.health - HEART); // (leaves us on one heart)
       this.secondWindTimer = this.fx.secondWind;
       game.floatText?.(pos.clone().setY(pos.y + 2.4), 'Second wind!', 'perfect');
       game.particles?.burst(pos.clone().setY(pos.y + 1), { count: 24, colors: ['#ffe66b', '#ffffff', '#7af0ff'], speed: 5, size: 0.14, life: 0.7 });
@@ -947,7 +950,7 @@ export class Player extends Entity {
       if (!paused) this.regenTimer += dt;
       if (this.regenTimer >= PLAYER.regenInterval / this.regenSpeed) {
         this.regenTimer = 0;
-        this.heal(1);
+        this.heal(1); // a third of a heart
       }
     } else {
       this.regenTimer = 0;
@@ -1076,7 +1079,7 @@ export class Player extends Entity {
       this.castBolt(game);
     }
     if (this.drawing) {
-      this.charge = Math.min(this.charge + dt, this.drawTime + BOW.maxDamage * BOW.secondsPerDamage);
+      this.charge = Math.min(this.charge + dt, this.drawTime + (BOW.maxDamage / HEART) * BOW.secondsPerDamage);
       // The plain bow fires as soon as it's drawn; the power bow keeps charging while you hold the key.
       const letGo = this.bowTier < 1 || !input.held('bow') || !controls;
       if (this.charge >= this.drawTime && letGo) this.shoot(game);
@@ -1237,7 +1240,7 @@ export class Player extends Entity {
       return;
     }
     const { item, healed } = eaten;
-    game.questLog?.toast(`${item.name}: ${this.health >= this.maxHealth ? 'all better!' : `+${healed} health`}`, { icon: item.icon });
+    game.questLog?.toast(`${item.name}: ${this.health >= this.maxHealth ? 'all better!' : `+${healthText(healed)} health`}`, { icon: item.icon });
     game.sound?.play('eat');
   }
 

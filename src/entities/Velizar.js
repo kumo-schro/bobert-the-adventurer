@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
 import { monsterStats } from '../data/db.js';
+import { HEART } from '../config.js';
 
 const S = monsterStats('velizar'); // his numbers (flames, bite, wake-up range...): src/data/monsters.json
 
@@ -139,7 +140,7 @@ export class Velizar extends Monster {
   }
 
   /** No sneak attacks from afar: asleep, he shrugs off the first hit and wakes up. */
-  hit(game, toPlayer, damage = 1, how = {}) {
+  hit(game, toPlayer, damage = HEART, how = {}) {
     if (!this.awake) {
       this.wake(game);
       game.sound?.play('block');

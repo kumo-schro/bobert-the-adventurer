@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
 import { monsterStats } from '../data/db.js';
+import { HEART } from '../config.js';
 
 // The Deep's monsters. Their numbers are in src/data/monsters.json.
 const CRAB = monsterStats('sandCrab');
@@ -324,7 +325,7 @@ export class GiantCrab extends Monster {
   }
 
   /** Asleep, her buried shell shrugs off the first hit, and she wakes up (no sneaking up on her from afar). */
-  hit(game, toPlayer, damage = 1, how = {}) {
+  hit(game, toPlayer, damage = HEART, how = {}) {
     if (!this.awake) {
       this.wake(game);
       game.sound?.play('block');

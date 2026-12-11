@@ -8,6 +8,7 @@ import { CLASSES, CHEATS } from '../config.js';
  * opens it:
  *  - Jump to any point in the story (reloads the page at that checkpoint, see checkpoints.js).
  *  - Cheats: switch class, coins, magic, healing, can't-get-hurt mode, day/night, and teleports.
+ *  - A link to the game database editor (/editor.html, see src/editor/), opened in its own tab.
  * Locally, opening the page with ?checkpoint=<id> also jumps there. Lives at game.debugMenu.
  */
 export class DebugMenu extends Entity {
@@ -83,6 +84,10 @@ export class DebugMenu extends Entity {
     this.el.innerHTML = `
       <div class="modal-header"><div class="modal-title">Debug menu</div></div>
       <p class="modal-message">Jump to a part of the story (the game restarts there), or use a cheat.</p>
+      <a class="debug-editor" href="/editor.html" target="bobert-editor">
+        <span class="debug-editor-icon">🗂️</span>
+        <span><b>Game database editor ↗</b><small>Monster stats, dialogue, characters and ideas. Saves show up in the game straight away.</small></span>
+      </a>
       <div class="shop-section">Story checkpoints</div>
       <div class="debug-list">
         ${CHECKPOINTS.map((c) => `<button class="debug-row${c.id === current ? ' current' : ''}" data-checkpoint="${c.id}">${c.label}</button>`).join('')}

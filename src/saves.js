@@ -11,7 +11,7 @@
 import { Chest } from './entities/Chest.js';
 import { Pickup } from './entities/Pickup.js';
 import { FORGE_SHOP } from './shops.js';
-import { SAVES, CLASSES, DEFAULT_CLASS } from './config.js';
+import { SAVES, CLASSES, DEFAULT_CLASS, CRYSTALS, HEART } from './config.js';
 
 const STORAGE_KEY = 'bobert-saves';
 const LOAD_KEY = 'bobert-load-save'; // the save to load after the page reloads
@@ -30,21 +30,26 @@ function writeSaves(saves) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
 }
 
-export const canLoad = (save) => save.version === SAVES.version || save.version === 1;
+export const canLoad = (save) => save.version === SAVES.version || save.version === 1 || save.version === 2;
 
 /**
- * Brings a version 1 save up to date: wood, stone, arrows and golden health are gone, the dodge
- * is everyone's now (Jackson teaches the Perfect Dodge), and the dream powers were reshuffled.
+ * Brings an older save up to date.
+ * Version 1: wood, stone, arrows and golden health are gone, the dodge is everyone's now (Jackson
+ * teaches the Perfect Dodge), and the dream powers were reshuffled.
+ * Version 2: health was counted in whole hearts; now it's thirds of a heart (HEART = 3), so saved
+ * health is x3. (maxHealth isn't saved: it's rebuilt from the class, gear and level.)
  */
 function migrate(data, version) {
-  if (version !== 1) return data;
-  const p = data.player;
-  p.knowsPerfectDodge = p.knowsDodge;
-  p.hasDreamDash = p.hasDash;
-  p.food = (p.food ?? []).map((id) => ({ goldenApple: 'apple', stew: 'bread', feast: 'pie' })[id] ?? id);
-  const q = data.quests;
-  if (q.wood) q.planks = { stage: q.wood.stage };
-  if (q.stone) q.wellStones = { stage: q.stone.stage };
+  if (version === 1) {
+    const p = data.player;
+    p.knowsPerfectDodge = p.knowsDodge;
+    p.hasDreamDash = p.hasDash;
+    p.food = (p.food ?? []).map((id) => ({ goldenApple: 'apple', stew: 'bread', feast: 'pie' })[id] ?? id);
+    const q = data.quests;
+    if (q.wood) q.planks = { stage: q.wood.stage };
+    if (q.stone) q.wellStones = { stage: q.stone.stage };
+  }
+  if (version <= 2 && data.player.health !== undefined) data.player.health *= HEART;
   return data;
 }
 
@@ -199,7 +204,7 @@ function applyPlayer(game, saved) {
   p.bowTier = Math.max(p.bowTier, saved.bowTier ?? -1); // (kept even by a class that doesn't use a bow)
   p.bow.visible = p.hasBow;
   if (saved.armor) p.giveArmor();
-  p.maxHealth += saved.heartCrystals ?? 0; // Pip's heart crystals
+  p.maxHealth += (saved.heartCrystals ?? 0) * CRYSTALS.heart.health; // Pip's heart crystals
   for (const f of PLAYER_FIELDS) if (saved[f] !== undefined) p[f] = saved[f];
   const health = p.health;
   p.refreshLevelStats(); // the health, speed and so on that the levels give (adds to maxHealth)

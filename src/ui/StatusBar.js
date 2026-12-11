@@ -1,9 +1,9 @@
 import { Entity } from '../core/Entity.js';
-import { FOOD, BUFFS, MAGIC, DREAM, BOW } from '../config.js';
+import { HEART, FOOD, BUFFS, MAGIC, DREAM, BOW } from '../config.js';
 import { keyName } from '../controls.js';
 import { icon } from './icons.js';
 
-const HEART = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
+const HEART_SVG = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
 
 /**
  * The HUD. Top left: health, level and xp, magic (once you have a magic conduit), coins and buffs.
@@ -100,12 +100,16 @@ export class StatusBar extends Entity {
     this.el.classList.toggle('hidden', hidden);
     this.actionsEl.classList.toggle('hidden', hidden);
 
-    // Health: one heart each.
+    // Health: a heart for every three points; each heart shows how many thirds of it are left.
     if (p.health !== this.shown.health || p.maxHealth !== this.shown.maxHealth) {
       if (this.shown.health !== undefined && p.health > this.shown.health) this.healed();
-      this.heartsEl.innerHTML = Array.from({ length: p.maxHealth }, (_, i) => `<span class="heart${i < p.health ? '' : ' empty'}">${HEART}</span>`).join('');
+      this.heartsEl.innerHTML = Array.from({ length: Math.ceil(p.maxHealth / HEART) }, (_, i) => {
+        const thirds = Math.max(0, Math.min(HEART, p.health - i * HEART));
+        const base = HEART_SVG.replace('<svg', '<svg class="heart-base"');
+        return `<span class="heart${thirds ? '' : ' empty'}">${base}<span class="heart-fill" style="width: ${(thirds / HEART) * 100}%">${HEART_SVG}</span></span>`;
+      }).join('');
     }
-    const low = !p.dead && p.health <= 1 && p.maxHealth > 2;
+    const low = !p.dead && p.health <= HEART && p.maxHealth > 2 * HEART; // one heart left (of more than two)
     this.vignetteEl.classList.toggle('low', low);
 
     // Magic: a bar, with a mark for every Star Burst's worth.
@@ -193,7 +197,7 @@ export class StatusBar extends Entity {
     }
   }
 
-  /** The power bow's charge: one pip per point of damage. */
+  /** The power bow's charge: one pip per heart's worth of damage (HEART points). */
   updateCharge(game) {
     const p = game.player;
     const charging = p.drawing && p.bowTier >= 1;
@@ -202,6 +206,6 @@ export class StatusBar extends Entity {
     const dmg = p.charge >= BOW.drawTime ? p.arrowDamage : 0;
     if (dmg === this.shownCharge) return;
     this.shownCharge = dmg;
-    this.chargeEl.querySelector('.charge-pips').innerHTML = Array.from({ length: BOW.maxDamage }, (_, i) => `<span class="${i < dmg ? 'on' : ''}"></span>`).join('');
+    this.chargeEl.querySelector('.charge-pips').innerHTML = Array.from({ length: Math.ceil(BOW.maxDamage / HEART) }, (_, i) => `<span class="${i < dmg / HEART ? 'on' : ''}"></span>`).join('');
   }
 }

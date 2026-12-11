@@ -73,10 +73,21 @@ export const CUSTOMIZE = {
   shoes: ['#2b2b2b', '#4a2f1a', '#e23b4a', '#ffffff', '#3f7fd9', '#2fa36b'],
 };
 
+// Health and damage are counted in thirds of a heart: HEART (3) is one whole heart, so a 1-damage
+// hit takes a third of a heart. Only the health bar shows hearts; text that names an amount of
+// health uses healthText(), which turns thirds into hearts' worth ("1", "2", "⅓", "1⅓"...).
+export const HEART = 3;
+const THIRDS = ['', '⅓', '⅔'];
+export function healthText(amount) {
+  const whole = Math.floor(amount / HEART);
+  const part = THIRDS[Math.round(amount - whole * HEART)] ?? '';
+  return whole > 0 ? `${whole}${part}` : part || '0';
+}
+
 export const PLAYER = {
-  maxHealth: 5, // hits you can take before you're knocked out (a warrior has 1 more, a mage 2 less: see CLASSES)
+  maxHealth: 15, // health is counted in thirds of a heart: 3 = one heart, 1 = one third. Hits you can take before you're knocked out (a warrior has 1 more, a mage 2 less: see CLASSES)
   regenDelay: 6, // seconds without getting hit before health starts coming back
-  regenInterval: 4, // seconds per point of health while regenerating
+  regenInterval: 4 / 3, // seconds per point (a third of a heart) of health while regenerating
   walkSpeed: 6.5,
   runSpeed: 11, // holding the roll key (Shift) after a roll keeps you running
   coyoteTime: 0.12, // you can still jump this long after running off a ledge...
@@ -95,7 +106,7 @@ export const DODGE = {
   slowMo: 0.6, // Perfect Dodge: seconds of slow motion...
   slowMoScale: 0.3, // ...at this speed
   counterTime: 1.6, // seconds to land the counter-attack
-  counterBonus: 2, // extra damage it does
+  counterBonus: 6, // extra damage it does
 };
 
 // A knight's Shield Bash (their level 3 ability): tap block (J) twice quickly to charge forward
@@ -105,7 +116,7 @@ export const SHIELD_BASH = {
   doubleTap: 0.35, // the second tap has to come this soon after the first (seconds)
   time: 0.35, // how long the charge lasts
   speed: 13, // how fast you charge
-  damage: 1,
+  damage: 3,
   knockback: 10,
   reach: 1.4, // how close a monster has to be (on top of its size) to be bashed
   cooldown: 0.8, // after a bash, before the next one
@@ -131,66 +142,66 @@ export const SHIELD_BASH = {
 //   colors     (staffs) the bolt's colors
 //   look       how it's drawn: see createSword and createStaff in models/gear.js
 export const SWORDS = [
-  { id: 'wooden', name: 'Wooden-Handled Sword', icon: '🗡️', damage: 1, reach: 1.1, look: { kind: 'sword', length: 0.7 } },
+  { id: 'wooden', name: 'Wooden-Handled Sword', icon: '🗡️', damage: 3, reach: 1.1, look: { kind: 'sword', length: 0.7 } },
   {
-    id: 'knight', name: "Knight's Sword", icon: '⚔️', damage: 2, reach: 1.5, price: 60, forge: true,
+    id: 'knight', name: "Knight's Sword", icon: '⚔️', damage: 6, reach: 1.5, price: 60, forge: true,
     look: { kind: 'sword', length: 0.95, width: 0.13, guard: 0.5, grip: '#2b3a8f', blade: '#cfe6ff', glow: '#7fc4ff', groove: '#5b8fd6', gem: '#3fd0ff' },
   },
   {
-    id: 'dagger', name: 'Quick Dagger', icon: '🔪', damage: 1, reach: 0.9, speed: 1.4, price: 20,
+    id: 'dagger', name: 'Quick Dagger', icon: '🔪', damage: 3, reach: 0.9, speed: 1.4, price: 20,
     look: { kind: 'sword', length: 0.42, width: 0.09, guard: 0.26, grip: '#3a2a1a', blade: '#e6f0f5', glow: '#d6f5ff' },
   },
   {
-    id: 'club', name: 'Spiked Club', icon: '🏏', damage: 2, reach: 1.0, speed: 0.8, knockback: 2, price: 30,
+    id: 'club', name: 'Spiked Club', icon: '🏏', damage: 6, reach: 1.0, speed: 0.8, knockback: 2, price: 30,
     look: { kind: 'club', length: 0.75, wood: '#7a4a25', metal: '#c9ced6', glow: '#ffd9a0' },
   },
   {
-    id: 'spear', name: 'Long Spear', icon: '🔱', damage: 1, reach: 2.2, price: 35,
+    id: 'spear', name: 'Long Spear', icon: '🔱', damage: 3, reach: 2.2, price: 35,
     look: { kind: 'spear', length: 1.5, wood: '#8a5a35', blade: '#dfe9f2', glow: '#e8fbff', band: '#c0392b' },
   },
   {
-    id: 'axe', name: 'Battle Axe', icon: '🪓', damage: 3, reach: 1.3, speed: 0.75, price: 110, forge: true,
+    id: 'axe', name: 'Battle Axe', icon: '🪓', damage: 9, reach: 1.3, speed: 0.75, price: 110, forge: true,
     look: { kind: 'axe', length: 0.95, wood: '#5e3b22', blade: '#c9d3dd', glow: '#ffb070' },
   },
   {
-    id: 'katana', name: 'Wind Katana', icon: '🌬️', damage: 2, reach: 1.7, speed: 1.3, price: 140, forge: true,
+    id: 'katana', name: 'Wind Katana', icon: '🌬️', damage: 6, reach: 1.7, speed: 1.3, price: 140, forge: true,
     look: { kind: 'sword', length: 1.15, width: 0.07, guard: 0.2, grip: '#1d1d2b', blade: '#f4fbff', glow: '#9df0d0', groove: '#bfe9dc' },
   },
   {
-    id: 'hammer', name: 'War Hammer', icon: '🔨', damage: 4, reach: 1.2, speed: 0.6, knockback: 2.5, price: 150, forge: true,
+    id: 'hammer', name: 'War Hammer', icon: '🔨', damage: 12, reach: 1.2, speed: 0.6, knockback: 2.5, price: 150, forge: true,
     look: { kind: 'hammer', length: 0.95, wood: '#4a3a2a', metal: '#8f98a3', glow: '#ffd23f' },
   },
   {
-    id: 'thorn', name: 'Thorn Blade', icon: '🌿', damage: 2, reach: 1.6, heal: 1, trophy: 'vine', from: 'Beat the Viniac',
+    id: 'thorn', name: 'Thorn Blade', icon: '🌿', damage: 6, reach: 1.6, heal: 3, trophy: 'vine', from: 'Beat the Viniac',
     look: { kind: 'sword', length: 1.0, width: 0.12, guard: 0.44, grip: '#3b2a17', blade: '#8fd96a', glow: '#3fbf4a', groove: '#2f8f3a', gem: '#ff5a8a', spikes: '#2f8f3a' },
   },
   {
-    id: 'fang', name: "Charibdis's Fang", icon: '🦷', damage: 2, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    id: 'fang', name: "Charibdis's Fang", icon: '🦷', damage: 6, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
     look: { kind: 'sword', length: 0.95, width: 0.16, guard: 0.4, grip: '#1f4f6b', blade: '#e8fbff', glow: '#7ad8ff', groove: '#9adfff', gem: '#3fd0ff' },
   },
   {
-    id: 'dragon', name: 'Dragon Blade', icon: '🔥', damage: 3, reach: 1.6, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar',
+    id: 'dragon', name: 'Dragon Blade', icon: '🔥', damage: 9, reach: 1.6, burn: [3, 3], trophy: 'velizar', from: 'Beat Velizar',
     look: { kind: 'sword', length: 1.05, width: 0.15, guard: 0.56, grip: '#3a1010', blade: '#ff8a3d', glow: '#ff5a14', groove: '#ffd23f', gem: '#ffd23f', spikes: '#c9302c' },
   },
   {
-    id: 'dream', name: 'Dream Blade', icon: '🌙', damage: 3, reach: 1.8, speed: 1.15, chain: 6, trophy: 'thomage', from: 'Beat Thomage',
+    id: 'dream', name: 'Dream Blade', icon: '🌙', damage: 9, reach: 1.8, speed: 1.15, chain: 6, trophy: 'thomage', from: 'Beat Thomage',
     look: { kind: 'sword', length: 1.15, width: 0.11, guard: 0.5, grip: '#2b1b4f', blade: '#d9c8ff', glow: '#b98cff', groove: '#7af0ff', gem: '#7af0ff' },
   },
   {
-    id: 'king', name: "King's Greatsword", icon: '👑', damage: 4, reach: 2.0, trophy: 'king', from: 'Beat King Stuart',
+    id: 'king', name: "King's Greatsword", icon: '👑', damage: 12, reach: 2.0, trophy: 'king', from: 'Beat King Stuart',
     look: { kind: 'sword', length: 1.3, width: 0.18, guard: 0.7, grip: '#6b1020', blade: '#fff3b0', glow: '#ffc93c', groove: '#f0a500', gem: '#e23b4a' },
   },
   // Royal weapons (`royal`): from Tulane's royal armory, for sale once King Stuart is beaten.
   {
-    id: 'sunblade', name: 'Sunforged Blade', icon: '🌞', damage: 4, reach: 1.7, speed: 1.1, burn: [2.5, 1], price: 220, royal: true,
+    id: 'sunblade', name: 'Sunforged Blade', icon: '🌞', damage: 12, reach: 1.7, speed: 1.1, burn: [2.5, 3], price: 220, royal: true,
     look: { kind: 'sword', length: 1.1, width: 0.15, guard: 0.6, grip: '#8a5a12', blade: '#ffe9a8', glow: '#ffb300', groove: '#ff8a1f', gem: '#ff5a14' },
   },
   {
-    id: 'frostbrand', name: 'Frostbrand Halberd', icon: '❄️', damage: 3, reach: 2.4, freeze: 1.5, price: 240, royal: true,
+    id: 'frostbrand', name: 'Frostbrand Halberd', icon: '❄️', damage: 9, reach: 2.4, freeze: 1.5, price: 240, royal: true,
     look: { kind: 'spear', length: 1.6, wood: '#2f4f6b', blade: '#e8fbff', glow: '#7ad8ff', band: '#ffc93c' },
   },
   {
-    id: 'stormhammer', name: 'Storm Hammer', icon: '⚡', damage: 5, reach: 1.3, speed: 0.7, knockback: 2.5, chain: 6, price: 300, royal: true,
+    id: 'stormhammer', name: 'Storm Hammer', icon: '⚡', damage: 15, reach: 1.3, speed: 0.7, knockback: 2.5, chain: 6, price: 300, royal: true,
     look: { kind: 'hammer', length: 1.0, wood: '#2f3f8f', metal: '#c9d3dd', glow: '#ffe14a' },
   },
 ];
@@ -200,80 +211,80 @@ export const SWORDS = [
 // magic bolt hits, and `cover` is the color of the book on the mage's belt. (The ids are the old
 // staff names, so saved games keep their books.)
 export const STAFFS = [
-  { id: 'apprentice', name: 'Book of Sparks', icon: '📖', cover: '#8a5a35', damage: 1, reach: 1.1, look: { top: 0.9 } },
+  { id: 'apprentice', name: 'Book of Sparks', icon: '📖', cover: '#8a5a35', damage: 3, reach: 1.1, look: { top: 0.9 } },
   {
-    id: 'wizard', name: "Wizard's Grimoire", icon: '🔮', cover: '#4a2f5e', damage: 2, reach: 1.5, price: 60, forge: true,
+    id: 'wizard', name: "Wizard's Grimoire", icon: '🔮', cover: '#4a2f5e', damage: 6, reach: 1.5, price: 60, forge: true,
     colors: ['#5fd8ff', '#ffffff', '#b98cff'],
     look: { top: 1.05, wood: '#4a2f5e', gem: '#5fd8ff', size: 0.22, claw: true, goldGrip: true },
   },
   {
-    id: 'wand', name: 'Book of Quick Sparks', icon: '✨', cover: '#c9a15a', damage: 1, reach: 0.9, speed: 1.35, casts: 12, price: 20,
+    id: 'wand', name: 'Book of Quick Sparks', icon: '✨', cover: '#c9a15a', damage: 3, reach: 0.9, speed: 1.35, casts: 12, price: 20,
     colors: ['#ffe66b', '#ffffff', '#ffb3e6'],
     look: { top: 0.5, wood: '#f4ecd8', gem: '#ffe66b', size: 0.14, short: true },
   },
   {
-    id: 'oak', name: 'Oakroot Tome', icon: '🌳', cover: '#6b4a2a', damage: 2, reach: 1.3, speed: 0.8, casts: 6, price: 30,
+    id: 'oak', name: 'Oakroot Tome', icon: '🌳', cover: '#6b4a2a', damage: 6, reach: 1.3, speed: 0.8, casts: 6, price: 30,
     colors: ['#8fd96a', '#ffffff', '#c9a15a'],
     look: { top: 1.0, wood: '#6b4a2a', gem: '#8fd96a', size: 0.26, thick: true },
   },
   {
-    id: 'far', name: "Far-Seer's Book", icon: '🔭', cover: '#39507a', damage: 1, reach: 1.2, range: 30, price: 35,
+    id: 'far', name: "Far-Seer's Book", icon: '🔭', cover: '#39507a', damage: 3, reach: 1.2, range: 30, price: 35,
     colors: ['#9ad8ff', '#ffffff', '#ffffff'],
     look: { top: 1.2, wood: '#39507a', gem: '#e8fbff', size: 0.16, ring: '#9ad8ff' },
   },
   {
-    id: 'ember', name: 'Book of Embers', icon: '🔥', cover: '#8a2a12', damage: 2, reach: 1.4, burn: [2.5, 1], price: 110, forge: true,
+    id: 'ember', name: 'Book of Embers', icon: '🔥', cover: '#8a2a12', damage: 6, reach: 1.4, burn: [2.5, 3], price: 110, forge: true,
     colors: ['#ff7a2a', '#ffd23f', '#ffffff'],
     look: { top: 1.05, wood: '#3a1a12', gem: '#ff7a2a', size: 0.22, claw: true },
   },
   {
-    id: 'gale', name: 'Book of Gales', icon: '🌬️', cover: '#5fa89a', damage: 2, reach: 1.4, speed: 1.3, casts: 12, price: 140, forge: true,
+    id: 'gale', name: 'Book of Gales', icon: '🌬️', cover: '#5fa89a', damage: 6, reach: 1.4, speed: 1.3, casts: 12, price: 140, forge: true,
     colors: ['#9df0d0', '#ffffff', '#d6fff2'],
     look: { top: 1.1, wood: '#dfe9f2', gem: '#9df0d0', size: 0.18, ring: '#ffffff' },
   },
   {
-    id: 'meteor', name: 'Book of Meteors', icon: '☄️', cover: '#2b2b33', damage: 4, reach: 1.3, speed: 0.6, casts: 5, price: 150, forge: true,
+    id: 'meteor', name: 'Book of Meteors', icon: '☄️', cover: '#2b2b33', damage: 12, reach: 1.3, speed: 0.6, casts: 5, price: 150, forge: true,
     colors: ['#ff5a14', '#ffd23f', '#8f98a3'],
     look: { top: 1.05, wood: '#2b2b33', gem: '#ff5a14', size: 0.3, claw: true, thick: true },
   },
   {
-    id: 'vine', name: 'Book of Thorns', icon: '🌿', cover: '#2f6b2a', damage: 2, reach: 1.5, heal: 1, trophy: 'vine', from: 'Beat the Viniac',
+    id: 'vine', name: 'Book of Thorns', icon: '🌿', cover: '#2f6b2a', damage: 6, reach: 1.5, heal: 3, trophy: 'vine', from: 'Beat the Viniac',
     colors: ['#8fd96a', '#ffffff', '#ff5a8a'],
     look: { top: 1.1, wood: '#2f6b2a', gem: '#ff5a8a', size: 0.2, ring: '#8fd96a' },
   },
   {
-    id: 'tide', name: 'Book of Tides', icon: '🌊', cover: '#1f4f6b', damage: 2, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
+    id: 'tide', name: 'Book of Tides', icon: '🌊', cover: '#1f4f6b', damage: 6, reach: 1.5, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis',
     colors: ['#7ad8ff', '#e8fbff', '#ffffff'],
     look: { top: 1.1, wood: '#1f4f6b', gem: '#7ad8ff', size: 0.22, claw: true, goldGrip: true },
   },
   {
-    id: 'dragonfire', name: 'Dragonfire Tome', icon: '🐉', cover: '#7a1a12', damage: 3, reach: 1.6, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar',
+    id: 'dragonfire', name: 'Dragonfire Tome', icon: '🐉', cover: '#7a1a12', damage: 9, reach: 1.6, burn: [3, 3], trophy: 'velizar', from: 'Beat Velizar',
     colors: ['#ff5a14', '#ffd23f', '#ffffff'],
     look: { top: 1.15, wood: '#3a1010', gem: '#ffd23f', size: 0.24, claw: true, goldGrip: true, ring: '#c9302c' },
   },
   {
-    id: 'nightmare', name: 'Nightmare Tome', icon: '🌙', cover: '#2b1b4f', damage: 3, reach: 1.6, chain: 7, trophy: 'thomage', from: 'Beat Thomage',
+    id: 'nightmare', name: 'Nightmare Tome', icon: '🌙', cover: '#2b1b4f', damage: 9, reach: 1.6, chain: 7, trophy: 'thomage', from: 'Beat Thomage',
     colors: ['#b98cff', '#7af0ff', '#ffffff'],
     look: { top: 1.2, wood: '#2b1b4f', gem: '#b98cff', size: 0.24, claw: true, ring: '#7af0ff' },
   },
   {
-    id: 'scepter', name: 'Royal Spellbook', icon: '👑', cover: '#6b1020', damage: 4, reach: 1.8, casts: 12, cooldown: 3, trophy: 'king', from: 'Beat King Stuart',
+    id: 'scepter', name: 'Royal Spellbook', icon: '👑', cover: '#6b1020', damage: 12, reach: 1.8, casts: 12, cooldown: 3, trophy: 'king', from: 'Beat King Stuart',
     colors: ['#ffc93c', '#fff3b0', '#e23b4a'],
     look: { top: 1.15, wood: '#6b1020', gem: '#e23b4a', size: 0.26, claw: true, goldGrip: true, ring: '#ffc93c' },
   },
   // Royal spell books (`royal`): from Tulane's royal library, for sale once King Stuart is beaten.
   {
-    id: 'sunfire', name: 'Book of the Sun', icon: '🌞', cover: '#c98a12', damage: 4, reach: 1.6, burn: [3, 1], price: 220, royal: true,
+    id: 'sunfire', name: 'Book of the Sun', icon: '🌞', cover: '#c98a12', damage: 12, reach: 1.6, burn: [3, 3], price: 220, royal: true,
     colors: ['#ffd23f', '#ff8a1f', '#ffffff'],
     look: { top: 1.15, wood: '#8a5a12', gem: '#ffd23f', size: 0.26, claw: true, goldGrip: true, ring: '#ff8a1f' },
   },
   {
-    id: 'blizzard', name: 'Book of Blizzards', icon: '❄️', cover: '#5fa8d6', damage: 3, reach: 1.5, speed: 1.2, casts: 11, freeze: 2, price: 240, royal: true,
+    id: 'blizzard', name: 'Book of Blizzards', icon: '❄️', cover: '#5fa8d6', damage: 9, reach: 1.5, speed: 1.2, casts: 11, freeze: 2, price: 240, royal: true,
     colors: ['#bfe9ff', '#ffffff', '#7ad8ff'],
     look: { top: 1.1, wood: '#dfe9f2', gem: '#7ad8ff', size: 0.22, ring: '#ffffff', goldGrip: true },
   },
   {
-    id: 'starfall', name: 'Book of Starfall', icon: '🌟', cover: '#1d1d4f', damage: 5, reach: 1.6, speed: 0.8, casts: 7, chain: 7, range: 30, price: 300, royal: true,
+    id: 'starfall', name: 'Book of Starfall', icon: '🌟', cover: '#1d1d4f', damage: 15, reach: 1.6, speed: 0.8, casts: 7, chain: 7, range: 30, price: 300, royal: true,
     colors: ['#fff3b0', '#9ad8ff', '#ffffff'],
     look: { top: 1.25, wood: '#1d1d4f', gem: '#fff3b0', size: 0.28, claw: true, goldGrip: true, ring: '#9ad8ff' },
   },
@@ -282,32 +293,32 @@ export const STAFFS = [
 // A monk's techniques, taught by the Mentor: the same idea as SWORDS, but for fists and kicks.
 // `look` is how the hand wraps look (see createFists in models/gear.js).
 export const TECHNIQUES = [
-  { id: 'fists', name: 'Open Hand', icon: '✊', damage: 1, reach: 0.9, speed: 1.1, look: { wrap: '#f4ecd8', band: '#c0392b', glow: '#fff3c4' } },
+  { id: 'fists', name: 'Open Hand', icon: '✊', damage: 3, reach: 0.9, speed: 1.1, look: { wrap: '#f4ecd8', band: '#c0392b', glow: '#fff3c4' } },
   {
-    id: 'tiger', name: 'Tiger Claw', icon: '🐯', damage: 2, reach: 1.2, speed: 1.1, price: 60, forge: true,
+    id: 'tiger', name: 'Tiger Claw', icon: '🐯', damage: 6, reach: 1.2, speed: 1.1, price: 60, forge: true,
     look: { wrap: '#ffb347', band: '#2b1d10', glow: '#ffd23f', spikes: '#ffffff' },
   },
-  { id: 'palm', name: 'Swift Palm', icon: '💨', damage: 1, reach: 0.8, speed: 1.5, price: 20, look: { wrap: '#e8fbff', band: '#5fd8ff', glow: '#d6f5ff' } },
-  { id: 'stone', name: 'Stone Fist', icon: '🪨', damage: 2, reach: 0.9, speed: 0.85, knockback: 2, price: 30, look: { wrap: '#a9a39a', band: '#5f6670', glow: '#ffd9a0' } },
-  { id: 'crane', name: 'Crane Kick', icon: '🦩', damage: 1, reach: 1.9, speed: 1.05, price: 35, look: { wrap: '#ffffff', band: '#ff7ac8', glow: '#ffe0f0' } },
+  { id: 'palm', name: 'Swift Palm', icon: '💨', damage: 3, reach: 0.8, speed: 1.5, price: 20, look: { wrap: '#e8fbff', band: '#5fd8ff', glow: '#d6f5ff' } },
+  { id: 'stone', name: 'Stone Fist', icon: '🪨', damage: 6, reach: 0.9, speed: 0.85, knockback: 2, price: 30, look: { wrap: '#a9a39a', band: '#5f6670', glow: '#ffd9a0' } },
+  { id: 'crane', name: 'Crane Kick', icon: '🦩', damage: 3, reach: 1.9, speed: 1.05, price: 35, look: { wrap: '#ffffff', band: '#ff7ac8', glow: '#ffe0f0' } },
   {
-    id: 'mountain', name: 'Mountain Breaker', icon: '⛰️', damage: 3, reach: 1.1, speed: 0.8, knockback: 2, price: 110, forge: true,
+    id: 'mountain', name: 'Mountain Breaker', icon: '⛰️', damage: 9, reach: 1.1, speed: 0.8, knockback: 2, price: 110, forge: true,
     look: { wrap: '#6f7780', band: '#3a3a44', glow: '#ffb070', spikes: '#c9ced6' },
   },
-  { id: 'whirlwind', name: 'Whirlwind Feet', icon: '🌀', damage: 2, reach: 1.6, speed: 1.4, price: 140, forge: true, look: { wrap: '#dfe9f2', band: '#9df0d0', glow: '#9df0d0' } },
+  { id: 'whirlwind', name: 'Whirlwind Feet', icon: '🌀', damage: 6, reach: 1.6, speed: 1.4, price: 140, forge: true, look: { wrap: '#dfe9f2', band: '#9df0d0', glow: '#9df0d0' } },
   {
-    id: 'thunder', name: 'Thunder Palm', icon: '⚡', damage: 4, reach: 1.1, speed: 0.65, knockback: 2.5, price: 150, forge: true,
+    id: 'thunder', name: 'Thunder Palm', icon: '⚡', damage: 12, reach: 1.1, speed: 0.65, knockback: 2.5, price: 150, forge: true,
     look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' },
   },
-  { id: 'thornfist', name: 'Way of the Vine', icon: '🌿', damage: 2, reach: 1.3, speed: 1.1, heal: 1, trophy: 'vine', from: 'Beat the Viniac', look: { wrap: '#8fd96a', band: '#2f8f3a', glow: '#3fbf4a', spikes: '#ff5a8a' } },
-  { id: 'tidepalm', name: 'Tide Palm', icon: '🌊', damage: 2, reach: 1.3, speed: 1.1, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis', look: { wrap: '#7ad8ff', band: '#1f4f6b', glow: '#9adfff' } },
-  { id: 'dragonfist', name: 'Dragon Fist', icon: '🔥', damage: 3, reach: 1.3, speed: 1.05, burn: [3, 1], trophy: 'velizar', from: 'Beat Velizar', look: { wrap: '#ff8a3d', band: '#3a1010', glow: '#ff5a14', spikes: '#ffd23f' } },
-  { id: 'dreamstep', name: 'Dream Step', icon: '🌙', damage: 3, reach: 1.5, speed: 1.2, chain: 6, trophy: 'thomage', from: 'Beat Thomage', look: { wrap: '#d9c8ff', band: '#2b1b4f', glow: '#7af0ff' } },
-  { id: 'royalfist', name: "King's Strike", icon: '👑', damage: 4, reach: 1.6, speed: 1.05, trophy: 'king', from: 'Beat King Stuart', look: { wrap: '#fff3b0', band: '#6b1020', glow: '#ffc93c', spikes: '#e23b4a' } },
+  { id: 'thornfist', name: 'Way of the Vine', icon: '🌿', damage: 6, reach: 1.3, speed: 1.1, heal: 3, trophy: 'vine', from: 'Beat the Viniac', look: { wrap: '#8fd96a', band: '#2f8f3a', glow: '#3fbf4a', spikes: '#ff5a8a' } },
+  { id: 'tidepalm', name: 'Tide Palm', icon: '🌊', damage: 6, reach: 1.3, speed: 1.1, freeze: 1.5, trophy: 'charibdis', from: 'Beat Charibdis', look: { wrap: '#7ad8ff', band: '#1f4f6b', glow: '#9adfff' } },
+  { id: 'dragonfist', name: 'Dragon Fist', icon: '🔥', damage: 9, reach: 1.3, speed: 1.05, burn: [3, 3], trophy: 'velizar', from: 'Beat Velizar', look: { wrap: '#ff8a3d', band: '#3a1010', glow: '#ff5a14', spikes: '#ffd23f' } },
+  { id: 'dreamstep', name: 'Dream Step', icon: '🌙', damage: 9, reach: 1.5, speed: 1.2, chain: 6, trophy: 'thomage', from: 'Beat Thomage', look: { wrap: '#d9c8ff', band: '#2b1b4f', glow: '#7af0ff' } },
+  { id: 'royalfist', name: "King's Strike", icon: '👑', damage: 12, reach: 1.6, speed: 1.05, trophy: 'king', from: 'Beat King Stuart', look: { wrap: '#fff3b0', band: '#6b1020', glow: '#ffc93c', spikes: '#e23b4a' } },
   // Royal techniques (`royal`): the old masters of Tulane's court taught them; the Mentor can, once King Stuart is beaten.
-  { id: 'sunpalm', name: 'Sun Palm', icon: '🌞', damage: 4, reach: 1.3, speed: 1.1, burn: [2.5, 1], price: 220, royal: true, look: { wrap: '#ffe9a8', band: '#ff8a1f', glow: '#ffb300', spikes: '#ff5a14' } },
-  { id: 'frostkick', name: 'Frost Kick', icon: '❄️', damage: 3, reach: 2.0, speed: 1.1, freeze: 1.5, price: 240, royal: true, look: { wrap: '#e8fbff', band: '#2f4f6b', glow: '#7ad8ff' } },
-  { id: 'stormfist', name: 'Storm Fist', icon: '⚡', damage: 5, reach: 1.2, speed: 0.8, knockback: 2.5, chain: 6, price: 300, royal: true, look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' } },
+  { id: 'sunpalm', name: 'Sun Palm', icon: '🌞', damage: 12, reach: 1.3, speed: 1.1, burn: [2.5, 3], price: 220, royal: true, look: { wrap: '#ffe9a8', band: '#ff8a1f', glow: '#ffb300', spikes: '#ff5a14' } },
+  { id: 'frostkick', name: 'Frost Kick', icon: '❄️', damage: 9, reach: 2.0, speed: 1.1, freeze: 1.5, price: 240, royal: true, look: { wrap: '#e8fbff', band: '#2f4f6b', glow: '#7ad8ff' } },
+  { id: 'stormfist', name: 'Storm Fist', icon: '⚡', damage: 15, reach: 1.2, speed: 0.8, knockback: 2.5, chain: 6, price: 300, royal: true, look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' } },
 ];
 
 // A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
@@ -373,7 +384,7 @@ export const CLASSES = {
     icon: '⚔️',
     tagline: 'Strong and tough. Fights up close.',
     perks: ['Sword combos that hit hard', '1 more health', 'Can use the bow'],
-    health: 1,
+    health: 3,
     attack: 'sword',
     weapons: SWORDS,
     weaponIcon: 'sword',
@@ -398,7 +409,7 @@ export const CLASSES = {
         icon: '🛡️',
         tagline: 'A wall of steel. Nothing gets past you.',
         perks: ['2 more health', 'Your shield blocks hits from every side', 'A shining knight helmet'],
-        health: 2,
+        health: 6,
         blockAllSides: true,
         hat: 'knight',
         shrine: "the Knight's Keep",
@@ -409,7 +420,7 @@ export const CLASSES = {
         icon: '🪓',
         tagline: 'Wild and fast. Hits like a storm.',
         perks: ['Every sword hit does 1 more damage', 'You swing 25% faster', 'A horned helmet'],
-        damage: 1,
+        damage: 3,
         swingSpeed: 1.25,
         hat: 'berserker',
         shrine: "the Berserker's Ring",
@@ -420,7 +431,7 @@ export const CLASSES = {
         icon: '🏹',
         tagline: 'A sharp eye. Hits monsters from far away.',
         perks: ['Comes with a bow', 'Every arrow does 1 more damage', 'You draw the bow twice as fast'],
-        bow: { free: true, damage: 1, drawSpeed: 2 },
+        bow: { free: true, damage: 3, drawSpeed: 2 },
         hat: 'ranger',
         shrine: "the Ranger's Lookout",
         color: '#6fd96a',
@@ -430,8 +441,8 @@ export const CLASSES = {
         icon: '🗡️',
         tagline: 'Quick and sneaky. In and out before they blink.',
         perks: ['You swing 50% faster', 'Every sword hit does 1 more damage', '1 less health'],
-        health: -1,
-        damage: 1,
+        health: -3,
+        damage: 3,
         swingSpeed: 1.5,
         hat: 'rogue',
         shrine: "the Rogue's Hideout",
@@ -442,8 +453,8 @@ export const CLASSES = {
         icon: '✨',
         tagline: 'A hero of light. Every win makes you stronger.',
         perks: ['Beating a monster heals 1 health', 'Every 5 monsters you beat, your next hit is a Divine Smite: 5 more damage', 'A golden winged helmet'],
-        healOnDefeat: 1,
-        smite: { every: 5, damage: 5 },
+        healOnDefeat: 3,
+        smite: { every: 5, damage: 15 },
         hat: 'paladin',
         shrine: "the Paladin's Chapel",
         color: '#ffe066',
@@ -455,7 +466,7 @@ export const CLASSES = {
     icon: '🪄',
     tagline: 'Clever and magical. Fights from far away.',
     perks: ['Magic bolts that fly at monsters', 'Collect spell books instead of weapons', 'Magic comes back by itself', 'Only 3 health, and no bow'],
-    health: -2,
+    health: -6,
     attack: 'bolt',
     weapons: STAFFS,
     weaponIcon: 'staff',
@@ -481,8 +492,8 @@ export const CLASSES = {
         icon: '🔥',
         tagline: 'Hot-headed. Your bolts go BOOM.',
         perks: ['Bolts explode and burn every monster nearby', 'Every bolt does 1 more damage', 'A flame-red hat'],
-        damage: 1,
-        bolt: { colors: ['#ff7a2a', '#ffd23f', '#ffffff'], splash: 3, splashDamage: 1 },
+        damage: 3,
+        bolt: { colors: ['#ff7a2a', '#ffd23f', '#ffffff'], splash: 3, splashDamage: 3 },
         hat: 'fire',
         shrine: 'the Fire Spire',
         color: '#ff5a14',
@@ -492,7 +503,7 @@ export const CLASSES = {
         icon: '❄️',
         tagline: 'Cool and calm. Your bolts freeze monsters solid.',
         perks: ['Bolts freeze monsters so they cannot move or bite', '1 more health', 'An ice-blue hat'],
-        health: 1,
+        health: 3,
         bolt: { colors: ['#7ad8ff', '#e8fbff', '#ffffff'], freeze: 1.8 },
         hat: 'frost',
         shrine: 'the Frost Spire',
@@ -503,7 +514,7 @@ export const CLASSES = {
         icon: '👻',
         tagline: 'Never alone. Your spirits fight beside you.',
         perks: ['Two little spirits follow you everywhere', 'They zap any monster that comes close', 'A midnight hat'],
-        summon: { count: 2, damage: 1, every: 1.4, range: 10 },
+        summon: { count: 2, damage: 3, every: 1.4, range: 10 },
         hat: 'summoner',
         shrine: "the Summoner's Circle",
         color: '#7dffb0',
@@ -514,7 +525,7 @@ export const CLASSES = {
         tagline: 'Fights with songs. Music hurts monsters and heals you.',
         perks: ['Your bolts are music notes', 'Every third note is a loud chord that hits every monster nearby', 'A chord that hits a monster heals you 1 health'],
         tune: true,
-        bolt: { colors: ['#ff7ac8', '#ffe66b', '#ffffff'], shape: 'note', bigSplash: 3.5, splashDamage: 1, heal: 1, healEvery: 5 },
+        bolt: { colors: ['#ff7ac8', '#ffe66b', '#ffffff'], shape: 'note', bigSplash: 3.5, splashDamage: 3, heal: 3, healEvery: 5 },
         hat: 'musician',
         shrine: "the Musician's Stage",
         color: '#ff7ac8',
@@ -564,7 +575,7 @@ export const CLASSES = {
         icon: '🐯',
         tagline: 'Fierce and fast. Strikes like lightning.',
         perks: ['Every hit does 1 more damage', 'You strike 25% faster', 'An orange striped headband'],
-        damage: 1,
+        damage: 3,
         swingSpeed: 1.25,
         hat: 'tiger',
         shrine: "the Tiger's Den",
@@ -576,7 +587,7 @@ export const CLASSES = {
         tagline: 'Graceful. Your kicks reach from far away.',
         perks: ['Your punches and kicks reach much further', 'A Perfect Dodge counter does 2 more damage', 'A white headband with a feather'],
         reach: 0.8,
-        counter: 2,
+        counter: 6,
         hat: 'crane',
         shrine: "the Crane's Perch",
         color: '#f4f8ff',
@@ -586,7 +597,7 @@ export const CLASSES = {
         icon: '🐢',
         tagline: 'Calm and sturdy. Nothing knocks you down.',
         perks: ['2 more health', 'Your guard blocks hits from every side', 'A green headband'],
-        health: 2,
+        health: 6,
         blockAllSides: true,
         hat: 'turtle',
         shrine: "the Turtle's Rock",
@@ -597,8 +608,8 @@ export const CLASSES = {
         icon: '🐉',
         tagline: 'Fists of fire. Every hit burns.',
         perks: ['Your hits burn every monster nearby for 1', 'Every hit does 1 more damage', 'A fiery red headband'],
-        damage: 1,
-        burn: [2.5, 1],
+        damage: 3,
+        burn: [2.5, 3],
         hat: 'dragon',
         shrine: "the Dragon's Gate",
         color: '#ff5a14',
@@ -608,7 +619,7 @@ export const CLASSES = {
         icon: '🧘',
         tagline: 'Mind over matter. You heal as you fight.',
         perks: ['Beating a monster heals 1 health', 'Health comes back even faster', 'A purple headband'],
-        healOnDefeat: 1,
+        healOnDefeat: 3,
         regen: 1.5,
         hat: 'sage',
         shrine: "the Sage's Garden",
@@ -658,24 +669,24 @@ export const LEVELING = {
 //   rage          extra damage while you're on half health or less
 //   secondWind    a hit that would knock you out leaves you on 1 health, once every this many seconds
 export const BOOSTS = {
-  health: { name: 'Tougher', icon: '💪', about: '+1 health', fx: { health: 1 } },
-  damage: { name: 'Stronger', icon: '💥', about: '+1 damage on every hit', fx: { damage: 1 } },
+  health: { name: 'Tougher', icon: '💪', about: '+1 health', fx: { health: 3 } },
+  damage: { name: 'Stronger', icon: '💥', about: '+1 damage on every hit', fx: { damage: 3 } },
   quick: { name: 'Quicker', icon: '⚡', about: 'You attack 10% faster', fx: { speed: 0.1 } },
   reach: { name: 'Longer reach', icon: '📏', about: 'Your attacks reach a bit further', fx: { reach: 0.3 } },
   regen: { name: 'Quick healing', icon: '🌿', about: 'Your health comes back 25% faster', fx: { regen: 0.25 } },
   move: { name: 'Fleet feet', icon: '👟', about: 'You walk and run 8% faster', fx: { move: 0.08 } },
-  counter: { name: 'Counter strike', icon: '🌀', about: 'A Perfect Dodge counter-attack does 1 more damage', fx: { counter: 1 } },
-  arrow: { name: 'Sharp arrows', icon: '🏹', about: 'Every arrow does 1 more damage', fx: { arrow: 1 } },
+  counter: { name: 'Counter strike', icon: '🌀', about: 'A Perfect Dodge counter-attack does 1 more damage', fx: { counter: 3 } },
+  arrow: { name: 'Sharp arrows', icon: '🏹', about: 'Every arrow does 1 more damage', fx: { arrow: 3 } },
   draw: { name: 'Quick draw', icon: '🎯', about: 'You draw the bow 25% faster', fx: { draw: 0.25 } },
   bolts: { name: 'Deeper magic', icon: '🔮', about: '1 more bolt before your magic needs a rest', fx: { bolts: 1 } },
   rest: { name: 'Quick recovery', icon: '⏳', about: 'Your magic rests 20% faster', fx: { rest: 0.2 } },
   splash: { name: 'Bigger boom', icon: '💣', about: 'Your explosions reach further', fx: { splash: 0.6 } },
   freeze: { name: 'Longer freeze', icon: '🧊', about: 'Monsters stay frozen 0.4 seconds longer', fx: { freeze: 0.4 } },
   chain: { name: 'Longer lightning', icon: '🌩️', about: 'Lightning jumps further to find a monster', fx: { chain: 1.5 } },
-  spiritDamage: { name: 'Brighter spirits', icon: '✨', about: 'Your spirits zap for 1 more damage', fx: { spiritDamage: 1 } },
+  spiritDamage: { name: 'Brighter spirits', icon: '✨', about: 'Your spirits zap for 1 more damage', fx: { spiritDamage: 3 } },
   spiritSpeed: { name: 'Faster spirits', icon: '💨', about: 'Your spirits zap 20% more often', fx: { spiritSpeed: 0.2 } },
   songFaster: { name: 'Catchy tune', icon: '🎶', about: 'Your chords can heal you more often', fx: { songFaster: 1 } },
-  smite: { name: 'Mightier smite', icon: '🔆', about: 'Your Divine Smite does 2 more damage', fx: { smiteDamage: 2 } },
+  smite: { name: 'Mightier smite', icon: '🔆', about: 'Your Divine Smite does 2 more damage', fx: { smiteDamage: 6 } },
   smiteFast: { name: 'Quicker smite', icon: '⏩', about: 'Your Divine Smite comes 1 monster (or 1 attack) sooner', fx: { smiteFaster: 1 } },
   flame: { name: 'Wider flames', icon: '🔥', about: 'Your burning hits reach further', fx: { burnRadius: 0.6 } },
 };
@@ -693,22 +704,22 @@ export const LEVEL_PATHS = {
         boosts: ['health', 'regen', 'reach', 'damage', 'move'],
         abilities: {
           3: { name: 'Shield Bash', icon: '🛡️', about: 'Tap block twice quickly to charge forward behind your shield: nothing can hurt you while you charge, and every monster you run into takes 1 damage and is knocked back.', fx: { shieldBash: 1 } },
-          5: { name: 'Iron Skin', icon: '🧱', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
+          5: { name: 'Iron Skin', icon: '🧱', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 3 } },
           10: { name: 'Last Stand', icon: '🏰', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
         },
       },
       berserker: {
         boosts: ['damage', 'quick', 'health', 'move', 'reach'],
         abilities: {
-          5: { name: 'Battle Rage', icon: '😡', about: 'When you are on half health or less, every hit does 2 more damage.', fx: { rage: 2 } },
-          10: { name: 'Bloodlust', icon: '🩸', about: 'Beating a monster heals 1 health, and you swing 15% faster.', fx: { defeatHeal: 1, speed: 0.15 } },
+          5: { name: 'Battle Rage', icon: '😡', about: 'When you are on half health or less, every hit does 2 more damage.', fx: { rage: 6 } },
+          10: { name: 'Bloodlust', icon: '🩸', about: 'Beating a monster heals 1 health, and you swing 15% faster.', fx: { defeatHeal: 3, speed: 0.15 } },
         },
       },
       ranger: {
         boosts: ['arrow', 'draw', 'move', 'health', 'quick'],
         abilities: {
-          5: { name: 'Eagle Eye', icon: '🦅', about: 'Arrows do 1 more damage, and you draw the bow 25% faster.', fx: { arrow: 1, draw: 0.25 } },
-          10: { name: 'Deadeye', icon: '🎯', about: 'Every arrow does 2 more damage.', fx: { arrow: 2 } },
+          5: { name: 'Eagle Eye', icon: '🦅', about: 'Arrows do 1 more damage, and you draw the bow 25% faster.', fx: { arrow: 3, draw: 0.25 } },
+          10: { name: 'Deadeye', icon: '🎯', about: 'Every arrow does 2 more damage.', fx: { arrow: 6 } },
         },
       },
       rogue: {
@@ -721,7 +732,7 @@ export const LEVEL_PATHS = {
       paladin: {
         boosts: ['health', 'regen', 'damage', 'smite', 'smiteFast'],
         abilities: {
-          5: { name: 'Divine Smite', icon: '🌟', about: 'Your Divine Smite now comes from fighting: every 10th attack that lands (a sword swing, an arrow or a Sky Strike) is a smite, and does 7 more damage.', fx: { smiteHits: 10, smiteBonus: 7 } },
+          5: { name: 'Divine Smite', icon: '🌟', about: 'Your Divine Smite now comes from fighting: every 10th attack that lands (a sword swing, an arrow or a Sky Strike) is a smite, and does 7 more damage.', fx: { smiteHits: 10, smiteBonus: 21 } },
           10: { name: 'Divine Shield', icon: '🕊️', about: 'Every 45 seconds, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 45 } },
         },
       },
@@ -733,28 +744,28 @@ export const LEVEL_PATHS = {
       fire: {
         boosts: ['splash', 'damage', 'bolts', 'rest', 'health'],
         abilities: {
-          5: { name: 'Fireball', icon: '☄️', about: 'Your explosions are wider and burn for 1 more damage.', fx: { splash: 1.5, splashDamage: 1 } },
-          10: { name: 'Inferno', icon: '🌋', about: 'Every bolt does 1 more damage, and the explosions are even wider.', fx: { damage: 1, splash: 1.5 } },
+          5: { name: 'Fireball', icon: '☄️', about: 'Your explosions are wider and burn for 1 more damage.', fx: { splash: 1.5, splashDamage: 3 } },
+          10: { name: 'Inferno', icon: '🌋', about: 'Every bolt does 1 more damage, and the explosions are even wider.', fx: { damage: 3, splash: 1.5 } },
         },
       },
       frost: {
         boosts: ['freeze', 'health', 'rest', 'regen', 'bolts'],
         abilities: {
           5: { name: 'Deep Freeze', icon: '🧊', about: 'Monsters stay frozen 1 second longer.', fx: { freeze: 1.2 } },
-          10: { name: 'Frost Armor', icon: '🥶', about: 'Hits that hurt you do 1 less damage, and ice holds a little longer.', fx: { guard: 1, freeze: 0.6 } },
+          10: { name: 'Frost Armor', icon: '🥶', about: 'Hits that hurt you do 1 less damage, and ice holds a little longer.', fx: { guard: 3, freeze: 0.6 } },
         },
       },
       summoner: {
         boosts: ['spiritDamage', 'spiritSpeed', 'health', 'rest', 'move'],
         abilities: {
           5: { name: 'A Third Spirit', icon: '👻', about: 'One more spirit joins you.', fx: { spirits: 1 } },
-          10: { name: 'Spirit Army', icon: '👥', about: 'One more spirit, and they all zap for 1 more damage.', fx: { spirits: 1, spiritDamage: 1 } },
+          10: { name: 'Spirit Army', icon: '👥', about: 'One more spirit, and they all zap for 1 more damage.', fx: { spirits: 1, spiritDamage: 3 } },
         },
       },
       musician: {
         boosts: ['splash', 'songFaster', 'rest', 'health', 'bolts'],
         abilities: {
-          5: { name: 'Healing Song', icon: '🎵', about: 'A chord heals you 1 more health, and can heal you more often.', fx: { songHeal: 1, songFaster: 2 } },
+          5: { name: 'Healing Song', icon: '🎵', about: 'A chord heals you 1 more health, and can heal you more often.', fx: { songHeal: 3, songFaster: 2 } },
           10: { name: 'Encore', icon: '👏', about: 'You cast 25% faster, and your chords are wider.', fx: { speed: 0.25, splash: 1 } },
         },
       },
@@ -762,7 +773,7 @@ export const LEVEL_PATHS = {
         boosts: ['chain', 'quick', 'bolts', 'rest', 'damage'],
         abilities: {
           5: { name: 'Forked Lightning', icon: '🌩️', about: 'Lightning jumps much further.', fx: { chain: 3 } },
-          10: { name: 'Thunderstrike', icon: '⛈️', about: 'One bolt in four is a critical hit and does double damage. Every bolt does 1 more damage.', fx: { crit: 0.25, damage: 1 } },
+          10: { name: 'Thunderstrike', icon: '⛈️', about: 'One bolt in four is a critical hit and does double damage. Every bolt does 1 more damage.', fx: { crit: 0.25, damage: 3 } },
         },
       },
     },
@@ -774,35 +785,35 @@ export const LEVEL_PATHS = {
         boosts: ['damage', 'quick', 'move', 'health', 'counter'],
         abilities: {
           5: { name: 'Pounce', icon: '🐾', about: 'One hit in five is a critical hit, and does double damage.', fx: { crit: 0.2 } },
-          10: { name: "Tiger's Fury", icon: '😼', about: 'You strike 25% faster, and every hit does 1 more damage.', fx: { speed: 0.25, damage: 1 } },
+          10: { name: "Tiger's Fury", icon: '😼', about: 'You strike 25% faster, and every hit does 1 more damage.', fx: { speed: 0.25, damage: 3 } },
         },
       },
       crane: {
         boosts: ['reach', 'counter', 'move', 'regen', 'quick'],
         abilities: {
           5: { name: 'Wing Dance', icon: '🕊️', about: 'About one hit in seven just misses you.', fx: { evade: 0.15 } },
-          10: { name: 'Soaring Kick', icon: '🦢', about: 'Your attacks reach much further, and a Perfect Dodge counter does 2 more damage.', fx: { reach: 0.8, counter: 2 } },
+          10: { name: 'Soaring Kick', icon: '🦢', about: 'Your attacks reach much further, and a Perfect Dodge counter does 2 more damage.', fx: { reach: 0.8, counter: 6 } },
         },
       },
       turtle: {
         boosts: ['health', 'regen', 'damage', 'reach', 'counter'],
         abilities: {
-          5: { name: 'Hard Shell', icon: '🐚', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 1 } },
+          5: { name: 'Hard Shell', icon: '🐚', about: 'Hits that hurt you do 1 less damage (but never less than 1).', fx: { guard: 3 } },
           10: { name: 'Solid as a Rock', icon: '🪨', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead.', fx: { secondWind: 60 } },
         },
       },
       dragon: {
         boosts: ['flame', 'damage', 'quick', 'health', 'reach'],
         abilities: {
-          5: { name: 'Dragon Breath', icon: '🐲', about: 'Your burning hits reach much further and burn for 1 more damage.', fx: { burnRadius: 1.5, burnDamage: 1 } },
-          10: { name: "Dragon's Rage", icon: '🌋', about: 'Every hit does 1 more damage, and the fire spreads even further.', fx: { damage: 1, burnRadius: 1 } },
+          5: { name: 'Dragon Breath', icon: '🐲', about: 'Your burning hits reach much further and burn for 1 more damage.', fx: { burnRadius: 1.5, burnDamage: 3 } },
+          10: { name: "Dragon's Rage", icon: '🌋', about: 'Every hit does 1 more damage, and the fire spreads even further.', fx: { damage: 3, burnRadius: 1 } },
         },
       },
       sage: {
         boosts: ['regen', 'health', 'damage', 'move', 'reach'],
         abilities: {
           5: { name: 'Inner Peace', icon: '☯️', about: 'Your health comes back 50% faster.', fx: { regen: 0.5 } },
-          10: { name: 'Enlightenment', icon: '✨', about: 'Beating a monster heals 1 more health, and your health comes back faster still.', fx: { defeatHeal: 1, regen: 0.5 } },
+          10: { name: 'Enlightenment', icon: '✨', about: 'Beating a monster heals 1 more health, and your health comes back faster still.', fx: { defeatHeal: 3, regen: 0.5 } },
         },
       },
     },
@@ -837,7 +848,7 @@ export const FORGE = {
   prices: { shield: 25, bow: 40 },
   biggerForge: 60,
   upgrades: { powerBow: 70, ironShield: 60, armor: 90 }, // (weapons have their own prices: see SWORDS and STAFFS)
-  armorHearts: 2, // extra max health from the armor
+  armorHearts: 6, // extra max health from the armor
 };
 
 // The royal treasures: once King Stuart is beaten, Tulane's royal treasury sends its finest things
@@ -849,14 +860,14 @@ export const ROYAL = {
   section: { warrior: 'From the royal armory', mage: 'From the royal library', monk: "From the royal court's masters" },
   locked: 'Beat King Stuart',
   treasures: [
-    { id: 'royalPlate', class: 'warrior', name: 'Royal Plate', icon: '🏰', about: 'Golden armor from the king’s own guard: 2 more health', price: 180, needs: 'armor', fx: { health: 2 } },
-    { id: 'gauntlets', class: 'warrior', name: 'Golden Gauntlets', icon: '🧤', about: 'Every hit does 1 more damage', price: 200, fx: { damage: 1 } },
+    { id: 'royalPlate', class: 'warrior', name: 'Royal Plate', icon: '🏰', about: 'Golden armor from the king’s own guard: 2 more health', price: 180, needs: 'armor', fx: { health: 6 } },
+    { id: 'gauntlets', class: 'warrior', name: 'Golden Gauntlets', icon: '🧤', about: 'Every hit does 1 more damage', price: 200, fx: { damage: 3 } },
     { id: 'boots', class: 'warrior', name: 'Swift Boots', icon: '👢', about: 'Walk and run 15% faster', price: 120, fx: { move: 0.15 } },
-    { id: 'royalRobes', class: 'mage', name: 'Royal Robes', icon: '👘', about: 'Robes woven with old magic: 2 more health', price: 180, needs: 'armor', fx: { health: 2 } },
+    { id: 'royalRobes', class: 'mage', name: 'Royal Robes', icon: '👘', about: 'Robes woven with old magic: 2 more health', price: 180, needs: 'armor', fx: { health: 6 } },
     { id: 'focusCrown', class: 'mage', name: 'Crown of Focus', icon: '💠', about: '3 more bolts before your magic needs a rest', price: 160, fx: { bolts: 3 } },
     { id: 'hourglass', class: 'mage', name: 'Hourglass Charm', icon: '⏳', about: 'Your magic rests 30% faster', price: 140, fx: { rest: 0.3 } },
-    { id: 'royalGi', class: 'monk', name: 'Royal Gi', icon: '🥋', about: 'The robe of a royal master: 2 more health', price: 180, needs: 'armor', fx: { health: 2 } },
-    { id: 'ironWraps', class: 'monk', name: 'Iron Wraps', icon: '🤜', about: 'Every punch and kick does 1 more damage', price: 200, fx: { damage: 1 } },
+    { id: 'royalGi', class: 'monk', name: 'Royal Gi', icon: '🥋', about: 'The robe of a royal master: 2 more health', price: 180, needs: 'armor', fx: { health: 6 } },
+    { id: 'ironWraps', class: 'monk', name: 'Iron Wraps', icon: '🤜', about: 'Every punch and kick does 1 more damage', price: 200, fx: { damage: 3 } },
     { id: 'windSandals', class: 'monk', name: 'Wind Sandals', icon: '👡', about: 'Walk and run 15% faster, and strike 10% faster', price: 140, fx: { move: 0.15, speed: 0.1 } },
     { id: 'amulet', name: 'Amulet of Mending', icon: '📿', about: 'Your health comes back twice as fast', price: 150, fx: { regen: 1 } },
     { id: 'phoenix', name: 'Phoenix Feather', icon: '🪶', about: 'Once a minute, a hit that would knock you out leaves you on 1 health instead', price: 250, fx: { secondWind: 60 } },
@@ -867,8 +878,8 @@ export const ROYAL = {
 export const FOOD = {
   carry: 5, // how much food you can carry at once
   menu: [
-    { id: 'apple', name: 'Apple', icon: '🍎', heals: 1, price: 3 },
-    { id: 'bread', name: 'Bread', icon: '🍞', heals: 2, price: 5 },
+    { id: 'apple', name: 'Apple', icon: '🍎', heals: 3, price: 3 },
+    { id: 'bread', name: 'Bread', icon: '🍞', heals: 6, price: 5 },
     { id: 'pie', name: 'Berry Pie', icon: '🥧', heals: 99, price: 15 }, // 99 = all the way
   ],
 };
@@ -887,9 +898,9 @@ export const GATHER = {
 
 // The bow never runs out of arrows: it just takes a moment to draw.
 export const BOW = {
-  damage: 1,
-  secondsPerDamage: 0.6, // power bow: +1 damage for every 0.6 seconds you hold the bow key...
-  maxDamage: 4, // ...up to 4
+  damage: 3,
+  secondsPerDamage: 0.6, // power bow: +1 heart's worth (3) of damage for every 0.6 seconds you hold the bow key...
+  maxDamage: 12, // ...up to 12 (4 hearts' worth)
   drawTime: 0.45, // seconds to pull the string back before the arrow flies
   speed: 32,
   range: 30, // how far an arrow flies
@@ -994,7 +1005,7 @@ export const GRAYSON = {
 // The Sky Strike: Master Oak teaches it after the spin attack (jump, then swing in mid-air).
 export const SKY_STRIKE = {
   posts: 3, // training posts to smash with it in Oak's clearing
-  damage: 3,
+  damage: 9,
   radius: 3.5,
   speed: 32, // how fast you dive down
 };
@@ -1012,14 +1023,14 @@ export const JACKSON = {
 // star shield. Each Dream Keeper quest teaches one more dream ability.
 export const DREAM = {
   burstRadius: 6, // Star Burst: how far it reaches...
-  burstDamage: 3, // ...how hard it hits...
+  burstDamage: 9, // ...how hard it hits...
   burstCooldown: 1.2,
   shieldHits: 1, // ...and the star shield it leaves blocks this many hits...
   shieldTime: 8, // ...for this many seconds
-  healAmount: 2, // Dream Heal: the Star Burst heals you this much too
+  healAmount: 6, // Dream Heal: the Star Burst heals you this much too
   dashSpeed: 22, // Dream Dash: your roll becomes a long dash...
   dashTime: 0.3,
-  dashDamage: 1, // ...that hurts monsters you dash through
+  dashDamage: 3, // ...that hurts monsters you dash through
 };
 
 // The dream abilities the Dream Keeper's quests teach (see sideQuests.js). None of them has its own key.
@@ -1040,7 +1051,7 @@ export const MAGIC = {
 
 // Pip's crystal shop: his stall on the plaza opens once you show him the mystery crystal.
 export const CRYSTALS = {
-  heart: { price: 80, most: 2 }, // +1 max health each, up to `most` of them
+  heart: { price: 80, most: 2, health: 3 }, // +3 max health (one heart) each, up to `most` of them
   magic: { price: 30 }, // fills your magic all the way (needs a magic conduit)
   swift: { price: 120, speed: 1.1 }, // walk and run 10% faster, for good
   sea: { price: 90, swim: 1.25 }, // swim 25% faster, for good
@@ -1051,7 +1062,7 @@ export const CRYSTALS = {
 // The fire island: a volcano across the sea. You can go once the Viniac is beaten (Captain Finn
 // on the jungle beach takes you, or sail there). Lava hurts to walk on.
 export const FIRE = {
-  lavaDamage: 1, // on lava, you get burned for this much...
+  lavaDamage: 3, // on lava, you get burned for this much...
   lavaEvery: 0.8, // ...every this many seconds
   // (Lava monsters, and how often they climb out of the lava: lavaMonster in src/data/monsters.json.)
 };
@@ -1086,7 +1097,7 @@ export const BOAT = {
 // Saved games (press Esc in the game). Bump `version` after a big change to the game:
 // saves made with a different version can't be loaded any more (they're not converted).
 export const SAVES = {
-  version: 2, // 2: wood, stone, arrows and golden health are gone
+  version: 3, // 2: wood, stone, arrows and golden health are gone. 3: health and damage are in thirds of a heart (older saves are converted by migrate())
 };
 
 export const QUEST = {
