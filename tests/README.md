@@ -52,3 +52,21 @@ when loaded then. Never change them: if a change to the game makes one load diff
 `migrate()` in `src/saves.js` instead (or, if the difference is on purpose, say so in the commit).
 To add a new one (after a big change to what's saved): add it to `MAKE` in `saves.spec.js`, then
 `MAKE_SAVES=1 npx playwright test saves -g make`.
+
+## Measuring performance
+
+Run `npm run profile` to tour the village, jungle, Amberfall and dream in a fresh Chromium profile.
+The script starts its own local Vite server, orbits the camera once per stop and prints timings.
+For a longer trip try `npm run profile -- --places=village,road,jungle,amberfall,tulane,fire,dream,deep,mine --frames=300 --out=/tmp/bobert.json`.
+The road stop runs up the beach road on Amberfall to exercise streaming. Use `--shots=/tmp/bobert`
+to keep a picture at each stop. `--cpu` records a DevTools CPU profile of loading next to the JSON.
+Profiling itself adds overhead, so leave it off when comparing timings.
+
+Compare the same machine, renderer, scenes, frame count, and drawing resolution. The default is
+1280 × 800 at scale 1.5. Use `--scale=1` for a standard-density screen or `--software` to reproduce
+the test renderer. Check the printed renderer and foliage flag. Graphics drivers cache shaders, so
+compare first runs and warmed runs separately. `readyMs` includes the dev server, imports and world
+creation. `firstDrawMs` also waits for textures and a completed GPU draw. Arrival includes the first
+draw after travel. Frame times include display pacing. Slow frames, 95th percentile times, calls and
+triangles still reveal changes when FPS hits the refresh limit. Update and submission are CPU times,
+not GPU times. These measurements are diagnostic and carry no machine-specific pass threshold.

@@ -1,0 +1,146 @@
+// A reproducible, local tour of the real WebGL game. No changes to the player's saves.
+// npm run profile -- --frames=180 --places=village,jungle,amberfall --out=/tmp/game.json
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import { writeFile } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
+
+const { values: options } = parseArgs({ options: {
+  places: { type: 'string', default: 'village,jungle,amberfall,dream' },
+  frames: { type: 'string', default: '120' },
+  out: { type: 'string' }, root: { type: 'string', default: process.cwd() },
+  software: { type: 'boolean' }, cpu: { type: 'boolean' }, shots: { type: 'string' },
+  scale: { type: 'string', default: '1.5' }, query: { type: 'string', default: '' },
+} });
+const frames = Number(options.frames);
+if (!Number.isInteger(frames) || frames < 2) throw new Error('--frames must be an integer >= 2');
+const server = await createServer({
+  root: options.root, configFile: false, logLevel: 'error',
+  server: { host: '127.0.0.1', port: 5179, hmr: false, watch: null },
+});
+let browser;
+try {
+  await server.listen();
+  const angle = options.software ? 'swiftshader' : process.platform === 'darwin' ? 'metal' : 'default';
+  browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=' + angle, '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: +options.scale });
+  const errors = [];
+  page.on('pageerror', e => { console.error(e); errors.push(e.message); });
+  page.on('console', m => { if (m.type() === 'error') { console.error(m.text()); errors.push(m.text()); } });
+  const session = await page.context().newCDPSession(page);
+  if (options.cpu) {
+    await session.send('Profiler.enable');
+    await session.send('Profiler.start');
+  }
+  await page.addInitScript(() => {
+    let s = 767;
+    Math.random = () => ((s = Math.imul(1664525, s) + 1013904223 >>> 0) / 4294967296);
+  });
+  // Drive the simulation by a fixed amount per frame, with a real requestAnimationFrame
+  // per draw. This keeps the route identical even on a struggling machine.
+  await page.goto(server.resolvedUrls.local[0] + '?test&checkpoint=isle&' + options.query, { timeout: 120000 });
+  await page.waitForFunction(() => window.game?.test, null, { timeout: 90000 });
+  const system = await page.evaluate(async () => {
+    const readyMs = Math.round(performance.now());
+    const { renderer, player, test } = game;
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    player.godMode = true;
+    test.closeMenus();
+    test.teleport(0, 0);
+    await game.reliefReady;
+    game.advance(1 / 60);
+    renderer.info.autoReset = false; // include shadows and every post-processing pass
+    game.render();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    return {
+      renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown',
+      resolution: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+      foliage: !!game.foliage, readyMs, firstDrawMs: Math.round(performance.now()),
+      entities: game.entities.length, colliders: game.colliders.length,
+    };
+  });
+  console.log(system);
+  if (!options.software && !system.foliage) console.warn('Foliage inactive. Verify the renderer above before comparing runs.');
+  if (options.cpu) {
+    const { profile } = await session.send('Profiler.stop');
+    await writeFile((options.out ?? 'load') + '.cpuprofile', JSON.stringify(profile));
+  }
+  const scenes = [];
+  for (const place of options.places.split(',')) {
+    const stats = await page.evaluate(async ({ place, frames }) => {
+      const { test, renderer, cameraRig } = game;
+      const route = {
+        village: () => test.teleport(0, 0),
+        jungle: () => game.jungle.travel(game),
+        amberfall: () => test.teleport(game.pathIsle.hall.x, game.pathIsle.hall.z - 6),
+        road: () => game.pathIsle.travel(game),
+        dream: () => game.dreamPortal.enter(game),
+        tulane: () => game.tulane.travel(game),
+        fire: () => game.fireIsland.travel(game),
+        deep: () => game.deep.travel(game),
+        mine: () => game.dungeons[0].enter(game),
+      };
+      if (!Object.hasOwn(route, place)) throw new Error('Unknown place ' + place);
+      const start = performance.now();
+      route[place]();
+      test.closeMenus();
+      cameraRig.yaw = place === 'road' ? Math.PI : 0.9;
+      game.advance(1 / 60);
+      game.render();
+      const gl = renderer.getContext();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      const arrivalMs = Math.round(performance.now() - start);
+      const raf = () => new Promise(resolve => requestAnimationFrame(() => resolve(performance.now())));
+      // Give near geometry time to stream before measuring the orbit. Separate arrival cost above.
+      for (let i = 0; i < 24; i++) {
+        await raf();
+        game.advance(1 / 60);
+        game.render();
+      }
+      const intervals = [], simulation = [], submission = [], calls = [], triangles = [];
+      if (place === 'road') {
+        test.hold('forward');
+        test.hold('dodge');
+      }
+      let previous = await raf();
+      for (let i = 0; i < frames; i++) {
+        if (place !== 'road') cameraRig.yaw += Math.PI * 2 / frames;
+        renderer.info.reset();
+        game.advance(1 / 60);
+        const update = performance.now();
+        game.render();
+        const draw = performance.now();
+        simulation.push(update - previous);
+        submission.push(draw - update);
+        calls.push(renderer.info.render.calls);
+        triangles.push(renderer.info.render.triangles);
+        const next = await raf();
+        intervals.push(next - previous);
+        previous = next;
+      }
+      if (place === 'road') {
+        test.release('forward');
+        test.release('dodge');
+      }
+      if (gl.isContextLost()) throw new Error('Lost WebGL context during ' + place);
+      const mean = a => a.reduce((sum, v) => sum + v, 0) / a.length;
+      const p95 = a => +a.sort((a, b) => a - b)[Math.ceil(a.length * 0.95) - 1].toFixed(2);
+      return {
+        place, arrivalMs, fps: +(1000 / mean(intervals)).toFixed(1),
+        frameP95Ms: p95(intervals), worstMs: +Math.max(...intervals).toFixed(1),
+        over50ms: intervals.filter(t => t > 50).length, updateP95Ms: p95(simulation),
+        submitP95Ms: p95(submission), calls: Math.round(mean(calls)),
+        triangles: Math.round(mean(triangles)), geometries: renderer.info.memory.geometries,
+      };
+    }, { place, frames });
+    scenes.push(stats);
+    console.log(stats);
+    if (options.shots) await page.screenshot({ path: options.shots + '/' + place + '.png', scale: 'css' });
+  }
+  if (errors.length) throw new Error(errors.join('\n'));
+  if (options.out) await writeFile(options.out, JSON.stringify({ system, frames, scenes }, null, 2) + '\n');
+} finally {
+  await browser?.close();
+  await server.close();
+}

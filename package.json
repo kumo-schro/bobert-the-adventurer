@@ -12,7 +12,8 @@
     "check": "vite build && playwright test --project game && npm run check:build",
     "check:build": "LIVE=build playwright test --project live",
     "check:live": "GAME_URL=https://bobert-the-adventurer.vercel.app playwright test --project live",
-    "ship": "scripts/ship.sh"
+    "ship": "scripts/ship.sh",
+    "profile": "node scripts/profile.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.1",
