@@ -10,6 +10,8 @@ import { addWild } from '../entities/Monster.js';
 import { islandGround, bushOrRock, smallIslandEdge } from './SmallIsland.js';
 import { Heightfield, slopeBuilders, slopeMeshes } from './terrain.js';
 import { SEED, PLACES, SEA } from '../config.js';
+import { lantern, pennants } from './Harbor.js';
+import { glowMaterial } from './Village.js';
 
 const CELL = 0.5; // the tower and stairs are built from half-size voxels
 const TOWER_RADIUS = 5.5;
@@ -21,10 +23,28 @@ const SWEEP = THREE.MathUtils.degToRad(340); // the stairs wrap almost all the w
 const STAIR_START = Math.PI; // the first step faces west, toward the dock
 
 const STONE = ['#c9c2b5', '#b8b1a4', '#d3ccbf', '#aaa497'];
+const VIOLET = '#7546bd';
+const BRASS = '#ffc651';
 
 const stoneMaterial = texturedVoxelMaterial(ashlarTexture); // cut stone walls, cobbles on top
 
 const snap = (v) => (Math.floor(v / CELL) + 0.5) * CELL;
+
+// Inlay the existing bricks. A faceted crystal over each stretch of the spiral hints
+// at the prize on the roof. The west one faces the dock, just above the first step.
+function mosaic(x, y, z, stone) {
+  const across = Math.min(Math.abs(x), Math.abs(z));
+  if (y === TOP - 1.5) return VIOLET;
+  if (y === TOP - 1) return BRASS;
+  if (across > 1.75 || y > TOP - 1) return stone;
+  const middle = Math.abs(x) > Math.abs(z) ? (x < 0 ? 11 : 19) : (z < 0 ? 15 : 23);
+  const up = y + CELL / 2 - middle;
+  if (up < across - 5 || up > 4.5) return stone;
+  const diamond = across * 2 + Math.abs(up);
+  if (diamond < 2.5) return (Math.abs(x) > Math.abs(z) ? z : x) < 0 ? '#a6fcff' : '#39b5ea';
+  if (diamond < 3.5 || up < across - 4.5 || up > 4) return BRASS;
+  return across > 1.5 ? '#473274' : VIOLET;
+}
 
 /**
  * A little island out at sea with a tall old stone tower. Stairs spiral up the outside to the
@@ -123,7 +143,7 @@ export class TowerIsland extends Entity {
   }
 
   /** Wooden posts and a handrail along the outside edge of the stairs, all the way up. */
-  buildRailing(b) {
+  buildRailing(b, glow) {
     const { x: X, z: Z } = this.center;
     const r = TOWER_RADIUS + STAIR_WIDTH - 0.12;
     const tops = [];
@@ -133,6 +153,7 @@ export class TowerIsland extends Entity {
       const x = X + Math.cos(a) * r;
       const z = Z + Math.sin(a) * r;
       b.box(x, floor + 0.5, z, 0.14, 1, 0.14, '#6b4226'); // post
+      if (i % 8 === 1) lantern(b, glow, x, floor + 1, z);
       tops.push(new THREE.Vector3(x, floor + 1, z));
     }
     const dir = new THREE.Vector3();
@@ -228,8 +249,11 @@ export class TowerIsland extends Entity {
             continue;
           }
           if (!shell) {
-            tower.box(x, TOP / 2, z, CELL, TOP, CELL, '#9d968a'); // solid inside
-            tower.box(x, TOP - 0.05, z, CELL, 0.1, CELL, vary('#a06c3b', rng, 0.05)); // wooden roof boards
+            // Compass rose set flush into the roof around the crystal.
+            const wood = vary('#a06c3b', rng, 0.05);
+            const spoke = Math.min(Math.abs(lx), Math.abs(lz));
+            const board = d > 4 ? VIOLET : d > 3.5 || spoke < 0.5 ? BRASS : d + spoke < 2.7 ? VIOLET : wood;
+            tower.box(x, TOP / 2, z, CELL, TOP, CELL, board);
             continue;
           }
           // Outer wall, brick by brick, with dark window slits and a door.
@@ -242,7 +266,7 @@ export class TowerIsland extends Entity {
             if (y >= 10 && y < 11 && (facing(1.2) || facing(-0.6))) color = '#2b3a55';
             if (y < 1.5 && facing(STAIR_START - 0.17)) color = y < 1 ? '#7a4a24' : '#5e3b22'; // door
             if (Math.abs(y - 5) < 0.01 || Math.abs(y - 9.5) < 0.01 || Math.abs(y - (TOP - 1)) < 0.01) color = '#9d968a'; // stone bands
-            tower.box(x, y + CELL / 2, z, CELL, CELL, CELL, color);
+            tower.box(x, y + CELL / 2, z, CELL, CELL, CELL, mosaic(lx, y, lz, color));
           }
           continue;
         }
@@ -266,13 +290,17 @@ export class TowerIsland extends Entity {
       this.gargoyleSpots.push({ x: X + Math.cos(a) * (r + 0.1), y, z: Z + Math.sin(a) * (r + 0.1), facing: Math.atan2(Math.cos(a), Math.sin(a)) });
     }
 
-    this.buildRailing(tower);
+    const glow = new VoxelBuilder();
+    this.buildRailing(tower, glow);
 
     // Flag on the roof.
-    tower.box(X - 1.6, TOP + 1.5, Z - 1.6, 0.15, 3, 0.15, '#5e3b22');
-    tower.box(X - 1.6 + 0.6, TOP + 2.6, Z - 1.6, 1.1, 0.7, 0.06, '#7b3fd1');
+    const pole = { x: X - 1.6, z: Z - 1.6, y: TOP + 3.5, scale: 1.45 };
+    tower.box(pole.x, TOP + 2.25, pole.z, 0.15, 4.5, 0.15, '#5e3b22');
+    tower.add(pole.x, TOP + 4.5, pole.z, BRASS, 0.3);
 
     this.object3d.add(
+      pennants([pole], VIOLET, BRASS),
+      glow.build({ merge: true, material: glowMaterial, castShadow: false }),
       ground.build({ merge: true }),
       land.grass.build({ merge: true, cullBottom: true, castShadow: false, material: grassMaterial }),
       land.sand.build({ merge: true, cullBottom: true, castShadow: false, material: sandMaterial }),

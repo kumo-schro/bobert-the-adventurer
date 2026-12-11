@@ -418,8 +418,7 @@ export class PathIsle extends Entity {
         else if (this.villages.some((v) => Math.hypot(x - v.puzzleSpot.x, z - v.puzzleSpot.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
         else if (this.villages.some((v) => Math.hypot(x - v.bossSpot.x, z - v.bossSpot.z) < 9 - rng.range(0, 1.5))) grass.add(x, -0.5, z, vary(rng.pick(TRAMPLED), rng, 0.05)); // a boss's clearing
         else {
-          grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
-          this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng);
+          this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng, vary(rng.pick(GRASS), rng, 0.05));
         }
       }
     }

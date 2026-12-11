@@ -91,8 +91,7 @@ export class Ground extends Entity {
     for (let i = 0; i < cells.length; i += 3) {
       const x = cells[i];
       const z = cells[i + 1];
-      builders.top.add(x, -0.5, z, vary(cells[i + 2], rng, 0.03));
-      field.build(x, z, builders, { top: cells[i + 2], ...SLOPE_COLORS }, rng);
+      field.build(x, z, builders, { top: cells[i + 2], ...SLOPE_COLORS }, rng, vary(cells[i + 2], rng, 0.03));
     }
     this.grassCells = null;
     this.object3d.add(

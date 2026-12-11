@@ -12,7 +12,7 @@
 //   field.keepFlatWhere((x, z) => ...);    // ...or anywhere a test says so
 //   field.compute();
 //   field.heightAt(x, z);                  // 0, 0.5, 1, 1.5...
-//   field.build(x, z, { top, side, cliff }, colors, rng) // the voxels for one column (see below)
+//   field.build(x, z, { top, side, cliff }, colors, rng, baseColor) // the voxels for one column (see below)
 
 import { createNoise2D, fbm } from '../utils/random.js';
 import { vary } from '../utils/color.js';
@@ -239,14 +239,15 @@ export class Heightfield {
   /**
    * The voxels that raise one column of ground from 0 up to its height, in half-block slabs:
    * the top one in `top` (grass), the next one down in `side` (earth), and the rest in `cliff`
-   * (rock). Only the slabs that can be seen (above the lowest neighbour) are added. The island
-   * still adds its own block at y = -0.5 (the ground at height 0).
+   * (rock). The base reaches from -1 to the lowest visible slab, leaving no air gap
+   * under a hill for the mesher to cover in hidden faces or the grass to grow in.
    * colors: { top, side, cliff } (a color or a list to pick from). Returns the height.
    */
-  build(x, z, builders, colors, rng) {
+  build(x, z, builders, colors, rng, baseColor) {
     const h = this.heightAt(x, z);
+    const low = h > STEP ? Math.max(0, Math.min(h - STEP, this.lowestAround(x, z))) : 0;
+    builders.top.box(x, (low - 1) / 2, z, 1, low + 1, 1, baseColor);
     if (h <= 0) return 0;
-    const low = Math.max(0, Math.min(h - STEP, this.lowestAround(x, z)));
     const pick = (c) => (Array.isArray(c) ? c[Math.floor(rng.next() * c.length)] : c);
     for (let y = low; y < h - 1e-6; y += STEP) {
       const depth = h - y; // 0.5 for the top slab

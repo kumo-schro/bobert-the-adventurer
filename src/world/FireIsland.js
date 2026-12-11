@@ -258,8 +258,7 @@ export class FireIsland extends Entity {
           ground.add(x, -0.75, z, '#2a2422'); // the lava's bed
           this.lavaPoints.push({ x, z });
         } else {
-          ground.add(x, -0.5, z, vary(this.noise(x * 0.07 + 40, z * 0.07 + 40) > 0.68 ? rng.pick(ASH) : rng.pick(BASALT), rng, 0.03)); // patches of ash, not a checkerboard
-          this.field.build(x, z, slopes, colors, rng);
+          this.field.build(x, z, slopes, colors, rng, vary(this.noise(x * 0.07 + 40, z * 0.07 + 40) > 0.68 ? rng.pick(ASH) : rng.pick(BASALT), rng, 0.03));
         }
       }
     }

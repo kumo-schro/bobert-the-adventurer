@@ -43,8 +43,9 @@ export function islandGround(builders, rng, X, Z, r, { edge = () => r, field = n
       if (d > e - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary(WET_SAND, rng)); // down to the seabed
       else if (d > e - 4) sand.add(x, -0.5, z, vary(SAND, rng));
       else {
-        grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.06));
-        field?.build(x, z, { top: grass, side: builders.side, cliff: builders.cliff }, { top: GRASS, ...SLOPE_COLORS }, rng);
+        const base = vary(rng.pick(GRASS), rng, 0.06);
+        if (field) field.build(x, z, { top: grass, side: builders.side, cliff: builders.cliff }, { top: GRASS, ...SLOPE_COLORS }, rng, base);
+        else grass.add(x, -0.5, z, base);
       }
     }
   }

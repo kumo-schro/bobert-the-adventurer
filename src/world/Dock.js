@@ -4,6 +4,8 @@ import { plankMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, PLACES, SEA } from '../config.js';
+import { lantern, pennants, pierFlag } from './Harbor.js';
+import { glowMaterial } from './Village.js';
 
 const PLANK = ['#b07a45', '#a06c3b', '#bb8550', '#9a6535'];
 const POST = '#5e3b22';
@@ -49,6 +51,7 @@ export class Dock extends Entity {
 
   build() {
     const b = new VoxelBuilder();
+    const glow = new VoxelBuilder();
     const rng = createRng(SEED + 31);
     const { start, end, z } = this;
 
@@ -57,20 +60,30 @@ export class Dock extends Entity {
       if (rng.chance(0.04)) continue;
       b.box(x + 0.25, DECK - 0.08, z, 0.46, 0.16, HALF_WIDTH * 2, vary(rng.pick(PLANK), rng, 0.04));
     }
-    // Support beams and posts going down into the water.
+    // Support beams and posts going down into the water. The flags mark the start of
+    // the rope rails. Leave the end open for the boat, and the shore clear for Finn.
+    const flags = [];
     for (const side of [-1, 1]) {
+      const pz = z + side * (HALF_WIDTH + 0.05);
       b.box((start + end) / 2, DECK - 0.24, z + side * (HALF_WIDTH - 0.2), end - start, 0.16, 0.2, POST);
       for (let x = start + 1; x <= end; x += 3) {
         const px = Math.min(x, end - 0.25);
-        b.box(px, (0.5 + SEA.floor) / 2, z + side * (HALF_WIDTH + 0.05), 0.3, 0.5 - SEA.floor, 0.3, POST); // posts down to the seabed
-        // Rope railing between posts, out over the water.
-        if (px > start + 6 && px + 3 <= end) b.box(px + 1.5, 0.75, z + side * (HALF_WIDTH + 0.05), 3, 0.06, 0.06, '#e8d7a8');
+        const top = px > start + 6 ? 1.1 : 0.5;
+        b.box(px, (top + SEA.floor) / 2, pz, 0.3, top - SEA.floor, 0.3, POST);
+        if (px <= start + 6) continue;
+        b.box(px, 0.84, pz, 0.34, 0.18, 0.34, '#e8d7a8');
+        if (px + 3 <= end) b.box(px + 1.5, 0.84, pz, 3, 0.06, 0.06, '#e8d7a8');
+        else lantern(b, glow, px, top, pz);
+        if (px === start + 7) pierFlag(b, flags, px, top, pz);
       }
-    }
-    // Lanterns on the last posts.
-    for (const side of [-1, 1]) {
-      b.box(end - 0.25, 0.75, z + side * (HALF_WIDTH + 0.05), 0.12, 0.6, 0.12, POST);
-      b.box(end - 0.25, 1.15, z + side * (HALF_WIDTH + 0.05), 0.3, 0.3, 0.3, '#ffd23f');
+      // Red and white life rings hung on the outside of the pier.
+      const rx = start + 13;
+      const rz = pz + side * 0.26;
+      for (const s of [-1, 1]) {
+        b.box(rx, 0.59 + s * 0.44, rz, 0.7, 0.2, 0.19, '#f54a29');
+        b.box(rx + s * 0.44, 0.59, rz, 0.2, 0.7, 0.19, '#f54a29');
+        for (const t of [-1, 1]) b.add(rx + s * 0.34, 0.59 + t * 0.34, rz, '#fff6e6', 0.22);
+      }
     }
     // Ladder down into the water at the end.
     for (const side of [-0.4, 0.4]) b.box(end + 0.1, -0.3, z + side, 0.12, 1.4, 0.12, POST);
@@ -91,6 +104,10 @@ export class Dock extends Entity {
     b.box(sx + 1.25, 1.55, sz, 0.25, 0.25, 0.08, '#c58b52');
     b.box(sx + 0.45, 1.55, sz + 0.05, 0.9, 0.06, 0.02, '#3cc6ea'); // little wave painted on
 
-    this.object3d.add(b.build({ merge: true, material: plankMaterial }));
+    this.object3d.add(
+      b.build({ merge: true, material: plankMaterial }),
+      glow.build({ merge: true, material: glowMaterial, castShadow: false }),
+      pennants(flags, '#098eae', '#ffef9c'),
+    );
   }
 }

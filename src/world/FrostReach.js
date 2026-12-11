@@ -151,8 +151,7 @@ export class FrostReach extends Entity {
       } else {
         const trail = Math.abs(dx) < 2.2 && dz < -24;
         const color = trail ? '#9dabc1' : rng.pick(DRIFTS.top);
-        top.add(x, -.5, z, vary(color, rng, .027));
-        f.build(x, z, slopes, DRIFTS, rng);
+        f.build(x, z, slopes, DRIFTS, rng, vary(color, rng, .027));
       }
     }
     const ground = { merge: true, cullBottom: true, castShadow: false, chunk: 36 };

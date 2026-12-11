@@ -142,8 +142,7 @@ export class Jungle extends Entity {
         if (d > edge - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary(WET_SAND, rng));
         else if (d > edge - 4) sand.add(x, -0.5, z, vary(SAND, rng));
         else {
-          grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.06));
-          const y = this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng);
+          const y = this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng, vary(rng.pick(GRASS), rng, 0.06));
           const plants = lifted(flat, y);
           // Ferns and big jungle flowers
           if (rng.chance(0.05)) {

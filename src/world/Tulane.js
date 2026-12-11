@@ -5,6 +5,7 @@ import { ashlarTexture, barkTexture, leafTexture, texturedVoxelMaterial, grassMa
 import { TREE_KINDS } from '../models/trees.js';
 import { IsleVillage } from './IsleVillage.js';
 import { Lane } from './Road.js';
+import { lantern, pennants, pierFlag } from './Harbor.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, PLACES, SEA } from '../config.js';
@@ -36,6 +37,22 @@ const TOWNS = [
   { name: 'Westgate', dx: -40, dz: -48, roofs: ['#2f5fb8', '#d9493f', '#e8e2d4'] },
   { name: 'Eastgate', dx: 40, dz: -48, roofs: ['#2f5fb8', '#ffcf3f', '#7a4fd1'] },
 ];
+
+// The king's three-point crown, woven into a pointed blue banner. The high rod and
+// border help the crest stand out against the grey stone even from the far pier.
+function standard(b, x, y, z) {
+  b.box(x, y + 1.34, z, 2.16, 0.14, 0.16, GOLD);
+  b.box(x, y + 0.2, z, 1.7, 2.2, 0.1, BLUE);
+  b.box(x, y - 1.02, z, 1.16, 0.24, 0.1, BLUE);
+  b.box(x, y - 1.26, z, 0.6, 0.24, 0.1, BLUE);
+  for (const side of [-1, 1]) {
+    b.box(x + side * 0.8, y + 0.2, z - 0.07, 0.1, 2.2, 0.06, GOLD);
+    b.box(x + side * 0.43, y + 0.3, z - 0.08, 0.22, 0.38, 0.08, GOLD);
+  }
+  b.box(x, y + 0.4, z - 0.08, 0.24, 0.58, 0.08, GOLD);
+  b.box(x, y - 0.04, z - 0.08, 1.08, 0.3, 0.08, GOLD);
+  b.box(x, y - 0.39, z - 0.08, 1, 0.14, 0.08, GOLD);
+}
 
 /**
  * Tulane Kingdom, Bobert's home, far across the sea. A white stone castle with corner towers,
@@ -193,7 +210,11 @@ export class Tulane extends Entity {
       trees.push(tree);
       game.colliders.push(tree);
     }
-    this.object3d.add(parts.trunk.build({ merge: true, chunk: 48, material: barkMaterial }), parts.leaves.build({ merge: true, chunk: 48, material: leafMaterial }));
+    // Trunks are sparse. Batch more of them together, but keep the dense canopies easy to cull.
+    this.object3d.add(
+      parts.trunk.build({ merge: true, chunk: 72, material: barkMaterial }),
+      parts.leaves.build({ merge: true, chunk: 56, material: leafMaterial }),
+    );
   }
 
   /** Winston's cage: iron bars on three sides, and a barred door (with a big gold lock) facing the courtyard. */
@@ -275,17 +296,21 @@ export class Tulane extends Entity {
         if (d > edge - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary('#dcc58a', rng));
         else if (d > edge - 4) sand.add(x, -0.5, z, vary('#ecd38f', rng));
         else if (Math.abs(x - CX) < HALF && Math.abs(z - CZ) < HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
-        else if (Math.abs(x - X) < ROAD && z < CZ - HALF) cobble.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04)); // the road to the gate
-        else {
-          grass.add(x, -0.5, z, vary(rng.pick(GRASS), rng, 0.05));
-          this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng);
+        else if (Math.abs(x - X) < ROAD && z < CZ - HALF) {
+          // The herald's colours repeat along the edges, pointing straight to the gate.
+          const stone = vary(rng.pick(COBBLE), rng, 0.04);
+          const row = Math.floor(CZ - HALF - z) % 8;
+          const trim = row === 1 ? GOLD : row < 3 ? BLUE : stone;
+          cobble.add(x, -0.5, z, Math.abs(x - X) > 1 ? trim : stone);
+        } else {
+          this.field.build(x, z, slopes, { top: GRASS, ...SLOPE_COLORS }, rng, vary(rng.pick(GRASS), rng, 0.05));
         }
       }
     }
     this.object3d.add(
-      grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
-      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
-      cobble.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: stoneMaterial }),
+      grass.build({ merge: true, cullBottom: true, chunk: 40, castShadow: false, material: grassMaterial }),
+      sand.build({ merge: true, cullBottom: true, chunk: 56, castShadow: false, material: sandMaterial }),
+      cobble.build({ merge: true, cullBottom: true, chunk: 72, castShadow: false, material: stoneMaterial }),
       ...slopeMeshes(slopes),
     );
   }
@@ -295,6 +320,7 @@ export class Tulane extends Entity {
     const walls = new VoxelBuilder();
     const deco = new VoxelBuilder();
     const glow = new VoxelBuilder();
+    const flags = [];
     const { x: CX, z: CZ } = this.courtyard;
     const wallBox = (x, z, w, d) => {
       walls.box(x, WALL_HEIGHT / 2, z, w, WALL_HEIGHT, d, vary(rng.pick(WALL), rng, 0.03));
@@ -317,8 +343,16 @@ export class Tulane extends Entity {
     // The gatehouse arch over the gate, with a banner
     walls.box(CX, WALL_HEIGHT + 1, CZ - HALF, GATE * 2 + 2, 2, 1.8, vary(WALL[0], rng, 0.03));
     for (const s of [-1, 1]) wallBox(CX + s * (GATE + 0.6), CZ - HALF, 1.2, 1.8);
-    deco.box(CX, WALL_HEIGHT + 0.7, CZ - HALF - 0.95, 1.6, 2.2, 0.08, BLUE);
-    deco.box(CX, WALL_HEIGHT + 1, CZ - HALF - 1.0, 0.6, 0.6, 0.06, GOLD);
+    const front = CZ - HALF;
+    // Hang the standards on the wall mesh so they fade with the wall as you enter.
+    standard(walls, CX, WALL_HEIGHT + 0.7, front - 0.97);
+    walls.box(CX, WALL_HEIGHT + 2.12, front, GATE * 2 + 2.6, 0.24, 2.2, '#948a7a');
+    for (const s of [-1, 1]) {
+      const x = CX + s * (GATE + 0.6);
+      walls.box(x, WALL_HEIGHT - 0.08, front, 1.62, 0.42, 2.18, '#948a7a');
+      lantern(deco, glow, x, WALL_HEIGHT + 2.24, front);
+      standard(walls, CX + s * 9, 3, front - 0.81);
+    }
     // Corner towers with blue roofs
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
@@ -326,16 +360,20 @@ export class Tulane extends Entity {
         const z = CZ + sz * HALF;
         walls.box(x, 4.5, z, 4, 9, 4, vary(WALL[1], rng, 0.03));
         for (let i = 0; i < 4; i++) deco.box(x, 9.4 + i * 0.7, z, 4.4 - i * 1.1, 0.7, 4.4 - i * 1.1, BLUE);
-        deco.box(x, 12.6, z, 0.12, 1.4, 0.12, '#5e3b22');
-        deco.box(x + 0.4, 13, z, 0.7, 0.45, 0.05, GOLD); // a little flag
+        walls.box(x, 8.85, z, 4.6, 0.4, 4.6, '#948a7a');
+        deco.box(x, 8.5, z, 4.1, 0.3, 4.1, GOLD);
+        for (const dx of [-0.85, 0.85]) {
+          deco.box(x + dx, 6.9, z - 2.03, 0.74, 1.94, 0.1, '#31324d');
+          glow.box(x + dx, 6.9, z - 2.1, 0.35, 1.42, 0.08, '#ffcb68');
+        }
+        deco.box(x, 13.05, z, 0.14, 2.5, 0.14, '#5e3b22');
+        deco.add(x, 14.3, z, GOLD, 0.32);
+        flags.push({ x, y: 13.3, z, scale: 1.45 });
         game.colliders.push({ x, z, halfX: 2, halfZ: 2, sound: 'stone' });
       }
     }
     // Banners hanging inside the walls
-    for (const t of [-9, -3, 3, 9]) {
-      deco.box(CX + t, 3.2, CZ + HALF - 0.8, 1.4, 2.6, 0.08, BLUE);
-      deco.box(CX + t, 3.4, CZ + HALF - 0.85, 0.5, 0.5, 0.06, GOLD);
-    }
+    for (const t of [-9, -3, 3, 9]) standard(walls, CX + t, 3.2, CZ + HALF - 0.81);
     // The throne on its dais, and a red carpet up to it
     const { x: TX, z: TZ } = this.throneSpot;
     deco.box(TX, 0.2, TZ, 6, 0.4, 4, '#8d8f96');
@@ -345,7 +383,14 @@ export class Tulane extends Entity {
     deco.box(TX, 2.8, TZ + 1.15, 1.6, 2.6, 0.3, GOLD); // tall back
     deco.box(TX, 3.6, TZ + 1.0, 0.5, 0.5, 0.06, '#3fd0ff'); // a jewel
     for (const s of [-1, 1]) deco.box(TX + s * 0.75, 1.9, TZ + 0.6, 0.15, 0.4, 1.0, GOLD); // arms
-    for (let z = CZ - HALF; z < TZ - 2; z += 1) deco.box(TX, 0.03, z + 0.5, 2, 0.06, 1, '#b02a2a');
+    const length = TZ - 2 - front;
+    deco.box(TX, 0.03, front + length / 2, 2, 0.06, length, '#b02a2a');
+    for (const s of [-1, 1]) {
+      deco.box(TX + s * 0.9, 0.065, front + length / 2, 0.08, 0.02, length, GOLD);
+      for (let z = front + 1; z < TZ - 2; z += 3) {
+        deco.box(TX + s * 0.77, 0.065, z, 0.18, 0.02, 0.18, GOLD);
+      }
+    }
     game.colliders.push({ x: TX, z: TZ + 0.8, halfX: 1, halfZ: 0.9, sound: 'stone' });
     // Torches on the walls
     for (const [x, z] of [[CX - HALF + 1, CZ - 6], [CX - HALF + 1, CZ + 6], [CX + HALF - 1, CZ - 6], [CX + HALF - 1, CZ + 6], [CX - GATE - 1.5, CZ - HALF + 1], [CX + GATE + 1.5, CZ - HALF + 1]]) {
@@ -356,6 +401,12 @@ export class Tulane extends Entity {
     const { x: AX, z: AZ } = this.arrive;
     for (let z = AZ - 8; z < AZ + 1; z += 1) deco.box(AX, -0.05, z + 0.5, 3, 0.2, 0.9, vary('#a0703f', rng, 0.06));
     for (const s of [-1, 1]) for (const z of [AZ - 7, AZ - 3]) deco.box(AX + s * 1.4, -1, z, 0.3, 2.4, 0.3, '#6b4423');
+    for (const s of [-1, 1]) {
+      const x = AX + s * 1.4;
+      lantern(deco, glow, x, 0.2, AZ - 7);
+      pierFlag(deco, flags, x, 0.2, AZ - 3);
+    }
+    this.object3d.add(pennants(flags, GOLD, BLUE));
     this.walls = walls.build({ merge: true, material: stoneMaterial });
     this.object3d.add(this.walls, deco.build({ merge: true, material: blockMaterial }), glow.build({ merge: true, castShadow: false, material: glowMaterial }));
     game.cameraBlockers.push(this.walls);
