@@ -3229,5 +3229,211 @@
         "value": 18
       }
     }
+  },
+  "rimehare": {
+    "name": "Rimehare",
+    "area": "Frostreach",
+    "about": "This little antlered hare folds its ears back before it skates down a straight track. Step aside and catch it while it skids to a stop. A thrust can trip it during the warning.",
+    "code": "src/entities/FrostMonsters.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "specialCooldown",
+      "windup": "specialWindup"
+    },
+    "notes": "Personality: a proud skater who can go very fast and can hardly turn.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 39,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 9,
+        "help": "One hit from the marked attack. Brushing past is safe."
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 4.8
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 10
+      },
+      "count": {
+        "label": "How many",
+        "value": 6,
+        "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.05,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.15,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.3,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      }
+    }
+  },
+  "bellwing": {
+    "name": "Bellwing",
+    "area": "Frostreach",
+    "about": "A bell-tailed bird marks the snow under your feet. Leave the circle before the chime, then hit it when it lands. An arrow can bring it down early.",
+    "code": "src/entities/FrostMonsters.js",
+    "wild": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "specialCooldown",
+      "windup": "specialWindup"
+    },
+    "notes": "Personality: tips its tail like a conductor counting in a choir.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 36,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 9,
+        "help": "One hit from the marked attack. Brushing past is safe."
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.8
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "count": {
+        "label": "How many",
+        "value": 4,
+        "help": "Takes effect the next time the game starts."
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 6,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.6,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.7,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "hover": {
+        "label": "Flying height",
+        "value": 3.6,
+        "help": "Blocks above the snow between chimes."
+      },
+      "landingSpeed": {
+        "label": "Landing speed",
+        "value": 10,
+        "help": "Blocks per second as it drops to rest."
+      }
+    }
+  },
+  "theHush": {
+    "name": "The Hush",
+    "area": "Frostreach",
+    "about": "An antlered owl guards the stolen sound of the harbor bells. Slip inside the ring, dodge the crossing paths, then watch for both at once. When the owl bows, hit back!",
+    "code": "src/entities/FrostMonsters.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "specialCooldown",
+      "windup": "specialWindup"
+    },
+    "notes": "Personality: collects sounds like shiny things, especially the peal of a bell.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 315,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 9,
+        "help": "One hit from the marked attack. Brushing past is safe."
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.2
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 16
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 10,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.55,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.85,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.4,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "stageTwoAt": {
+        "label": "Second stage",
+        "value": 0.67,
+        "help": "Share of health left when the owl draws a cross through your footprints."
+      },
+      "stageThreeAt": {
+        "label": "Third stage",
+        "value": 0.33,
+        "help": "Share of health left when rings and crosses appear together."
+      },
+      "guardRadius": {
+        "label": "Guard distance",
+        "value": 12,
+        "help": "How far the owl will chase you from its perch, in blocks."
+      },
+      "finalRest": {
+        "label": "Rest in the last stage",
+        "value": 2.4,
+        "help": "Seconds the owl bows after the double pattern.",
+        "timer": true
+      }
+    }
   }
 }

@@ -21,10 +21,10 @@ export class BossBar extends Entity {
       <div class="boss-track">
         <div class="boss-trail"></div>
         <div class="boss-fill"></div>
-        <div class="boss-mark"></div>
+        <div class="boss-mark"></div><div class="boss-mark hidden"></div>
       </div>
       <div class="boss-message"><span class="boss-stage"></span><span class="boss-hint"></span></div>`;
-    this.markEl = this.el.querySelector('.boss-mark');
+    this.marks = this.el.querySelectorAll('.boss-mark');
     this.stageEl = this.el.querySelector('.boss-stage');
     this.hintEl = this.el.querySelector('.boss-hint');
     this.nameEl = this.el.querySelector('.boss-name');
@@ -100,15 +100,19 @@ export class BossBar extends Entity {
     this.el.classList.toggle('hidden', !boss || document.body.classList.contains('in-cutscene'));
     document.body.classList.toggle('boss-fight', !!boss);
     if (!boss) return;
-    const stage = boss.enraged ? 'Stage 2' : 'Stage 1';
+    const number = boss.stage ?? (boss.enraged ? 2 : 1);
+    const stage = `Stage ${number}`;
     const hint = boss.special?.hint || boss.opportunity || boss.battleHint || ('Try ' + boss.weakTo.join(' or '));
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
-      this.el.classList.toggle('enraged', boss.enraged);
+      this.el.classList.toggle('enraged', number > 1);
     }
     if (hint !== this.hintEl.textContent) this.hintEl.textContent = hint;
     this.el.classList.toggle('opening', !!boss.opportunity && !boss.special);
-    this.markEl.style.left = `${ALL.phaseAt * 100}%`;
+    const boundaries = boss.stageThresholds;
+    this.marks[0].style.left = `${(boundaries?.[0] ?? ALL.phaseAt) * 100}%`;
+    this.marks[1].classList.toggle('hidden', !boundaries?.[1]);
+    if (boundaries?.[1]) this.marks[1].style.left = `${boundaries[1] * 100}%`;
     const fraction = Math.max(0, boss.health / boss.maxHealth);
     // The trail waits a moment, then drains down to the real health.
     if (fraction < this.trail) {
