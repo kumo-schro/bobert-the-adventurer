@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { part } from '../models/character.js';
+import { VoxelBuilder } from '../core/VoxelBuilder.js';
 
 // The puzzles down in Amberfall's dungeons (see Dungeon.js), one to a room. They sit on a grid of
 // 2x2 tiles: a spot is given as [x, z] from the middle of the room (even numbers, east and north).
@@ -56,6 +57,19 @@ class Puzzle extends Entity {
     for (const c of this.colliders) game.colliders.push(c);
   }
 
+  /** Point the quest arrow at the closest remaining piece, in world coordinates. */
+  guideToNearest(p, pieces, skip) {
+    let nearest = Infinity;
+    for (const piece of pieces) {
+      if (skip(piece)) continue;
+      const { x, z } = piece.collider ?? piece;
+      const distance = (x - p.x) ** 2 + (z - p.z) ** 2;
+      if (distance >= nearest) continue;
+      this.questPosition.set(x, 0, z);
+      nearest = distance;
+    }
+  }
+
   solve(game, quiet, toast) {
     this.solved = true;
     if (!quiet) {
@@ -76,25 +90,33 @@ export class PushBlocks extends Puzzle {
   constructor(room, { blocks, plates }, style) {
     super(room);
     this.starts = blocks.map(([x, z]) => ({ x, z }));
+    // A single arrow on top of the block previews the push from this side.
+    const arrow = new VoxelBuilder();
+    arrow.box(0, 0, -0.22, 0.25, 0.06, 0.82, '#fff6c9');
+    for (let i = 0; i < 3; i++) arrow.box(0, 0, 0.18 + i * 0.18, 1.1 - i * 0.4, 0.06, 0.18, '#fff6c9');
+    this.preview = arrow.build({ merge: true, material: new THREE.MeshBasicMaterial(), castShadow: false });
+    this.preview.visible = false;
+    this.object3d.add(this.preview);
     this.plates = plates.map(([x, z]) => {
       const w = this.at(x, z);
       part(this.object3d, [1.9, 0.08, 1.9], '#6f7480', [w.x, 0.04, w.z]);
       const rune = part(this.object3d, [1.2, 0.06, 1.2], '#ffcf3f', [w.x, 0.1, w.z], { emissive: '#ffb300' });
-      rune.material.emissiveIntensity = 0.3;
+      rune.material.emissiveIntensity = 0.7;
       return { x, z, rune };
     });
     this.blocks = this.starts.map(({ x, z }) => {
       const w = this.at(x, z);
       const mesh = new THREE.Group();
       part(mesh, [1.8, 1.8, 1.8], style.block ?? '#9a9ca3', [0, 0.9, 0]);
-      part(mesh, [1.84, 0.2, 1.84], style.blockTrim ?? '#7d8088', [0, 1.6, 0]);
+      const band = part(mesh, [1.84, 0.2, 1.84], style.blockTrim ?? '#7d8088', [0, 1.6, 0], { emissive: '#5bffc1' });
+      band.material.emissiveIntensity = 0;
       part(mesh, [0.6, 0.6, 1.86], style.blockMark ?? '#ffcf3f', [0, 0.9, 0], { emissive: '#ffb300' });
       part(mesh, [1.86, 0.6, 0.6], style.blockMark ?? '#ffcf3f', [0, 0.9, 0], { emissive: '#ffb300' });
       mesh.position.set(w.x, 0, w.z);
       this.object3d.add(mesh);
       const collider = { moving: true, x: w.x, z: w.z, halfX: 0.9, halfZ: 0.9, sound: 'stone' };
       this.colliders.push(collider);
-      return { x, z, mesh, collider, slide: 1 };
+      return { x, z, mesh, band, collider, slide: 1 };
     });
     // The lever, against the south wall to the left of the door (no block can go on its tile).
     this.leverTile = { x: -4, z: -(this.half - TILE / 2) };
@@ -108,6 +130,10 @@ export class PushBlocks extends Puzzle {
     this.handle.rotation.x = 0.5;
     this.object3d.add(this.handle);
     this.colliders.push({ x: lever.x, z: lever.z, radius: 0.4, sound: 'stone' });
+  }
+
+  guide(p) {
+    this.guideToNearest(p, this.blocks, (b) => b.onPlate);
   }
 
   blockAt(x, z) {
@@ -129,7 +155,7 @@ export class PushBlocks extends Puzzle {
   push(game, block, dx, dz) {
     if (!this.canPush(block, dx, dz)) {
       game.sound?.play('deny');
-      game.questLog?.toast("It won't budge that way!");
+      game.questLog?.toast('Try another side, or pull the red lever by the entrance.');
       return;
     }
     block.from = { x: block.mesh.position.x, z: block.mesh.position.z };
@@ -164,7 +190,10 @@ export class PushBlocks extends Puzzle {
   }
 
   updatePlates() {
-    for (const p of this.plates) p.rune.material.emissiveIntensity = this.blockAt(p.x, p.z) ? 1.2 : 0.3;
+    for (const b of this.blocks) {
+      b.onPlate = this.plates.some((p) => p.x === b.x && p.z === b.z);
+      b.band.material.emissiveIntensity = b.onPlate ? 1 : 0;
+    }
   }
 
   finish(game, { quiet = false } = {}) {
@@ -174,31 +203,38 @@ export class PushBlocks extends Puzzle {
   }
 
   update(dt, game) {
+    if (!this.room.dungeon.active) return;
+    this.preview.visible = false;
     for (const b of this.blocks) {
       if (b.slide >= 1) continue;
       b.slide = Math.min(1, b.slide + dt / 0.3);
-      const w = this.at(b.x, b.z);
+      const w = b.collider;
       b.mesh.position.x = b.from.x + (w.x - b.from.x) * b.slide;
       b.mesh.position.z = b.from.z + (w.z - b.from.z) * b.slide;
     }
     if (this.solved || game.isUiOpen() || game.player.dead) return;
     const p = game.player.object3d.position;
+    if (!this.room.contains(p, -2)) return;
     // The nearest block: pushed away from you, along whichever way you're more lined up with it.
     let best = null;
     for (const b of this.blocks) {
       if (b.slide < 1) continue;
-      const w = this.at(b.x, b.z);
+      const w = b.collider;
       const d = Math.hypot(p.x - w.x, p.z - w.z);
       if (d < 1.9 && (!best || d < best.d)) best = { b, d, w };
     }
-    if (best) {
+    const d = Math.hypot(p.x - this.lever.x, p.z - this.lever.z);
+    if (d < 1.5 && (!best || d < best.d)) {
+      game.dialog?.offerInteraction('Press T to pull the lever (the blocks go back)', d, () => this.reset(game));
+    } else if (best) {
       const dx = best.w.x - p.x;
       const dz = best.w.z - p.z;
       const [px, pz] = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
+      this.preview.visible = this.canPush(best.b, px, pz);
+      this.preview.position.set(best.w.x, 2.35, best.w.z);
+      this.preview.rotation.y = Math.atan2(px, pz);
       game.dialog?.offerInteraction('Press T to push the stone block', best.d, () => this.push(game, best.b, px, pz));
     }
-    const d = Math.hypot(p.x - this.lever.x, p.z - this.lever.z);
-    if (d < 1.5) game.dialog?.offerInteraction('Press T to pull the lever (the blocks go back)', d, () => this.reset(game));
   }
 }
 
@@ -213,7 +249,11 @@ export class Braziers extends Puzzle {
     this.braziers = spots.map(([x, z]) => {
       const w = this.at(x, z);
       part(this.object3d, [0.5, 1.0, 0.5], '#55595f', [w.x, 0.5, w.z]);
-      part(this.object3d, [1.1, 0.35, 1.1], '#3b3b3b', [w.x, 1.15, w.z]);
+      part(this.object3d, [1.1, 0.35, 1.1], '#3b3b3b', [w.x, 1.15, w.z], { emissive: '#ff8b26' });
+      // A bright strip drains from the post as this flame runs out.
+      const fuel = part(this.object3d, [0.54, 1, 0.54], '#ffaf31', [w.x, 0.5, w.z], { emissive: '#ff8b26' });
+      fuel.material.emissiveIntensity = 1;
+      fuel.visible = false;
       const flame = new THREE.Group();
       flame.position.set(w.x, 1.35, w.z);
       part(flame, [0.7, 0.6, 0.7], '#ff7a1f', [0, 0.3, 0], { emissive: '#ff5a1f' }).material.emissiveIntensity = 1;
@@ -221,7 +261,7 @@ export class Braziers extends Puzzle {
       flame.visible = false;
       this.object3d.add(flame);
       this.colliders.push({ x: w.x, z: w.z, radius: 0.6, sound: 'stone' });
-      return { x: w.x, z: w.z, flame, left: 0 };
+      return { x: w.x, z: w.z, flame, fuel, left: 0 };
     });
   }
 
@@ -229,9 +269,14 @@ export class Braziers extends Puzzle {
     return this.braziers.filter((b) => b.left > 0).length;
   }
 
+  guide(p) {
+    this.guideToNearest(p, this.braziers, (b) => b.left > 0);
+  }
+
   light(game, b) {
     b.left = this.burn;
     b.flame.visible = true;
+    b.fuel.visible = true;
     game.sound?.play('burst', { volume: 0.8 });
     game.particles?.burst(new THREE.Vector3(b.x, 1.8, b.z), { count: 14, colors: ['#ff7a1f', '#ffd23f'], speed: 3, size: 0.14 });
     if (this.braziers.every((x) => x.left > 0)) this.finish(game);
@@ -241,12 +286,14 @@ export class Braziers extends Puzzle {
     for (const b of this.braziers) {
       b.left = Infinity;
       b.flame.visible = true;
+      b.fuel.visible = false;
       b.flame.scale.setScalar(1);
     }
     this.solve(game, quiet, 'Every brazier is burning! The door rumbles open!');
   }
 
   update(dt, game) {
+    if (!this.room.dungeon.active || game.isUiOpen()) return;
     const t = game.elapsed;
     this.braziers.forEach((b, i) => {
       if (b.left <= 0) return;
@@ -254,12 +301,17 @@ export class Braziers extends Puzzle {
       b.flame.scale.set(wobble, (0.35 + 0.65 * Math.min(1, b.left / this.burn)) * wobble, wobble);
       if (this.solved) return;
       b.left -= dt;
+      b.fuel.scale.y = Math.max(0, b.left / this.burn);
+      b.fuel.position.y = b.fuel.scale.y / 2;
       if (b.left > 0) return;
+      b.fuel.visible = false;
       b.flame.visible = false;
-      game.sound?.play('deny');
-      game.questLog?.toast('A brazier went out! Light them all before the first one goes out.');
+      if (this.room.contains(game.player.object3d.position)) {
+        game.sound?.play('deny');
+        game.questLog?.toast('A brazier went out! Light them all before the first one goes out.');
+      }
     });
-    if (this.solved) return;
+    if (this.solved || !this.room.contains(game.player.object3d.position, -2)) return;
     offerNearest(game, this.braziers.filter((b) => b.left <= 0), 1.9, () => 'Press T to light the brazier', (b) => this.light(game, b));
   }
 }
@@ -295,10 +347,10 @@ export class LightBeams extends Puzzle {
       const face = new THREE.Group();
       face.position.set(w.x, 1.3, w.z);
       part(face, [1.5, 0.9, 0.12], '#c9912a', [0, 0, 0]);
-      part(face, [1.3, 0.75, 0.14], '#dff6ff', [0, 0, 0], { emissive: '#bfe9ff' });
+      const glass = part(face, [1.3, 0.75, 0.14], '#dff6ff', [0, 0, 0], { emissive: '#fff3ab' });
       this.object3d.add(face);
       this.colliders.push({ x: w.x, z: w.z, radius: 0.45, sound: 'wood' });
-      const mirror = { x, z, wx: w.x, wz: w.z, turn, face };
+      const mirror = { x, z, wx: w.x, wz: w.z, turn, face, glass };
       this.aim(mirror);
       return mirror;
     });
@@ -306,6 +358,10 @@ export class LightBeams extends Puzzle {
     this.object3d.add(this.beam);
     this.beamMaterial = new THREE.MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.85 });
     this.drawBeam();
+  }
+
+  guide() {
+    this.questPosition.copy(this.sunstone.position);
   }
 
   aim(mirror) {
@@ -346,6 +402,10 @@ export class LightBeams extends Puzzle {
       this.beam.remove(m);
     }
     const { points, hit } = this.trace();
+    for (const m of this.mirrors) {
+      const lit = points.some((p) => p.x === m.wx && p.z === m.wz);
+      m.glass.material.emissiveIntensity = lit ? 1 : 0;
+    }
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
       const b = points[i];
@@ -385,8 +445,9 @@ export class LightBeams extends Puzzle {
   }
 
   update(dt, game) {
+    if (!this.room.dungeon.active) return;
     this.sunstone.rotation.y += dt * (this.solved ? 2 : 0.4);
-    if (this.solved) return;
+    if (this.solved || !this.room.contains(game.player.object3d.position, -2)) return;
     offerNearest(game, this.mirrors.map((m) => ({ x: m.wx, z: m.wz, m })), 1.7, () => 'Press T to turn the mirror', (t) => this.turn(game, t.m));
   }
 }

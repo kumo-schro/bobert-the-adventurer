@@ -68,6 +68,8 @@ function playDungeon({ id, attack }) {
   out.afterChest = quest.stage;
   // Back up the rope, and back to Ida.
   const rope = dungeon.vault.rope;
+  const exit = game.route(where());
+  out.arrow.push(['rope by the treasure', exit && Math.hypot(exit.x - rope.x, exit.z - rope.z) < 1]);
   walkOn(rope.x, rope.z, 0.8);
   t.press('interact');
   t.step(0.5);
@@ -152,6 +154,13 @@ test('knocked out in a dungeon fight: the monsters go, the gates open, and it st
     t.closeMenus();
     t.walkAround(room.center.x, room.center.z - room.half + 2.5);
     const out = { fighting: room.fighting, monsters: room.monsters.length, gatesShut: !mine.gates[0].open };
+    // Backing up against the *inside* of the shut gate mustn't reset the encounter.
+    const gate = mine.gates[0];
+    const first = room.monsters[0];
+    const back = t.walkTo(room.center.x, gate.z + 1, { within: 0.4, seconds: 2, run: true });
+    out.backedUp = back.arrived;
+    out.stillFighting = !gate.open && room.fighting && room.monsters.includes(first);
+    t.walkTo(room.center.x, room.center.z - room.half + 2.5);
     p.health = 3; // (one more hit...)
     out.knockedOut = t.step(60, () => p.dead);
     t.step(0.2); // (the dungeon notices next frame)
@@ -169,14 +178,16 @@ test('knocked out in a dungeon fight: the monsters go, the gates open, and it st
   expect(r.fighting).toBe(true);
   expect(r.monsters).toBeGreaterThan(0);
   expect(r.gatesShut, 'the gate slammed shut behind us').toBe(true);
+  expect(r.backedUp, 'backed up against the shut gate').toBe(true);
+  expect(r.stillFighting, 'the same fight continues up to the gate').toBe(true);
   expect(r.knockedOut).toBe(true);
   expect(r.after).toEqual({ fighting: false, monstersLeft: 0, gateOpen: true, done: false });
   expect(r.again.fighting, 'it starts over').toBe(true);
   expect(r.again.monsters).toBeGreaterThan(0);
 });
 
-test('a brazier goes out if you are too slow to light the rest', async ({ page }) => {
-  await openGame(page, { checkpoint: 'dungeons' });
+test('a brazier waits while reading the map, then goes out if you are too slow', async ({ page }) => {
+  await openGame(page, { checkpoint: 'dungeons', query: '&touch' });
   const r = await page.evaluate(() => {
     const t = game.test;
     const caves = game.dungeons.find((d) => d.id === 'caves');
@@ -190,12 +201,24 @@ test('a brazier goes out if you are too slow to light the rest', async ({ page }
     const d = Math.hypot(cx - b.x, cz - b.z);
     t.walkAround(b.x + ((cx - b.x) / d) * 1.3, b.z + ((cz - b.z) / d) * 1.3, { within: 0.4 });
     t.face(b.x, b.z);
+    const hint = game.questLog.toastsEl.textContent;
     t.press('interact');
     const lit = puzzle.lit;
+    const goal = caves.nextTarget(game).questPosition;
+    const next = puzzle.braziers.some((other) => other !== b && Math.hypot(other.x - goal.x, other.z - goal.z) < 1);
+    t.press('map');
+    const reading = game.map.isOpen;
     t.step(puzzle.burn + 1);
-    return { lit, later: puzzle.lit, solved: puzzle.solved, gateOpen: caves.gates[1].open };
+    const paused = puzzle.lit;
+    t.press('map');
+    t.step(puzzle.burn + 1);
+    return { hint, lit, next, reading, paused, later: puzzle.lit, solved: puzzle.solved, gateOpen: caves.gates[1].open };
   });
   expect(r.lit, 'lit one').toBe(1);
+  expect(r.hint, 'touch players see their own Use button in the hint').toContain('Use');
+  expect(r.reading, 'opened the map').toBe(true);
+  expect.soft(r.paused, 'still burning after reading the map').toBe(r.lit);
+  expect.soft(r.next, 'arrow points to another brazier').toBe(true);
   expect(r.later, 'it went out').toBe(0);
   expect(r.solved).toBe(false);
   expect(r.gateOpen).toBe(false);

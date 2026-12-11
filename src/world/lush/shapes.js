@@ -39,7 +39,9 @@ export function leafGeometry({ len = 1, width = 0.5, fold = 0.2, segs = 3 } = {}
   for (let i = 0; i < segs; i++) {
     const a = i * 3;
     const b = a + 3;
-    idx.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
+    // The two ends taper to a point. Skip the four zero-area triangles per leaf.
+    if (i > 0) idx.push(a, b, a + 1, a + 1, b + 1, a + 2);
+    if (i < segs - 1) idx.push(a + 1, b, b + 1, a + 2, b + 1, b + 2);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

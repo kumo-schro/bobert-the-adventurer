@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { bladeGeometry } from './shapes.js';
 import { lush, PUSHERS, TRANSLUCENT_LAMBERT, WIND_GLSL } from './materials.js';
 
-const blade = bladeGeometry(4);
+const blade = bladeGeometry(3);
 
 /** How much of the grass is drawn at a distance d from the camera (the shader has the same). */
 export function grassFraction(d, far) {
@@ -61,7 +61,9 @@ varying vec3 vBladeColor;`,
   lean += uWindDir * (0.12 + 0.42 * gust + 0.1 * flick * gust) * uWindStrength * iLean.z;
   for (int i = 0; i < ${PUSHERS}; i++) {
     vec4 p = uPush[i];
+    if (p.w <= 0.0) break;
     vec2 d = root.xz - p.xz;
+    if (dot(d, d) > 1.5625 * p.w * p.w) continue;
     float l = length(d);
     float k = (1.0 - smoothstep(p.w * 0.5, p.w * 1.25, l)) * step(abs(root.y - p.y), 1.2);
     lean += d / max(l, 0.05) * k * 1.4;
@@ -108,9 +110,10 @@ varying vec3 vBladeColor;`,
  */
 export function grassMesh({ pos, shape, lean, color }, bounds) {
   const g = new THREE.InstancedBufferGeometry();
-  g.index = blade.index;
-  g.setAttribute('position', blade.getAttribute('position'));
-  g.setAttribute('normal', blade.getAttribute('normal'));
+  // These tiny base buffers must outlive any other patch that scrolls out of view.
+  g.index = blade.index.clone();
+  g.setAttribute('position', blade.getAttribute('position').clone());
+  g.setAttribute('normal', blade.getAttribute('normal').clone());
   g.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 3));
   g.setAttribute('iShape', new THREE.InstancedBufferAttribute(shape, 4));
   g.setAttribute('iLean', new THREE.InstancedBufferAttribute(lean, 3));

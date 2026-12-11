@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { stoneTexture, texturedVoxelMaterial, blockMaterial } from '../core/textures.js';
+import { stoneTexture, basaltTexture, texturedVoxelMaterial, blockMaterial, cobbleMaterial, dirtMaterial, basaltMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
-import { part } from '../models/character.js';
 import { Chest } from '../entities/Chest.js';
 import { Spider } from '../entities/Spider.js';
 import { monsterStats } from '../data/db.js';
@@ -13,6 +12,7 @@ import { PushBlocks, Braziers, LightBeams } from './DungeonPuzzles.js';
 import { DUNGEON_LAYOUTS } from './dungeonLayouts.js';
 import { DUNGEONS, SEED } from '../config.js';
 import { DUNGEON_TEXT } from '../story.js';
+import { keyName } from '../controls.js';
 
 const WALL = 4; // how tall the walls are
 const CORRIDOR = 2; // half the width of the corridors between the rooms
@@ -20,12 +20,16 @@ const GAP = 8; // how long the corridors are, wall to wall
 const EARTH = 7; // how far the dark earth reaches past the walls
 
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
+// Fade a window around Bobert, even with the camera right on a corner between wall chunks.
+const cutawayStone = texturedVoxelMaterial(stoneTexture, { fadeNearCamera: true });
+const cutawayEarth = texturedVoxelMaterial(basaltTexture, { fadeNearCamera: true });
 const glowMaterial = new THREE.MeshBasicMaterial(); // amber veins, crystals and torch flames glow in the dark
 
 // How each dungeon looks.
 const STYLES = {
   mine: {
     floor: ['#6b5338', '#5f4a32', '#76603f'],
+    paving: dirtMaterial,
     wall: ['#7a5a3c', '#6b4e33', '#86664a'],
     earth: ['#2e2116', '#35271a'],
     glow: ['#ffb347', '#ff9a1f', '#ffcf3f'],
@@ -36,6 +40,7 @@ const STYLES = {
   },
   caves: {
     floor: ['#3e4452', '#454b5a', '#383e4b'],
+    paving: basaltMaterial,
     wall: ['#4d4f63', '#55576d', '#44465a'],
     earth: ['#15141d', '#1b1a25'],
     glow: ['#b98cff', '#7af0ff', '#ff6bd5'],
@@ -46,6 +51,7 @@ const STYLES = {
   },
   vault: {
     floor: ['#e8dcc0', '#d9cba8'],
+    paving: cobbleMaterial,
     checker: true,
     wall: ['#d9c49a', '#cdb68a', '#e3d1ab'],
     earth: ['#2a2016', '#30251a'],
@@ -108,7 +114,8 @@ class Room {
     if (!this.contains(game.player.object3d.position, 1)) return;
     this.hinted = true;
     const text = DUNGEON_TEXT.hints[this.kind];
-    if (text) game.questLog?.toast(text, { seconds: 7, icon: '🧩' });
+    const use = game.touchControls?.enabled ? 'Use' : keyName(game.input.bindings.interact[0]);
+    if (text) game.questLog?.toast(text.replace(/(press )T\b/gi, `$1${use}`), { seconds: 7, icon: '🧩' });
   }
 }
 
@@ -160,16 +167,18 @@ class FightRoom extends Room {
     const player = game.player;
     const p = player.object3d.position;
     if (!this.fighting) {
-      if (!player.dead && this.contains(p, 1.2)) this.start(game);
+      if (!player.dead && !game.isUiOpen() && this.contains(p, 1.2)) this.start(game);
       return;
     }
-    if (player.dead || !this.contains(p, -1)) {
+    // The fight includes the half-corridors up to both gates. Rolling or being
+    // knocked into one shouldn't make the monsters disappear.
+    if (player.dead || !this.contains(p, -GAP / 2)) {
       this.reset(game);
       return;
     }
     this.monsters = this.monsters.filter((m) => m.health > 0 && game.monsters.includes(m));
-    this.whileFighting(dt, game);
     if (this.beaten()) this.finish(game);
+    else if (!game.isUiOpen()) this.whileFighting(dt, game);
   }
 
   beaten() {
@@ -223,7 +232,11 @@ class FightRoom extends Room {
   target(game) {
     if (!this.fighting) return super.target(game);
     const p = game.player.object3d.position;
-    return [...this.monsters].sort((a, b) => a.object3d.position.distanceTo(p) - b.object3d.position.distanceTo(p))[0] ?? super.target(game);
+    let nearest = null;
+    for (const m of this.monsters) {
+      if (!nearest || m.object3d.position.distanceToSquared(p) < nearest.object3d.position.distanceToSquared(p)) nearest = m;
+    }
+    return nearest ?? super.target(game);
   }
 }
 
@@ -290,7 +303,8 @@ class PuzzleRoom extends Room {
     this.hint(game);
   }
 
-  target() {
+  target(game) {
+    this.puzzle.guide(game.player.object3d.position);
     return this.puzzle;
   }
 
@@ -352,10 +366,12 @@ export class Dungeon extends Entity {
     this.chest = null;
     this.onCleared = null;
     this.build();
+    this.updateGates(0);
   }
 
   /** On the floor (rooms and corridors), `margin` in from the walls? (Gates don't count.) */
   floorAt(x, z, margin = 0) {
+    if (z < this.south + margin || z > this.north - margin) return false;
     return this.rects.some((r) => Math.abs(x - r.x) < r.hx - margin && Math.abs(z - r.z) < r.hz - margin);
   }
 
@@ -415,16 +431,12 @@ export class Dungeon extends Entity {
     beam.position.set(X, (WALL + 2) / 2, this.south - 2.5);
     this.object3d.add(beam);
     for (const room of this.rooms) this.decorate(room, { glow, wood, walls });
-    for (const gate of this.gates) this.buildGate(gate, walls);
+    for (const gate of this.gates) this.buildGate(gate, { walls, glow, wood });
 
-    const chunks = (group) => group.children.filter((c) => c.isMesh);
-    const wallMeshes = walls.build({ merge: true, chunk: 12, material: stoneMaterial });
-    const earthMeshes = earth.build({ merge: true, chunk: 12, castShadow: false, material: blockMaterial });
-    this.blockers = [...chunks(wallMeshes), ...chunks(earthMeshes)];
     this.object3d.add(
-      floor.build({ merge: true, cullBottom: true, chunk: 24, castShadow: false, material: blockMaterial }),
-      wallMeshes,
-      earthMeshes,
+      floor.build({ merge: true, cullBottom: true, chunk: 24, castShadow: false, material: style.paving }),
+      walls.build({ merge: true, chunk: 24, material: cutawayStone }),
+      earth.build({ merge: true, chunk: 24, cullBottom: true, castShadow: false, material: cutawayEarth }),
       wood.build({ merge: true, material: blockMaterial }),
       glow.build({ merge: true, castShadow: false, receiveShadow: false, material: glowMaterial }),
     );
@@ -441,10 +453,36 @@ export class Dungeon extends Entity {
         glow.box(wx, 2.65, z + dz, 0.26, 0.4, 0.26, '#ff9a1f');
         glow.box(wx, 2.95, z + dz, 0.16, 0.25, 0.16, '#ffd23f');
       }
-      // Wooden supports in the mine, every few steps along the walls.
-      if (this.style.beams) for (let dz = -h + 1.5; dz < h - 1; dz += 4.5) wood.box(x + side * (h - 0.2), WALL / 2, z + dz, 0.4, WALL, 0.4, this.style.beams);
+      if (this.style.beams) {
+        // Pit props and brass caps. Leave the door clear for the camera.
+        for (let dz = -h + 1.5; dz < h - 1; dz += 4.5) {
+          wood.box(wx, WALL / 2, z + dz, 0.4, WALL, 0.4, this.style.beams);
+          wood.box(wx, WALL - 0.4, z + dz, 0.58, 0.45, 0.8, '#b17c39');
+        }
+        const span = h - CORRIDOR;
+        wood.box(x + side * (h - span / 2), WALL - 0.25, z - h + 0.2, span, 0.4, 0.4, this.style.beams);
+      } else if (this.id === 'caves') {
+        // Clusters growing out of the rock on either side of the way ahead.
+        for (let i = -1; i <= 1; i++) {
+          const cx = x + side * (h - 2 + i * 0.45);
+          const height = i === 0 ? 2.8 : i === side ? 1.9 : 1.2;
+          const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -side * i * 0.32);
+          wood.box(cx, height / 2, z + h - 0.17, 0.45, height, 0.48, '#8056ad', tilt);
+          glow.box(cx + side * i * height * 0.16, height, z + h - 0.17, 0.34, 0.45, 0.36, this.style.glow[i + 1], tilt);
+        }
+      } else if (this.id === 'vault') {
+        // Turquoise panels with a little gold sun in relief.
+        const cx = x + side * (h - 2);
+        const cz = z + h - 0.08;
+        wood.box(cx, 2, cz, 2.1, WALL, 0.16, '#1b777f');
+        for (const y of [0.4, WALL - 0.4]) glow.box(cx, y, cz - 0.1, 2.1, 0.12, 0.08, this.style.trim);
+        glow.box(cx, 2, cz - 0.1, 0.72, 0.72, 0.12, '#ffe08a');
+        for (const sign of [-1, 1]) {
+          glow.box(cx + sign * 0.66, 2, cz - 0.1, 0.34, 0.16, 0.12, '#ffb347');
+          glow.box(cx, 2 + sign * 0.74, cz - 0.1, 0.16, 0.5, 0.12, '#ffb347');
+        }
+      }
     }
-    if (this.style.beams) wood.box(x, WALL - 0.25, z - h + 0.2, h * 2, 0.4, 0.4, this.style.beams);
     if (room.kind === 'vault') {
       // Heaps of gold and gems round the walls.
       for (let i = 0; i < 26; i++) {
@@ -456,6 +494,7 @@ export class Dungeon extends Entity {
       // The rope up, in a shaft of daylight.
       const { rope } = room;
       wood.box(rope.x, WALL / 2 + 1, rope.z, 0.14, WALL + 2, 0.14, '#c9a15a');
+      for (let y = 0.5; y < WALL; y += 0.65) wood.box(rope.x, y, rope.z, 0.28, 0.2, 0.28, '#875424');
       const light = new THREE.Mesh(new THREE.BoxGeometry(1.6, WALL + 2, 1.6), new THREE.MeshBasicMaterial({ color: '#fff6c9', transparent: true, opacity: 0.14, depthWrite: false }));
       light.position.set(rope.x, (WALL + 2) / 2, rope.z);
       this.object3d.add(light);
@@ -463,12 +502,21 @@ export class Dungeon extends Entity {
   }
 
   /** An iron gate across a corridor, in a stone frame. Open, it sinks into the floor. */
-  buildGate(gate, walls) {
+  buildGate(gate, { walls, glow, wood }) {
     const X = this.x;
+    // Floor inlays lead toward the treasure. In the mine the path follows old cart tracks.
+    for (const side of [-1, 1]) {
+      if (this.style.beams) wood.box(X + side * 0.92, 0.05, gate.z, 0.15, 0.1, GAP, '#a2a3ab');
+      for (let i = 0; i < 3; i++) glow.box(X + side * (0.11 + i * 0.22), 0.06, gate.z - i * 0.22, 0.22, 0.04, 0.34, this.style.glow[0]);
+    }
+    if (this.style.beams) {
+      for (let i = 0.5; i < GAP; i++) wood.box(X, 0.015, gate.z - GAP / 2 + i, 2.5, 0.05, 0.26, this.style.beams);
+    }
     walls.box(X, WALL - 0.3, gate.z, CORRIDOR * 2 + 0.6, 0.6, 0.8, '#6f7480');
-    const bars = new THREE.Group();
-    for (let bx = -CORRIDOR + 0.4; bx < CORRIDOR; bx += 0.6) part(bars, [0.14, WALL - 0.6, 0.14], '#3b3b3b', [bx, (WALL - 0.6) / 2, 0]);
-    for (const y of [0.8, 2.2]) part(bars, [CORRIDOR * 2, 0.14, 0.12], '#3b3b3b', [0, y, 0]);
+    const iron = new VoxelBuilder();
+    for (let bx = -CORRIDOR + 0.5; bx < CORRIDOR; bx += 0.6) iron.box(bx, (WALL - 0.6) / 2, 0, 0.14, WALL - 0.6, 0.14, '#3b3b3b');
+    for (const y of [0.8, 2.2]) iron.box(0, y, 0, CORRIDOR * 2, 0.14, 0.12, '#3b3b3b');
+    const bars = iron.build({ merge: true, material: blockMaterial });
     bars.position.set(X, -WALL, gate.z);
     this.object3d.add(bars);
     gate.bars = bars;
@@ -477,8 +525,16 @@ export class Dungeon extends Entity {
   onAdd(game) {
     game.lands.push(this);
     (game.dungeons ??= []).push(this);
-    game.cameraBlockers.push(...this.blockers); // see-through when they're between the camera and you
+    game.cameraBlockers.push(...this.gates.map((g) => g.bars));
     for (const room of this.rooms) room.onAdd(game);
+    this.setActive(false);
+  }
+
+  /** Keep underground scenery and camera raycasts out of the overworld. */
+  setActive(active) {
+    this.active = active;
+    this.object3d.visible = active;
+    for (const room of this.rooms) if (room.puzzle) room.puzzle.object3d.visible = active;
   }
 
   /** The treasure chest in the last room. (Added after the rest of the world's chests: see main.js.) */
@@ -493,6 +549,8 @@ export class Dungeon extends Entity {
 
   /** Down the stairs from the door on Amberfall. */
   enter(game) {
+    this.setActive(true);
+    this.updateGates(0);
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
     game.sound?.play('step');
@@ -504,6 +562,14 @@ export class Dungeon extends Entity {
     const { x, z } = this.door.front;
     game.teleport(x, z, { facing: Math.atan2(this.door.toward.x, this.door.toward.z) });
     game.sound?.play('step');
+  }
+
+  /** The rope by the treasure is a shortcut once the last gate is open. */
+  exitFor(p) {
+    const rope = this.vault.rope;
+    const distance = (to) => (p.x - to.x) ** 2 + (p.z - to.z) ** 2;
+    if (distance(rope) < distance(this.stairs) && this.gates.every((g) => g.open)) return rope;
+    return this.stairs;
   }
 
   /** Where the quest arrow points: the door (from outside), then the next room to get through, then the treasure. */
@@ -531,12 +597,17 @@ export class Dungeon extends Entity {
       const want = gate.open ? 1 : 0;
       gate.sink = dt === 0 ? want : gate.sink + Math.sign(want - gate.sink) * Math.min(Math.abs(want - gate.sink), dt * (gate.open ? 1.5 : 6));
       gate.bars.position.y = -gate.sink * WALL;
+      gate.bars.visible = this.active && gate.sink < 1;
     }
   }
 
   update(dt, game) {
-    this.updateGates(dt);
+    const p = game.player.object3d.position;
+    const inside = this.contains(p.x, p.z);
+    if (!inside && !this.active) return;
+    if (inside !== this.active) this.setActive(inside); // one final update on leaving to reset any fight
     for (const room of this.rooms) room.update(dt, game);
+    this.updateGates(dt);
   }
 }
 

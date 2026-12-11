@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { LAYERS, L, N } from './layers.js';
 import { lush } from '../../world/lush/uniforms.js';
 
-const GRASS_KIND = 1; // (KIND.GRASS in world/lush/surfaces.js: what grows on a face)
-
 // "Relief blocks": every block keeps its size and its color, but its faces become real surfaces.
 // Each material (grass, sand, roof...) uses baked layers (layers.js, bake.js): height maps turned
 // into normal maps and ambient occlusion. The shader does parallax occlusion mapping (the cobbles
@@ -269,12 +267,12 @@ const FRAGMENT_MAIN = /* glsl */ `
     rDepth *= (1.0 - smoothstep(uPomFar * 0.35, uPomFar, rDist)) * smoothstep(0.08, 0.4, rVt.z); // (and not at a glancing angle: it smears)
     if (rDepth > 0.002) {
       float vz = max(rVt.z, 0.3);
-      float nS = floor(mix(32.0, 10.0, vz));
+      float nS = floor(mix(20.0, 8.0, vz));
       float layerD = 1.0 / nS;
       vec2 delta = -rVt.xy / vz * rDepth * layerD;
       vec2 cuv = rUv; float curD = 0.0; float mapD = 1.0 - reliefHeight(cuv);
       vec2 prevUv = cuv; float prevMap = mapD; float prevD = 0.0;
-      for (int i = 0; i < 32; i++) {
+      for (int i = 0; i < 20; i++) {
         if (curD >= mapD || float(i) >= nS) break;
         prevUv = cuv; prevMap = mapD; prevD = curD;
         cuv += delta; curD += layerD; mapD = 1.0 - reliefHeight(cuv);
@@ -288,8 +286,8 @@ const FRAGMENT_MAIN = /* glsl */ `
       vec3 rLt = vec3(dot(rLw, rTw), dot(rLw, rBw), dot(rLw, rNw));
       if (rLt.z > 0.0 && rHit < 0.97 && rDist < uPomFar * 0.7) {
         vec2 sdir = rLt.xy / max(rLt.z, 0.1) * rDepth * (1.0 - rHit);
-        for (int i = 1; i <= 8; i++) {
-          float t = float(i) / 8.0;
+        for (int i = 1; i <= 5; i++) {
+          float t = float(i) / 5.0;
           float rayH = rHit + (1.0 - rHit) * t;
           float hs = reliefHeight(rP + sdir * t);
           rSelfSh = min(rSelfSh, clamp(1.0 - (hs - rayH) * 8.0 / (0.3 + t), 0.0, 1.0));
@@ -305,7 +303,7 @@ const FRAGMENT_MAIN = /* glsl */ `
   vec2 rF = vRFace + (rP - rUv0);
   float rBv = mix(1.0, reliefBevel(rF), rBevelK);
   vec2 rGrad = -rNxy / rNz * rBv;
-  if (rBevelW > 0.0 && rEdge > 0.5) {
+  if (rBevelK > 0.0 && rEdge > 0.5) {
     float e = 0.004;
     float bx = (reliefBevel(rF + vec2(e, 0.0)) - reliefBevel(rF - vec2(e, 0.0))) / (2.0 * e);
     float by = (reliefBevel(rF + vec2(0.0, e)) - reliefBevel(rF - vec2(0.0, e))) / (2.0 * e);
@@ -328,17 +326,15 @@ const FRAGMENT_MAIN = /* glsl */ `
     float foam = (1.0 - smoothstep(0.02, 0.07 + 0.08 * fn, abs(vRWP.y - uWaterY))) * smoothstep(0.3, 0.55, fn + 0.15);
     rAlb = mix(rAlb, vec3(0.92, 0.95, 0.96), foam * 0.85);
   }
-  #if FOLIAGE_KIND == ${GRASS_KIND}
-    if (rNw.y > 0.5) {
+  if (rL == ${L.grassTop}.0 && rNw.y > 0.5) {
       // Soft patches across the meadow (sunny here, deeper green there), and a little shade
       // between the roots near the camera, where the grass blades grow (world/lush/Foliage.js).
       float patchN = rNoise(vRWP.xz * 0.045) * 0.65 + rNoise(vRWP.xz * 0.13 + 7.0) * 0.35;
       rAlb *= mix(vec3(0.92, 0.96, 0.92), vec3(1.06, 1.04, 0.92), smoothstep(0.3, 0.75, patchN));
       float nearD = uGrassFar * 0.3;
-      float cover = (rDist < nearD ? 1.0 : pow(nearD / rDist, 1.6)) * clamp((uGrassFar - rDist) / (uGrassFar * 0.2), 0.0, 1.0);
+      float cover = (rDist < nearD ? 1.0 : pow(nearD / rDist, 1.6)) * clamp((uGrassFar - rDist) / max(0.001, uGrassFar * 0.2), 0.0, 1.0);
       rAlb *= mix(1.0, 0.86, cover);
-    }
-  #endif
+  }
   diffuseColor.rgb = rAlb;
   float rRough = clamp(rLI.w + (1.0 - rTa.a) * 0.15, 0.1, 1.0);
   float rAO = rTa.a * rVAO * mix(0.75, 1.0, rBv);
@@ -415,7 +411,7 @@ export class ReliefMaterial extends THREE.MeshStandardMaterial {
     shader.uniforms.uReliefLayers = { value: this.reliefLayers };
     shader.uniforms.uBevelScale = { value: this.bevelScale };
     const defines = [this.merged && 'RELIEF_MERGED', this.fadeNearCamera && 'RELIEF_FADE', RELIEF.low && 'RELIEF_LOW'].filter(Boolean);
-    const head = defines.map((d) => `#define ${d}\n`).join('') + `#define FOLIAGE_KIND ${this.foliage}\n`;
+    const head = defines.map((d) => `#define ${d}\n`).join('');
     shader.vertexShader = head + shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\n${VERTEX_MAIN}`);
@@ -435,7 +431,7 @@ export class ReliefMaterial extends THREE.MeshStandardMaterial {
   }
 
   customProgramCacheKey() {
-    return `relief-${this.merged ? 1 : 0}${this.fadeNearCamera ? 1 : 0}${RELIEF.low ? 1 : 0}-${this.foliage}`;
+    return `relief-${this.merged ? 1 : 0}${this.fadeNearCamera ? 1 : 0}${RELIEF.low ? 1 : 0}`;
   }
 }
 

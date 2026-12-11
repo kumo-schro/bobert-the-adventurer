@@ -88,6 +88,7 @@ export class PathStone extends Entity {
     }
     const p = game.player.object3d.position;
     const pos = this.object3d.position;
+    this.object3d.visible = game.camera.position.distanceToSquared(pos) < 112 ** 2;
     const dist = Math.hypot(p.x - pos.x, p.z - pos.z);
     if (dist < this.radius && !game.isUiOpen() && !game.player.dead) game.dialog?.offerInteraction(this.prompt, dist, () => this.onUse(game));
   }
@@ -171,6 +172,11 @@ export class PathIsle extends Entity {
       ...this.shrines.map((s) => [[this.hall.x, this.hall.z], [s.x, s.z]]),
       ...this.villages.map((v) => [[this.hall.x, this.hall.z], [v.center.x + v.toHall.x * 6, v.center.z + v.toHall.z * 6]]),
     ];
+    // Reuse segment vectors in the ground loop (hundreds of thousands of tiles).
+    this.segments = this.roads.map(([[x, z], [ex, ez]]) => {
+      const dx = ex - x, dz = ez - z;
+      return { x, z, dx, dz, len2: dx * dx + dz * dz || 1 };
+    });
     this.trees = [];
     this.pillars = [];
     // Golden hills, and rocky plateaus out in the wilds. The roads, the Hall, the shrines, the
@@ -261,7 +267,13 @@ export class PathIsle extends Entity {
 
   /** How far (x, z) is from the nearest road. */
   roadDistance(x, z) {
-    return Math.min(...this.roads.map(([a, b]) => distToSegment(x, z, a, b)));
+    let best = Infinity;
+    for (const s of this.segments) {
+      const dx = x - s.x, dz = z - s.z;
+      const t = Math.max(0, Math.min(1, (dx * s.dx + dz * s.dz) / s.len2));
+      best = Math.min(best, (dx - t * s.dx) ** 2 + (dz - t * s.dz) ** 2);
+    }
+    return Math.sqrt(best);
   }
 
   /** Is (x, z) somewhere scenery and monsters should keep out of (roads, the Hall, the shrines, the villages, the landing)? */
@@ -838,11 +850,4 @@ function plainShrine({ stone, glowing, rng }, s, game) {
   stone.box(s.x, 3, s.z, 1.4, 4.8, 1.4, vary('#a8a39a', rng, 0.03));
   glowing(s.color).box(s.x, 5.8, s.z, 0.9, 0.9, 0.9, '#ffffff');
   game.colliders.push({ x: s.x, z: s.z, radius: 1.3, sound: 'stone' });
-}
-
-function distToSegment(x, z, [ax, az], [bx, bz]) {
-  const vx = bx - ax;
-  const vz = bz - az;
-  const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)));
-  return Math.hypot(x - (ax + vx * t), z - (az + vz * t));
 }

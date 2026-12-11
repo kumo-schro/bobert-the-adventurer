@@ -277,9 +277,10 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
   - **Amberfall's monsters are far tougher than anywhere else**: every gargoyle, panther, gorilla, obsidian golem, amber slime and night bat (and the little slimes and bats the bosses bring) has 3 times its usual health and does twice the damage.
   - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150.
 - **Amberfall's dungeons**: **Ida the explorer** waits at the Hall of Paths. Once you've chosen your path she sends you down three dungeons, one after another (each one's reward: 120, 150, then 180 coins). Each has a stone doorway in the rocks out in the wilds past a village (the arrow points there), and inside is a line of rooms joined by corridors with iron gates. A room's gate opens once it's done:
+  - Tracks mark the mine, crystal outcrops light the caves and sun patterns mark the vault. Follow floor arrows between rooms. The quest compass points to unfinished puzzles, then to the nearest way back, including the knotted rope once you can use it.
   - **Fight rooms**: walk in and the gates slam shut until every monster is beaten. Knocked out? The monsters go and the gates open: it starts over next time.
-  - **Stone blocks**: push the blocks onto the glowing plates (stand next to one and press T; it slides one step away from you). A lever by the door puts them all back if one gets stuck.
-  - **Braziers**: light every brazier with T, but each only burns for a little while (10 seconds): get them all burning at once.
+  - **Stone blocks**: push the blocks onto the glowing plates (stand next to one and press T; it slides one step away from you). An arrow shows the push direction and the block turns mint on a plate. A lever by the door puts them all back if one gets stuck.
+  - **Braziers**: light every brazier with T, but each only burns for a little while (10 seconds): get them all burning at once. A flame gauge shows the time left and pauses in menus.
   - **Mirrors**: a crystal shines a beam of light across the floor; turn the mirrors with T to bend it onto the sunstone.
   - A **guardian** at the bottom, then the treasure chest (200, 250, then 300 coins) and a rope back up. There's a save point by the stairs down.
   1. *The Old Amber Mine* (past Maplewood, west): amber slimes, spiders and **amber golems** (small cousins of the Amber Colossus), a stone-block puzzle, and **Old Rumble**, a huge amber golem.

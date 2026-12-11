@@ -1,7 +1,7 @@
 // The uniforms every foliage shader shares (lush/Foliage.js updates them before each frame).
 import * as THREE from 'three';
 
-export const PUSHERS = 24;
+export const PUSHERS = 8;
 
 export const lush = {
   time: { value: 0 },

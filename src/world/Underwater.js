@@ -61,7 +61,7 @@ export class Underwater extends Entity {
   }
 
   update(_dt, game) {
-    const water = game.entities.find((e) => e.constructor.name === 'Water');
+    const water = game.water;
     const surface = water ? water.mesh.position.y : SEA.level;
     const cam = game.camera.position;
     // 'under' the sea, down in the 'deep', up in the 'dream' dimension, down a 'dungeon', or 'normal'.

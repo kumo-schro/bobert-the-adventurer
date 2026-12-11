@@ -129,7 +129,7 @@ export class DreamInk {
     this.target?.dispose();
     this.target = new THREE.WebGLRenderTarget(size.x, size.y, {
       samples: 0, // (the depth has to be read back: the ink lines cover the jagged edges)
-      type: THREE.HalfFloatType,
+      type: this.renderer.extensions.has('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType,
       depthTexture: new THREE.DepthTexture(size.x, size.y),
     });
     this.target.texture.colorSpace = THREE.LinearSRGBColorSpace;

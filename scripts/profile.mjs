@@ -9,7 +9,7 @@ const { values: options } = parseArgs({ options: {
   places: { type: 'string', default: 'village,jungle,amberfall,dream' },
   frames: { type: 'string', default: '120' },
   out: { type: 'string' }, root: { type: 'string', default: process.cwd() },
-  software: { type: 'boolean' }, cpu: { type: 'boolean' }, shots: { type: 'string' },
+  software: { type: 'boolean' }, details: { type: 'boolean' }, cpu: { type: 'boolean' }, shots: { type: 'string' },
   scale: { type: 'string', default: '1.5' }, query: { type: 'string', default: '' },
 } });
 const frames = Number(options.frames);
@@ -38,7 +38,7 @@ try {
   });
   // Drive the simulation by a fixed amount per frame, with a real requestAnimationFrame
   // per draw. This keeps the route identical even on a struggling machine.
-  await page.goto(server.resolvedUrls.local[0] + '?test&checkpoint=isle&' + options.query, { timeout: 120000 });
+  await page.goto(server.resolvedUrls.local[0] + '?test&profile&checkpoint=isle&' + options.query, { timeout: 120000 });
   await page.waitForFunction(() => window.game?.test, null, { timeout: 90000 });
   const system = await page.evaluate(async () => {
     const readyMs = Math.round(performance.now());
@@ -48,7 +48,7 @@ try {
     player.godMode = true;
     test.closeMenus();
     test.teleport(0, 0);
-    await game.reliefReady;
+    await Promise.all([game.reliefReady, game.prepare?.()]);
     game.advance(1 / 60);
     renderer.info.autoReset = false; // include shadows and every post-processing pass
     game.render();
@@ -68,7 +68,7 @@ try {
   }
   const scenes = [];
   for (const place of options.places.split(',')) {
-    const stats = await page.evaluate(async ({ place, frames }) => {
+    const stats = await page.evaluate(async ({ place, frames, details }) => {
       const { test, renderer, cameraRig } = game;
       const route = {
         village: () => test.teleport(0, 0),
@@ -93,8 +93,12 @@ try {
       const arrivalMs = Math.round(performance.now() - start);
       const raf = () => new Promise(resolve => requestAnimationFrame(() => resolve(performance.now())));
       // Give near geometry time to stream before measuring the orbit. Separate arrival cost above.
+      let last = performance.now();
+      let settleWorstMs = 0;
       for (let i = 0; i < 24; i++) {
-        await raf();
+        const now = await raf();
+        settleWorstMs = Math.max(settleWorstMs, now - last);
+        last = now;
         game.advance(1 / 60);
         game.render();
       }
@@ -126,14 +130,36 @@ try {
       if (gl.isContextLost()) throw new Error('Lost WebGL context during ' + place);
       const mean = a => a.reduce((sum, v) => sum + v, 0) / a.length;
       const p95 = a => +a.sort((a, b) => a - b)[Math.ceil(a.length * 0.95) - 1].toFixed(2);
+      // Count the actual geometry submitted by each entity, including shadow passes.
+      // Instrument a separate frame so the bookkeeping never enters the timing samples.
+      const draws = {};
+      if (details) {
+        const names = new Map(game.entities.map(e => [e.object3d, e.constructor.name]));
+        const original = renderer.renderBufferDirect;
+        renderer.renderBufferDirect = function (...args) {
+          const [camera, , geo, , object, group] = args;
+          let root = object;
+          while (root.parent && root.parent !== game.scene) root = root.parent;
+          const name = names.get(root) ?? root.name ?? 'other';
+          const row = draws[name] ??= { draws: 0, shadows: 0, triangles: 0 };
+          const count = group?.count ?? geo.index?.count ?? geo.attributes.position?.count ?? 0;
+          const instances = object.isInstancedMesh ? object.count : geo.isInstancedBufferGeometry ? geo.instanceCount : 1;
+          row.draws++;
+          if (camera.isOrthographicCamera) row.shadows++;
+          row.triangles += Math.round(count / 3 * instances);
+          return original.apply(this, args);
+        };
+        try { game.render(); } finally { renderer.renderBufferDirect = original; }
+      }
       return {
-        place, arrivalMs, fps: +(1000 / mean(intervals)).toFixed(1),
+        place, arrivalMs, settleWorstMs: Math.round(settleWorstMs), fps: +(1000 / mean(intervals)).toFixed(1),
         frameP95Ms: p95(intervals), worstMs: +Math.max(...intervals).toFixed(1),
         over50ms: intervals.filter(t => t > 50).length, updateP95Ms: p95(simulation),
         submitP95Ms: p95(submission), calls: Math.round(mean(calls)),
         triangles: Math.round(mean(triangles)), geometries: renderer.info.memory.geometries,
+        ...(details && { draws, textures: renderer.info.memory.textures, shaders: renderer.info.programs.length }),
       };
-    }, { place, frames });
+    }, { place, frames, details: options.details });
     scenes.push(stats);
     console.log(stats);
     if (options.shots) await page.screenshot({ path: options.shots + '/' + place + '.png', scale: 'css' });

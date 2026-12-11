@@ -27,6 +27,8 @@ export class CameraRig extends Entity {
     this.tilt = pitch; // smoothed pitch actually used
     this.focus = new THREE.Vector3();
     this.raycaster = new THREE.Raycaster();
+    this.hits = [];
+    this.blocking = new Set();
     this.faded = new Map(); // wall mesh -> { opacity, material it had before }
   }
 
@@ -90,13 +92,21 @@ export class CameraRig extends Entity {
     // The customization screen (and the class picker): swing round to Bobert's front, close up and low, with him on the
     // left of the screen (the menu is on the right).
     let focusHeight = 1.4;
-    if (game.customizer?.isOpen || game.classPicker?.isOpen) {
+    const preview = game.customizer?.isOpen || game.classPicker?.isOpen;
+    const portrait = preview && innerWidth <= 760 && innerHeight >= innerWidth;
+    // Frame Bobert above the bottom sheet without lowering the camera into the hills.
+    if (portrait && (!camera.view?.enabled || camera.view.fullWidth !== innerWidth || camera.view.fullHeight !== innerHeight)) {
+      camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.23, innerWidth, innerHeight);
+    } else if (!portrait && camera.view?.enabled) camera.clearViewOffset();
+    if (preview) {
       this.yaw += wrapAngle(this.target.model.root.rotation.y - this.yaw) * (dt === 0 ? 1 : 1 - Math.exp(-4 * dt));
-      wantedZoom = 4.4;
+      wantedZoom = portrait ? 5.6 : 4.4;
       wantedTilt = 0.2;
       focusHeight = 1.0;
-      fx = t.x + Math.cos(this.yaw) * 0.9; // a little to the camera's right
-      fz = t.z - Math.sin(this.yaw) * 0.9;
+      if (!portrait) {
+        fx = t.x + Math.cos(this.yaw) * 0.9;
+        fz = t.z - Math.sin(this.yaw) * 0.9;
+      }
     }
 
     // The title screen: drift slowly round, a little higher and further out.
@@ -170,10 +180,16 @@ export class CameraRig extends Entity {
 
   /** Fade out any wall between the camera and the player, and fade walls back in once they're clear. */
   seeThrough(dt, game, distance) {
-    const blockers = game.cameraBlockers.filter((m) => !m.userData.ignoreCamera);
+    const { hits, blocking } = this;
+    hits.length = 0;
+    blocking.clear();
     this.raycaster.set(this.focus, _dir);
     this.raycaster.far = distance;
-    const blocking = new Set(this.raycaster.intersectObjects(blockers, false).map((hit) => hit.object));
+    // A shrine wall may be a group of chunks. Fade just the intersected pieces.
+    for (const root of game.cameraBlockers) {
+      if (root.visible && !root.userData.ignoreCamera) this.raycaster.intersectObject(root, true, hits);
+    }
+    for (const hit of hits) if (hit.object.visible && !hit.object.userData.ignoreCamera) blocking.add(hit.object);
     for (const mesh of blocking) {
       if (this.faded.has(mesh)) continue;
       // Its own copy of the material, so other things that share it don't fade too.

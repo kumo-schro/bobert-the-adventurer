@@ -54,8 +54,10 @@ export function withLobes(base, lobes) {
     const a = Math.atan2(dz, dx);
     let r = base(dx, dz);
     for (const l of lobes) {
-      const off = Math.atan2(Math.sin(a - l.angle), Math.cos(a - l.angle));
-      const t = Math.max(0, 1 - Math.abs(off) / l.width);
+      const delta = Math.abs(a - l.angle) % (2 * Math.PI);
+      const off = Math.min(delta, 2 * Math.PI - delta);
+      if (off >= l.width) continue;
+      const t = 1 - off / l.width;
       r += l.length * t * t * (3 - 2 * t);
     }
     return r;

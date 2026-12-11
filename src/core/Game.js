@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Colliders } from './collision.js';
 import { surfaces } from '../world/lush/surfaces.js';
+import { FrameMeter } from './FrameMeter.js';
 import { Input } from './Input.js';
 import { Graphics } from './Graphics.js';
 import { FOG } from '../config.js';
@@ -19,7 +20,7 @@ function nearLand(land, x, z, extra = 2) {
 export class Game {
   constructor(container) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // sharp enough, and far less to draw on big screens
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -30,6 +31,10 @@ export class Game {
     this.lowPower = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
 
     surfaces.enabled = !this.lowPower;
+    if (new URLSearchParams(location.search).has('stats')) {
+      this.meter = new FrameMeter();
+      this.renderer.info.autoReset = false;
+    }
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
     // Underwater changes the far plane along with the fog.
@@ -64,6 +69,7 @@ export class Game {
     this.entities.push(entity);
     this.scene.add(entity.object3d);
     entity.onAdd(this);
+    this.graphics?.addLights(entity.object3d);
     return entity;
   }
 
@@ -73,6 +79,7 @@ export class Game {
     this.entities.splice(i, 1);
     // Removing a timer, projectile or defeated monster mustn't skip the following entity.
     if (i <= this.updating) this.updating--;
+    this.graphics?.removeLights(entity.object3d);
     this.scene.remove(entity.object3d);
     entity.onRemove(this);
   }
@@ -146,10 +153,20 @@ export class Game {
   resize() {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
+    this.graphics?.updateResolution();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.redraw = true;
   }
 
-  start() {
+  prepare() {
+    this.graphics ??= new Graphics(this);
+    return this.prepared ??= this.graphics.prepare();
+  }
+
+  async start() {
+    await this.prepare();
+    this._last = performance.now() - 1000 / 60;
+    this.tick();
     this.renderer.setAnimationLoop(() => this.tick());
   }
 
@@ -159,13 +176,20 @@ export class Game {
     const dt = Math.min((now - this._last) / 1000, 0.05);
     this._last = now;
     this.advance(dt);
+    // Paused menus are HTML. A static backdrop can stay on the canvas until a change.
+    if (this.pauseMenu?.isOpen && this.pausedFrame && !this.redraw) return;
+    this.pausedFrame = !!this.pauseMenu?.isOpen;
+    this.redraw = false;
+    const updated = this.meter && performance.now();
+    if (this.meter) this.renderer.info.reset();
     this.render();
+    this.meter?.frame(this, now, updated);
   }
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
-    this.foliage?.prepare(this); // grass and leaves near the camera (world/lush/Foliage.js)
-    this.graphics ??= new Graphics(this); // relief blocks, the sky's light and post effects (made on the first frame, once the world is in place)
+    this.graphics ??= new Graphics(this);
+    this.foliage?.prepare(this);
     this.graphics.render();
   }
 
@@ -177,6 +201,7 @@ export class Game {
       // Only the open menus get time. This also preserves queued hits and the daylight clock.
       if (pause.child?.isOpen) pause.child.update(dt, this);
       pause.update(dt, this);
+      if (this.customizer?.isOpen || this.camera.view?.enabled) this.cameraRig.update(dt, this);
       this.input.endFrame();
       return;
     }

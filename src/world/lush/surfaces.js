@@ -2,9 +2,7 @@
 // tells this registry about its boxes and visible faces as it's built (see VoxelBuilder.js). Once
 // the mesh is in the scene its faces are put in 16x16 chunks of the world, in world coordinates,
 // so the foliage (lush/Foliage.js) can ask "what's in this chunk?": grass tops to grow blades
-// on, leaf blocks to cover with leaves, walls for ivy, cliffs for vines, and every box, so
-// nothing grows through a road, a floor or a trunk. It also knows how high the ground is under
-// the sea (for the water's depth and foam).
+// on, exposed leaf faces, trunks, and the boxes that keep blades off roads and floors.
 import * as THREE from 'three';
 
 export const CHUNK = 16;
@@ -45,7 +43,6 @@ class Chunk {
     this.cz = cz;
     this.boxes = new Floats(); // x0 y0 z0 x1 y1 z1
     this.faces = new Floats(); // kind, face (0..5), x y z (box center), sx sy sz, r g b  (11 each)
-    this.points = new Floats(); // kind, x y z, r g b (7 each): flowers and such
     this.surf = new Float32Array(CHUNK * CHUNK).fill(-Infinity); // highest ground-ish top face per cell
     this.version = 0;
   }
@@ -55,13 +52,15 @@ const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
 const _c = new THREE.Color();
+const _rotation = new THREE.Matrix4();
+const _size = new THREE.Vector3();
 
 class Surfaces {
   constructor() {
     this.chunks = new Map();
     this.pending = [];
     this.version = 0; // goes up whenever anything new lands (the foliage rebuilds what changed)
-    this.dirty = new Set(); // chunk keys changed since the foliage last looked
+    this.enabled = true;
   }
 
   key(cx, cz) {
@@ -80,6 +79,7 @@ class Surfaces {
    * into this mesh), `visible(i, face)`, and the foliage kind of its material.
    */
   addMerged(mesh, items, list, visible, kind) {
+    if (!this.enabled) return;
     const boxes = new Float32Array(list.length * 6);
     let nb = 0;
     const faces = [];
@@ -92,9 +92,12 @@ class Surfaces {
       boxes[nb++] = v.x + v.sx / 2;
       boxes[nb++] = v.y + v.sy / 2;
       boxes[nb++] = v.z + v.sz / 2;
-      if (!kind) continue;
+      // The grass queries the top of ground tiles. Only leaves need all six faces.
+      if (kind !== KIND.LEAVES && kind !== KIND.BARK && !GROUNDISH.has(kind)) continue;
       _c.set(v.color);
-      for (let f = 0; f < 6; f++) {
+      const first = kind === KIND.LEAVES ? 0 : kind === KIND.BARK ? 3 : 2;
+      const end = kind === KIND.LEAVES ? 6 : first + 1;
+      for (let f = first; f < end; f++) {
         if (kind === KIND.BARK ? f !== 3 : !visible(i, f)) continue; // (a trunk: one record per box, its bottom)
         faces.push(kind, f, v.x, v.y, v.z, v.sx, v.sy, v.sz, _c.r, _c.g, _c.b);
       }
@@ -102,18 +105,9 @@ class Surfaces {
     this.pending.push({ mesh, boxes: boxes.subarray(0, nb), faces: new Float32Array(faces) });
   }
 
-  /** A point of interest (a flower...) in world coordinates. */
-  addPoint(kind, x, y, z, color) {
-    _c.set(color);
-    const c = this.chunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK), true);
-    c.points.push(kind, x, y, z, _c.r, _c.g, _c.b);
-    this.touch(c);
-  }
-
   touch(c) {
     c.version++;
     this.version++;
-    this.dirty.add(this.key(c.cx, c.cz));
   }
 
   /** Put every pending mesh that's now in the scene into the chunks (in world coordinates). */
@@ -136,6 +130,7 @@ class Surfaces {
   place({ boxes, faces }, matrix) {
     const identity = isIdentity(matrix);
     _m.copy(matrix);
+    if (!identity) _rotation.extractRotation(matrix);
     const touched = new Set();
     const b = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < boxes.length; i += 6) {
@@ -166,13 +161,13 @@ class Surfaces {
         // Turn the face's normal (and the box's size) with the mesh (whole quarter turns).
         _n.fromArray(FACE_NORMALS[f]).transformDirection(_m);
         f = nearestFace(_n);
-        const s = new THREE.Vector3(sx, sy, sz).applyMatrix4(new THREE.Matrix4().extractRotation(_m));
+        const s = _size.set(sx, sy, sz).applyMatrix4(_rotation);
         sx = Math.abs(s.x);
         sy = Math.abs(s.y);
         sz = Math.abs(s.z);
       }
       const c = this.chunk(Math.floor(_v.x / CHUNK), Math.floor(_v.z / CHUNK), true);
-      c.faces.push(kind, f, _v.x, _v.y, _v.z, sx, sy, sz, faces[i + 8], faces[i + 9], faces[i + 10]);
+      if (kind === KIND.LEAVES || kind === KIND.BARK || kind === KIND.GRASS || kind === KIND.SAND || kind === KIND.ASH) c.faces.push(kind, f, _v.x, _v.y, _v.z, sx, sy, sz, faces[i + 8], faces[i + 9], faces[i + 10]);
       touched.add(c);
       if (f === 2 && GROUNDISH.has(kind)) {
         // The top of the ground in each cell it covers.

@@ -66,11 +66,12 @@ export class VoxelBuilder {
   }
 
   buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk }) {
-    const hidden = hiddenFaces(this.items);
-    const relief = material.isReliefMaterial ? { material, solid: occupancy(this.items) } : null;
+    const grid = columnGrid(this.items);
+    const hidden = grid?.masks ?? hiddenFaces(this.items);
+    const relief = material.isReliefMaterial ? { material, solid: grid?.solid ?? occupancy(this.items) } : null;
     const groups = new Map(); // chunk key -> list of item indices
     this.items.forEach((v, i) => {
-      const key = chunk > 0 ? `${Math.floor(v.x / chunk)},${Math.floor(v.z / chunk)}` : '';
+      const key = chunk > 0 ? Math.floor(v.x / chunk) * 100003 + Math.floor(v.z / chunk) : 0;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(i);
     });
@@ -115,6 +116,55 @@ for (let axis = 0; axis < 3; axis++) {
 const Q = 1e4; // positions are compared after rounding to this many steps per unit
 const CELL = 4; // size of the lookup grid used to find touching faces
 const q = (n) => Math.round(n * Q);
+
+// Most of the world is made of columns of equal-width tiles. Finding a neighbour in
+// a byte grid avoids building millions of string keys for the six faces of each one.
+// A one-cell border lets us look off every edge without wrapping into the next row.
+// Odd sizes, sparse scenery and turned blocks use the general face test below.
+function columnGrid(items) {
+  if (items.length < 64) return null;
+  const { sx, sz, x, z } = items[0];
+  if (!(sx > 0 && sz > 0)) return null;
+  let x0 = x, x1 = x, z0 = z, z1 = z, y0 = Infinity, y1 = -Infinity;
+  for (const v of items) {
+    if (v.rotation || v.sx !== sx || v.sz !== sz || v.sy <= 0 ||
+        !Number.isInteger((v.x - x) / sx) || !Number.isInteger((v.z - z) / sz) ||
+        !Number.isInteger(2 * v.y - v.sy) || !Number.isInteger(2 * v.sy)) return null;
+    x0 = Math.min(x0, v.x);
+    x1 = Math.max(x1, v.x);
+    z0 = Math.min(z0, v.z);
+    z1 = Math.max(z1, v.z);
+    y0 = Math.min(y0, 2 * v.y - v.sy);
+    y1 = Math.max(y1, 2 * v.y + v.sy);
+  }
+  const width = (x1 - x0) / sx + 3;
+  const layer = width * ((z1 - z0) / sz + 3);
+  const count = layer * (y1 - y0 + 2);
+  if (count > MAX_CELLS || count > items.length * 512) return null;
+  const cells = new Uint8Array(count);
+  const base = (v) => (2 * v.y - v.sy - y0 + 1) * layer + ((v.z - z0) / sz + 1) * width + (v.x - x0) / sx + 1;
+  for (const v of items) {
+    let at = base(v);
+    for (let k = 0; k < 2 * v.sy; k++, at += layer) cells[at] = 1;
+  }
+  const masks = new Uint8Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    const v = items[i];
+    let at = base(v);
+    const below = cells[at - layer];
+    let sides = 51; // +x, -x, +z, -z. A tall side needs a neighbour at every half step.
+    for (let k = 0; k < 2 * v.sy; k++, at += layer) {
+      sides &= cells[at + 1] | (cells[at - 1] << 1) | (cells[at + width] << 4) | (cells[at - width] << 5);
+    }
+    masks[i] = sides | (cells[at] << 2) | (below << 3);
+  }
+  // A corner's lighting samples at quarter steps. On unit tiles, the same padded
+  // grid answers all of them without a second (eight times larger) half-block grid.
+  if (sx !== 1 || sz !== 1) return { masks };
+  const solid = (px, py, pz) => cells[(Math.floor(2 * py) - y0 + 1) * layer +
+    (Math.floor(pz - z0 + 0.5) + 1) * width + Math.floor(px - x0 + 0.5) + 1] === 1;
+  return { masks, solid };
+}
 
 /**
  * Works out which faces of the (unrotated) boxes are pressed flat against a face of another
@@ -199,20 +249,26 @@ function mergedGeometry(items, list, hidden, cullBottom, relief) {
   if (faceCount === 0) return null;
 
   const positions = new Float32Array(faceCount * 12);
-  const normals = new Float32Array(faceCount * 12);
-  const colors = new Float32Array(faceCount * 12);
+  // Axis normals fit in signed bytes. Keep 16-bit linear color for shadowed/dark blocks.
+  const normals = new Int8Array(faceCount * 12);
+  const colors = new Uint16Array(faceCount * 12);
   const indices = faceCount * 4 > 65535 ? new Uint32Array(faceCount * 6) : new Uint16Array(faceCount * 6);
   const reliefData = relief ? new Float32Array(faceCount * 16) : null;
   const ao = [0, 0, 0, 0];
   const corner = [0, 0, 0];
+  const size = [0, 0, 0];
   const normal = [0, 0, 0];
   let n = 0; // faces written
 
   for (const i of list) {
     const v = items[i];
     _color.set(v.color);
-    const size = [v.sx, v.sy, v.sz];
-    const center = [v.x, v.y, v.z];
+    size[0] = v.sx;
+    size[1] = v.sy;
+    size[2] = v.sz;
+    const red = Math.round(Math.min(1, _color.r) * 65535);
+    const green = Math.round(Math.min(1, _color.g) * 65535);
+    const blue = Math.round(Math.min(1, _color.b) * 65535);
     for (let fi = 0; fi < 6; fi++) {
       if (!visible(v, i, fi, hidden, cullBottom)) continue;
       const f = FACES[fi];
@@ -240,28 +296,32 @@ function mergedGeometry(items, list, hidden, cullBottom, relief) {
           reliefData[r + 3] = packed + 512 * ao[c];
         }
         const o = n * 12 + c * 3;
-        positions[o] = _v.x + center[0];
-        positions[o + 1] = _v.y + center[1];
-        positions[o + 2] = _v.z + center[2];
-        normals[o] = normal[0];
-        normals[o + 1] = normal[1];
-        normals[o + 2] = normal[2];
-        colors[o] = _color.r;
-        colors[o + 1] = _color.g;
-        colors[o + 2] = _color.b;
+        positions[o] = _v.x + v.x;
+        positions[o + 1] = _v.y + v.y;
+        positions[o + 2] = _v.z + v.z;
+        normals[o] = Math.round(normal[0] * 127);
+        normals[o + 1] = Math.round(normal[1] * 127);
+        normals[o + 2] = Math.round(normal[2] * 127);
+        colors[o] = red;
+        colors[o + 1] = green;
+        colors[o + 2] = blue;
       }
-      const base = n * 4;
       // Split the quad along the diagonal that keeps the ambient occlusion smooth.
-      if (relief && ao[0] + ao[2] > ao[1] + ao[3]) indices.set([base + 1, base + 2, base + 3, base + 1, base + 3, base], n * 6);
-      else indices.set([base, base + 1, base + 2, base, base + 2, base + 3], n * 6);
+      const base = n * 4;
+      const flip = relief && ao[0] + ao[2] > ao[1] + ao[3] ? 1 : 0;
+      const k = n * 6;
+      indices[k] = indices[k + 3] = base + flip;
+      indices[k + 1] = base + 1 + flip;
+      indices[k + 2] = indices[k + 4] = base + 2 + flip;
+      indices[k + 5] = base + (flip ? 0 : 3);
       n++;
     }
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3, true));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
   if (relief) geometry.setAttribute('aRelief', new THREE.BufferAttribute(reliefData, 4));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingBox();
@@ -324,7 +384,6 @@ const _e = new THREE.Vector3();
  * occlusion (0..3) into `ao`. The face's frame (T across, B up) matches the shader's.
  */
 function reliefFace({ material, solid }, v, f, normal, ao) {
-  _color.set(v.color);
   const layer = material.layerFor(_color, normal[1]);
   ao.fill(0);
   if (!solid || v.rotation) return 15 + 16 * layer;

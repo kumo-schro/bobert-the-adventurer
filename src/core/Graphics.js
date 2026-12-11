@@ -68,6 +68,8 @@ const FINAL = {
 
 // How much the sky's light (its reflections and soft light from every side) shows, by place.
 const ENV_INTENSITY = { normal: 0.5, dream: 0.5, under: 0.25, deep: 0.2, dungeon: 0.06 };
+const QUALITY = ['Auto', 'Smooth', 'Full'];
+const PREF = 'bobert.graphics';
 const LIGHT_POOL = 3; // how many of the world's little lights are on at once (the nearest)
 const HIDDEN_LAYER = 7; // where the world's own lights go (the camera only sees layer 0)
 const _p = new THREE.Vector3();
@@ -92,46 +94,66 @@ export class Graphics {
     renderer.toneMappingExposure = 1.0;
     reliefUniforms.uSunDirW.value.copy(SKY.sunDirection);
 
-    this.noEnv = params.get('env') === '0';
+    this.halfFloat = !!renderer.extensions.has('EXT_color_buffer_float');
+    this.noEnv = !this.halfFloat || params.get('env') === '0';
     this.setUpEnvironment();
     // Bloom and the color grade: only with ?post=1 (they cost more than they add, on a laptop).
-    if (!this.low && params.get('post') === '1') this.setUpPost();
+    if (this.halfFloat && !this.low && params.get('post') === '1') this.setUpPost();
     this.setUpLights();
-    // Watch how fast the game runs, and draw less if it's struggling (not in the tests, where time stands still).
-    this.level = this.low ? 2 : 0;
-    this.watch = { time: 0, frames: 0, total: 0 };
-    this.adapt = !params.has('test') && params.get('relief') !== 'high';
+    this.allowAdapt = !params.has('test') && params.get('relief') !== 'high';
+    let quality = 'Auto';
+    try { quality = localStorage.getItem(PREF) ?? quality; } catch { /* local storage may be off */ }
+    if (params.has('quality')) quality = params.get('quality');
+    this.qualityLabel = QUALITY.includes(quality) ? quality : 'Auto';
+    this.setLevel(this.qualityLabel === 'Smooth' || (this.low && this.qualityLabel === 'Auto') ? 2 : 0);
   }
 
-  /**
-   * A slow computer or tablet (under about 30 frames a second, for a few seconds) gets less to
-   * draw: first fewer pixels, then the plain version of the blocks (their bumps without the depth).
-   */
+  cycleQuality() {
+    this.qualityLabel = QUALITY[(QUALITY.indexOf(this.qualityLabel) + 1) % QUALITY.length];
+    this.setLevel(this.qualityLabel === 'Smooth' ? 2 : this.low && this.qualityLabel === 'Auto' ? 2 : 0);
+    try { localStorage.setItem(PREF, this.qualityLabel); } catch { /* still works for this session */ }
+  }
+
+  updateResolution() {
+    const renderer = this.game.renderer;
+    // Budget actual pixels. A tablet with a huge pixel ratio can be slower than a desktop.
+    const maxPixels = this.qualityLabel === 'Full' ? 6e6 : [2.4e6, 1.65e6, 1.05e6, 720000][this.level];
+    const ratio = Math.min(devicePixelRatio, [1.5, 1.2, 1, 0.8][this.level], Math.sqrt(maxPixels / Math.max(1, innerWidth * innerHeight)));
+    if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) {
+      renderer.setPixelRatio(ratio);
+      this.composer?.setPixelRatio(ratio);
+      this.game.redraw = true;
+    }
+    this.composer?.setSize(innerWidth, innerHeight);
+  }
+
+  setLevel(level) {
+    this.level = level;
+    this.watch = { wait: 2, elapsed: 0, frames: 0, fast: 0 };
+    this.updateResolution();
+    // These are uniforms. A change mid-fight doesn't compile a fresh set of shaders.
+    reliefUniforms.uPomFar.value = [RELIEF.pomFar, 15, 9, 0.1][level];
+    if (this.game.foliage) this.game.foliage.detail = [1, 0.88, 0.7, 0.55][level];
+    this.skipPost = level >= 2;
+  }
+
+  /** Respond to sustained load, never to an isolated travel hitch or a background tab. */
   watchSpeed(dt) {
-    if (!this.adapt || this.level >= 2 || dt <= 0 || dt > 0.25) return; // (a hiccup: loading, a hidden tab)
+    if (!this.allowAdapt || this.qualityLabel !== 'Auto' || dt <= 0 || dt > 0.25 ||
+        document.hidden || this.game.pauseMenu?.isOpen) return;
     const w = this.watch;
-    w.time += dt;
-    if (w.time < 5) return; // (the world is still settling in)
+    if ((w.wait -= dt) > 0) return;
     w.frames++;
-    w.total += dt;
-    if (w.total < 4) return;
-    const slow = w.total / w.frames > 1 / 30;
-    w.frames = w.total = 0;
-    if (!slow) return;
-    w.time = 2; // give the new level a moment before judging it
-    const { renderer } = this.game;
-    if (this.level === 0 && renderer.getPixelRatio() > 1) {
-      this.level = 1;
-      renderer.setPixelRatio(1);
-      this.game.resize();
-      this.composer?.setPixelRatio(1);
+    w.elapsed += dt;
+    if (w.elapsed < 2) return;
+    const fps = w.frames / w.elapsed;
+    w.frames = w.elapsed = 0;
+    if (fps < 48 && this.level < 3) {
+      this.setLevel(this.level + 1);
       return;
     }
-    this.level = 2;
-    RELIEF.low = true;
-    this.game.scene.traverse((o) => {
-      for (const m of [o.material].flat()) if (m?.isReliefMaterial) m.needsUpdate = true;
-    });
+    w.fast = fps > 57 ? w.fast + 1 : 0;
+    if (w.fast >= 7 && this.level > (this.low ? 2 : 0)) this.setLevel(this.level - 1);
   }
 
   /**
@@ -149,26 +171,27 @@ export class Graphics {
       this.game.scene.add(light);
       this.pool.push(light);
     }
-    this.sources = [];
-    this.scanAge = Infinity;
+    this.sources = new Map();
+    for (const root of this.game.scene.children) this.addLights(root);
   }
 
-  updateLights(dt) {
+  addLights(root) {
+    root.traverse(o => {
+      if (!o.isPointLight || o.userData.pooled) return;
+      o.layers.set(HIDDEN_LAYER);
+      this.sources.set(o, root);
+    });
+  }
+
+  removeLights(root) {
+    for (const [light, owner] of this.sources) if (root === owner) this.sources.delete(light);
+  }
+
+  updateLights() {
     const { scene } = this.game;
-    this.scanAge += dt;
-    if (this.scanAge > 1) {
-      // (new lights turn up now and then: a cave, the cellar, the fire island's glow)
-      this.scanAge = 0;
-      this.sources.length = 0;
-      scene.traverse((o) => {
-        if (!o.isPointLight || o.userData.pooled) return;
-        o.layers.set(HIDDEN_LAYER);
-        this.sources.push(o);
-      });
-    }
     const focus = reliefUniforms.cameraFocus.value;
     const near = [];
-    for (const light of this.sources) {
+    for (const light of this.sources.keys()) {
       if (light.intensity <= 0 || !shown(light, scene)) continue;
       light.getWorldPosition(_p);
       const reach = light.distance > 0 ? light.distance : 30;
@@ -202,7 +225,6 @@ export class Graphics {
     this.composer.addPass(this.bloom);
     this.final = new ShaderPass(FINAL);
     this.composer.addPass(this.final);
-    window.addEventListener('resize', () => this.composer.setSize(window.innerWidth, window.innerHeight));
   }
 
   /**
@@ -253,6 +275,7 @@ export class Graphics {
     scene.environmentIntensity = ENV_INTENSITY[mode] ?? ENV_INTENSITY.normal;
     this.envAge += dt;
     if (!sky || this.envAge < 1.5 || this.noEnv) return;
+    this.envAge = 0;
     const u = this.envUniforms;
     u.topColor.value.copy(sky.uniforms.topColor.value);
     u.middleColor.value.copy(sky.uniforms.middleColor.value);
@@ -262,18 +285,78 @@ export class Graphics {
     const key = [u.topColor.value, u.horizonColor.value].map((c) => c.getHexString()).join() + (underwater?.mode ?? '');
     if (key === this.envKey) return;
     this.envKey = key;
-    this.envAge = 0;
     const old = this.envTarget;
-    this.envTarget = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { size: 128 });
+    this.envTarget = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { size: 64 });
     scene.environment = this.envTarget.texture;
     old?.dispose();
+  }
+
+  /** Warm the common material variants under the loading screen. A whole island can
+   * contain thousands of different colours, but they share just a handful of programs. */
+  async prepare() {
+    const { renderer, scene, camera, foliage } = this.game;
+    if (this.game.lowPower || !renderer.extensions.has('KHR_parallel_shader_compile')) return;
+    this.updateEnvironment(0);
+    this.updateLights();
+    const samples = new THREE.Group();
+    const seen = new Set();
+    scene.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || !m || m.isShaderMaterial || Array.isArray(m)) return;
+      const key = [m.type, m.customProgramCacheKey(), m.vertexColors, m.side, m.transparent,
+        !!m.map, !!o.isInstancedMesh, !!o.instanceColor].join('|');
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (o.isInstancedMesh) {
+        const mesh = new THREE.InstancedMesh(o.geometry, m, 1);
+        if (o.instanceColor) mesh.setColorAt(0, m.color);
+        samples.add(mesh);
+      } else {
+        samples.add(new THREE.Mesh(o.geometry, m));
+        if (m.isReliefMaterial && m.merged && !m.fadeNearCamera && !m.transparent) {
+          // The camera can see through the village buildings on the very first turn.
+          const faded = m.clone();
+          faded.transparent = true;
+          samples.add(new THREE.Mesh(o.geometry, faded));
+        }
+      }
+    });
+    foliage?.addSamples(samples);
+    await renderer.compileAsync(samples, camera, scene);
+    // The dream renders in linear colour to an offscreen target, with its own programs.
+    // Queue those separately during the journey, once the jungle is reachable.
+    this.canWarmDream = true;
+  }
+
+  warmDream() {
+    const { renderer, scene, camera, dream, player } = this.game;
+    this.canWarmDream = false;
+    const compile = () => {
+      if (this.dreamInk || renderer.getContext().isContextLost()) return;
+      this.dreamInk = new DreamInk(renderer);
+      const ink = this.dreamInk;
+      renderer.compileAsync(ink.quadScene, ink.quadCamera);
+      // Compile for the right pixel format without allocating a full second screen.
+      const target = new THREE.WebGLRenderTarget(1, 1, { type: this.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType });
+      const previous = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(target);
+        renderer.compileAsync(dream.object3d, camera, scene);
+        renderer.compileAsync(player.object3d, camera, scene);
+      } finally {
+        renderer.setRenderTarget(previous);
+        target.dispose();
+      }
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(compile, { timeout: 1200 });
+    else setTimeout(compile, 50);
   }
 
   render() {
     const game = this.game;
     const { renderer, scene, camera } = game;
     const now = performance.now();
-    const dt = this.last ? Math.min((now - this.last) / 1000, 0.1) : 0;
+    const dt = this.last ? (now - this.last) / 1000 : 0;
     this.last = now;
     this.watchSpeed(dt);
     reliefUniforms.uTime.value = game.elapsed;
@@ -281,7 +364,8 @@ export class Graphics {
     if (water) reliefUniforms.uWaterY.value = water.mesh.position.y;
     reliefUniforms.uUnderwater.value = game.underwater?.under ? 1 : 0;
     this.updateEnvironment(dt);
-    this.updateLights(dt);
+    this.updateLights();
+    if (this.canWarmDream && game.player.visitedJungle && game.jungle.isInside(game.player.object3d.position.x, game.player.object3d.position.z, -3)) this.warmDream();
     if (game.underwater?.mode === 'dream') {
       // Up in the dream, the world is drawn a little like a comic book (core/DreamInk.js).
       this.dreamInk ??= new DreamInk(renderer);

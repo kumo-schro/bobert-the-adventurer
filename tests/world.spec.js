@@ -110,14 +110,31 @@ for (const [tour, places] of Object.entries(TOURS)) {
   });
 }
 
-test('simultaneous game timers both finish on the same frame when one removes itself', async ({ page }) => {
-  await openGame(page);
-  const fired = await page.evaluate(async () => {
+test('Amberfall checkpoint, shrine sight lines, and opening treasure on a hill', async ({ page }) => {
+  await openGame(page, { checkpoint: 'isle' });
+  const r = await page.evaluate(async () => {
+    const t = game.test;
     const { afterSeconds } = await import('/src/entities/Monster.js');
     const actions = [];
     for (const name of ['first', 'second']) afterSeconds(game, 1 / 60, () => actions.push(name));
-    game.test.frame();
-    return actions;
+    t.frame();
+    const winstonFree = !game.questLog.entries.get('winston')?.target;
+    // Stand by the rune and look back through the fire spire.
+    const s = game.pathIsle.shrines.find((s) => s.id === 'fire');
+    t.teleport(s.stone.x + s.toHall.x, s.stone.z + s.toHall.z);
+    game.cameraRig.yaw = Math.atan2(-s.toHall.x, -s.toHall.z);
+    t.step(0.3);
+    const through = [...game.cameraRig.faded].some(([mesh]) => mesh.material.opacity < 1);
+    const chest = game.entities.find(e => e.constructor.name === 'Chest' && e.object3d.position.y > 1 && !e.opened);
+    const at = chest.object3d.position;
+    t.teleport(at.x, at.z + 1.15);
+    t.press('interact');
+    const coins = game.entities.filter(e => e.kind === 'coin');
+    const above = coins.length > 0 && coins.every(c => c.object3d.position.y > at.y + 0.8);
+    const sparkles = game.particles.list.filter(p => Math.abs(p.pos.x - at.x) < 1 && Math.abs(p.pos.z - at.z) < 1);
+    t.step(0.8);
+    const bounce = sparkles.length && sparkles.every(p => p.pos.y >= at.y);
+    return { actions, winstonFree, through, opened: chest.opened, above, bounce };
   });
-  expect(fired).toEqual(['first', 'second']);
+  expect(r).toEqual({ actions: ['first', 'second'], winstonFree: true, through: true, opened: true, above: true, bounce: true });
 });

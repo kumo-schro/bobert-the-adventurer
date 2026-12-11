@@ -94,7 +94,7 @@ export class Suggestions extends Entity {
         this.send();
       }
     });
-    document.body.append(this.button, this.banner, this.panel);
+    document.body.append(this.banner, this.panel);
     try {
       this.nameEl.value = localStorage.getItem('voxel-meadow-name') ?? '';
     } catch {

@@ -37,7 +37,8 @@ export class Chest extends Entity {
   open(game) {
     this.opened = true;
     game.sound?.play('chest');
-    const top = this.object3d.position.clone().setY(1);
+    const top = this.object3d.position.clone();
+    top.y += 1;
     game.particles?.burst(top, { count: 30, colors: ['#ffc93c', '#ffe08a', '#f0a500'], speed: 6, size: 0.16, life: 1.2 });
     if (this.coins) {
       Pickup.coins(game, top.clone().setY(top.y + 0.4), this.coins); // they burst out and fly to you
@@ -47,6 +48,8 @@ export class Chest extends Entity {
   }
 
   update(dt, game) {
+    this.object3d.visible = game.camera.position.distanceToSquared(this.object3d.position) < 105 ** 2;
+    if (!this.object3d.visible) return;
     this.lidAngle += ((this.opened ? -1.9 : 0) - this.lidAngle) * (1 - Math.exp(-6 * dt));
     this.model.lid.rotation.x = this.lidAngle;
 

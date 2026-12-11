@@ -20,8 +20,11 @@ export class Particles extends Entity {
     const material = new THREE.MeshLambertMaterial({ emissive: '#ffffff', emissiveIntensity: 0.15 });
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, MAX);
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
+    this.mesh.castShadow = false;
+    this.mesh.visible = false;
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < MAX; i++) this.mesh.setColorAt(i, _color.set('#ffffff'));
+    this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.mesh.count = 0;
     this.object3d.add(this.mesh);
     this.list = [];
@@ -29,9 +32,13 @@ export class Particles extends Entity {
 
   onAdd(game) {
     game.particles = this;
+    this.game = game;
   }
 
   burst(position, { count = 12, colors = ['#ffffff'], speed = 5, size = 0.2, life = 1, up = 1, gravity = GRAVITY } = {}) {
+    // One ground query per shower, including on a hill or a cloud. Bubbles can rise freely.
+    const { x, z } = position;
+    const floor = gravity > 0 && this.game.isWalkable(x, z) ? this.game.heightAt(x, z) : -Infinity;
     for (let i = 0; i < count && this.list.length < MAX; i++) {
       const angle = Math.random() * Math.PI * 2;
       const spread = speed * (0.4 + Math.random() * 0.6);
@@ -47,19 +54,21 @@ export class Particles extends Entity {
         life: life * (0.7 + Math.random() * 0.6),
         maxLife: life,
         color: new THREE.Color(colors[Math.floor(Math.random() * colors.length)]),
-        gravity,
+        gravity, floor,
       });
     }
   }
 
   update(dt) {
+    if (!this.list.length) return;
     let n = 0;
-    this.list = this.list.filter((p) => (p.life -= dt) > 0);
     for (const p of this.list) {
+      if ((p.life -= dt) <= 0) continue;
+      this.list[n] = p;
       p.vel.y -= p.gravity * dt;
       p.pos.addScaledVector(p.vel, dt);
-      if (p.pos.y < p.size / 2) {
-        p.pos.y = p.size / 2;
+      if (p.pos.y < p.floor + p.size / 2) {
+        p.pos.y = p.floor + p.size / 2;
         p.vel.y *= -0.4;
         p.vel.x *= 0.7;
         p.vel.z *= 0.7;
@@ -73,8 +82,13 @@ export class Particles extends Entity {
       this.mesh.setColorAt(n, p.color);
       n++;
     }
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.mesh.instanceColor.needsUpdate = true;
+    this.list.length = this.mesh.count = n;
+    this.mesh.visible = n > 0;
+    if (!n) return;
+    for (const buffer of [this.mesh.instanceMatrix, this.mesh.instanceColor]) {
+      buffer.clearUpdateRanges();
+      buffer.addUpdateRange(0, n * buffer.itemSize);
+      buffer.needsUpdate = true;
+    }
   }
 }

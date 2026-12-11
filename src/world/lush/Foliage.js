@@ -2,20 +2,19 @@
 // (swaying in the wind, pushed aside by whoever walks through), leaves over the tree blocks, a
 // fern or a mushroom at the foot of a tree, wildflowers, dune grass on beaches and dry tufts on
 // the fire island. (A lighter take on the art/lush branch, which also had ivy, vines, pebbles,
-// haze and drifting motes.) It's built in 32x32 patches around the camera from what
+// haze and drifting motes.) It's built in 16x16 patches around the camera from what
 // the blocks told lush/surfaces.js (so it follows the hills and grows wherever the world has
 // grass), and patches far away are thrown out again. Only drawing: nothing here changes the game.
 import * as THREE from 'three';
 import { Entity } from '../../core/Entity.js';
 import { surfaces, CHUNK, KIND, FACE_NORMALS } from './surfaces.js';
 import { lush, PUSHERS, foliageMaterial } from './materials.js';
-import { grassMesh, grassFraction } from './grass.js';
+import { grassMesh, grassFraction, grassMaterial } from './grass.js';
 import { sprigGeometry, frondGeometry, flowerHeadGeometry, stemGeometry, capGeometry, stalkGeometry } from './shapes.js';
 import { createNoise2D } from '../../utils/random.js';
 import { PLACES } from '../../config.js';
 
-const CELL = 32; // a patch of foliage (2x2 of the registry's chunks)
-const PER = CELL / CHUNK;
+const CELL = CHUNK;
 const SUB = 4; // the grass checks for things in its way on a grid of quarter blocks
 
 // Materials (shared by every patch).
@@ -37,6 +36,8 @@ const GEOS = {
 
 // Palettes (set in sRGB, kept in linear like everything else).
 const C = (hex) => new THREE.Color(hex);
+const AMBER = ['#c88e36', '#c5a643', '#97a339', '#d9b850', '#b8893d', '#b39c3d'].map(C);
+const MAPLE = ['#f4a036', '#ca512c', '#ee7433', '#ecb538'].map(C);
 const MEADOW = ['#4c9a2c', '#62ad35', '#7dbd42', '#3f8a2a', '#8cc44c', '#5a9e30'].map(C);
 const JUNGLE = ['#2f8a2a', '#3a9a2c', '#227a26', '#46a332', '#2c7f3a', '#1f6e2a'].map(C);
 const DRY = C('#c2b35a');
@@ -84,7 +85,6 @@ class Batch {
 // The kinds of instanced foliage. Every patch's instances of one kind are drawn together in one
 // InstancedMesh (patches change rarely; drawing hundreds of small meshes would cost far more).
 const LAYERS = [
-  ['leaves', GEOS.sprig, MATS.leaf],
   ['ferns', GEOS.fern, MATS.fern],
   ['heads', GEOS.flower, MATS.flower],
   ['stems', GEOS.stem, MATS.stem],
@@ -153,19 +153,27 @@ export class Foliage extends Entity {
     super();
     this.cells = new Map(); // key -> { group, sig, grass }
     this.noise = createNoise2D(4242);
-    this.noise2 = createNoise2D(4343);
     this.lastCam = new THREE.Vector3(1e9, 0, 0);
-    this.quality = 1; // (lower it for fewer blades and leaves everywhere)
+    this.detail = 1; // draw distance, adjusted without rebuilding patches
     this.object3d.name = 'foliage';
     this.layers = Object.fromEntries(LAYERS.map(([name, geo, mat]) => [name, new Layer(geo, mat)]));
   }
 
   onAdd(game) {
     game.foliage = this;
-    this.baseGrassFar = this.quality < 1 ? 26 : 42;
-    this.baseLeafFar = this.quality < 1 ? 40 : 70;
+    this.baseGrassFar = 38;
+    this.baseLeafFar = 60;
     lush.grassFar.value = this.baseGrassFar;
     lush.leafFar.value = this.baseLeafFar;
+  }
+
+  addSamples(group) {
+    for (const [, geo, mat] of [['leaves', GEOS.sprig, MATS.leaf], ...LAYERS]) {
+      const mesh = new THREE.InstancedMesh(geo, mat, 1);
+      mesh.setColorAt(0, mat.color);
+      group.add(mesh);
+    }
+    group.add(new THREE.Mesh(new THREE.InstancedBufferGeometry(), grassMaterial));
   }
 
   /** Before drawing: grow patches near the camera, drop far ones, move the wind and the pushers. */
@@ -177,40 +185,49 @@ export class Foliage extends Entity {
 
     // Pulled far back, the grass reaches a bit further (it's thin out there, so it costs little).
     const pulled = Math.max(0, (game.cameraRig?.zoom ?? 0) - 14);
-    lush.grassFar.value = Math.min(this.baseGrassFar + pulled * 0.9, this.baseGrassFar * 1.9);
-    lush.leafFar.value = Math.min(this.baseLeafFar + pulled * 0.6, this.baseLeafFar * 1.4);
-    const far = lush.leafFar.value;
-    const jumped = cam.distanceTo(this.lastCam) > 30;
-    this.lastCam.copy(cam);
-    const want = [];
-    const c0x = Math.floor((cam.x - far) / CELL);
-    const c1x = Math.floor((cam.x + far) / CELL);
-    const c0z = Math.floor((cam.z - far) / CELL);
-    const c1z = Math.floor((cam.z + far) / CELL);
-    for (let cx = c0x; cx <= c1x; cx++) {
-      for (let cz = c0z; cz <= c1z; cz++) {
-        const d = this.cellDistance(cx, cz, cam, true);
-        if (d < far + 2) want.push({ cx, cz, d });
+    const gfar = lush.grassFar.value = (this.baseGrassFar + Math.min(24, pulled * 0.8)) * this.detail;
+    const far = lush.leafFar.value = (this.baseLeafFar + Math.min(18, pulled * 0.6)) * this.detail;
+    const travel = cam.distanceTo(this.lastCam);
+    if (this.growing || travel > 1 || this.lastVersion !== surfaces.version || Math.abs(far - this.lastFar) > 1) {
+      this.lastCam.copy(cam);
+      this.lastVersion = surfaces.version;
+      this.lastFar = far;
+      const want = [];
+      const c0x = Math.floor((cam.x - far) / CELL);
+      const c1x = Math.floor((cam.x + far) / CELL);
+      const c0z = Math.floor((cam.z - far) / CELL);
+      const c1z = Math.floor((cam.z + far) / CELL);
+      for (let cx = c0x; cx <= c1x; cx++) {
+        for (let cz = c0z; cz <= c1z; cz++) {
+          const ch = surfaces.chunk(cx, cz);
+          if (!ch?.faces.length) continue;
+          const d = this.cellDistance(cx, cz, cam, true);
+          if (d > far + 2) continue;
+          const key = surfaces.key(cx, cz);
+          const cell = this.cells.get(key);
+          const grassy = d < gfar + (cell?.grassy ? 18 : 5);
+          if (cell && cell.sig === ch.version && cell.grassy === grassy) continue;
+          want.push({ ch, key, d, grassy });
+        }
       }
-    }
-    want.sort((a, b) => a.d - b.d);
-    let budget = jumped ? Infinity : 10; // ms per frame for growing new patches
-    const start = performance.now();
-    const gfar = lush.grassFar.value;
-    for (const { cx, cz, d } of want) {
-      const key = cx * 100003 + cz;
-      const sig = this.signature(cx, cz);
-      const cell = this.cells.get(key);
-      // Grass blades only in patches near enough to see them (dropped again well past that).
-      const grassy = cell ? (cell.grassy ? d < gfar + 30 : d < gfar + 6) : d < gfar + 6;
-      if (cell && cell.sig === sig && cell.grassy === grassy) continue;
-      if (performance.now() - start > budget) break;
-      if (cell) this.dispose(key);
-      this.build(cx, cz, key, sig, grassy);
-    }
-    // Patches far away go.
-    for (const [key, cell] of this.cells) {
-      if (this.cellDistance(cell.cx, cell.cz, cam, true) > far + 24) this.dispose(key);
+      // Travel used to grow the entire new island in one frame. Always draw the nearest
+      // ground first, then stream the rest, including during a boat trip or a teleport.
+      want.sort((a, b) => a.d - b.d);
+      const until = performance.now() + (travel > 30 ? 5 : 1.8);
+      this.growing = false;
+      for (const { ch, key, grassy } of want) {
+        this.dispose(key);
+        this.build(ch, key, grassy);
+        if (performance.now() >= until) {
+          this.growing = true;
+          break;
+        }
+      }
+      for (const [key, cell] of this.cells) {
+        const distance = this.cellDistance(cell.cx, cell.cz, cam, true);
+        if (distance > far + 14) this.dispose(key);
+        else cell.group.visible = distance <= far + 2;
+      }
     }
     if (this.layersDirty) {
       this.layersDirty = false;
@@ -222,7 +239,7 @@ export class Foliage extends Entity {
     for (const cell of this.cells.values()) {
       if (!cell.grass) continue;
       const d = this.cellDistance(cell.cx, cell.cz, cam, false);
-      const f = Math.min(1, grassFraction(d, gf) + 0.13);
+      const f = Math.min(1, grassFraction(d, gf) + 0.065);
       cell.grass.visible = d < gf;
       cell.grass.geometry.instanceCount = Math.ceil(cell.grass.userData.total * f);
     }
@@ -237,22 +254,12 @@ export class Foliage extends Entity {
     return Math.hypot(dx, dy, dz);
   }
 
-  signature(cx, cz) {
-    let s = 0;
-    for (let i = 0; i < PER; i++) {
-      for (let j = 0; j < PER; j++) {
-        const ch = surfaces.chunk(cx * PER + i, cz * PER + j);
-        if (ch) s += ch.version * (1 + i * 7 + j * 13);
-      }
-    }
-    return s;
-  }
-
   dispose(key) {
     const cell = this.cells.get(key);
     if (!cell) return;
     this.object3d.remove(cell.group);
-    cell.grass?.geometry.dispose(); // (it shares the blade's index and position)
+    cell.grass?.geometry.dispose();
+    cell.canopy?.dispose();
     this.cells.delete(key);
     this.layersDirty = true;
   }
@@ -284,33 +291,22 @@ export class Foliage extends Entity {
 
   // ---- Growing a patch -----------------------------------------------------------------------
 
-  build(cx, cz, key, sig, grassy = true) {
+  build(ch, key, grassy) {
+    const { cx, cz, version: sig } = ch;
     const x0 = cx * CELL;
     const z0 = cz * CELL;
     const r = rng(cx * 73856093 ^ cz * 19349663);
     const rb = rng(cx * 83492791 ^ cz * 2654435761); // (the blades' own, so the rest grows the same with or without them)
-    const q = this.quality;
-    const faces = [];
-    const boxes = [];
-    const points = [];
-    for (let i = 0; i < PER; i++) {
-      for (let j = 0; j < PER; j++) {
-        const ch = surfaces.chunk(cx * PER + i, cz * PER + j);
-        if (!ch) continue;
-        faces.push(ch.faces.a.subarray(0, ch.faces.length));
-        boxes.push(ch.boxes.a.subarray(0, ch.boxes.length));
-        points.push(ch.points.a.subarray(0, ch.points.length));
-      }
-    }
+    const q = 0.88;
+    const faces = [ch.faces.a.subarray(0, ch.faces.length)];
+    const boxes = [ch.boxes.a.subarray(0, ch.boxes.length)];
     const group = new THREE.Group();
     const cell = { cx, cz, group, sig, grassy, grass: null, top: -Infinity };
     this.cells.set(key, cell);
     this.object3d.add(group);
-    if (!faces.length) return;
 
     // Where the ground tops are in this patch (to see what stands on them).
     const top = new Float32Array(CELL * CELL).fill(-Infinity);
-    const kindAt = new Uint8Array(CELL * CELL);
     for (const F of faces) {
       for (let i = 0; i < F.length; i += 11) {
         const kind = F[i];
@@ -321,7 +317,6 @@ export class Foliage extends Entity {
         if (ix < 0 || iz < 0 || ix >= CELL || iz >= CELL) continue;
         if (y > top[ix + iz * CELL]) {
           top[ix + iz * CELL] = y;
-          kindAt[ix + iz * CELL] = kind;
         }
         cell.top = Math.max(cell.top, y);
       }
@@ -355,6 +350,9 @@ export class Foliage extends Entity {
     const nearBlocked = (x, z, d) => isBlocked(x + d, z) || isBlocked(x - d, z) || isBlocked(x, z + d) || isBlocked(x, z - d);
 
     const jungle = Math.hypot(x0 + CELL / 2 - PLACES.jungle.x, z0 + CELL / 2 - PLACES.jungle.z) < PLACES.jungle.radius + 70;
+    const amber = Math.hypot(x0 + CELL / 2 - PLACES.pathIsle.x, z0 + CELL / 2 - PLACES.pathIsle.z) < PLACES.pathIsle.radius + 60;
+    const palette = jungle ? JUNGLE : amber ? AMBER : MEADOW;
+    const leafTint = amber ? MAPLE : LEAF_TINT;
     const blades = Array.from({ length: 16 }, () => ({ pos: [], shape: [], lean: [], color: [] }));
     const leaves = new Batch();
     const ferns = new Batch();
@@ -387,15 +385,6 @@ export class Foliage extends Entity {
       heads.add(_p, _q, s, s, s, _c.copy(color).multiplyScalar(0.9 + r() * 0.2));
     };
 
-    // Every wall face here (to see how tall a wall is).
-    const wallKey = (f, x, y, z) => `${f},${Math.round(x * 2)},${Math.round(y * 2)},${Math.round(z * 2)}`;
-    const walls = new Set();
-    for (const F of faces) {
-      for (let i = 0; i < F.length; i += 11) {
-        if (F[i] === KIND.WALL && F[i + 1] !== 2 && F[i + 1] !== 3) walls.add(wallKey(F[i + 1], F[i + 2], F[i + 3], F[i + 4]));
-      }
-    }
-
     for (const F of faces) {
       for (let i = 0; i < F.length; i += 11) {
         const kind = F[i];
@@ -419,7 +408,7 @@ export class Foliage extends Entity {
             const lushN = noise(bx, bz, 0.07) * 0.6 + noise(bx + 50, bz, 0.23) * 0.4;
             // in patches: thick here, a few blades there, bare in between
             const thick = Math.min(1, Math.max(0, (lushN - 0.32) / 0.4));
-            const count = grassy ? (jungle ? 50 : 4 + 38 * thick * thick) * sx * sz * q : 0;
+            const count = grassy ? (jungle ? 36 : 4 + 36 * thick * thick) * sx * sz * q : 0;
             const patch = noise(bx + 9, bz - 4, 0.11);
             const bloom = noise(bx - 30, bz + 70, 0.09);
             const base = _c.clone();
@@ -437,14 +426,13 @@ export class Foliage extends Entity {
                 if (e === 0) lx += k; else if (e === 1) lx -= k; else if (e === 2) lz += k; else lz -= k;
                 h *= 1.15;
               }
-              const pal = jungle ? JUNGLE : MEADOW;
-              const col = _c.copy(pal[(rb() * pal.length) | 0]).lerp(base, 0.35);
+              const col = _c.copy(palette[(rb() * palette.length) | 0]).lerp(base, 0.35);
               if (rb() < 0.04) col.copy(DRY);
               if (!jungle) col.lerp(DRY, Math.max(0, patch - 0.62) * 0.8);
               col.multiplyScalar(0.82 + rb() * 0.3);
               addBlade(x, y - 0.02, z, h, 0.045 + rb() * 0.03, lx, lz, 1, col);
             }
-            // Wildflowers, in patches (and the meadow's own flowers come as points, below).
+            // Wildflowers, in patches.
             if (bloom > 0.62 && r() < (bloom - 0.62) * 3 * q) {
               const pal = PETALS[Math.floor(noise(bx + 200, bz, 0.05) * 7.99)];
               for (let k = 0; k < 1 + r() * 3; k++) {
@@ -486,17 +474,17 @@ export class Foliage extends Entity {
           }
         } else if (kind === KIND.LEAVES) {
           // Cover the canopy blocks in leaves (not the red apples, and not the kelp down in the Deep).
-          if (by < -3 || (F[i + 8] > F[i + 9] * 1.5)) continue;
-          const count = f === 3 ? 0.4 : f === 2 ? 2 : 1;
+          if (by < -3 || (!amber && F[i + 8] > F[i + 9] * 1.5)) continue;
+          const count = f === 3 ? 0.35 : f === 2 ? 1.5 : 1;
           const fcx = bx + n[0] * sx * 0.5, fcy = by + n[1] * sy * 0.5, fcz = bz + n[2] * sz * 0.5;
           const base = _c.clone();
-          for (let k = 0; k < count * Math.min(1, q * 2) && (count >= 1 || r() < count); k++) {
+          for (let k = 0; k < count && (k + 1 <= count || r() < count - k); k++) {
             const a = (r() - 0.5) * 1.05, b = (r() - 0.5) * 1.05;
             const ox = n[0] ? 0 : a, oy = n[1] ? 0 : (n[0] ? a : b), oz = n[2] ? 0 : b;
             _p.set(fcx + ox + n[0] * r() * 0.12, fcy + oy + n[1] * r() * 0.12, fcz + oz + n[2] * r() * 0.12);
             basis(n[0] + (r() - 0.5) * 1.2, n[1] + (r() - 0.5) * 1.2 + 0.3, n[2] + (r() - 0.5) * 1.2, r() - 0.5, r() - 0.5 + (f === 3 ? -1 : 0.4), r() - 0.5);
             const s = 0.55 + r() * 0.3;
-            const col = _c.copy(LEAF_TINT[(r() * LEAF_TINT.length) | 0]).lerp(base, 0.55).multiplyScalar((f === 2 ? 1.05 : f === 3 ? 0.7 : 0.9) + r() * 0.2);
+            const col = _c.copy(leafTint[(r() * leafTint.length) | 0]).lerp(base, 0.55).multiplyScalar((f === 2 ? 1.05 : f === 3 ? 0.7 : 0.9) + r() * 0.2);
             leaves.add(_p, _q, s, s, s, col);
           }
         } else if (kind === KIND.BARK) {
@@ -534,16 +522,6 @@ export class Foliage extends Entity {
       }
     }
 
-    // The meadow's own flowers (from Flowers.js).
-    for (const P of points) {
-      for (let i = 0; i < P.length; i += 7) {
-        const x = P[i + 1], y = P[i + 2], z = P[i + 3];
-        if (isBlocked(x, z)) continue;
-        if (r() > q * 2) continue;
-        flower(x, y, z, 0.3 + r() * 0.18, _c.setRGB(P[i + 4], P[i + 5], P[i + 6]).clone(), 1.35);
-      }
-    }
-
     // Blades, in rank order.
     let total = 0;
     for (const b of blades) total += b.pos.length / 3;
@@ -569,7 +547,19 @@ export class Foliage extends Entity {
       cell.grass = grassMesh({ pos, shape, lean, color }, bounds);
       group.add(cell.grass);
     }
-    cell.parts = { leaves: leaves.done(), ferns: ferns.done(), heads: heads.done(), stems: stems.done(), caps: caps.done(), stalks: stalks.done() };
+    // Leaves are by far the biggest batch. Keep static GPU buffers per patch so moving
+    // one tile doesn't copy the whole forest, and the camera can cull what is behind it.
+    const n = leaves.c.length / 3;
+    if (n > 0) {
+      const mesh = cell.canopy = new THREE.InstancedMesh(GEOS.sprig, MATS.leaf, n);
+      mesh.instanceMatrix.array.set(leaves.m);
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(leaves.c), 3);
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      mesh.boundingSphere.radius += 0.4; // wind
+      group.add(mesh);
+    }
+    cell.parts = { ferns: ferns.done(), heads: heads.done(), stems: stems.done(), caps: caps.done(), stalks: stalks.done() };
     this.layersDirty = true;
   }
 

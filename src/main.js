@@ -145,6 +145,16 @@ game.add(new Flowers());
 game.add(new Gathering()); // boulders (before the forest, so trees grow around them)
 game.add(new Forest());
 
+// Grass and leaves over the blocks (only drawn near the camera). Not without a graphics card
+// (software drawing), where every frame already counts.
+if (!game.lowPower) game.add(new Foliage());
+else lush.grassFar.value = 0; // (and no shade under grass that isn't there)
+
+// On real GPUs the driver can compile common shaders while JS builds distant islands.
+const params = new URLSearchParams(location.search);
+const testing = CHEATS && params.has('test');
+if (!testing || params.has('profile')) game.prepare();
+
 // Out at sea: the tower island, little islands to rest on, and Charibdis's locked cave.
 const towerIsland = game.add(new TowerIsland());
 const smallIslands = SEA.islands.map((island, i) => game.add(new SmallIsland(island, i)));
@@ -178,7 +188,7 @@ const AREAS = {
   isle: { at: PLACES.pathIsle, r: 420, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
 };
-for (const d of dungeons) AREAS[d.id] = { inside: (x, z) => d.contains(x, z), from: 'isle', way: d.door.front, out: d.stairs };
+for (const d of dungeons) AREAS[d.id] = { inside: (x, z) => d.contains(x, z), from: 'isle', way: d.door.front, get out() { return d.exitFor(game.player.object3d.position); } };
 const areaOf = (x, z) => Object.keys(AREAS).find((id) => {
   const a = AREAS[id];
   return a.inside ? a.inside(x, z) : Math.hypot(x - a.at.x, z - a.at.z) < a.r;
@@ -192,11 +202,6 @@ game.route = (to) => {
   while (AREAS[there] && AREAS[there].from !== here) there = AREAS[there].from; // the first step on the way
   return AREAS[there]?.way ?? to;
 };
-
-// Grass and leaves over the blocks (only drawn near the camera). Not without a graphics card
-// (software drawing), where every frame already counts.
-if (!game.lowPower) game.add(new Foliage());
-else lush.grassFar.value = 0; // (and no shade under grass that isn't there)
 
 // Living things. The player spawns in the middle of the village plaza.
 game.add(new Particles());
@@ -692,6 +697,7 @@ const updateWinston = () => {
   const kingBeaten = kingQuest.stage === 'complete';
   if (player.winstonFreed) {
     if (!tulane.cageOpen) letWinstonOut(true);
+    if (game.questLog.entries.get('winston')?.target) game.questLog.remove('winston');
     winston.interactText = 'Press T to sail with Winston';
   } else if (kingBeaten) {
     winston.interactText = "Press T to open Winston's cage";
@@ -828,7 +834,6 @@ for (const d of dungeons) d.placeTreasure(game); // (newer still, so they go las
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).
-const params = new URLSearchParams(location.search);
 const checkpoint = CHEATS && CHECKPOINTS.some((c) => c.id === params.get('checkpoint')); // (an unknown one: the title screen, as usual)
 if (checkpoint && CLASSES[params.get('class')]) player.setClass(params.get('class'));
 debugMenu?.start();
@@ -869,14 +874,15 @@ if (!loaded && !checkpoint) {
 
 // Locally, game.test drives the game for the tests in tests/ (see testing/TestDriver.js). With ?test in
 // the URL, time only moves when a test says so.
-const testing = CHEATS && params.has('test');
 if (CHEATS) import('./testing/TestDriver.js').then(({ TestDriver }) => (game.test = new TestDriver(game)));
-if (!testing) game.start();
-
-// The world is built: fade the loading screen away.
-const loading = document.getElementById('loading');
-loading?.classList.add('done');
-setTimeout(() => loading?.remove(), 600);
+// Keep the loader until the shaders are ready and the first frame has been submitted.
+function showGame() {
+  const loading = document.getElementById('loading');
+  loading?.classList.add('done');
+  setTimeout(() => loading?.remove(), 600);
+}
+if (testing) showGame();
+else game.start().then(showGame);
 
 // Handy for poking at things from the browser console (only locally: it's a cheat too).
 if (CHEATS) window.game = game;

@@ -69,4 +69,13 @@ compare first runs and warmed runs separately. `readyMs` includes the dev server
 creation. `firstDrawMs` also waits for textures and a completed GPU draw. Arrival includes the first
 draw after travel. Frame times include display pacing. Slow frames, 95th percentile times, calls and
 triangles still reveal changes when FPS hits the refresh limit. Update and submission are CPU times,
-not GPU times. These measurements are diagnostic and carry no machine-specific pass threshold.
+excluding GPU time. `settleWorstMs` covers the first 24 frames after arriving. Add `--details`
+for a separate, untimed frame that breaks down draws, shadows and triangles per entity type.
+Use `--query=quality=Smooth` to measure a particular graphics setting. These are diagnostics,
+so the test suite has no machine-specific FPS threshold.
+
+For a live reading, open the game with `?stats`. The overlay reports real frame intervals, 95th
+percentile, frames over 50 ms, CPU work, the largest recent time from a key or pointer event to
+submitting its frame, resolution, draw calls and triangles. Display scanout follows submission.
+In Pause, Graphics cycles through Auto (respond to sustained slowdowns), Smooth (reduce pixels and
+grass distance) and Full (keep high detail). The setting is local to this device.
