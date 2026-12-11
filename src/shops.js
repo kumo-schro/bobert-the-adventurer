@@ -148,7 +148,7 @@ export const FORGE_SHOP = {
 /** The same sequence, weather and class bonuses the player would get by equipping this. */
 export function describeWeapon(w, staff, player) {
   const damage = player ? player.damageWith(w) : w.damage;
-  const stats = [`${damage} damage`, `×${w.speed} speed`];
+  const stats = [`${healthText(damage)} damage`, `×${w.speed} speed`];
   if (staff) {
     stats.push(`${w.range} range`, `${w.casts} casts`, `${w.cooldown}s rest`);
   } else {
@@ -159,7 +159,7 @@ export function describeWeapon(w, staff, player) {
   if (w.burn) stats.push('burns nearby monsters');
   if (w.freeze) stats.push(`freezes for ${w.freeze}s`);
   if (w.chain) stats.push('lightning jumps');
-  if (weatherBonus(w, player)) stats.push('⚡ −1 dry or snow, +3 rain, +5 lightning');
+  if (weatherBonus(w, player)) stats.push(`⚡ Damage · −${healthText(1)} dry or snow, +${healthText(3)} rain, +${healthText(5)} lightning`);
   return `<strong>${weaponHint(w, player)}</strong><br>${stats.join(' · ')}`;
 }
 

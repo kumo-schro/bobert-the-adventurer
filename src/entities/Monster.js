@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part } from '../models/character.js';
-import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART } from '../config.js';
+import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART, healthText } from '../config.js';
 import { monsterStats } from '../data/db.js';
 import { MonsterMove, clearPath } from './MonsterMove.js';
 import { Pickup } from './Pickup.js';
@@ -468,7 +468,7 @@ export class Monster extends Entity {
     this.health -= damage;
     this.lastHitAt = game.elapsed;
     const cue = topple && this.health > 0 ? 'Down! ' : weak ? 'Weak spot! ' : open ? 'Open! ' : '';
-    game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + damage, cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
+    game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + healthText(damage), cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
     this.flashTimer = 0.15;
     this.stunTimer = this.boss ? ALL.bossStunTime : ALL.stunTime;
     this.velocity.set(-toPlayer.x * knockback, this.aquatic ? 0 : this.flying ? 2 : knockback > 5 ? 5 : 2.5, -toPlayer.z * knockback); // knocked back

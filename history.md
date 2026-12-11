@@ -159,3 +159,4 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - can you add a weapon stats section to the database
 - can you get rid of the max level of ten
 - The combat is kind of boring so can you add different attacks and combos that can knock enemys over for easy attacking and weaknesses to certain attacks that monsters and maybe you have in certain scenarios etc
+- Can you make lightning storm weapons do 1 less damage until a storm where they  do three more damage for rain and five for lightning ( there is a 1 in four chance a day will have rain  1/8 chance for lightning

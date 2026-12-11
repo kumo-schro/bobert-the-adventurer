@@ -44,6 +44,7 @@ export class DebugMenu extends Entity {
     const tower = game.quests.crystal.island.crystalSpot;
     const gate = game.charibdisCave.gateSpot;
     const classes = Object.keys(CLASSES);
+    const weather = { clear: 'rain', rain: 'lightning', lightning: 'clear' }[game.weather.today];
     const nextClass = classes[(classes.indexOf(p.class) + 1) % classes.length];
     const subclasses = [null, ...Object.keys(p.classDef.subclasses ?? {})];
     const nextSubclass = subclasses[(subclasses.indexOf(p.subclass) + 1) % subclasses.length];
@@ -56,6 +57,7 @@ export class DebugMenu extends Entity {
       { id: 'magic', label: 'Magic conduit, full of magic', run: () => ((p.hasConduit = true), (p.magic = 100)) },
       { id: 'heal', label: 'Heal fully', run: () => (p.health = p.maxHealth) },
       { id: 'god', label: `Can't get hurt: ${p.godMode ? 'ON' : 'off'}`, run: () => (p.godMode = !p.godMode) },
+      { id: 'weather', label: `Weather · ${game.weather.today} → ${weather}`, run: () => game.weather.set(weather) },
       { id: 'day', label: 'Make it day', run: () => (game.dayNight.time = 0.1) },
       { id: 'night', label: 'Make it night', run: () => (game.dayNight.time = 0.72) },
       { id: 'tp-village', label: 'Go: village', run: place(0, 0) },

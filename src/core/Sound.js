@@ -124,6 +124,11 @@ export class Sound extends Entity {
 }
 
 const RECIPES = {
+  thunder(s, t, v, p) {
+    s.noise(t, { duration: .48, volume: .18 * v, type: 'lowpass', frequency: 530 * p, endFrequency: 100 });
+    s.tone(t + .1, { duration: 1.6, volume: .12 * v, type: 'triangle', frequency: 100 * p, endFrequency: 39 });
+    s.noise(t + .38, { duration: .47, volume: .13 * v, type: 'lowpass', frequency: 260 * p, endFrequency: 65 });
+  },
   swish(s, t, v, p) {
     s.noise(t, { duration: 0.16, volume: 0.12 * v, frequency: 900 * p, endFrequency: 3200 * p, q: 1.5 });
   },

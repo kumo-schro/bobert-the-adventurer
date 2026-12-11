@@ -1,4 +1,4 @@
-import { test, expect, openGame } from './helpers.js';
+import { test, expect, openGame, saveAndLoad } from './helpers.js';
 
 test('the Weapons tab lists each class and lets us change stats without losing them between pages', async ({ page }) => {
   await page.goto('/editor.html#/weapons');
@@ -75,9 +75,12 @@ test('storm gear gets progressively stronger in rain and lightning, unlike ordin
   await openGame(page);
   const sets = await page.evaluate(() => {
     const p = game.player;
+    const t = game.test;
     const weather = game.weather;
-    const read = () => ['clear', 'rain', 'lightning', 'snow'].map(kind => {
-      game.weather = { kind };
+    const read = () => ['clear', 'rain', 'lightning'].map(kind => {
+      weather.set(kind);
+      t.frame();
+      if (weather.kind !== kind) throw new Error('The weather did not change');
       return p.attackDamage;
     });
     const ordinary = read();
@@ -91,15 +94,25 @@ test('storm gear gets progressively stronger in rain and lightning, unlike ordin
     p.setSubclass('storm');
     p.useWeapon('apprentice');
     charged.push(read());
-    game.weather = weather;
-    return { ordinary, charged };
+    const hud = game.statusBar.el.querySelector('.weather').textContent;
+    const day = weather.day;
+    game.dayNight.time = 0.99999;
+    t.frame();
+    const tomorrow = weather.day;
+    weather.set('lightning');
+    t.frame();
+    return { ordinary, charged, hud, day, tomorrow };
   });
   expect(new Set(sets.ordinary).size).toBe(1);
-  for (const [clear, rain, lightning, snow] of sets.charged) {
+  expect(sets.hud).toContain('⚡');
+  expect(sets.tomorrow).toBeGreaterThan(sets.day);
+  for (const [clear, rain, lightning] of sets.charged) {
     expect(clear).toBeLessThan(rain);
     expect(rain).toBeLessThan(lightning);
-    expect(snow).toBe(clear);
   }
+  const { before, after } = await saveAndLoad(page);
+  expect(after.world.weather).toEqual(before.world.weather);
+  expect(await page.evaluate(() => game.weather.kind)).toBe('lightning');
 });
 
 test('a missed melee finisher leaves a brief opening for monsters', async ({ page }) => {

@@ -13,6 +13,7 @@ import { CharibdisCave } from './world/CharibdisCave.js';
 import { Road, Lane } from './world/Road.js';
 import { IsleVillage } from './world/IsleVillage.js';
 import { Cellar } from './world/Cellar.js';
+import { Weather } from './world/Weather.js';
 import { DayNight } from './world/DayNight.js';
 import { Gathering } from './world/Gathering.js';
 import { Jungle } from './world/Jungle.js';
@@ -189,10 +190,12 @@ const AREAS = {
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
 };
 for (const d of dungeons) AREAS[d.id] = { inside: (x, z) => d.contains(x, z), from: 'isle', way: d.door.front, get out() { return d.exitFor(game.player.object3d.position); } };
-const areaOf = (x, z) => Object.keys(AREAS).find((id) => {
+const areaIds = Object.keys(AREAS);
+const areaOf = (x, z) => areaIds.find((id) => {
   const a = AREAS[id];
-  return a.inside ? a.inside(x, z) : Math.hypot(x - a.at.x, z - a.at.z) < a.r;
+  return a.inside ? a.inside(x, z) : (x - a.at.x) ** 2 + (z - a.at.z) ** 2 < a.r * a.r;
 }) ?? 'home';
+game.areaOf = areaOf;
 game.route = (to) => {
   const p = game.player.object3d.position;
   const here = areaOf(p.x, p.z);
@@ -814,6 +817,7 @@ mainQuest.announce();
 // Camera last so it follows the player's final position each frame
 game.add(new CameraRig(player));
 game.add(new Underwater()); // after the camera: switches to the underwater look when it dips below the waves
+game.add(new Weather({ seed: testing ? 1 : undefined, today: CHEATS && params.get('weather') }));
 const intro = game.add(new Intro()); // after the camera, so it can move the camera during the cutscene
 game.add(new Ending());
 game.add(new FloatingText()); // last, so the damage numbers follow the camera's final position

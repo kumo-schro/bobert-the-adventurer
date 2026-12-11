@@ -29,8 +29,8 @@ const _b = new THREE.Color();
 const mix = (from, to, t, target) => target.copy(_a.set(from)).lerp(_b.set(to), t);
 
 /**
- * Day and night: one whole cycle every DAY.length seconds (five minutes). Only the lighting
- * changes: sun and sky colors, stars, fog. Lives at game.dayNight.
+ * Day and night: one whole cycle every DAY.length seconds (five minutes). Sun, sky, stars, fog
+ * and the weather forecast. Lives at game.dayNight.
  *   daylight  1 at noon, 0 at night
  *   nightness 1 - daylight
  *   isNight   true when it's dark enough for villagers to go to bed
@@ -55,7 +55,11 @@ export class DayNight extends Entity {
   }
 
   update(dt, game) {
-    this.time = (this.time + dt / DAY.length) % 1;
+    this.time += dt / DAY.length;
+    if (this.time >= 1) {
+      this.time %= 1;
+      game.weather?.newDay();
+    }
     const f = Math.sin(this.time * Math.PI * 2) + 0.35; // a bit more day than night
     this.daylight = THREE.MathUtils.smoothstep(f, -0.25, 0.35);
     const n = this.nightness;

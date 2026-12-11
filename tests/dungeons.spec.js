@@ -207,7 +207,7 @@ test('a brazier waits while reading the map, then goes out if you are too slow',
     const goal = caves.nextTarget(game).questPosition;
     const next = puzzle.braziers.some((other) => other !== b && Math.hypot(other.x - goal.x, other.z - goal.z) < 1);
     t.press('map');
-    const reading = game.map.isOpen;
+    const reading = game.map.isOpen && game.map.el.querySelector('.map-title').textContent === caves.name;
     t.step(puzzle.burn + 1);
     const paused = puzzle.lit;
     t.press('map');
@@ -216,7 +216,7 @@ test('a brazier waits while reading the map, then goes out if you are too slow',
   });
   expect(r.lit, 'lit one').toBe(1);
   expect(r.hint, 'touch players see their own Use button in the hint').toContain('Use');
-  expect(r.reading, 'opened the map').toBe(true);
+  expect(r.reading, 'opened a map of these caves').toBe(true);
   expect.soft(r.paused, 'still burning after reading the map').toBe(r.lit);
   expect.soft(r.next, 'arrow points to another brazier').toBe(true);
   expect(r.later, 'it went out').toBe(0);

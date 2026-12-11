@@ -37,10 +37,15 @@ export class Clouds extends Entity {
     }
   }
 
-  update(dt) {
+  update(dt, game) {
+    const { x, z } = game.camera.position;
+    const wind = game.weather?.kind === 'lightning' ? 2.5 : 1;
+    const span = 2 * WRAP;
     for (const cloud of this.clouds) {
-      cloud.mesh.position.x += cloud.speed * dt;
-      if (cloud.mesh.position.x > WRAP) cloud.mesh.position.x = -WRAP;
+      const p = cloud.mesh.position;
+      p.x += cloud.speed * wind * dt;
+      p.x -= span * Math.round((p.x - x) / span);
+      p.z -= span * Math.round((p.z - z) / span);
     }
   }
 }

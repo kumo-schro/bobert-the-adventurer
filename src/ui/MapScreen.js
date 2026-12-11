@@ -37,8 +37,8 @@ export class MapScreen extends Entity {
       </div>`;
     this.canvas = this.el.querySelector('canvas');
     this.ctx = this.canvas.getContext('2d');
-    this.el.addEventListener('pointerdown', (e) => {
-      if (!e.target.closest('canvas')) this.pendingClose = true;
+    this.el.addEventListener('pointerdown', () => {
+      this.pendingClose = true;
     });
     document.body.append(this.el);
     this.land = new Map(); // region id -> a canvas with the land drawn on it
@@ -67,6 +67,8 @@ export class MapScreen extends Entity {
   /** The region the player is in (or null somewhere with no map, like Keegan's cellar). */
   region() {
     const p = this.game.player.object3d.position;
+    const d = this.game.dungeons?.find((d) => d.contains(p.x, p.z));
+    if (d) return { id: d.id, name: d.name, x: d.x, z: (d.north + d.south) / 2, half: (d.north - d.south) / 2 + 10, dungeon: d };
     return REGIONS.find((r) => Math.hypot(p.x - r.x, p.z - r.z) < r.half * 1.4) ?? null;
   }
 
@@ -89,7 +91,7 @@ export class MapScreen extends Entity {
         const z = r.z + r.half - (iy + 0.5) * cell;
         if (!game.isWalkable(x, z, -1)) continue;
         const beach = r.id === 'home' && game.terrain && !game.terrain.isGrass(x, z) && game.terrain.isInside(x, z, -2);
-        ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'deep' ? '#a39c78' : r.id === 'isle' ? '#b5cc5c' : '#86cf63';
+        ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'deep' ? '#a39c78' : r.id === 'isle' ? '#d89748' : '#86cf63';
         ctx.fillRect(ix, iy, 1, 1);
         // Hills are paler the higher they go.
         const h = r.id === 'dream' || r.id === 'deep' ? 0 : Math.min(7, game.heightAt(x, z));
@@ -107,11 +109,80 @@ export class MapScreen extends Entity {
     const game = this.game;
     const ctx = this.ctx;
     const r = this.region();
-    this.el.querySelector('.map-trail').textContent = game.trail.hint(r?.id);
+    this.el.querySelector('.map-trail').textContent = r?.dungeon ? 'The gold bars are closed gates. Green rooms are clear.' : game.trail.hint(r?.id);
     this.el.querySelector('.map-title').textContent = r ? r.name : 'No map down here!';
-    this.el.querySelector('.map-hint').innerHTML = `<kbd>${keyName(game.input.bindings.map?.[0] ?? 'KeyM')}</kbd> or <kbd>Esc</kbd> close`;
+    this.el.querySelector('.map-hint').innerHTML = game.touchControls ? 'Tap to close' : `<kbd>${keyName(game.input.bindings.map?.[0] ?? 'KeyM')}</kbd> or <kbd>Esc</kbd> close`;
     ctx.clearRect(0, 0, SIZE, SIZE);
     if (!r) return;
+    this.labels = [];
+    const player = game.player.object3d.position;
+    this.symbols = [this.toMap(r, player.x, player.z)];
+    for (const s of game.savePoints ?? []) {
+      const { x, z } = s.object3d.position;
+      this.symbols.push(this.toMap(r, x, z));
+    }
+    if (r.dungeon) this.drawDungeon(r);
+    else this.drawRegion(r);
+    for (const s of game.savePoints ?? []) {
+      const [x, y] = this.toMap(r, s.object3d.position.x, s.object3d.position.z);
+      if (x < 0 || y < 0 || x > SIZE || y > SIZE) continue;
+      this.diamond(x, y, 6, '#7af0ff');
+    }
+    this.drawQuest(r);
+    this.drawPlayer(r);
+    // Compass
+    ctx.fillStyle = 'rgba(16, 20, 38, 0.6)';
+    ctx.beginPath();
+    ctx.arc(SIZE - 34, 34, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 16px Fredoka, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', SIZE - 34, 35);
+  }
+
+  drawDungeon(r) {
+    const ctx = this.ctx;
+    const d = r.dungeon;
+    const scale = SIZE / (r.half * 2);
+    const color = { mine: '#eb9641', caves: '#8bc3ff', vault: '#be88ec' }[d.id];
+    const names = { entry: 'Stairs up', fight: 'Monsters', guardian: 'Guardian', blocks: 'Sliding blocks', braziers: 'Braziers', beams: 'Mirrors', vault: d.cleared ? 'Rope up' : 'Treasure' };
+    ctx.fillStyle = '#172538';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    for (const rect of d.rects) {
+      const [x, y] = this.toMap(r, rect.x - rect.hx, rect.z + rect.hz);
+      ctx.fillStyle = '#465a76';
+      ctx.fillRect(x, y, 2 * scale * rect.hx, 2 * scale * rect.hz);
+    }
+    for (const gate of d.gates) {
+      if (gate.open) continue;
+      const [x, y] = this.toMap(r, d.x, gate.z);
+      ctx.fillStyle = '#ffcf66';
+      ctx.fillRect(x - 11, y - 2, 22, 4);
+    }
+    for (const room of d.rooms) {
+      const [x, y] = this.toMap(r, room.center.x, room.center.z);
+      const radius = room.half * scale;
+      const done = room === d.vault ? d.cleared : room.savable && room.isDone();
+      const here = room.contains(this.game.player.object3d.position);
+      ctx.fillStyle = done ? '#277c70' : '#466187';
+      ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+      ctx.lineWidth = here ? 3 : 1.5;
+      ctx.strokeStyle = here ? '#fff' : done ? '#76f1c7' : color;
+      ctx.strokeRect(x - radius, y - radius, 2 * radius, 2 * radius);
+      const side = room.index % 2 ? -1 : 1;
+      ctx.textAlign = side > 0 ? 'left' : 'right';
+      ctx.font = '700 18px Nunito, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = done ? '#a7ffda' : '#fff';
+      ctx.fillText((done ? '✓ ' : '') + names[room.kind], x + side * (radius + 15), y);
+    }
+  }
+
+  drawRegion(r) {
+    const game = this.game;
+    const ctx = this.ctx;
     // Sea, then land (drawn small and scaled up, with soft edges).
     const sea = ctx.createRadialGradient(SIZE / 2, SIZE / 2, SIZE * 0.1, SIZE / 2, SIZE / 2, SIZE * 0.75);
     sea.addColorStop(0, r.id === 'dream' ? '#5b3fa8' : r.id === 'deep' ? '#1f5f73' : '#4aa3e8');
@@ -135,32 +206,40 @@ export class MapScreen extends Entity {
       this.label(r, game.deep.wreckSpot.x, game.deep.wreckSpot.z, 'Sunken ship');
       this.label(r, game.deep.liftSpot.x, game.deep.liftSpot.z, 'Way up');
     }
-    for (const s of game.savePoints ?? []) {
-      const [x, y] = this.toMap(r, s.object3d.position.x, s.object3d.position.z);
-      if (x < 0 || y < 0 || x > SIZE || y > SIZE) continue;
-      this.diamond(x, y, 6, '#7af0ff');
-    }
-    this.drawQuest(r);
-    this.drawPlayer(r);
-    // Compass
-    ctx.fillStyle = 'rgba(16, 20, 38, 0.6)';
-    ctx.beginPath();
-    ctx.arc(SIZE - 34, 34, 20, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 16px Fredoka, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('N', SIZE - 34, 35);
+    const places = {
+      jungle: [['finnSpot', 'Finn'], ['oakSpot', 'Master Oak'], ['barrettSpot', 'Barrett'], ['vineSpot', 'The Vine'], ['portalSpot', 'Dream gate'], ['templeSpot', 'Temple']],
+      fire: [['finnSpot', 'Finn'], ['emberSpot', 'Ani'], ['volcano', 'Volcano'], ['lairSpot', 'Dragon’s lair']],
+      dream: [['wakeSpot', 'Wake up'], ['keeperSpot', 'Keeper'], ['shrineSpot', 'Shrine'], ['summitSpot', 'Summit']],
+    }[r.id];
+    const island = r.id === 'fire' ? game.fireIsland : game[r.id];
+    for (const [id, name] of places ?? []) this.label(r, island[id].x, island[id].z, name);
   }
 
   /** Amberfall: the Hall in the middle, the shrines round it, and the three villages. */
   drawIsleLandmarks(r) {
     const isle = this.game.pathIsle;
     if (!isle) return;
+    const ctx = this.ctx;
+    for (const s of isle.shrines) this.symbols.push(this.toMap(r, s.x, s.z));
+    for (const [a, b] of isle.roads) {
+      ctx.beginPath();
+      ctx.moveTo(...this.toMap(r, ...a));
+      ctx.lineTo(...this.toMap(r, ...b));
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffe1a3';
+      ctx.stroke();
+    }
     this.label(r, isle.hall.x, isle.hall.z, 'Hall of Paths');
-    for (const s of isle.shrines) this.label(r, s.x, s.z, s.short);
+    this.label(r, isle.winstonSpot.x, isle.winstonSpot.z, 'Winston');
+    for (const [i, door] of isle.dungeonDoors.entries()) {
+      const name = this.game.dungeons[i].name.replace(/^the /i, '');
+      this.label(r, door.x, door.z, name);
+    }
     for (const v of isle.villages) this.label(r, v.center.x, v.center.z, v.name);
+    for (const s of isle.shrines) {
+      if (s.owner === this.game.player.classDef) this.label(r, s.x, s.z, s.short, s.color);
+      else this.diamond(...this.toMap(r, s.x, s.z), 4, s.color);
+    }
   }
 
   drawHomeLandmarks(r) {
@@ -201,7 +280,8 @@ export class MapScreen extends Entity {
     const log = this.game.questLog;
     const entry = log?.entries.get(log.tracked);
     const target = typeof entry?.target === 'function' ? entry.target() : entry?.target;
-    const to = target?.questPosition ?? target?.object3d?.position;
+    const goal = target?.questPosition ?? target?.object3d?.position;
+    const to = goal && this.game.route(goal);
     if (!to) return;
     const [x, y] = this.toMap(r, to.x, to.z);
     if (x >= 8 && y >= 8 && x <= SIZE - 8 && y <= SIZE - 8) this.star(x, y, 11, '#ffc93c');
@@ -231,21 +311,36 @@ export class MapScreen extends Entity {
     ctx.restore();
   }
 
-  label(r, wx, wz, text) {
+  label(r, wx, wz, text, tint = null) {
     const ctx = this.ctx;
     const [x, y] = this.toMap(r, wx, wz);
-    ctx.fillStyle = 'rgba(16, 20, 38, 0.75)';
+    ctx.font = '800 14px Nunito, sans-serif';
+    const w = ctx.measureText(text).width + 10;
+    // Labels nearest their mark first. Try a new row where next-door shrines meet.
+    const left = Math.max(3, Math.min(x - w / 2, SIZE - w - 3));
+    let top;
+    for (const dy of [-29, 9, -52, 32, -75, 55]) {
+      top = Math.max(3, Math.min(y + dy, SIZE - 23));
+      if (this.symbols.some(([sx, sy]) => sx > left - 9 && sx < left + w + 9 && sy > top - 10 && sy < top + 30)) continue;
+      if (!this.labels.some((b) => b.left < left + w + 1 && b.right > left - 1 && Math.abs(b.top - top) < 21)) break;
+    }
+    this.labels.push({ left, right: left + w, top });
+    const ink = '#162039';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.moveTo(x, y);
+    ctx.lineTo(left + w / 2, top + 10);
+    ctx.stroke();
+    this.diamond(x, y, 4, tint ?? '#fff1ba');
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.roundRect(left, top, w, 20, 5);
     ctx.fill();
-    ctx.font = '700 13px Nunito, sans-serif';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(16, 20, 38, 0.75)';
-    ctx.strokeText(text, x, y - 6);
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(text, x, y - 6);
+    ctx.fillText(text, left + w / 2, top + 10);
   }
 
   /** An arrow at the edge of the map pointing toward something off it. */
@@ -272,7 +367,7 @@ export class MapScreen extends Entity {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(16, 20, 38, 0.8)';
-    const tx = x - Math.cos(a) * 22;
+    const tx = x - Math.cos(a) * 22 + (Math.abs(Math.cos(a)) < 0.2 ? 80 : 0);
     const ty = y - Math.sin(a) * 18;
     ctx.strokeText(text, tx, ty);
     ctx.fillStyle = color;

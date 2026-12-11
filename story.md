@@ -37,6 +37,8 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - **Ollie**: a kid who looks after the save stones, by the one in the village.
 
 ## Things that are true everywhere
+- **Weather.** Each sunrise brings a forecast for the whole day. Two days in eight bring rain and one in eight brings a thunderstorm. The other five are clear. The little weather symbol next to the coins shows the time of day. The forecast travels with a save. Caves, dungeons, the dream and the Deep stay dry.
+- **Storm gear.** Lightning weapons, the Thunder Palm and Storm Mages do ⅓ less damage in dry weather and snow, 1 more in rain and 1⅔ more in lightning. A Storm Mage with a lightning book gets the bonus once. Equipment in the shop shows the current damage in the same units as the numbers over a monster.
 - **Coins are worth 3 times the numbers written in this story** (monsters, quest rewards and treasure chests; but the merchant's 100 coins for the artifact are exactly 100). Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1), times 3. Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
 - **Levelling up:** every monster beaten gives xp (bosses give extra). Levels have no ceiling. Each new level offers a choice of two boosts, and once Bobert has a path (see Amberfall), some levels give a special ability instead, like the knight's **Shield Bash** (level 3: tap block twice to charge behind the shield), the rogue's **Sneak Attack** (level 5: double damage on monsters that haven't noticed you) or the paladin's **Divine Smite** (level 5: every 10th attack that lands does 7 more damage).
 - Past level 10, pick between permanent upgrades to health, attack power, counter hits and healing on a win. The pause menu groups repeat choices and shows both the equipped combo and a move for the chosen path.
@@ -50,7 +52,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
   - Between the big story quests, a **Next** line says who to see (Finn after the merchant, Finn again after Keegan, Master Oak after the jungle, the merchant after Velizar).
-  - When what you're after is somewhere else (across the sea, down in the cellar, in the cave or the dream), the arrow points at the way there first: Finn, the boat dock, the ladder, the cave mouth, the dream portal.
+  - When what you're after is somewhere else (across the sea, down in the cellar, in the cave or the dream), the map and arrow point at the way there first: Finn, the boat dock, the ladder, the cave mouth, the dream portal.
 - Eels rear up high and crackle before they lunge, and only zap during the lunge. Sleeping bosses (Velizar, Clawdia) shrug off a sneak attack from far away and wake up.
 
 ## Prologue: Banished from Tulane
@@ -235,7 +237,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 ## After the story: Winston and Amberfall
 *Checkpoints: `winston` (the king is beaten, the cage is still shut), `isle` (on the island)*
 - Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
-- **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. Winston waits on the south beach to sail you back to Tulane or home to the dock.
+- **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. A warm autumn wind blows maple leaves across the stone roads. In the distance the hills fade into a haze the colour of honey. Winston waits on the south beach to sail you back to Tulane or home to the dock.
 - A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick. The first path is free; changing it later costs **10,000 coins**. The stone can also **change your class** (warrior, mage or monk) for **10,000 coins**, and then you choose a path for the new class for free.
   - A **warrior** has five paths:
     - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
@@ -276,6 +278,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
     - Neighbours: **Poppy** and **Hugo**.
   - **Amberfall's monsters are far tougher than anywhere else**: every gargoyle, panther, gorilla, obsidian golem, amber slime and night bat (and the little slimes and bats the bosses bring) has 3 times its usual health and does twice the damage.
   - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150.
+- **Underground maps.** Open the map in any dungeon to see the rooms, puzzles, blocked gates, clear rooms and treasure. On the surface, Amberfall’s map shows the roads, each village and dungeon and the shrines for Bobert’s class.
 - **Amberfall's dungeons**: **Ida the explorer** waits at the Hall of Paths. Once you've chosen your path she sends you down three dungeons, one after another (each one's reward: 120, 150, then 180 coins). Each has a stone doorway in the rocks out in the wilds past a village (the arrow points there), and inside is a line of rooms joined by corridors with iron gates. A room's gate opens once it's done:
   - Tracks mark the mine, crystal outcrops light the caves and sun patterns mark the vault. Follow floor arrows between rooms. The quest compass points to unfinished puzzles, then to the nearest way back, including the knotted rope once you can use it.
   - **Fight rooms**: walk in and the gates slam shut until every monster is beaten. Knocked out? The monsters go and the gates open: it starts over next time.

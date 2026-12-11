@@ -27,8 +27,10 @@
     {
       "id": 4,
       "text": "Can you make lightning storm weapons do 1 less damage until a storm where they  do three more damage for rain and five for lightning ( there is a 1 in four chance a day will have rain  1/8 chance for lightning",
-      "status": "building",
-      "added": "2026-12-11"
+      "status": "done",
+      "added": "2026-12-11",
+      "note": "Storm damage went from no weather change to 0 → −1 in dry weather or snow, 0 → +3 in rain and 0 → +5 in lightning. Rain now has a 1 in 4 chance each day and lightning has a 1 in 8 chance. Saving keeps the weather.",
+      "done": "2026-12-11"
     }
   ]
 }

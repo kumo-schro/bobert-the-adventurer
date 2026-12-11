@@ -15,6 +15,9 @@ export class Sky extends Entity {
       depthWrite: false,
       fog: false,
       uniforms: {
+        skyTime: { value: 0 },
+        aurora: { value: 0 },
+        overcast: { value: 0 },
         topColor: { value: new THREE.Color(SKY.top) },
         middleColor: { value: new THREE.Color(SKY.middle) },
         horizonColor: { value: new THREE.Color(SKY.horizon) },
@@ -24,12 +27,7 @@ export class Sky extends Entity {
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main() {
-          // The colors are worked out as if the sky were a dome of radius 1800 centered on the
-          // middle of the world (as it used to be), so the sky looks the same everywhere it did.
-          vec3 look = normalize(position);
-          float b = dot(cameraPosition, look);
-          float t = -b + sqrt(max(b * b - dot(cameraPosition, cameraPosition) + 1800.0 * 1800.0, 0.0));
-          vDir = normalize(cameraPosition + look * t);
+          vDir = normalize(position);
           // Centered on the camera and pushed to the very back (depth 1), so the sky is always
           // there behind everything, however short the camera's far plane is.
           gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + position, 1.0);
@@ -37,6 +35,7 @@ export class Sky extends Entity {
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform float skyTime, aurora, overcast;
         uniform vec3 topColor;
         uniform vec3 middleColor;
         uniform vec3 horizonColor;
@@ -64,8 +63,17 @@ export class Sky extends Entity {
           float halo = step(0.0, facing) * (1.0 - step(0.09, box)) * 0.35;
           float glow = pow(max(facing, 0.0), 12.0) * 0.35;
 
-          col += sunColor * glow;
-          col = mix(col, sunColor, max(sun, halo));
+          col += sunColor * glow * (1. - overcast);
+          col = mix(col, sunColor, max(sun, halo) * (1. - overcast));
+          if (aurora > 0. && h > 0.) {
+            // Two moving bands with vertical rays. Integer frequencies meet at the seam.
+            float a = atan(dir.x, dir.z);
+            float edge = .16 + .05 * sin(a * 6. + skyTime * .32) + .025 * sin(a * 13. - skyTime * .24);
+            float rays = .76 + .12 * sin(75. * a + skyTime) + .12 * sin(121. * a - skyTime);
+            float veil = smoothstep(edge - .025, edge, h) * (1. - smoothstep(edge, edge + .27, h));
+            float high = smoothstep(edge + .04, edge + .08, h) * (1. - smoothstep(edge + .08, edge + .45, h));
+            col += aurora * rays * (vec3(.04, .88, .49) * veil + vec3(.29, .11, .53) * high);
+          }
 
           gl_FragColor = vec4(col, 1.0);
           #include <tonemapping_fragment>

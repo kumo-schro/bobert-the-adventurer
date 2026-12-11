@@ -19,11 +19,11 @@ import { AMBERFALL } from '../story.js';
 import { lines, fill, monsterStats } from '../data/db.js';
 import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
 
-const GRASS = ['#9bbf45', '#a8c84f', '#8fb23e', '#b3cf5a']; // a sunny, golden meadow
-const TRAMPLED = ['#8a8f3a', '#7d8434', '#958f45']; // the flattened grass of a boss's clearing
+const GRASS = ['#d49a42', '#d4b857', '#b78843', '#ceab58']; // a sunny, golden meadow
+const TRAMPLED = ['#a16438', '#9b6a42', '#9c7441']; // the flattened grass of a boss's clearing
 const SAND = '#f2dca0';
 const WET_SAND = '#dcc58a';
-const COBBLE = ['#b9b2a4', '#c6bfb1', '#aaa395', '#d0c9bb'];
+const COBBLE = ['#bf9276', '#cfa985', '#c49771', '#dfbc93'];
 const MARBLE = ['#efe9dc', '#e6dfd0', '#f6f1e6', '#ddd5c4'];
 // Autumn trees: every one is orange, red or gold.
 const LEAVES = [
