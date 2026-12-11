@@ -11,7 +11,8 @@ import { monsterStats } from '../data/db.js';
  * With `artifact: true` the stolen artifact is stuck inside it.
  */
 export class Slime extends Monster {
-  constructor({ x, z }, { stats, color = '#5fe36a', glow = '#2a8f30', artifact = false }) {
+  // (No stats: a blue slime's. The tests spawn these as training dummies.)
+  constructor({ x, z }, { stats = monsterStats('blueSlime'), color = '#5fe36a', glow = '#2a8f30', artifact = false } = {}) {
     const size = stats.size;
     super({
       x,

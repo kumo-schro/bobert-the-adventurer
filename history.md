@@ -152,3 +152,5 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - Clean up the old notes: past requests move to this file. The Godot handoff idea was dropped.
 - Bram gives you the Amber Colossus quest straight away (asked in chat).
 - Underground dungeons and puzzles in Amberfall (asked in chat): Ida's three dungeons, with amber golems.
+- A game database (asked in chat): every monster's stats, all the dialogue (with who says it and when) and a card for every character (personality, backstory) live in `src/data/`, with an editor at `/editor.html` that changes the running game straight away. It replaces monsters.md.
+- An Ideas tab in the editor (asked in chat): type ideas any time, even while Claude is busy, then ask Claude to build them. It replaces typing requests into theme.md.

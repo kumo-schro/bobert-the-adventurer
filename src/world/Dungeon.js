@@ -7,8 +7,8 @@ import { vary } from '../utils/color.js';
 import { part } from '../models/character.js';
 import { Chest } from '../entities/Chest.js';
 import { Spider } from '../entities/Spider.js';
-import { toughen } from '../entities/IsleBosses.js';
-import { DUNGEON_MONSTERS, GUARDIANS } from '../entities/DungeonMonsters.js';
+import { monsterStats } from '../data/db.js';
+import { DUNGEON_MONSTERS, GUARDIANS, QueenSkitter } from '../entities/DungeonMonsters.js';
 import { PushBlocks, Braziers, LightBeams } from './DungeonPuzzles.js';
 import { DUNGEON_LAYOUTS } from './dungeonLayouts.js';
 import { DUNGEONS, SEED } from '../config.js';
@@ -242,14 +242,17 @@ class GuardianRoom extends FightRoom {
 
   /** Queen Skitter's little spiders, scuttling out from the walls now and then. */
   whileFighting(dt, game) {
-    const calls = DUNGEONS.guardians[this.def.guardian];
-    if (!calls.callEvery) return;
+    if (!(this.guardian instanceof QueenSkitter)) return;
+    const calls = this.guardian.stats;
     this.callTimer -= dt;
     if (this.callTimer > 0) return;
     this.callTimer = calls.callEvery;
-    if (this.monsters.length - 1 >= calls.most) return;
+    if (this.monsters.length - 1 >= calls.callMost) return;
     const { x, z } = this.center;
-    for (const side of [-1, 1]) this.add(game, toughen(new Spider({ x: x + side * (this.half - 1.5), z: z + (Math.random() - 0.5) * this.half })));
+    for (let i = 0; i < calls.callCount; i++) {
+      const side = calls.callCount > 1 ? (i / (calls.callCount - 1)) * 2 - 1 : 0; // from -1 (left wall) to 1 (right)
+      this.add(game, new Spider({ x: x + side * (this.half - 1.5), z: z + (Math.random() - 0.5) * this.half }, monsterStats('amberSpider')));
+    }
     game.questLog?.toast(`${this.guardian.boss} calls her spiders!`);
   }
 

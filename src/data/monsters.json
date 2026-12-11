@@ -1974,6 +1974,217 @@
       }
     }
   },
+  "dungeonGolem": {
+    "name": "Amber Golem (dungeons)",
+    "area": "Amberfall's dungeons",
+    "about": "A smaller cousin of the Amber Colossus, made of brown stone with amber crystals. It guards the fight rooms of all three of Amberfall's dungeons. It walks and pounds like an obsidian golem, over a smaller circle.",
+    "code": "src/entities/DungeonMonsters.js (AmberGolem), src/world/Dungeon.js",
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: grumpy old stone, rumbling at anyone who wanders into its room.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 18
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 4,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 2.4,
+        "help": "blocks (the red circle)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      }
+    }
+  },
+  "amberSpider": {
+    "name": "Spider (Amberfall)",
+    "area": "Amberfall's dungeons",
+    "about": "The spiders in Amberfall's dungeons: far tougher than cave spiders (about 3 times the health and twice the damage). Everything else works the same. Queen Skitter calls them too.",
+    "code": "src/entities/Spider.js, src/world/Dungeon.js",
+    "notes": "Personality: skittish and sneaky, but bolder than their cave cousins.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 6
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 2
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.3
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1.2,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      }
+    }
+  },
+  "oldRumble": {
+    "name": "Old Rumble",
+    "area": "Amberfall's dungeons",
+    "about": "The huge amber golem who guards the treasure at the bottom of the Old Amber Mine. Walks and pounds like an obsidian golem, but over a big circle.",
+    "code": "src/entities/DungeonMonsters.js (OldRumble)",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "poundCooldown",
+      "windup": "poundWindup"
+    },
+    "notes": "Personality: ancient and grumbly; he has guarded the mine so long he has forgotten why.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 110
+      },
+      "damage": {
+        "label": "Pound damage",
+        "value": 5,
+        "help": "To anyone in the circle."
+      },
+      "poundRadius": {
+        "label": "Pound hits everything within",
+        "value": 3.6,
+        "help": "blocks (the red circle)."
+      },
+      "poundWindup": {
+        "label": "Warning before a pound",
+        "value": 0.8,
+        "help": "seconds the red circle shows first."
+      },
+      "poundCooldown": {
+        "label": "Time between pounds",
+        "value": 2.2,
+        "help": "seconds",
+        "timer": true
+      },
+      "speed": {
+        "label": "Walking speed",
+        "value": 1.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 12
+      },
+      "size": {
+        "label": "Size",
+        "value": 1.45,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
+  "queenSkitter": {
+    "name": "Queen Skitter",
+    "area": "Amberfall's dungeons",
+    "about": "A giant cave spider with a silver crown, at the bottom of the Echo Caves. While she's after you, little spiders scuttle out of the walls. They scatter when she's beaten.",
+    "code": "src/entities/DungeonMonsters.js (QueenSkitter), src/world/Dungeon.js (GuardianRoom)",
+    "boss": true,
+    "notes": "Personality: regal and creepy; she thinks the whole cave is her palace.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 95
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 4
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 2.3
+      },
+      "wanderSpeed": {
+        "label": "Wandering speed",
+        "value": 1.2,
+        "help": "While it hasn't noticed you."
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 8
+      },
+      "size": {
+        "label": "Size",
+        "value": 2.2,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      },
+      "callEvery": {
+        "label": "Calls spiders every",
+        "value": 7,
+        "help": "seconds, while she's after you..."
+      },
+      "callCount": {
+        "label": "...this many each time",
+        "value": 2,
+        "help": "(Amberfall spiders, with their numbers)."
+      },
+      "callMost": {
+        "label": "Most spiders about at once",
+        "value": 4
+      }
+    }
+  },
+  "goldfang": {
+    "name": "Goldfang",
+    "area": "Amberfall's dungeons",
+    "about": "A great golden panther who guards the Sunstone Vault. Big, and fast. It prowls and swipes by touching, like a panther.",
+    "code": "src/entities/DungeonMonsters.js (Goldfang)",
+    "boss": true,
+    "notes": "Personality: proud and shiny; he polishes his fur and hates anyone who touches his treasure.",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 120
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 5
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 11
+      },
+      "size": {
+        "label": "Size",
+        "value": 1.7,
+        "help": "How big it is (1 is normal). A new size shows on monsters that appear after the change."
+      }
+    }
+  },
   "wisp": {
     "name": "Wisp",
     "area": "The dream dimension",

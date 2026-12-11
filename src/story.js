@@ -289,80 +289,61 @@ export const AMBERFALL = {
       look: 'villager',
       roofs: ['#2fa36b', '#e08a2e', '#3f8a45'],
       neighbours: [person('Poppy', 'painter'), person('Hugo', 'guard')],
-      quests: { goldenAcorns: quest('goldenAcorns'), chimes: quest('chimes'), colossus: quest('colossus') },
+      quests: { colossus: quest('colossus'), goldenAcorns: quest('goldenAcorns'), chimes: quest('chimes') },
     },
   ],
 };
 
 // Amberfall's dungeons (see world/Dungeon.js): Ida the explorer, at the Hall of Paths, sends you
-// down each one in turn. Their rooms are in world/dungeonLayouts.js.
+// down each one in turn. Their rooms are in world/dungeonLayouts.js. Ids: dungeon.ida.locked,
+// dungeon.hint.<room kind>, dungeon.<id>.name / .door and dungeon.<id>.quest.<title|objective|stage>.
+const DUNGEON_STAGES = ['offer', 'active', 'turnIn', 'complete'];
+
+function dungeon(id) {
+  const pages = {};
+  for (const stage of DUNGEON_STAGES) Object.defineProperty(pages, stage, { enumerable: true, get: () => lines(`dungeon.${id}.quest.${stage}`) });
+  return {
+    get name() {
+      return text(`dungeon.${id}.name`);
+    },
+    get door() {
+      return text(`dungeon.${id}.door`);
+    },
+    quest: {
+      get title() {
+        return text(`dungeon.${id}.quest.title`);
+      },
+      get objective() {
+        return text(`dungeon.${id}.quest.objective`);
+      },
+      text: pages,
+    },
+  };
+}
+
 export const DUNGEON_TEXT = {
   ida: {
     name: 'Ida',
-    locked: [
-      'Oh, hello! I am Ida. I explore the old places under the ground, and Amberfall is full of them!',
-      'Choose your path at the Stone of Paths first. Then come back and talk to me: I could use a hero.',
-    ],
+    get locked() {
+      return lines('dungeon.ida.locked');
+    },
   },
   // Shown the first time you walk into a room.
   hints: {
-    fight: 'The doors slam shut! Defeat every monster to open them.',
-    blocks: 'Push the stone blocks onto the glowing plates: stand next to a block and press T. Stuck? Pull the lever by the door.',
-    braziers: 'Light every brazier with T, quick! Each one only burns for a little while.',
-    beams: 'Turn the mirrors with T to bend the beam of light onto the sunstone.',
-  },
-  mine: {
-    name: 'the Old Amber Mine',
-    door: 'Press T to go down into the Old Amber Mine',
-    quest: {
-      title: 'The Old Amber Mine',
-      objective: 'Explore the Old Amber Mine, out past Maplewood, and find the treasure at the bottom',
-      text: {
-        offer: [
-          'Oh, hello! I am Ida. I explore the old places under the ground, and Amberfall is full of them!',
-          'Out past Maplewood, in the west, there is an old amber mine. The miners left in a hurry, long ago. Something big scared them away.',
-          'Go down and find what they left at the very bottom. Push, fight, think! I will wait right here.',
-        ],
-        active: ['The Old Amber Mine is out past Maplewood, in the west. Look for the stone doorway in the rocks.'],
-        turnIn: ["You found the miners' treasure! And you met Old Rumble?! Ha! Here, you have earned this."],
-        complete: ['I am writing all about the mine in my book. You are in it, of course.'],
-      },
+    get fight() {
+      return text('dungeon.hint.fight');
+    },
+    get blocks() {
+      return text('dungeon.hint.blocks');
+    },
+    get braziers() {
+      return text('dungeon.hint.braziers');
+    },
+    get beams() {
+      return text('dungeon.hint.beams');
     },
   },
-  caves: {
-    name: 'the Echo Caves',
-    door: 'Press T to go down into the Echo Caves',
-    quest: {
-      title: 'The Echo Caves',
-      objective: 'Explore the Echo Caves, out past Hollowmere, and find the treasure at the bottom',
-      text: {
-        offer: [
-          'Next: the Echo Caves, out past Hollowmere in the north. Shout in there and the caves shout back!',
-          'They say a spider queen lives at the very bottom, sitting on a pile of treasure. Spiders do love shiny things.',
-          'Bring a light. Well, light the braziers. You will see.',
-        ],
-        active: ['The Echo Caves are out past Hollowmere, in the north.'],
-        turnIn: ['Queen Skitter, beaten! And all that treasure! You are braver than I am. Here.'],
-        complete: ['I still hear echoes when I close my eyes. Echoes... echoes...'],
-      },
-    },
-  },
-  vault: {
-    name: 'the Sunstone Vault',
-    door: 'Press T to go down into the Sunstone Vault',
-    quest: {
-      title: 'The Sunstone Vault',
-      objective: 'Explore the Sunstone Vault, out past Emberbrook, and find the treasure at the bottom',
-      text: {
-        offer: [
-          'The last one is the oldest place on Amberfall: the Sunstone Vault, out past Emberbrook in the east.',
-          'The first people of Amberfall kept their sunstones there. Bend the light onto a sunstone, and the doors open.',
-          'And a great golden panther guards the treasure, they say. Be careful!',
-        ],
-        active: ['The Sunstone Vault is out past Emberbrook, in the east.'],
-        turnIn: ['Goldfang, beaten! And the treasure of the sunstones! You are the greatest explorer Amberfall has ever seen. Well, after me.'],
-        complete: ['Three dungeons! I think I need a nap. A long one.'],
-      },
-    },
-  },
+  mine: dungeon('mine'),
+  caves: dungeon('caves'),
+  vault: dungeon('vault'),
 };

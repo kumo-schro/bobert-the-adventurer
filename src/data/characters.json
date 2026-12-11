@@ -620,7 +620,7 @@
     "place": "Amberfall – Emberbrook",
     "look": "villager",
     "personality": "Hearty and punny (\"Bram is the name, acorns are the game.\"). Loves his golden acorns and hums all day.",
-    "backstory": "Bram is the elder of Emberbrook, where golden acorns fall from the old trees. Lately the ground shakes because the Amber Colossus has woken up past the village.",
+    "backstory": "Bram is the elder of Emberbrook, where golden acorns fall from the old trees. The Amber Colossus has woken up past the village and the ground shakes, so he asks Bobert to stop it first. Once it is beaten he gets back to his acorns, then to the chime stones.",
     "notes": ""
   },
   "Poppy": {
@@ -637,6 +637,14 @@
     "look": "guard",
     "personality": "Nervous and honest about it (\"I do not like it when the ground shakes.\").",
     "backstory": "Hugo knows something big and made of stone sleeps past the houses, and doesn't go that way.",
+    "notes": ""
+  },
+  "Ida": {
+    "role": "The explorer at the Hall of Paths on Amberfall; sends Bobert down the three dungeons, one after another",
+    "place": "Amberfall – the Hall of Paths",
+    "look": "explorer",
+    "personality": "Cheerful and curious. Writes everything down in her book, and puts Bobert in it. A bit of a show-off (\"Well, after me.\"), and gets tired easily (\"I think I need a nap. A long one.\"). Says \"Push, fight, think!\".",
+    "backstory": "Ida explores the old places under the ground, and Amberfall is full of them: the Old Amber Mine, the Echo Caves and the Sunstone Vault. She wears a wide hat, carries a backpack with a rolled-up map and a lantern, and waits at the Hall of Paths for a hero to go down for her.",
     "notes": ""
   },
   "Juniper": {

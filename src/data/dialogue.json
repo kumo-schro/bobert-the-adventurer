@@ -2396,17 +2396,17 @@
     "speaker": "Bram",
     "kind": "title",
     "place": "Amberfall – Emberbrook",
-    "when": "The name of Bram's first quest (find 6 golden acorns), in the quest log.",
+    "when": "The name of Bram's second quest (find 6 golden acorns), in the quest log.",
     "text": "Golden Acorns"
   },
   "quest.goldenAcorns.offer": {
     "speaker": "Bram",
     "kind": "speech",
     "place": "Amberfall – Emberbrook",
-    "when": "Talking to Bram the first time you talk to Bram, the elder of Emberbrook.",
+    "when": "Talking to Bram right after you have beaten the Amber Colossus (\"Now that the ground has stopped shaking...\").",
     "lines": [
-      "Ho there! Bram is the name, acorns are the game. Golden ones, to be exact.",
-      "The storm last night blew six of them out of the old trees. They are lying in the grass all round the village.",
+      "Now that the ground has stopped shaking, I can get back to my acorns. Golden ones, to be exact.",
+      "The Colossus shook six of them out of the old trees. They are lying in the grass all round the village.",
       "Bring them back and I will make it worth your while."
     ]
   },
@@ -2441,7 +2441,7 @@
     "speaker": "Bram",
     "kind": "title",
     "place": "Amberfall – Emberbrook",
-    "when": "The name of Bram's second quest (play the tune on the chime stones), in the quest log.",
+    "when": "The name of Bram's last quest (play the tune on the chime stones), in the quest log.",
     "text": "The Chime Stones"
   },
   "quest.chimes.offer": {
@@ -2477,7 +2477,7 @@
     "speaker": "Bram",
     "kind": "speech",
     "place": "Amberfall – Emberbrook",
-    "when": "Not shown at the moment: as soon as this quest is done, Bram goes straight on to the next one.",
+    "when": "Talking to Bram after all three of Emberbrook's quests, for good.",
     "lines": [
       "I hum that tune all day now. Everyone is getting quite tired of it."
     ]
@@ -2486,16 +2486,16 @@
     "speaker": "Bram",
     "kind": "title",
     "place": "Amberfall – Emberbrook",
-    "when": "The name of Bram's last quest (defeat the Amber Colossus), in the quest log.",
+    "when": "The name of Bram's first quest (defeat the Amber Colossus), in the quest log.",
     "text": "The Amber Colossus"
   },
   "quest.colossus.offer": {
     "speaker": "Bram",
     "kind": "speech",
     "place": "Amberfall – Emberbrook",
-    "when": "Talking to Bram right after the chime stones quest (and again if the Colossus knocked you out).",
+    "when": "Talking to Bram the first time you talk to Bram, the elder of Emberbrook (and again if the Colossus knocked you out).",
     "lines": [
-      "The ground shakes because of the Amber Colossus: an old stone giant, older than the village. It has woken up!",
+      "Ho there! Bram is the name. Do you feel the ground shaking? That is the Amber Colossus: an old stone giant, older than the village. It has woken up!",
       "When it raises its fists, a big red circle glows on the ground. Get out of that circle, quick!",
       "It sleeps in the meadow past the houses. Please, stop it before it walks into Emberbrook."
     ]
@@ -2522,7 +2522,7 @@
     "speaker": "Bram",
     "kind": "speech",
     "place": "Amberfall – Emberbrook",
-    "when": "Talking to Bram after all three of Emberbrook's quests, for good.",
+    "when": "Not shown at the moment: as soon as this quest is done, Bram goes straight on to the next one.",
     "lines": [
       "Emberbrook is safe, thanks to you. We have named a street after you. Well, a path."
     ]
@@ -2574,5 +2574,241 @@
     "place": "Amberfall",
     "when": "After you buy food from Tamsin, Corwin or Juniper (the market stalls on Amberfall).",
     "text": "Enjoy! Press F to eat it when you are hurt."
+  },
+  "dungeon.ida.locked": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida at the Hall of Paths before you've chosen a path at the Stone of Paths.",
+    "lines": [
+      "Oh, hello! I am Ida. I explore the old places under the ground, and Amberfall is full of them!",
+      "Choose your path at the Stone of Paths first. Then come back and talk to me: I could use a hero."
+    ]
+  },
+  "dungeon.hint.fight": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the dungeons",
+    "when": "A hint that pops up the first time you step into a fight room in any dungeon (also shown when its doors slam shut).",
+    "text": "The doors slam shut! Defeat every monster to open them."
+  },
+  "dungeon.hint.blocks": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the dungeons",
+    "when": "A hint that pops up the first time you step into a block-pushing room.",
+    "text": "Push the stone blocks onto the glowing plates: stand next to a block and press T. Stuck? Pull the lever by the door."
+  },
+  "dungeon.hint.braziers": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the dungeons",
+    "when": "A hint that pops up the first time you step into a brazier room.",
+    "text": "Light every brazier with T, quick! Each one only burns for a little while."
+  },
+  "dungeon.hint.beams": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the dungeons",
+    "when": "A hint that pops up the first time you step into a mirror and sunstone room.",
+    "text": "Turn the mirrors with T to bend the beam of light onto the sunstone."
+  },
+  "dungeon.mine.name": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Old Amber Mine",
+    "when": "The name of the Old Amber Mine: used in the toast when you find its treasure or walk in, the save point's name and the map hints.",
+    "text": "the Old Amber Mine"
+  },
+  "dungeon.mine.door": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Old Amber Mine",
+    "when": "The prompt when you stand at the stone doorway down into the Old Amber Mine.",
+    "text": "Press T to go down into the Old Amber Mine"
+  },
+  "dungeon.mine.quest.title": {
+    "speaker": "Ida",
+    "kind": "title",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "The name of Ida's first quest (explore the Old Amber Mine), in the quest log.",
+    "text": "The Old Amber Mine"
+  },
+  "dungeon.mine.quest.objective": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Old Amber Mine",
+    "when": "The quest panel while you explore the Old Amber Mine (the arrow points at its door, then at each room).",
+    "text": "Explore the Old Amber Mine, out past Maplewood, and find the treasure at the bottom"
+  },
+  "dungeon.mine.quest.offer": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida at the Hall of Paths after you have chosen a path at the Stone of Paths.",
+    "lines": [
+      "Oh, hello! I am Ida. I explore the old places under the ground, and Amberfall is full of them!",
+      "Out past Maplewood, in the west, there is an old amber mine. The miners left in a hurry, long ago. Something big scared them away.",
+      "Go down and find what they left at the very bottom. Push, fight, think! I will wait right here."
+    ]
+  },
+  "dungeon.mine.quest.active": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida while you have not yet found the treasure in the Old Amber Mine.",
+    "lines": [
+      "The Old Amber Mine is out past Maplewood, in the west. Look for the stone doorway in the rocks."
+    ]
+  },
+  "dungeon.mine.quest.turnIn": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Old Amber Mine.",
+    "lines": [
+      "You found the miners' treasure! And you met Old Rumble?! Ha! Here, you have earned this."
+    ]
+  },
+  "dungeon.mine.quest.complete": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Not shown at the moment: as soon as this quest is done, Ida goes straight on to the next dungeon.",
+    "lines": [
+      "I am writing all about the mine in my book. You are in it, of course."
+    ]
+  },
+  "dungeon.caves.name": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Echo Caves",
+    "when": "The name of the Echo Caves: used in the toast when you find its treasure or walk in, the save point's name and the map hints.",
+    "text": "the Echo Caves"
+  },
+  "dungeon.caves.door": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Echo Caves",
+    "when": "The prompt when you stand at the stone doorway down into the Echo Caves.",
+    "text": "Press T to go down into the Echo Caves"
+  },
+  "dungeon.caves.quest.title": {
+    "speaker": "Ida",
+    "kind": "title",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "The name of Ida's second quest (explore the Echo Caves), in the quest log.",
+    "text": "The Echo Caves"
+  },
+  "dungeon.caves.quest.objective": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Echo Caves",
+    "when": "The quest panel while you explore the Echo Caves (the arrow points at its door, then at each room).",
+    "text": "Explore the Echo Caves, out past Hollowmere, and find the treasure at the bottom"
+  },
+  "dungeon.caves.quest.offer": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Old Amber Mine.",
+    "lines": [
+      "Next: the Echo Caves, out past Hollowmere in the north. Shout in there and the caves shout back!",
+      "They say a spider queen lives at the very bottom, sitting on a pile of treasure. Spiders do love shiny things.",
+      "Bring a light. Well, light the braziers. You will see."
+    ]
+  },
+  "dungeon.caves.quest.active": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida while you have not yet found the treasure in the Echo Caves.",
+    "lines": [
+      "The Echo Caves are out past Hollowmere, in the north."
+    ]
+  },
+  "dungeon.caves.quest.turnIn": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Echo Caves.",
+    "lines": [
+      "Queen Skitter, beaten! And all that treasure! You are braver than I am. Here."
+    ]
+  },
+  "dungeon.caves.quest.complete": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Not shown at the moment: as soon as this quest is done, Ida goes straight on to the next dungeon.",
+    "lines": [
+      "I still hear echoes when I close my eyes. Echoes... echoes..."
+    ]
+  },
+  "dungeon.vault.name": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Sunstone Vault",
+    "when": "The name of the Sunstone Vault: used in the toast when you find its treasure or walk in, the save point's name and the map hints.",
+    "text": "the Sunstone Vault"
+  },
+  "dungeon.vault.door": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Sunstone Vault",
+    "when": "The prompt when you stand at the stone doorway down into the Sunstone Vault.",
+    "text": "Press T to go down into the Sunstone Vault"
+  },
+  "dungeon.vault.quest.title": {
+    "speaker": "Ida",
+    "kind": "title",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "The name of Ida's third quest (explore the Sunstone Vault), in the quest log.",
+    "text": "The Sunstone Vault"
+  },
+  "dungeon.vault.quest.objective": {
+    "speaker": "Message",
+    "kind": "message",
+    "place": "Amberfall – the Sunstone Vault",
+    "when": "The quest panel while you explore the Sunstone Vault (the arrow points at its door, then at each room).",
+    "text": "Explore the Sunstone Vault, out past Emberbrook, and find the treasure at the bottom"
+  },
+  "dungeon.vault.quest.offer": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Echo Caves.",
+    "lines": [
+      "The last one is the oldest place on Amberfall: the Sunstone Vault, out past Emberbrook in the east.",
+      "The first people of Amberfall kept their sunstones there. Bend the light onto a sunstone, and the doors open.",
+      "And a great golden panther guards the treasure, they say. Be careful!"
+    ]
+  },
+  "dungeon.vault.quest.active": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida while you have not yet found the treasure in the Sunstone Vault.",
+    "lines": [
+      "The Sunstone Vault is out past Emberbrook, in the east."
+    ]
+  },
+  "dungeon.vault.quest.turnIn": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida after you have opened the treasure chest at the bottom of the Sunstone Vault.",
+    "lines": [
+      "Goldfang, beaten! And the treasure of the sunstones! You are the greatest explorer Amberfall has ever seen. Well, after me."
+    ]
+  },
+  "dungeon.vault.quest.complete": {
+    "speaker": "Ida",
+    "kind": "speech",
+    "place": "Amberfall – the Hall of Paths",
+    "when": "Talking to Ida after you have handed in the treasure from the Sunstone Vault (the last one, so for good).",
+    "lines": [
+      "Three dungeons! I think I need a nap. A long one."
+    ]
   }
 }

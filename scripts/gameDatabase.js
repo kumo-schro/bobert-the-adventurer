@@ -7,11 +7,18 @@
 //
 // Saving writes the JSON file, Vite notices, and the running game copies the new values in (see
 // src/data/db.js). Whenever a file changes on disk, open editors hear about it ('gamedata:changed').
+//
+// The owner's ideas list (ideas.json, the editor's Ideas tab) isn't game data: each change is one
+// small step applied to what's on disk right away (scripts/ideas.mjs), so nobody's ideas get lost.
+//
+//   GET  /__ideas          { ideas }
+//   POST /__ideas          one change, e.g. { op: 'add', text }: answers { result, ideas }
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { readIdeas, change, ideasFile } from './ideas.mjs';
 
 const FILES = ['monsters', 'dialogue', 'characters'];
 const DIR = 'src/data';
@@ -54,9 +61,29 @@ export function gameDatabase() {
       root = config.root;
     },
     configureServer(server) {
-      server.watcher.on('change', (file) => {
+      const changed = (file) => {
         const name = FILES.find((n) => path.resolve(file) === fileFor(n));
         if (name) server.ws.send({ type: 'custom', event: 'gamedata:changed', data: { file: name } });
+        if (path.resolve(file) === ideasFile(root)) server.ws.send({ type: 'custom', event: 'ideas:changed', data: {} });
+      };
+      server.watcher.on('change', changed);
+      server.watcher.on('add', changed);
+      // ideas.json may not exist yet (or be ignored by the watcher's defaults): watch it anyway.
+      server.watcher.add(ideasFile(root));
+
+      server.middlewares.use('/__ideas', async (req, res) => {
+        try {
+          if (req.method === 'GET') return send(res, 200, readIdeas(ideasFile(root)));
+          if (req.method === 'POST') {
+            const { result, data } = change(JSON.parse(await readBody(req)), ideasFile(root));
+            // (Other open editors hear about it straight away, without waiting for the file watcher.)
+            server.ws.send({ type: 'custom', event: 'ideas:changed', data: {} });
+            return send(res, 200, { result, ideas: data.ideas });
+          }
+          send(res, 405, { error: 'Use GET or POST.' });
+        } catch (error) {
+          send(res, 400, { error: String(error?.message ?? error) });
+        }
       });
 
       server.middlewares.use('/__db', async (req, res) => {

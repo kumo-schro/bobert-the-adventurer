@@ -3,12 +3,15 @@
 // picks the new values up straight away (src/data/db.js).
 
 import { COINS, LEVELING } from '../config.js';
+import { h, put, growingText } from './dom.js';
+import { ideasView, startIdeas, waitingCount } from './ideas.js';
 
 const FILES = ['monsters', 'dialogue', 'characters'];
 const TABS = [
   ['monsters', 'Monsters'],
   ['dialogue', 'Dialogue'],
   ['characters', 'Characters'],
+  ['ideas', 'Ideas'],
   ['changes', 'Changes'],
 ];
 // Help for the stats most monsters have (a stat's own `help` in monsters.json wins).
@@ -42,43 +45,6 @@ const isDirty = (name) => !same(db[name].data, db[name].saved);
 const anyDirty = () => FILES.some(isDirty);
 
 // ---------------------------------------------------------------- DOM helpers
-
-function h(tag, props, ...children) {
-  const [name, ...classes] = tag.split('.');
-  const el = document.createElement(name || 'div');
-  if (classes.length) el.className = classes.join(' ');
-  for (const [key, value] of Object.entries(props ?? {})) {
-    if (value == null || value === false) continue;
-    if (key === 'class') el.classList.add(...String(value).split(' ').filter(Boolean));
-    else if (key === 'dataset') Object.assign(el.dataset, value);
-    else if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value);
-    else if (key in el && typeof value !== 'string') el[key] = value;
-    else if (key === 'value') el.value = value;
-    else el.setAttribute(key, value === true ? '' : value);
-  }
-  for (const child of children.flat(Infinity)) if (child != null && child !== false) el.append(child instanceof Node ? child : String(child));
-  return el;
-}
-
-/** Replace el's children (arrays are flattened; null, false and '' are skipped). */
-function put(el, ...children) {
-  el.replaceChildren(...children.flat(Infinity).filter((c) => c != null && c !== false && c !== ''));
-}
-
-/** A textarea that grows to fit its text. */
-function growingText(value, onInput, props = {}) {
-  const area = h('textarea', { rows: 1, spellcheck: true, ...props, value });
-  const fit = () => {
-    area.style.height = 'auto';
-    area.style.height = `${area.scrollHeight + 2}px`;
-  };
-  area.addEventListener('input', () => {
-    onInput(area.value);
-    fit();
-  });
-  requestAnimationFrame(fit);
-  return area;
-}
 
 function numberField(value, onValue, props = {}) {
   const input = h('input', { type: 'number', step: 'any', value: String(value), ...props });
@@ -297,7 +263,10 @@ function renderHeader() {
     h(
       'nav.tabs',
       null,
-      TABS.map(([t, label]) => h('a.tab', { href: link(t), class: t === tab ? 'active' : '' }, label, t === 'changes' && changes ? h('span.count', null, changes) : null)),
+      TABS.map(([t, label]) => {
+        const n = t === 'changes' ? changes : t === 'ideas' ? waitingCount() : 0;
+        return h('a.tab', { href: link(t), class: t === tab ? 'active' : '' }, label, n ? h('span.count', null, n) : null);
+      }),
     ),
     h(
       'div.actions',
@@ -340,7 +309,7 @@ function renderView() {
   const content = document.getElementById('content');
   if (!side) return;
   const r = route();
-  const view = { monsters: monstersView, dialogue: dialogueView, characters: charactersView, changes: changesView }[r.tab];
+  const view = { monsters: monstersView, dialogue: dialogueView, characters: charactersView, ideas: ideasView, changes: changesView }[r.tab];
   view(r, side, content);
   root.querySelectorAll('nav.tabs a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === link(r.tab)));
 }
@@ -914,6 +883,7 @@ function changesView(_, side, content) {
 // ---------------------------------------------------------------- start
 
 load()
+  .then(() => startIdeas(renderHeader))
   .then(renderAll)
   .catch((error) => {
     put(root,

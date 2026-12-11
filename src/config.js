@@ -946,15 +946,6 @@ export const DUNGEONS = {
   burn: 10, // seconds a brazier burns: light them all before the first one goes out (a room can say otherwise)
   chests: { mine: 200, caves: 250, vault: 300 }, // coins in the treasure chest at the bottom of each
   rewards: { mine: 120, caves: 150, vault: 180 }, // coins from Ida, for each one
-  // Amber golems: smaller cousins of the Amber Colossus, down in the dungeons. Like every monster on
-  // Amberfall they're made tougher (ISLE.tough: 3 times this health, twice this damage).
-  amberGolem: { health: 6, damage: 2, poundRadius: 2.4 },
-  // The guardian at the bottom of each (these are their real numbers: not made tougher).
-  guardians: {
-    rumble: { health: 110, damage: 5, scale: 1.45, poundRadius: 3.6 }, // Old Rumble, a huge amber golem (the Old Amber Mine)
-    skitter: { health: 95, damage: 4, scale: 2.2, callEvery: 7, most: 4 }, // Queen Skitter, a giant spider: calls two spiders every 7 s, while fewer than 4 are about (the Echo Caves)
-    goldfang: { health: 120, damage: 5, scale: 1.7 }, // Goldfang, a great golden panther (the Sunstone Vault)
-  },
 };
 
 export const PLACES = {
