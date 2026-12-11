@@ -2,6 +2,7 @@ import { Entity } from '../core/Entity.js';
 import { CLASSES, DEFAULT_CLASS, PLAYER, ISLE, HEART, healthText } from '../config.js';
 import { moveHint } from '../entities/combat.js';
 import { abilitiesOf } from '../leveling.js';
+import { bindMenuKeys } from './menuKeys.js';
 
 const coins = (n) => n.toLocaleString('en-US');
 
@@ -30,6 +31,7 @@ export class ClassPicker extends Entity {
     this.isOpen = false;
     this.el = document.createElement('div');
     this.el.className = 'modal class-picker hidden';
+    bindMenuKeys(this);
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (button?.dataset.class) this.select(button.dataset.class);

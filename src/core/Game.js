@@ -191,7 +191,8 @@ export class Game {
   render() {
     this.graphics ??= new Graphics(this);
     this.foliage?.prepare(this);
-    this.graphics.render();
+    if (this.customizer?.isOpen) this.customizer.drawPortrait(this.graphics);
+    else this.graphics.render();
   }
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */

@@ -531,6 +531,12 @@ body.touch .shop kbd {
   animation: none;
 }
 
+.customizer button[data-gear] {
+  flex: none;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+
 .custom-row {
   display: flex;
   align-items: center;
@@ -767,6 +773,8 @@ body.touch .customizer .modal-message {
   display: none;
 }
 
+body.customizing .banner,
+body.customizing .boss-bar,
 body.customizing .hud,
 body.customizing .actions,
 body.customizing .quests {

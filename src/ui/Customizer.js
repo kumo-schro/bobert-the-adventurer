@@ -1,6 +1,7 @@
 import { Entity } from '../core/Entity.js';
 import { applyLook, HAIR_STYLES } from '../models/character.js';
 import { keyName } from '../controls.js';
+import { bindMenuKeys } from './menuKeys.js';
 import { CUSTOMIZE } from '../config.js';
 
 const STORAGE_KEY = 'bobert-look';
@@ -35,15 +36,21 @@ export class Customizer extends Entity {
   constructor() {
     super();
     this.isOpen = false;
+    this.hiddenGear = [];
     this.look = storedLook() ?? { ...CUSTOMIZE.start };
 
     this.el = document.createElement('div');
     this.el.className = 'modal customizer hidden';
+    bindMenuKeys(this);
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (!button) return;
       if (button.dataset.part) this.set({ [button.dataset.part]: button.dataset.value });
-      else if (button.dataset.random) this.randomize();
+      else if (button.dataset.gear) {
+        this.showGear = !this.showGear;
+        button.setAttribute('aria-pressed', this.showGear);
+        button.textContent = this.showGear ? 'Hide gear' : 'Show gear';
+      } else if (button.dataset.random) this.randomize();
       else if (button.dataset.reset) this.set({ ...CUSTOMIZE.start });
       else if (button.dataset.done) this.close();
     });
@@ -93,6 +100,7 @@ export class Customizer extends Entity {
 
   open() {
     this.isOpen = true;
+    this.showGear = false;
     this.render();
     this.el.classList.remove('hidden');
     document.body.classList.add('customizing');
@@ -104,19 +112,54 @@ export class Customizer extends Entity {
     document.body.classList.remove('customizing');
   }
 
+  /** Hide equipment for the portrait only. Simulation, combat and saving keep
+   * the real outfit, even when a paused character is mid-attack or blinking. */
+  drawPortrait(graphics) {
+    const p = this.game.player, root = p.model.root;
+    const wasVisible = root.visible;
+    root.visible = true;
+    const hide = (o) => {
+      if (!o?.visible) return;
+      this.hiddenGear.push(o);
+      o.visible = false;
+    };
+    for (const spirit of p.familiars) hide(spirit.object3d);
+    if (!this.showGear) {
+      hide(p.hat);
+      hide(p.crown);
+      hide(p.sword);
+      hide(p.shield);
+      hide(p.bow);
+      hide(p.extraGear);
+      for (const plate of p.armorParts) hide(plate);
+    }
+    try {
+      graphics.render();
+    } finally {
+      for (const o of this.hiddenGear) o.visible = true;
+      this.hiddenGear.length = 0;
+      root.visible = wasVisible;
+    }
+  }
+
   render() {
+    const focus = this.el.querySelector('button:focus-visible');
+    const scroll = this.el.scrollTop;
     const options = (row) => {
       if (row.id === 'hairStyle') {
         return Object.entries(HAIR_STYLES)
-          .map(([id, s]) => `<button class="style-choice${this.look.hairStyle === id ? ' chosen' : ''}" data-part="hairStyle" data-value="${id}">${s.name}</button>`)
+          .map(([id, s]) => `<button class="style-choice${this.look.hairStyle === id ? ' chosen' : ''}" aria-pressed="${this.look.hairStyle === id}" data-part="hairStyle" data-value="${id}">${s.name}</button>`)
           .join('');
       }
       return CUSTOMIZE[row.id]
-        .map((c) => `<button class="swatch${this.look[row.id] === c ? ' chosen' : ''}" style="background:${c}" data-part="${row.id}" data-value="${c}" aria-label="${row.label} ${c}"></button>`)
+        .map((c) => `<button class="swatch${this.look[row.id] === c ? ' chosen' : ''}" style="background:${c}" data-part="${row.id}" data-value="${c}" aria-label="${row.label} ${c}" aria-pressed="${this.look[row.id] === c}"></button>`)
         .join('');
     };
     this.el.innerHTML = `
-      <div class="modal-header"><div class="modal-title">Customize Bobert</div></div>
+      <div class="modal-header">
+        <div class="modal-title">Customize Bobert</div>
+        <button class="ghost" data-gear="1" aria-pressed="${this.showGear}">${this.showGear ? 'Hide gear' : 'Show gear'}</button>
+      </div>
       <p class="modal-message">Pick how Bobert looks. Change it any time with <kbd>${keyName(this.game.input.bindings.customize[0] ?? 'KeyP')}</kbd> or from the menu.</p>
       ${ROWS.map((row) => `<div class="custom-row"><div class="custom-label">${row.label}</div><div class="custom-options">${options(row)}</div></div>`).join('')}
       <div class="modal-footer">
@@ -124,6 +167,12 @@ export class Customizer extends Entity {
         <button class="ghost" data-reset="1">Reset</button>
         <button class="primary" data-done="1">Done</button>
       </div>`;
+    this.el.scrollTop = scroll;
+    if (focus) {
+      const buttons = this.el.querySelectorAll('button');
+      const next = [...buttons].find(b => Object.keys(focus.dataset).every(k => b.dataset[k] === focus.dataset[k]));
+      next?.focus({ preventScroll: true });
+    }
   }
 
   update(_dt, game) {

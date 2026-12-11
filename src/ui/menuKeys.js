@@ -13,6 +13,12 @@ export function bindMenuKeys(menu) {
   // Let the browser activate the chosen button, without also triggering a game shortcut.
   menu.el.addEventListener('keydown', (event) => {
     if (!event.target.matches('button') || !['Enter', ' '].includes(event.key)) return;
+    // Focus can linger on the last button until the browser paints the next
+    // frame. Let the game receive the key without clicking the hidden control.
+    if (!menu.isOpen) {
+      event.preventDefault();
+      return;
+    }
     event.stopPropagation();
     if (event.repeat) event.preventDefault(); // holding Enter mustn't confirm a load or deletion
   });

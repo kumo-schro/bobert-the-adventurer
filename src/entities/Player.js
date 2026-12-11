@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut, colliderAt } from '../core/collision.js';
-import { createCharacter, poseWalk, turnToward, part, disposeModel } from '../models/character.js';
+import { createCharacter, poseWalk, turnToward, part, disposeModel, mergeParts } from '../models/character.js';
 import { createSword, createStaff, createFists, createWraps, createSpellBook, createHat, createShield, createGuard, createWard, createBow, addArmor } from '../models/gear.js';
 import { Arrow } from './Arrow.js';
 import { Boat } from './Boat.js';
@@ -72,6 +72,8 @@ export class Player extends Entity {
     super();
     this.spawn = new THREE.Vector3(x, 0, z);
     this.model = createCharacter();
+    this.model.dyeable = true;
+    mergeParts(this.model.root, { dyeable: true });
     this.model.armR.rotation.order = 'YXZ'; // so the sword arm can sweep sideways (rotation.y)
     this.model.root.rotation.order = 'YXZ'; // so lying flat to swim works whichever way we face
     // A pivot between the root (which way we face) and the body, for twisting and leaning into
@@ -551,6 +553,7 @@ export class Player extends Entity {
     const kind = this.subclassDef?.hat ?? this.classDef.hat;
     this.hat = kind ? createHat(kind) : null;
     if (this.hat) {
+      mergeParts(this.hat);
       this.model.head.add(this.hat);
       this.hat.visible = !this.crown || overCrown;
     }
@@ -566,6 +569,7 @@ export class Player extends Entity {
     const fists = this.classDef.attack === 'fists';
     this.sword = this.casts ? createStaff(this.weapon.look) : fists ? createFists(this.weapon.look) : createSword(this.weapon.look);
     this.weaponRest = this.casts ? STAFF_REST : fists ? 0 : SWORD_REST;
+    mergeParts(this.sword);
     this.model.handR.add(this.sword);
     // What goes with it: a monk's other hand is wrapped too, and a mage wears the book on the belt.
     if (this.extraGear) {
@@ -581,6 +585,7 @@ export class Player extends Entity {
       this.extraGear.position.set(0.37, 0.86, 0.04);
       this.pose.add(this.extraGear);
     }
+    if (this.extraGear) mergeParts(this.extraGear);
   }
 
   get hasShield() {
@@ -742,6 +747,7 @@ export class Player extends Entity {
     }
     const tier = Math.max(0, this.shieldTier);
     this.shield = this.casts ? createWard(tier) : this.classDef.attack === 'fists' ? createGuard(tier) : createShield(tier);
+    mergeParts(this.shield);
     this.shield.visible = this.hasShield;
     this.model.handL.add(this.shield);
   }
@@ -765,6 +771,7 @@ export class Player extends Entity {
     this.bowPowered = true;
     this.bow.scale.setScalar(1.25);
     this.bow.traverse((o) => o.material?.color.set?.(o.material.color.getHex() === 0xf4ecd8 ? '#ffe08a' : '#5e2b8a'));
+    mergeParts(this.bow);
   }
 
   get usingBow() {

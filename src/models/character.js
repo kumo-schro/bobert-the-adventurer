@@ -20,7 +20,7 @@ export function disposeModel(object) {
   object?.traverse((o) => {
     if (!o.isMesh) return;
     if (!o.geometry.userData.shared) o.geometry.dispose();
-    for (const m of [o.material].flat()) m.dispose();
+    for (const m of [o.material].flat()) if (m !== mergedMaterial) m.dispose();
   });
 }
 
@@ -113,7 +113,7 @@ export function createCharacter({
   for (const arm of [armL, armR]) tagged('shirt', arm, [0.24, 0.06, 0.28], shirt, [0, -0.44, 0]).castShadow = false; // cuffs
   for (const leg of [legL, legR]) part(leg, [0.31, 0.04, 0.37], '#e8e1d2', [0, -0.73, 0.03]).castShadow = false; // soles
 
-  return { root, head, hair: hairGroup, hairStyle: 'classic', armL, armR, legL, legR, handL, handR };
+  return { root, head, hair: hairGroup, hairColor: hair, hairStyle: 'classic', armL, armR, legL, legR, handL, handR };
 }
 
 /** Hair styles for the character customization screen. Each adds boxes to the head's hair group. */
@@ -126,7 +126,8 @@ export const HAIR_STYLES = {
 };
 
 function buildHair(group, style, color) {
-  while (group.children.length) group.remove(group.children[0]);
+  disposeModel(group);
+  group.clear();
   const add = (size, at) => {
     const mesh = part(group, size, color, at);
     mesh.userData.role = 'hair';
@@ -167,11 +168,22 @@ function buildHair(group, style, color) {
  */
 export function applyLook(model, look) {
   if (look.hairStyle && look.hairStyle !== model.hairStyle && HAIR_STYLES[look.hairStyle]) {
-    const hairColor = look.hair ?? model.hair.children[0]?.material.color.getStyle();
-    buildHair(model.hair, look.hairStyle, hairColor);
+    buildHair(model.hair, look.hairStyle, look.hair ?? model.hairColor);
+    if (model.dyeable) mergeParts(model.hair, { dyeable: true });
     model.hairStyle = look.hairStyle;
   }
+  model.hairColor = look.hair ?? model.hairColor;
+  const dye = new THREE.Color();
   model.root.traverse((o) => {
+    if (o.userData.dyes) {
+      const colors = o.geometry.attributes.color;
+      for (const { role, start, end } of o.userData.dyes) {
+        if (!look[role]) continue;
+        dye.set(look[role]);
+        for (let i = start; i < end; i++) colors.setXYZ(i, dye.r, dye.g, dye.b);
+        colors.needsUpdate = true;
+      }
+    }
     const color = o.userData.role && look[o.userData.role];
     if (color) o.material.color.set(color);
   });
@@ -204,7 +216,7 @@ const normalMatrix = new THREE.Matrix3();
 // All boxes passed here are indexed. Bake their transforms directly into the
 // final buffers. Cloning every box and merging its attributes afterwards was
 // expensive when loading a whole island's worth of people and creatures.
-function joinBoxes(boxes) {
+function joinBoxes(boxes, dyes) {
   let vertices = 0, faces = 0;
   for (const box of boxes) {
     vertices += box.geometry.attributes.position.count;
@@ -223,6 +235,7 @@ function joinBoxes(boxes) {
     const { geometry, material } = box;
     const data = geometry.attributes;
     const layers = material.reliefLayers;
+    if (dyes && box.userData.role) dyes.push({ role: box.userData.role, start: v, end: v + data.position.count });
     for (let i = 0; i < geometry.index.count; i++) indices[j++] = v + geometry.index.getX(i);
     for (let i = 0; i < data.position.count; i++, v++) {
       material.color.toArray(colors, v * 3);
@@ -248,9 +261,10 @@ function joinBoxes(boxes) {
  * head...) into one mesh per part, so a person takes a handful of draw calls instead of dozens.
  * The parts still move (only boxes that sit side by side in the same group are joined), and
  * glowing, see-through or hidden boxes are left as they are. Use independent materials
- * for creatures that flash on a hit. Bobert's individually dyeable pieces stay separate.
+ * for creatures that flash on a hit. The customizer dyes just the vertex ranges
+ * belonging to each piece of Bobert's outfit.
  */
-export function mergeParts(root, { flashable = false } = {}) {
+export function mergeParts(root, { flashable = false, dyeable = false } = {}) {
   const groups = [root];
   root.traverse((o) => o !== root && !o.isMesh && groups.push(o));
   for (const group of groups) {
@@ -261,12 +275,15 @@ export function mergeParts(root, { flashable = false } = {}) {
         m.geometry.index &&
         m.children.length === 0 &&
         m.material?.isReliefMaterial &&
+        !m.material.merged &&
         !m.material.transparent &&
         !m.material.map &&
         m.material.emissive.getHex() === 0,
     );
     if (plain.length < 2) continue;
-    const merged = new THREE.Mesh(joinBoxes(plain), flashable ? mergedMaterial.clone() : mergedMaterial);
+    const dyes = dyeable ? [] : null;
+    const merged = new THREE.Mesh(joinBoxes(plain, dyes), flashable ? mergedMaterial.clone() : mergedMaterial);
+    if (dyes?.length) merged.userData.dyes = dyes;
     merged.castShadow = true;
     for (const m of plain) {
       group.remove(m);
