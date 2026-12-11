@@ -84,7 +84,7 @@ today, and run `npm run check`.
 A light mix, in the game on this branch (screenshots in `art/game-shots/picked/`, with a new
 `dream` view):
 
-- **A little lush**: patches of swaying grass blades, leaves over the tree blocks, a fern or a
+- **A little lush** (not on computers without a graphics card): patches of swaying grass blades, leaves over the tree blocks, a fern or a
   mushroom at the foot of a tree, dune grass and dry tufts (`src/world/lush/`, a lighter take on
   `art/lush`: no ivy, vines, pebbles, haze or motes).
 - **Characters with a few more blocks** (from `art/micro-voxels`, as geometry only): a nose,

@@ -29,6 +29,7 @@ import { Cave } from './world/Cave.js';
 import { StoneCircle } from './world/StoneCircle.js';
 import { Flowers } from './world/Flowers.js';
 import { Foliage } from './world/lush/Foliage.js';
+import { lush } from './world/lush/uniforms.js';
 import { Forest } from './world/Forest.js';
 import { Clouds } from './world/Clouds.js';
 import { Butterflies } from './entities/Butterflies.js';
@@ -190,7 +191,10 @@ game.route = (to) => {
   return AREAS[there]?.way ?? to;
 };
 
-game.add(new Foliage()); // grass and leaves over the blocks (only drawn near the camera)
+// Grass and leaves over the blocks (only drawn near the camera). Not without a graphics card
+// (software drawing), where every frame already counts.
+if (!game.lowPower) game.add(new Foliage());
+else lush.grassFar.value = 0; // (and no shade under grass that isn't there)
 
 // Living things. The player spawns in the middle of the village plaza.
 game.add(new Particles());

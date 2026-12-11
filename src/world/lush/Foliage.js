@@ -162,7 +162,6 @@ export class Foliage extends Entity {
 
   onAdd(game) {
     game.foliage = this;
-    if (game.lowPower) this.quality = 0.25;
     this.baseGrassFar = this.quality < 1 ? 26 : 42;
     this.baseLeafFar = this.quality < 1 ? 40 : 70;
     lush.grassFar.value = this.baseGrassFar;
