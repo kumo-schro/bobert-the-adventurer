@@ -152,6 +152,7 @@ export class Monster extends Entity {
     this.contactCooldown = 0;
     this.lastSwing = -1;
     this.aggro = false;
+    this.provoked = false;
     this.collider = { x, z, radius, isMonster: true };
 
     this.body = new THREE.Group();
@@ -239,7 +240,7 @@ export class Monster extends Entity {
     const was = this.aggro;
     noticeRange *= this.game?.player?.noticeScale?.() ?? 1; // (a sneaky rogue gets much closer before being spotted)
     if (toPlayer.playerDown || !canReach) this.aggro = false;
-    else if (toPlayer.dist < noticeRange) this.aggro = true;
+    else if (toPlayer.dist < noticeRange || (this.provoked && toPlayer.dist <= ALL.giveUpDistance)) this.aggro = true;
     else if (toPlayer.dist > ALL.giveUpDistance) this.aggro = false;
     // A "!" pops up over its head when it spots you (not every time it loses and finds you again).
     if (this.aggro && !was && this.game && this.game.elapsed - (this.alertedAt ?? -99) > 8) {
@@ -248,6 +249,15 @@ export class Monster extends Entity {
       this.game.floatText?.(pos.clone().setY(pos.y + this.radius * 2 + 1.2), '!', 'alert');
     }
     return this.aggro;
+  }
+
+  // Only a guardian tied to one spot needs a boundary. Ordinary monsters
+  // can give chase when a long shot comes from beyond their sight.
+  get outsideArena() {
+    const r = this.arenaRadius;
+    if (r == null) return false;
+    const p = this.game.player.object3d.position;
+    return (p.x - this.home.x) ** 2 + (p.z - this.home.z) ** 2 > r * r;
   }
 
   get enraged() {
@@ -313,6 +323,7 @@ export class Monster extends Entity {
     // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
     if (dist > ALL.asleepDistance) {
       this.finishMove(false);
+      this.provoked = this.aggro = false;
       this.whileFarAway?.(game); // (a boss can settle down while you're gone)
       return;
     }
@@ -333,8 +344,10 @@ export class Monster extends Entity {
     } else if (this.special) {
       // Freezing a normal monster freezes its wind-up too. Bosses stay committed.
       if (this.stunTimer <= 0 || this.boss) this.special.update(dt);
-    } else if (this.rest <= 0 && this.stunTimer <= 0) this.think(dt, game, toPlayer);
-    else if (this.rest > 0) this.velocity.set(0, 0, 0);
+    } else if (this.rest <= 0 && this.stunTimer <= 0) {
+      this.think(dt, game, toPlayer);
+      this.provoked = false;
+    } else if (this.rest > 0) this.velocity.set(0, 0, 0);
 
     // Physics
     if (this.flying) this.fly(dt);
@@ -456,6 +469,11 @@ export class Monster extends Entity {
    */
   hit(game, toPlayer, damage = HEART, how = {}) {
     if (this.health <= 0) return;
+    if (this.outsideArena) {
+      game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2), 'Move closer!', 'alert');
+      return;
+    }
+    this.provoked = true;
     const weak = this.weakTo.includes(how.kind) || this.weakTo.includes(how.element);
     const open = !!this.opportunity;
     if (weak) damage += ALL.weakBonus;

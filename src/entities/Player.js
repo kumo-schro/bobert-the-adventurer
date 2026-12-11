@@ -482,7 +482,7 @@ export class Player extends Entity {
    */
   useSmite(game, monster, attack = this.swingId) {
     const smite = this.smite;
-    if (!smite) return 0;
+    if (!smite || monster.outsideArena) return 0;
     // (From level 5: each attack that lands counts once, however many monsters it hits; the 10th smites.)
     if (smite.byHits && this.smiteCountedSwing !== attack) {
       this.smiteCountedSwing = attack;
@@ -640,7 +640,9 @@ export class Player extends Entity {
    * Use slashReaches(monster) to see if the slash hits a particular monster.
    */
   get strike() {
-    if (!this.isAttacking) return null;
+    // The dive's overhead swing is a pose. skyStrikeLand already hit the
+    // whole landing circle and counted this attack for Divine Smite.
+    if (!this.isAttacking || (!this.spinning && this.move.kind === 'slam')) return null;
     const counter = this.counterSwing === this.swingId;
     const bonus = counter ? this.counterBonus : 0;
     const crit = this.critSwing ? 2 : 1;

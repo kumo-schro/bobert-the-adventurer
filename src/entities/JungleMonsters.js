@@ -371,6 +371,10 @@ export class Vine extends Monster {
     this.buildModel();
   }
 
+  get arenaRadius() {
+    return VINE.slamReach;
+  }
+
   /** (For monsterXp) an arm slamming down. */
   get strongestAttack() {
     return { damage: this.damage, cooldown: attackTime(VINE.slamEvery), windup: VINE.slamWindup };
@@ -434,7 +438,7 @@ export class Vine extends Monster {
       this.rest = attackTime(VINE.slamWindup);
       return;
     }
-    if (awake && this.slamTimer <= 0 && this.slams.length < VINE.slams && toPlayer.dist < VINE.slamReach) {
+    if (awake && this.slamTimer <= 0 && this.slams.length < VINE.slams && toPlayer.dist <= VINE.slamReach) {
       this.slamTimer = attackTime(VINE.slamEvery);
       this.volley = (this.volley ?? 0) + 1;
       const p = game.player.object3d.position;

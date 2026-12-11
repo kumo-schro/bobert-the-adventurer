@@ -132,6 +132,10 @@ export class TheHush extends FrostMonster {
     this.beat = 0;
   }
 
+  get arenaRadius() {
+    return this.stats.guardRadius + this.stats.specialRange;
+  }
+
   get stageThresholds() {
     return [this.stats.stageTwoAt, this.stats.stageThreeAt];
   }
@@ -155,8 +159,7 @@ export class TheHush extends FrostMonster {
 
   think(dt, game, to) {
     const p = game.player.object3d.position;
-    const inArena = Math.hypot(p.x - this.home.x, p.z - this.home.z) <= this.stats.guardRadius + this.stats.specialRange;
-    if (!this.chasing(to, this.stats.notice, inArena && !game.player.boat && !game.player.swimming)) {
+    if (!this.chasing(to, this.stats.notice, !this.outsideArena && !game.player.boat && !game.player.swimming)) {
       this.approach(dt, this.home);
       return;
     }

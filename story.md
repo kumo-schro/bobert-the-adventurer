@@ -68,7 +68,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - Bobert juggles swords for **King Stuart** and his son, the prince. One sword flies off... and hits the prince. (A mage juggles fireballs, conjured with magic, instead; a monk juggles stones. The narration says which.)
 - The king banishes Bobert forever. Tulane soldiers march him to **Crestview Village**, while the story is told:
   > A sword slipped as Bobert juggled. The prince lost his life, and Bobert lost his home. The king's guards took Bobert far across the sea to Crestview Village. There, you can make a name for yourself again. Help the people you meet. Grow strong enough to go home and defeat King Stuart. See that little village up ahead? That's where your story begins.
-- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior, mage or monk; changing it later costs 10,000 coins, at the Hall of Paths), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
+- The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior, mage or monk; changing it later costs 300 coins, at the Hall of Paths), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
 
 ## Chapter 1: The village in danger
 *Checkpoint: `start`*

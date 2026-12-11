@@ -80,7 +80,7 @@ export const FORGE_SHOP = {
       list.push({
         name: 'Bow',
         icon: '🏹',
-        description: `Tap Bow for ${BOW.damage + player.arrowBonus} damage. Aims ahead, never runs out of arrows.`,
+        description: `Tap Bow for ${healthText(BOW.damage + player.arrowBonus)} damage. Aims ahead, never runs out of arrows.`,
         price: FORGE.prices.bow,
         owned: player.hasBow,
         buy: () => player.giveBow(),
@@ -110,7 +110,7 @@ export const FORGE_SHOP = {
           section,
           name: 'Power Bow',
           icon: '🎯',
-          description: `Hold Bow to charge up to ${Math.max(BOW.damage, BOW.maxDamage) + player.arrowBonus} damage. A full shot can knock monsters down!`,
+          description: `Hold Bow to charge up to ${healthText(Math.max(BOW.damage, BOW.maxDamage) + player.arrowBonus)} damage. A full shot can knock monsters down!`,
           price: U.powerBow,
           owned: player.bowTier >= 1,
           locked: player.hasBow ? null : 'Needs the Bow',

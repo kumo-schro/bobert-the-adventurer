@@ -35,7 +35,14 @@ test('live edits update monster and weapon stats and can be undone', async ({ pa
       const { DB } = await import('/src/data/db.js');
       const p = game.player;
       p.giveBow();
-      const read = () => ({ weapon: p.attackDamage, arrow: p.arrowDamage });
+      const { healthText, BOW } = await import('/src/config.js');
+      const { FORGE_SHOP } = await import('/src/shops.js');
+      const read = () => {
+        const items = FORGE_SHOP.items.call({ ...FORGE_SHOP, forgeBuilt: true }, p);
+        const shows = (name, damage) => items.find(item => item.name === name)?.description.includes(` ${healthText(damage)} damage`);
+        return { weapon: p.attackDamage, arrow: p.arrowDamage,
+          bow: shows('Bow', p.arrowDamage), charged: shows('Power Bow', Math.max(BOW.damage, BOW.maxDamage) + p.arrowBonus) };
+      };
       const before = read();
       const stats = [p.weapon.id, 'bow'].map(id => DB.weapons[id].stats.damage);
       for (const stat of stats) stat.value++;
@@ -43,6 +50,7 @@ test('live edits update monster and weapon stats and can be undone', async ({ pa
       for (const stat of stats) stat.value--;
       return { before, after, back: read() };
     });
+    expect.soft(r.after, 'the forge uses the same units as battle').toMatchObject({ bow: true, charged: true });
     expect.soft(r.after.weapon, 'weapon damage').toBeGreaterThan(r.before.weapon);
     expect.soft(r.after.arrow, 'arrow damage').toBeGreaterThan(r.before.arrow);
     expect.soft(r.back).toEqual(r.before);

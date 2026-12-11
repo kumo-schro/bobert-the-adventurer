@@ -198,7 +198,7 @@ export class Thomage extends Monster {
     const p = game.player.object3d.position;
     if (!this.awake) {
       this.velocity.set(0, 0, 0);
-      if (toPlayer.dist < S.notice && !toPlayer.playerDown && Math.abs(p.y - this.ground) < 4) {
+      if ((toPlayer.dist < S.notice || this.provoked) && !toPlayer.playerDown && Math.abs(p.y - this.ground) < 4) {
         this.awake = true;
         this.timer = 1.2;
         game.questLog?.toast('Thomage rises from the nightmare!', { icon: '🌙' });

@@ -49,7 +49,22 @@ test('The Hush shows three stages, combines the ring and cross, and bows after t
     const t = game.test;
     t.teleport(-20, 30);
     game.player.godMode = true;
-    const owl = t.spawn(TheHush, { distance: 4 });
+    // Shooting at the roost from beyond the arena mustn't hurt a helpless boss.
+    // Inside it, a single shot should draw her out even beyond her sight range.
+    const home = game.frost.roost;
+    const owl = t.spawn(TheHush, { at: home });
+    const shoot = (d) => {
+      t.teleport(home.x, home.z - d);
+      t.face(home.x, home.z);
+      t.press('bow');
+      t.step(1.6);
+    };
+    const reach = owl.stats.guardRadius + owl.stats.specialRange;
+    shoot(reach + 2);
+    const guarded = owl.health === owl.maxHealth;
+    shoot((reach + owl.stats.notice) / 2);
+    const answered = owl.health < owl.maxHealth && t.step(6, () => !!owl.special);
+    t.teleport(home.x, home.z - 4);
     const stages = new Set();
     let ring, cross, combined, bow;
     const watch = () => {
@@ -66,11 +81,11 @@ test('The Hush shows three stages, combines the ring and cross, and bows after t
     const { beaten } = t.fight(owl, { seconds: 60 });
     t.watchers.delete(watch);
     return {
-      stages: [...stages].filter(Boolean),
+      guarded, answered, stages: [...stages].filter(Boolean),
       cleared: [ring, cross, combined].every((m) => m && !m.group.parent),
       bow: !!bow,
       beaten,
     };
   });
-  expect(result).toEqual({ stages: ['Stage 1', 'Stage 2', 'Stage 3'], cleared: true, bow: true, beaten: true });
+  expect(result).toEqual({ guarded: true, answered: true, stages: ['Stage 1', 'Stage 2', 'Stage 3'], cleared: true, bow: true, beaten: true });
 });

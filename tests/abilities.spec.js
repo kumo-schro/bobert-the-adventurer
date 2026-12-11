@@ -161,8 +161,10 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
     const high = t.step(1.5, () => p.object3d.position.y - game.heightAt(p.object3d.position.x, p.object3d.position.z) > 1.3);
     t.press('swing');
     const struck = p.skyStriking;
-    t.step(1.5);
-    out.skyStrike = { high, struck, slimeLost: 150 - slime.health };
+    t.step(1, () => !p.skyStriking);
+    const landing = slime.health;
+    t.step(1);
+    out.skyStrike = { high, struck, slimeLost: 150 - landing, hitAgain: slime.health < landing };
     game.remove(slime);
     // Change path (it costs coins).
     p.coins += 20000; // (coins to spare: earning them isn't what this checks)
@@ -198,6 +200,7 @@ test('at the Hall of Paths: choose a path, use it, change path, then change clas
   expect(r.classCards, 'the classes, after "Change class"').toContain('mage');
   expect(r.knight).toEqual({ subclass: 'knight', bashes: true });
   expect(r.skyStrike.high, 'jumped high enough to Sky Strike').toBe(true);
+  expect(r.skyStrike.hitAgain, 'the landing already counted the overhead swing').toBe(false);
   expect(r.skyStrike.struck, 'swinging in the air starts a Sky Strike').toBe(true);
   expect(r.skyStrike.slimeLost, 'the Sky Strike hit the slime').toBeGreaterThan(0);
   expect(r.reopened && r.repicked).toBe(true);
