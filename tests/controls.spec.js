@@ -1,0 +1,269 @@
+// The core controls, played with the real keys (see game.test in src/testing/TestDriver.js).
+import { test, expect, openGame } from './helpers.js';
+
+test('walking, running, jumping and rolling over the hills', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    const t = game.test;
+    const p = game.player.object3d.position;
+    const feet = t.watchGround();
+    // From low ground up a hill (the highest spot near the village, from the lowest ground 20 m off).
+    let hill = null;
+    for (let x = -60; x <= 60; x += 4) {
+      for (let z = -60; z <= 60; z += 4) {
+        if (game.isWalkable(x, z, 3) && !game.isReserved(x, z) && (!hill || game.heightAt(x, z) > hill.y)) hill = { x, z, y: game.heightAt(x, z) };
+      }
+    }
+    let start = null;
+    for (let a = 0; a < 64; a++) {
+      const x = hill.x + Math.sin((a / 64) * Math.PI * 2) * 20;
+      const z = hill.z + Math.cos((a / 64) * Math.PI * 2) * 20;
+      if (game.isWalkable(x, z, 3) && (!start || game.heightAt(x, z) < start.y)) start = { x, z, y: game.heightAt(x, z) };
+    }
+    t.teleport(start.x, start.z);
+    const walk = t.walkTo(hill.x, hill.z);
+    const climbed = p.y - start.y;
+    // Running is faster than walking (back down the hill, the way we came).
+    const speed = () => Math.hypot(game.player.velocity.x, game.player.velocity.z);
+    t.aimAt(start.x, start.z);
+    t.hold('forward');
+    t.step(0.8);
+    const walked = speed();
+    t.hold('dodge');
+    t.step(1); // (a roll first, then running)
+    const ran = speed();
+    t.releaseAll();
+    t.step(0.5);
+    // A jump goes up and comes back down.
+    const ground = p.y;
+    t.press('jump');
+    let top = ground;
+    t.step(1.5, () => ((top = Math.max(top, p.y)), false));
+    // A roll moves you along.
+    const before = p.clone();
+    t.hold('forward');
+    t.press('dodge');
+    const rolling = game.player.rolling;
+    t.step(0.3);
+    t.releaseAll();
+    t.step(0.5);
+    return { hill: hill.y - start.y, walk, climbed, walked, ran, jump: top - ground, landed: Math.abs(p.y - game.heightAt(p.x, p.z)) < 0.1, rolling, rolled: Math.hypot(p.x - before.x, p.z - before.z), feet: feet.report() };
+  });
+  expect(r.hill).toBeGreaterThan(1.5);
+  expect(r.walk.arrived).toBe(true);
+  expect(r.climbed).toBeGreaterThan(1.5);
+  expect(r.ran).toBeGreaterThan(r.walked * 1.3);
+  expect(r.jump).toBeGreaterThan(1);
+  expect(r.landed).toBe(true);
+  expect(r.rolling).toBe(true);
+  expect(r.rolled).toBeGreaterThan(2);
+  expect(r.feet.below, `sank into the ground at ${JSON.stringify(r.feet.at)}`).toBeLessThan(0.15);
+  expect(r.feet.above, 'floated while standing').toBeLessThan(0.15);
+});
+
+test('every class beats a slime with its attack', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const { CLASSES } = await import('/src/config.js');
+    const t = game.test;
+    const out = {};
+    t.teleport(-20, 30);
+    for (const id of Object.keys(CLASSES)) {
+      game.player.setClass(id);
+      t.step(0.5);
+      const slime = t.spawn(Slime, { distance: 3, health: 3 });
+      const fight = t.fight(slime, { seconds: 20 });
+      out[id] = fight.beaten;
+      t.step(1);
+    }
+    return out;
+  });
+  for (const [id, beaten] of Object.entries(r)) expect(beaten, `${id} beat the slime`).toBe(true);
+});
+
+test('blocking with the shield stops a monster hurting you', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const t = game.test;
+    const p = game.player;
+    p.giveShield();
+    const standNear = (shield) => {
+      t.teleport(-20, 30);
+      p.health = p.maxHealth;
+      const slime = t.spawn(Slime, { distance: 2.5, health: 99 });
+      if (shield) t.hold('shield');
+      for (let i = 0; i < 60 * 8; i++) t.face(slime.object3d.position.x, slime.object3d.position.z);
+      t.releaseAll();
+      game.remove(slime);
+      return p.maxHealth - p.health;
+    };
+    return { hurtWithout: standNear(false), hurtWith: standNear(true) };
+  });
+  expect(r.hurtWithout, 'the slime attacks when you just stand there').toBeGreaterThan(0);
+  expect(r.hurtWith).toBe(0);
+});
+
+test('the bow shoots an arrow that hits', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const t = game.test;
+    t.teleport(-20, 30);
+    game.player.giveBow();
+    const slime = t.spawn(Slime, { distance: 7, health: 20 });
+    slime.chaseRange = 0; // (stay put)
+    t.face(slime.object3d.position.x, slime.object3d.position.z);
+    t.press('bow');
+    t.step(2);
+    return { hurt: 20 - slime.health };
+  });
+  expect(r.hurt).toBeGreaterThan(0);
+});
+
+test('into the sea off the dock, and out again on a beach', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { SEA } = await import('/src/config.js');
+    const t = game.test;
+    const p = game.player;
+    const pos = p.object3d.position;
+    const dock = game.dock;
+    t.teleport(dock.end - 3, dock.z);
+    t.walkTo(dock.end + 6, dock.z, { seconds: 10 });
+    const swam = p.swimming;
+    // The nearest beach low enough to climb out on.
+    let beach = null;
+    for (let r = 4; r < 80 && !beach; r += 2) {
+      for (let a = 0; a < 48 && !beach; a++) {
+        const x = pos.x + Math.sin((a / 48) * Math.PI * 2) * r;
+        const z = pos.z + Math.cos((a / 48) * Math.PI * 2) * r;
+        if (game.isWalkable(x, z, 2) && !game.dock.isInside(x, z) && game.heightAt(x, z) <= SEA.level + 1) beach = { x, z };
+      }
+    }
+    const out = t.walkTo(beach.x, beach.z, { seconds: 40, within: 1.5 });
+    t.step(0.5);
+    return { swam, beach, out, swimming: p.swimming, onGround: p.onGround, aboveGround: pos.y - game.heightAt(pos.x, pos.z) };
+  });
+  expect(r.swam).toBe(true);
+  expect(r.out.arrived, JSON.stringify(r)).toBe(true);
+  expect(r.swimming).toBe(false);
+  expect(Math.abs(r.aboveGround)).toBeLessThan(0.15);
+});
+
+test('building the boat, sailing off and getting out again', async ({ page }) => {
+  await openGame(page, { checkpoint: 'boat' });
+  const r = await page.evaluate(() => {
+    const t = game.test;
+    const p = game.player;
+    const boat = game.boat;
+    t.press('interact'); // build it
+    t.step(0.2);
+    const built = boat.built;
+    t.press('interact'); // get in
+    t.step(0.2);
+    const boarded = p.boat === boat;
+    // Sail straight out to sea for a while.
+    const start = boat.object3d.position.clone();
+    const away = { x: start.x + 60, z: start.z };
+    t.walkTo(away.x, away.z, { seconds: 8, within: 3 });
+    const sailed = boat.object3d.position.distanceTo(start);
+    // Back to the dock and out.
+    t.walkTo(game.dock.end + 2, game.dock.z, { seconds: 30, within: 3 });
+    t.press('interact');
+    t.step(0.5);
+    const pos = p.object3d.position;
+    return { built, boarded, sailed, inBoat: !!p.boat, onLand: game.isWalkable(pos.x, pos.z), aboveGround: pos.y - game.heightAt(pos.x, pos.z) };
+  });
+  expect(r.built).toBe(true);
+  expect(r.boarded).toBe(true);
+  expect(r.sailed).toBeGreaterThan(15);
+  expect(r.inBoat).toBe(false);
+  expect(r.onLand).toBe(true);
+  expect(Math.abs(r.aboveGround)).toBeLessThan(0.15);
+});
+
+test('knocked out, then back at the save crystal with full health', async ({ page }) => {
+  await openGame(page);
+  const r = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const t = game.test;
+    const p = game.player;
+    t.teleport(-20, 30);
+    p.health = 1;
+    const slime = t.spawn(Slime, { distance: 2, health: 99 });
+    const knockedOut = t.step(10, () => p.dead);
+    game.remove(slime);
+    const back = t.step(10, () => !p.dead);
+    t.step(0.5);
+    const pos = p.object3d.position;
+    return { knockedOut, back, health: p.health, maxHealth: p.maxHealth, atSpawn: pos.distanceTo(p.spawn) < 1.5, aboveGround: pos.y - game.heightAt(pos.x, pos.z) };
+  });
+  expect(r.knockedOut).toBe(true);
+  expect(r.back).toBe(true);
+  expect(r.health).toBe(r.maxHealth);
+  expect(r.atSpawn).toBe(true);
+  expect(Math.abs(r.aboveGround)).toBeLessThan(0.15);
+});
+
+test('levelling up: the menu opens, a boost is picked, and the game goes on', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    const p = game.player;
+    p.addXp(p.xpToNext - p.xp);
+    game.test.step(2); // (the celebration, then the menu)
+  });
+  await expect(page.locator('.level-up')).toBeVisible();
+  await page.locator('.level-up button[data-slot="1"]').click();
+  const r = await page.evaluate(() => {
+    game.test.step(0.5);
+    const p = game.player;
+    return { level: p.level, pick: p.levelPicks[2], uiOpen: game.isUiOpen() };
+  });
+  expect(r).toEqual({ level: 2, pick: 1, uiOpen: false });
+});
+
+test('on a phone: the stick walks and stops, the Use button talks, a tap reads on', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGame(page, { query: '&touch' });
+  const step = (s) => page.evaluate((s) => game.test.step(s), s);
+  const where = () => page.evaluate(() => ({ x: game.player.object3d.position.x, z: game.player.object3d.position.z }));
+  await page.evaluate(() => game.test.closeMenus());
+  await step(0.5);
+  // Push the stick up (forward) with a finger, then let go.
+  const stick = await page.locator('.touch-controls .stick').boundingBox();
+  const cx = stick.x + stick.width / 2;
+  const cy = stick.y + stick.height / 2;
+  const start = await where();
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx, cy - 40);
+  await step(1);
+  const pushed = await where();
+  await page.mouse.up();
+  await step(0.4);
+  const letGo = await where();
+  await step(0.6);
+  const after = await where();
+  const moved = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  expect(moved(start, pushed), 'the stick walks').toBeGreaterThan(1.5);
+  expect(moved(letGo, after), 'and stops when you let go').toBeLessThan(0.1);
+  // Walk up to the merchant, tap Use, and tap through what he says.
+  await page.evaluate(() => {
+    const t = game.test;
+    const m = t.find('Merchant').object3d.position;
+    t.hopNear(m, 2.5);
+    t.walkTo(m.x, m.z, { within: 1.6 });
+    t.face(m.x, m.z);
+    t.step(0.2);
+  });
+  await page.locator('.touch-controls .talk').click();
+  await step(0.3);
+  await expect(page.locator('.dialog-name')).toHaveText('Merchant');
+  for (let i = 0; i < 40 && (await page.evaluate(() => game.dialog.isOpen)); i++) {
+    await page.locator('.dialog').click();
+    await step(0.1);
+  }
+  expect(await page.evaluate(() => game.dialog.isOpen), 'tapping reads through to the end').toBe(false);
+});

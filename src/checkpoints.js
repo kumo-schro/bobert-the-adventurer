@@ -368,6 +368,20 @@ export const CHECKPOINTS = [
       game.pathIsle.travel(game);
     },
   },
+  {
+    id: 'dungeons',
+    label: "28. Amberfall: Ida's dungeons",
+    setup(game) {
+      const p = game.player;
+      if (!p.subclass) p.setSubclass(Object.keys(p.classDef.subclasses)[0]); // (a path chosen at the Hall)
+      game.pathIsle.updateQuest(game);
+    },
+    place(game) {
+      game.pathIsle.travel(game);
+      const ida = npc(game, 'Ida').object3d.position;
+      go(game, ida.x, ida.z - 3, { facing: 0 });
+    },
+  },
 ];
 
 /** Set the game up as it would be at checkpoint `id` (on a freshly loaded game). */

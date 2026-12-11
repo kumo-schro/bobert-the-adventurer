@@ -1092,7 +1092,10 @@ export class Player extends Entity {
 
     // A Dream Dash goes right through monsters (and hurts them); otherwise they're solid.
     const dashing = this.rolling && this.hasDreamDash;
+    const [beforeX, beforeZ] = [pos.x, pos.z];
     pushOut(pos, RADIUS, game.colliders, dashing ? (c) => c.isMonster : null);
+    // Nothing shoves us off the land (a golem pinning us to a dungeon wall would drop us in the "sea").
+    if (!this.swimming && !game.isWalkable(pos.x, pos.z) && game.isWalkable(beforeX, beforeZ)) pos.set(beforeX, pos.y, beforeZ);
     if (dashing) this.dashThrough(game);
     this.updateWater(game);
 

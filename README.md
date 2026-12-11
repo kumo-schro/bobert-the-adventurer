@@ -6,6 +6,8 @@ A colorful voxel adventure game for the web built with [Three.js](https://threej
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build into dist/
+npm test         # play-tests the game in a headless browser (about 2 minutes: see tests/README.md)
+npm run check    # build + tests + a check of the production build (run before deploying)
 ```
 
 **Controls** (every key can be changed in the pause menu): WASD / arrow keys move (and swim), **Space** jumps, **Shift** rolls (you can't be hurt mid-roll; keep holding it to run), **Return** or left click swings the sword (tap again for a three-hit combo; once Master Oak teaches you, hold it for a spin attack, or swing in mid-air for a Sky Strike), hold **J** to block with a shield, **K** shoots the bow (hold it to charge the power bow), **L** is the Star Burst (once you have a magic conduit), **F** eats food, **T** talks / opens / uses, **B** opens your weapons bag (pick which weapon to use). **Tab** shows all your quests, **M** opens the map, **Esc** is the pause menu (map, weapons, save and load, customize Bobert, controls, sound and music, suggest a change, and how to play). Shortcuts: **P** customize, **O** sound on/off, **/** suggest a change. Camera: drag with the left or right mouse button, **Q/E** turn, **R/G** tilt, **C** swings round behind you, scroll or **-/=** zoom. Where you go never moves the camera by itself: walls, houses and cave rock in the way turn see-through instead.
@@ -33,7 +35,7 @@ The masters teach every class the same moves (the spin, the Sky Strike, the Perf
 
 **🔊 Sound:** swinging the sword swishes, and hits sound different for monsters (squishy slimes, stony gargoyles), trees, chests and posts (a wooden knock) and rocks and walls (a clink). The sounds are made in code (`src/core/Sound.js`), no sound files. **O** (or the pause menu) turns them off.
 
-**🎵 Music:** made in code too (`src/core/Music.js`): a bass line, an arpeggio and a little melody whose mood follows where you are (sunny by day, slower at night, floaty in the dream, rolling at sea, quick and tense in a boss fight). Turn it on or off in the pause menu.
+**🎵 Music:** an orchestral soundtrack, written as LilyPond scores in `music/scores/` and rendered to seamless loops in `public/music/` (how to build and write it: [music/README.md](music/README.md)). `src/core/Music.js` picks the track for where you are and crossfades: the title, Tulane, Crestview by day, any island at night, the wilds, the sea, caves, underwater, the jungle, the fire island, the dream, Amberfall, boss fights and the King. Turn it on or off in the pause menu.
 
 **🏰 The story:** the game opens on a title screen (Continue, New adventure, Load). A new adventure starts with an intro in Tulane Kingdom: Bobert is banished after a sword juggling accident and marched to Crestview Village (Esc skips it). Once Bobert brings the Star of Tulane up from the Deep (the merchant's last quest), Tulane's herald comes for him, and the last boss, King Stuart, waits on his throne. See `story.md`.
 
@@ -95,6 +97,7 @@ src/
 api/recommendations.js Vercel Function that saves suggestions (and lets the owner download them)
 server/                Code shared by that function and the local dev server (vite.config.js)
 scripts/               npm run recommendations: download everyone's suggestions (and build recommendations/index.html)
+tests/                 npm test: the game's tests (see tests/README.md); src/testing/ has game.test, the driver they use
   utils/               Seeded random, noise, color helpers
 ```
 

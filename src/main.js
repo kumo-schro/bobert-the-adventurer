@@ -19,6 +19,7 @@ import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
 import { PathIsle } from './world/PathIsle.js';
 import { DeepWorld, DiveSpot } from './world/Deep.js';
+import { Dungeon, DungeonDoor } from './world/Dungeon.js';
 import { Intro, Ending, introSeen } from './ui/Cutscene.js';
 import { Underwater } from './world/Underwater.js';
 import { DreamWorld, DreamPortal } from './world/Dream.js';
@@ -90,11 +91,11 @@ import {
 import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
-import { SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON, ISLE_SHOPS, WILLOWBY, TULANE_TOWN, TULANE_STROLLERS, TULANE_SHOPS, TULANE_QUESTS } from './story.js';
-import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, createScroll, createGoldFlower } from './quest/isleQuests.js';
+import { DUNGEON_TEXT, SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON, ISLE_SHOPS, WILLOWBY, TULANE_TOWN, TULANE_STROLLERS, TULANE_SHOPS, TULANE_QUESTS } from './story.js';
+import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, DungeonQuest, createScroll, createGoldFlower } from './quest/isleQuests.js';
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
-import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE } from './config.js';
+import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE, DUNGEONS } from './config.js';
 import { monsterStats } from './data/db.js';
 
 const game = new Game(document.getElementById('app'));
@@ -148,6 +149,12 @@ const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
 const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
+// Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).
+const dungeons = ['mine', 'caves', 'vault'].map((id, i) => {
+  const dungeon = game.add(new Dungeon(id));
+  game.add(new DungeonDoor(pathIsle.dungeonDoors[i], dungeon));
+  return dungeon;
+});
 const deep = game.add(new DeepWorld()); // the Deep: a sunken Tulane ship at the bottom of the sea (the merchant's last quest)
 const diveSpot = game.add(new DiveSpot()); // ...and where you dive down to it, out at sea
 game.add(new DreamPortal(jungle.portalSpot)); // opens once the Vine is beaten
@@ -167,6 +174,7 @@ const AREAS = {
   isle: { at: PLACES.pathIsle, r: 420, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
 };
+for (const d of dungeons) AREAS[d.id] = { inside: (x, z) => d.contains(x, z), from: 'isle', way: d.door.front, out: d.stairs };
 const areaOf = (x, z) => Object.keys(AREAS).find((id) => {
   const a = AREAS[id];
   return a.inside ? a.inside(x, z) : Math.hypot(x - a.at.x, z - a.at.z) < a.r;
@@ -585,6 +593,7 @@ for (const [spot, name] of [
   ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`]),
   [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point'], // on the Hall's floor, north of the Stone (between two roads)
   [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
+  ...dungeons.map((d) => [freeSpotNear(d.saveSpot.x, d.saveSpot.z), `the save point in ${d.name}`]),
 ]) {
   game.add(new SavePoint(spot, name));
 }
@@ -708,10 +717,11 @@ const isleQuests = {
     return [bats, bells, queen];
   },
   Emberbrook: (q, v) => {
-    const acorns = new IsleCollectQuest(game, { id: 'goldenAcorns', story: q.goldenAcorns, count: 6, island: pathIsle, village: v, itemName: 'golden acorn', reward: 60 });
+    // Bram asks you to stop the Amber Colossus straight away (the ground is shaking!), then has a job and a puzzle.
+    const colossus = new IsleBossQuest(game, { id: 'colossus', story: q.colossus, make: () => new AmberColossus(v.bossSpot), objective: 'Defeat the Amber Colossus past Emberbrook. When the ground glows red, run!', reward: ISLE.colossus.reward });
+    const acorns = new IsleCollectQuest(game, { id: 'goldenAcorns', story: q.goldenAcorns, count: 6, island: pathIsle, village: v, itemName: 'golden acorn', after: colossus, reward: 60 });
     const chimes = new IslePuzzleQuest(game, { id: 'chimes', story: q.chimes, puzzle: pathIsle.puzzles.chimes, objective: 'Touch the pillar, then step on the chime stones in the same order', after: acorns, reward: 40 });
-    const colossus = new IsleBossQuest(game, { id: 'colossus', story: q.colossus, make: () => new AmberColossus(v.bossSpot), objective: 'Defeat the Amber Colossus past Emberbrook. When the ground glows red, run!', after: chimes, reward: ISLE.colossus.reward });
-    return [acorns, chimes, colossus];
+    return [colossus, acorns, chimes];
   },
 };
 for (const v of [mapleVillage, hollowVillage, emberVillage]) {
@@ -735,6 +745,16 @@ for (const v of [mapleVillage, hollowVillage, emberVillage]) {
     game.add(new Npc({ name: smith, look: LOOKS.blacksmith, position: v.smithSpot, facing: v.shopFacing, interactText: `Press T to see ${smith} the blacksmith`, onInteract: () => forge.open(), home: v.houses[4].door }));
   }
 }
+
+// Ida the explorer, at the Hall of Paths, sends you down Amberfall's dungeons one after another
+// (once you've chosen your path).
+const dungeonQuests = [];
+dungeons.forEach((dungeon, i) => {
+  const story = DUNGEON_TEXT[dungeon.id].quest;
+  const text = { ...story.text, locked: DUNGEON_TEXT.ida.locked };
+  dungeonQuests.push(new DungeonQuest(game, { id: `dungeon-${dungeon.id}`, story: { ...story, text }, dungeon, reward: DUNGEONS.rewards[dungeon.id], requires: () => !!player.subclass, after: dungeonQuests[i - 1] ?? null }));
+});
+game.ida = game.add(new Npc({ name: DUNGEON_TEXT.ida.name, look: LOOKS.explorer, position: freeSpotNear(pathIsle.hall.x - 8, pathIsle.hall.z - 4), facing: Math.PI, quests: dungeonQuests }));
 
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
@@ -789,7 +809,9 @@ game.quests.king = kingQuest;
 game.quests.deep = deepQuest;
 game.quests.stars = starsQuest;
 game.quests.thomage = thomageQuest;
-pathIsle.placeWildTreasure(game); // (last of all the world's chests: see placeWildTreasure)
+dungeonQuests.forEach((q) => (game.quests[q.id] = q));
+pathIsle.placeWildTreasure(game); // (after the rest of the world's chests: see placeWildTreasure)
+for (const d of dungeons) d.placeTreasure(game); // (newer still, so they go last)
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).
@@ -832,7 +854,11 @@ if (!loaded && !checkpoint) {
   });
 }
 
-game.start();
+// Locally, game.test drives the game for the tests in tests/ (see testing/TestDriver.js). With ?test in
+// the URL, time only moves when a test says so.
+const testing = CHEATS && params.has('test');
+if (CHEATS) import('./testing/TestDriver.js').then(({ TestDriver }) => (game.test = new TestDriver(game)));
+if (!testing) game.start();
 
 // The world is built: fade the loading screen away.
 const loading = document.getElementById('loading');

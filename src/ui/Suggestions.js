@@ -16,6 +16,15 @@ const NAMES = {
   SmallIsland: 'a little island',
   CharibdisCave: "Charibdis's sea cave",
   Cellar: "Keegan's cellar",
+  Dungeon: 'a dungeon under Amberfall',
+  DungeonDoor: 'the way down into a dungeon',
+  PushBlocks: 'the stone blocks and plates',
+  Braziers: 'the braziers',
+  LightBeams: 'the mirrors and the sunstone',
+  AmberGolem: 'an amber golem',
+  OldRumble: 'Old Rumble',
+  QueenSkitter: 'Queen Skitter',
+  Goldfang: 'Goldfang',
   Jungle: 'the jungle',
   Flowers: 'the flowers',
   Mountains: 'the mountains far away',
@@ -170,6 +179,8 @@ export class Suggestions extends Entity {
     const game = this.game;
     if (game.dream?.contains(x, y, z)) return 'the dream dimension';
     if (game.cellar?.isInside(x, z, -2)) return "Keegan's cellar";
+    const dungeon = game.dungeons?.find((d) => d.contains(x, z));
+    if (dungeon) return dungeon.name;
     if (game.jungle?.isInside(x, z, -6)) return 'the jungle island';
     if (game.pathIsle?.contains(x, z)) return game.pathIsle.villages.find((v) => v.contains(x, z))?.name ?? 'Amberfall';
     if (game.fireIsland?.contains(x, z)) return 'the fire island';

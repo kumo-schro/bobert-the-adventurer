@@ -150,3 +150,5 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - Every island gets its own shape and hills and cliffs, but stays easy to walk around.
 - Level abilities: the knight's Shield Bash (level 3), the rogue's Sneak Attack (double damage on monsters that haven't noticed you), the paladin's Divine Smite (level 5: every 10th attack does 7 more damage).
 - Clean up the old notes: past requests move to this file. The Godot handoff idea was dropped.
+- Bram gives you the Amber Colossus quest straight away (asked in chat).
+- Underground dungeons and puzzles in Amberfall (asked in chat): Ida's three dungeons, with amber golems.

@@ -58,7 +58,7 @@ export function saveGame(game, name) {
     version: SAVES.version,
     savedAt: new Date().toISOString(),
     summary: summarize(game),
-    data: collect(game),
+    data: saveData(game),
   };
   writeSaves([save, ...saves.filter((s) => s !== old)]);
   game.saveName = name; // the adventure you're playing now: save points save to it
@@ -72,7 +72,7 @@ export function deleteSave(id) {
 /** Restart the game from a save (the page reloads, then applyPendingLoad picks it up). */
 export function loadSave(id) {
   sessionStorage.setItem(LOAD_KEY, id);
-  location.href = location.pathname; // drop any ?checkpoint=...
+  location.href = location.pathname + (new URLSearchParams(location.search).has('test') ? '?test' : ''); // drop any ?checkpoint=... (but tests stay tests)
 }
 
 /** Called once the fresh game is built: load the save asked for before the reload, if any. */
@@ -114,7 +114,8 @@ function worldChests(game) {
   return game.worldChests;
 }
 
-function collect(game) {
+/** Everything a save holds about the game right now (tests compare it before and after loading). */
+export function saveData(game) {
   const p = game.player;
   const pos = p.object3d.position;
   const player = Object.fromEntries(PLAYER_FIELDS.map((f) => [f, structuredClone(p[f])]));
@@ -149,6 +150,7 @@ function collect(game) {
       trapdoorOpen: !!game.quests.crystal.trapdoor.open,
       caveUnlocked: !game.charibdisCave.locked,
       chests: worldChests(game).flatMap((c, i) => (c.opened ? [i] : [])),
+      dungeons: Object.fromEntries((game.dungeons ?? []).map((d) => [d.id, d.saveState()])), // the rooms done in each (fights won, puzzles solved)
     },
   };
 }
@@ -258,6 +260,7 @@ function applyWorld(game, world) {
   if (world.caveUnlocked && game.charibdisCave.locked) game.charibdisCave.unlock(game);
   const chests = worldChests(game);
   for (const i of world.chests) if (chests[i]) chests[i].opened = true;
+  for (const d of game.dungeons ?? []) d.restore(game, world.dungeons?.[d.id]);
   if (world.pipCrystalShown && game.pip) {
     game.pip.openShop();
     if (game.quests.crystal.stage === 'complete') game.quests.crystal.pointToTrapdoor();
