@@ -26,13 +26,19 @@ export class Dialog extends Entity {
     this.box.innerHTML = `
       <div class="dialog-name"></div>
       <p class="dialog-text"></p>
-      <div class="dialog-next"><kbd>Enter</kbd></div>`;
+      <div class="dialog-next"><span class="dialog-page"></span><span class="dialog-action"></span><kbd>Enter</kbd></div>`;
     this.nameEl = this.box.querySelector('.dialog-name');
     this.textEl = this.box.querySelector('.dialog-text');
-    this.box.addEventListener('pointerdown', () => (this.advanceRequested = true));
+    this.actionEl = this.box.querySelector('.dialog-action');
+    this.pageEl = this.box.querySelector('.dialog-page');
+    this.box.addEventListener('click', () => (this.advanceRequested = true));
 
     this.promptEl = document.createElement('div');
     this.promptEl.className = 'prompt hidden';
+    this.promptEl.innerHTML = '<kbd></kbd><span></span>';
+    this.promptKey = this.promptEl.querySelector('kbd');
+    this.promptLabel = this.promptEl.querySelector('span');
+    this.promptEl.addEventListener('click', () => { this.useRequested = true; });
 
     document.body.append(this.box, this.promptEl);
 
@@ -62,9 +68,15 @@ export class Dialog extends Entity {
     this.shown = 0;
     this.onClose = onClose;
     this.textEl.textContent = '';
+    this.updatePage();
     this.box.classList.remove('hidden');
     this.box.classList.add('typing');
     document.body.classList.add('talking');
+  }
+
+  updatePage() {
+    this.pageEl.textContent = this.pages.length > 1 ? `${this.page + 1} / ${this.pages.length}` : '';
+    this.actionEl.textContent = this.page === this.pages.length - 1 ? 'Done ✓' : 'Next ▸';
   }
 
   close() {
@@ -84,6 +96,8 @@ export class Dialog extends Entity {
 
   update(dt, game) {
     const offer = this.offer;
+    const use = this.useRequested;
+    this.useRequested = false;
     this.offer = null;
     const advance =
       this.advanceRequested ||
@@ -98,30 +112,30 @@ export class Dialog extends Entity {
     this.promptEl.classList.toggle('hidden', !canInteract);
     if (canInteract) {
       // Prompts say "Press T to ..."; show the key the player has picked for talking, then what it does.
-      const key = keyName(game.input.bindings.interact[0]);
+      const key = document.body.classList.contains('touch') ? 'Use' : keyName(game.input.bindings.interact[0]);
       if (offer.text + key !== this.promptText) {
         this.promptText = offer.text + key;
         const what = offer.text.replace(/^Press T( to)?\s*/, '');
-        this.promptEl.innerHTML = `<kbd>${key}</kbd><span></span>`;
-        this.promptEl.querySelector('span').textContent = what[0].toUpperCase() + what.slice(1);
+        this.promptKey.textContent = key;
+        this.promptLabel.textContent = what[0].toUpperCase() + what.slice(1);
       }
-      if (game.input.hit('interact')) {
+      if (use || game.input.hit('interact')) {
         this.promptEl.classList.add('hidden');
         offer.action();
       }
     }
 
     if (!this.isOpen) return;
-    this.box.querySelector('.dialog-next').classList.toggle('last', this.page === this.pages.length - 1);
 
     const text = this.pages[this.page];
     const typing = this.shown < text.length;
-    this.box.classList.toggle('typing', typing);
+    const before = Math.floor(this.shown);
 
     if (advance) {
       if (typing) this.shown = text.length;
       else if (this.page < this.pages.length - 1) {
         this.page++;
+        this.updatePage();
         this.shown = 0;
       } else {
         this.close();
@@ -131,6 +145,9 @@ export class Dialog extends Entity {
       this.shown = Math.min(text.length, this.shown + CHARS_PER_SECOND * dt);
     }
 
-    this.textEl.textContent = this.pages[this.page].slice(0, Math.floor(this.shown));
+    const page = this.pages[this.page];
+    this.box.classList.toggle('typing', this.shown < page.length);
+    const shown = Math.floor(this.shown);
+    if (before !== shown) this.textEl.textContent = page.slice(0, shown);
   }
 }

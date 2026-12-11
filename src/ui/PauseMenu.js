@@ -16,6 +16,18 @@ export class PauseMenu extends Entity {
     this.child = null; // the menu we opened from here (we come back when it closes)
     this.el = document.createElement('div');
     this.el.className = 'pause hidden';
+    this.el.setAttribute('role', 'dialog');
+    this.el.setAttribute('aria-label', 'Paused');
+    // Tab is a game control during play. Here it walks the menu instead.
+    window.addEventListener('keydown', (event) => {
+      if (!this.isOpen || event.code !== 'Tab') return;
+      event.preventDefault();
+      event.stopPropagation();
+      const buttons = [...this.el.querySelectorAll('button')];
+      const index = buttons.indexOf(document.activeElement);
+      const next = event.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
+      buttons[next].focus();
+    }, true);
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (button?.dataset.choice) this.pending = button.dataset.choice;
@@ -34,6 +46,8 @@ export class PauseMenu extends Entity {
 
   open() {
     this.isOpen = true;
+    // The world stops updating immediately, including TouchControls.
+    this.game.touchControls?.suspend();
     this.render();
     this.el.classList.remove('hidden');
     document.body.classList.add('paused');
@@ -48,15 +62,21 @@ export class PauseMenu extends Entity {
 
   /** Open another menu on top; when it closes, the pause menu comes back. */
   openChild(menu) {
-    this.close();
+    this.isOpen = false;
+    this.el.classList.add('hidden');
     this.child = menu;
     menu.open();
   }
 
   render() {
     const game = this.game;
-    const key = (action) => `<kbd>${keyName(game.input.bindings[action]?.[0] ?? '?')}</kbd>`;
     const p = game.player;
+    const touch = !!game.touchControls;
+    const touchLabels = {
+      jump: 'Jump', dodge: 'Swirl', swing: p.classDef.attackLabel, shield: 'Shield',
+      bow: 'Bow', power: 'Star', eat: 'Apple', interact: 'Use', quests: 'Quests',
+    };
+    const key = (action) => `<kbd>${touch ? touchLabels[action] : keyName(game.input.bindings[action][0])}</kbd>`;
     // Level, xp, and everything levelling up has given Bobert so far: boosts, and abilities (in gold).
     const earned = new Map();
     for (let l = 2; l <= p.level; l++) {
@@ -76,11 +96,11 @@ export class PauseMenu extends Entity {
         </div>`;
     const moveKeys = ['forward', 'left', 'back', 'right'].map((a) => keyName(game.input.bindings[a]?.[0] ?? '?')).join(' ');
     const help = [
-      [`<kbd>${moveKeys}</kbd>`, 'Move'],
+      [touch ? '<kbd>Stick</kbd>' : `<kbd>${moveKeys}</kbd>`, 'Move'],
       [key('jump'), p.hasDoubleJump ? 'Jump (again in the air!)' : 'Jump'],
       [key('dodge'), p.hasDreamDash ? 'Dream Dash · hold to run' : 'Roll · hold to run'],
       p.knowsPerfectDodge && [key('dodge'), 'Roll through a hit: Perfect Dodge!'],
-      [`${key('swing')} <kbd>Click</kbd>`, 'Tap for a combo'],
+      [touch ? key('swing') : `${key('swing')} <kbd>Click</kbd>`, `Tap ${p.moves.length} times for a combo`],
       p.knowsSpin && [key('swing'), 'Hold, then let go: spin attack'],
       p.knowsSkyStrike && [key('swing'), 'In the air: Sky Strike'],
       p.hasShield && [key('shield'), 'Hold to block'],
@@ -88,37 +108,45 @@ export class PauseMenu extends Entity {
       p.hasConduit && [key('power'), 'Star Burst'],
       [key('eat'), 'Eat food'],
       [key('interact'), 'Talk · open · use'],
-      [key('weapons'), 'Weapons bag: pick your weapon'],
-      ['<kbd>Drag</kbd>', 'Look around · scroll to zoom'],
+      !touch && [key('weapons'), 'Pick your weapon'],
+      ['<kbd>Drag</kbd>', touch ? 'Look around' : 'Look around · scroll to zoom'],
       [key('quests'), 'All your quests'],
-      [key('map'), 'Map'],
+      !touch && [key('map'), 'Map'],
     ].filter(Boolean);
+    const focus = document.activeElement?.dataset.choice;
     const sound = game.sound?.muted ? 'Off' : 'On';
     this.el.innerHTML = `
       <div class="pause-card">
-        <div class="pause-title">Paused</div>
-        <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>${levelBlock}
-        <div class="pause-technique">
-          <strong>${p.weapon.name}</strong>
-          <span>${weaponHint(p.weapon, p)}</span>
-          ${moveHint(p)}
+        <div class="pause-main">
+          <div class="pause-header">
+            <div class="pause-title">Paused</div>
+            <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>
+          </div>
+          <div class="pause-buttons">
+            <button class="primary" data-choice="resume">Resume</button>
+            <button data-choice="save">Save &amp; load</button>
+            <button data-choice="map">Map</button>
+            <button data-choice="weapons">Weapons</button>
+            <button data-choice="look">Customize Bobert</button>
+            <button data-choice="controls">Controls</button>
+            <button data-choice="sound">Sound: ${sound}</button>
+            <button data-choice="music">Music: ${game.music?.enabled ? 'On' : 'Off'}</button>
+            <button data-choice="graphics">Graphics: ${game.graphics?.qualityLabel ?? 'Auto'}</button>
+            <button data-choice="suggest">Suggest a change</button>
+          </div>
+          ${levelBlock}
+          <div class="pause-technique">
+            <strong>${p.weapon.name}</strong>
+            <span>${weaponHint(p.weapon, p)}</span>
+            ${moveHint(p)}
+          </div>
         </div>
-        <div class="pause-buttons">
-          <button class="primary" data-choice="resume">Resume</button>
-          <button data-choice="map">Map</button>
-          <button data-choice="weapons">Weapons</button>
-          <button data-choice="save">Save &amp; load</button>
-          <button data-choice="look">Customize Bobert</button>
-          <button data-choice="controls">Controls</button>
-          <button data-choice="sound">Sound: ${sound}</button>
-          <button data-choice="music">Music: ${game.music?.enabled ? 'On' : 'Off'}</button>
-          <button data-choice="suggest">Suggest a change</button>
+        <div class="pause-help">
+          <div class="pause-subtitle">How to play</div>
+          <ul>${help.map(([k, what]) => `<li><span class="keys">${k}</span><span>${what}</span></li>`).join('')}</ul>
         </div>
-      </div>
-      <div class="pause-card pause-help">
-        <div class="pause-subtitle">How to play</div>
-        <ul>${help.map(([k, what]) => `<li><span class="keys">${k}</span><span>${what}</span></li>`).join('')}</ul>
       </div>`;
+    if (focus) this.el.querySelector(`[data-choice="${focus}"]`)?.focus();
   }
 
   choose(choice) {
@@ -135,6 +163,9 @@ export class PauseMenu extends Entity {
       this.render();
     } else if (choice === 'music') {
       game.music?.toggle();
+      this.render();
+    } else if (choice === 'graphics') {
+      game.graphics?.cycleQuality();
       this.render();
     } else if (choice === 'suggest') {
       this.close();

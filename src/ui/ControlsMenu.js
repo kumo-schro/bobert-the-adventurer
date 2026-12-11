@@ -15,7 +15,7 @@ export class ControlsMenu extends Entity {
     this.el = document.createElement('div');
     this.el.className = 'modal controls-menu hidden';
     document.body.append(this.el);
-    this.el.addEventListener('pointerdown', (e) => {
+    this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (!button) return;
       if (button.dataset.action) this.waitingFor = button.dataset.action;
@@ -46,6 +46,7 @@ export class ControlsMenu extends Entity {
 
   render() {
     const { bindings } = this.game.input;
+    const scroll = this.el.querySelector('.controls-list')?.scrollTop;
     this.el.innerHTML = `
       <div class="modal-header"><div class="modal-title">Controls</div></div>
       <p class="modal-message">${
@@ -66,6 +67,7 @@ export class ControlsMenu extends Entity {
         <button class="ghost" data-reset="1">Reset to default</button>
         <button class="primary" data-close="1">Done</button>
       </div>`;
+    if (scroll) this.el.querySelector('.controls-list').scrollTop = scroll;
   }
 
   update(_dt, game) {
@@ -73,7 +75,9 @@ export class ControlsMenu extends Entity {
     if (!this.isOpen) {
       if (input.wasPressed(...MENU_OPENERS) && !game.isUiOpen()) this.open();
     } else {
-      if (this.waitingFor) {
+      if (this.pendingClose) {
+        this.close();
+      } else if (this.waitingFor) {
         const code = [...input.pressed].find((c) => !RESERVED.has(c));
         if (code) {
           input.rebind(this.waitingFor, code);
@@ -83,10 +87,11 @@ export class ControlsMenu extends Entity {
           this.waitingFor = null;
           this.dirty = true;
         }
-      } else if (input.wasPressed('Escape', ...MENU_OPENERS) || this.pendingClose) {
+      } else if (input.wasPressed('Escape', ...MENU_OPENERS)) {
         this.close();
       }
       if (this.pendingReset) {
+        this.waitingFor = null;
         input.resetBindings(Object.fromEntries(ACTIONS.map((a) => [a.id, [...a.keys]])));
       }
     }

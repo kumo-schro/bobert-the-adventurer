@@ -322,3 +322,53 @@ test('looking around and switching windows never leave a click or movement queue
   });
   expect({ clicked, stuck, ...paused }).toEqual({ clicked: false, stuck: false, stopped: true, resumed: true });
 });
+
+test('on a phone: one active quest after loading, pause releases the stick, and swiping in the bag never equips', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGame(page, { checkpoint: 'boat', query: '&touch' });
+  const frame = () => page.evaluate(() => game.test.frame());
+  const click = async (selector) => {
+    await page.locator(selector).click();
+    await frame();
+  };
+  const quests = page.locator('.quest-entry:visible');
+  expect.soft(await quests.count(), 'completed quests stay out of the way').toBe(1);
+  const hud = await page.locator('.hearts').boundingBox();
+  const tracker = await page.locator('.quests').boundingBox();
+  expect.soft(hud.x + hud.width, 'the tracker leaves health visible').toBeLessThan(tracker.x);
+  // Pause with a second finger while still walking, then let go.
+  const stick = await page.locator('.stick').boundingBox();
+  await page.mouse.move(stick.x + stick.width / 2, stick.y + 12);
+  await page.mouse.down();
+  await frame();
+  await page.keyboard.press('Escape');
+  await frame();
+  expect.soft(await page.evaluate(() => game.input.held('forward')), 'pause lets go of the stick').toBe(false);
+  await page.mouse.up();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await click('.pause [data-choice="weapons"]');
+  const bag = page.locator('.shop:visible');
+  const before = await page.evaluate(() => game.player.weapon.id);
+  const button = bag.locator('.buy:enabled').last();
+  await button.scrollIntoViewIfNeeded();
+  await button.hover();
+  await page.mouse.down();
+  await frame();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await frame();
+  expect(await page.evaluate(() => game.player.weapon.id), 'dragging off a button cancels the tap').toBe(before);
+  await button.click();
+  await frame();
+  expect(await page.evaluate(() => game.player.weapon.id)).not.toBe(before);
+  await click('.shop:visible [data-close]');
+  // Trying to change a binding without a physical keyboard must still let us leave.
+  await click('.pause [data-choice="controls"]');
+  await frame(); // controls render on the first frame of the open menu
+  await click('.controls-menu [data-action="jump"]');
+  await click('.controls-menu [data-close]');
+  expect(await page.locator('.pause').isVisible(), 'Done returns to pause even when waiting for a key').toBe(true);
+  await click('.pause [data-choice="resume"]');
+  await frame();
+  expect(await page.evaluate(() => game.isUiOpen())).toBe(false);
+});

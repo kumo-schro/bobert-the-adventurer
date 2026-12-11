@@ -1,9 +1,58 @@
 import { Entity } from '../core/Entity.js';
-import { HEART, FOOD, BUFFS, MAGIC, DREAM, healthText } from '../config.js';
+import { HEART, BUFFS, MAGIC, DREAM, healthText } from '../config.js';
 import { keyName } from '../controls.js';
 import { icon } from './icons.js';
 
 const HEART_SVG = '<svg viewBox="0 0 16 14"><path d="M8 13.5 1.6 7.2A3.9 3.9 0 0 1 8 2.4a3.9 3.9 0 0 1 6.4 4.8Z"/></svg>';
+
+const SHAKE = [0, -5, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+
+/** A persistent action slot. Most frames change nothing, even during a cooldown. */
+class Slot {
+  constructor(parent, id, action) {
+    this.action = action;
+    this.el = document.createElement('div');
+    this.el.className = 'slot';
+    this.el.dataset.id = id;
+    this.el.innerHTML = '<div class="slot-icon"></div><span class="badge"></span><div class="cooldown hidden"></div><kbd></kbd><div class="slot-label"></div>';
+    this.icon = this.el.querySelector('.slot-icon');
+    this.badge = this.el.querySelector('.badge');
+    this.cooldown = this.el.querySelector('.cooldown');
+    this.key = this.el.querySelector('kbd');
+    this.label = this.el.querySelector('.slot-label');
+    parent.append(this.el);
+  }
+
+  update(bindings, name, label, { off = false, hot = false, badge = '', cooldown = 0 } = {}) {
+    this.el.classList.toggle('hidden', !name);
+    if (!name) return;
+    if (this.name !== name) {
+      this.name = name;
+      this.icon.innerHTML = icon(name);
+    }
+    const code = bindings[this.action][0];
+    if (this.code !== code) {
+      this.code = code;
+      this.key.textContent = keyName(code);
+    }
+    if (this.caption !== label) {
+      this.caption = label;
+      this.label.textContent = label;
+    }
+    if (this.count !== badge) {
+      this.count = badge;
+      this.badge.textContent = badge;
+    }
+    this.el.classList.toggle('off', !!off);
+    this.el.classList.toggle('hot', !!hot);
+    const fraction = Math.round(cooldown * 20) / 20;
+    if (fraction !== this.fraction) {
+      this.fraction = fraction;
+      this.cooldown.classList.toggle('hidden', fraction <= 0);
+      this.cooldown.style.setProperty('--cd', fraction);
+    }
+  }
+}
 
 /**
  * The HUD. Top left: health, level and xp, magic (once you have a magic conduit), coins and buffs.
@@ -36,15 +85,32 @@ export class StatusBar extends Entity {
     this.coinsEl = this.el.querySelector('.coins');
     this.coinCount = this.el.querySelector('.coin-count');
     this.buffsEl = this.el.querySelector('.buffs');
+    this.buffs = Object.entries(BUFFS).filter(([, buff]) => buff.icon).map(([id, buff]) => {
+      const el = document.createElement('span');
+      el.className = 'pill small hidden';
+      el.title = buff.name;
+      this.buffsEl.append(el);
+      return { id, el, icon: buff.icon };
+    });
 
     this.actionsEl = document.createElement('div');
     this.actionsEl.className = 'actions';
+    this.roll = new Slot(this.actionsEl, 'roll', 'dodge');
+    this.attack = new Slot(this.actionsEl, 'sword', 'swing');
+    this.shield = new Slot(this.actionsEl, 'shield', 'shield');
+    this.bow = new Slot(this.actionsEl, 'bow', 'bow');
+    this.burst = new Slot(this.actionsEl, 'burst', 'power');
+    this.food = new Slot(this.actionsEl, 'food', 'eat');
 
     this.follow = document.createElement('div');
     this.follow.className = 'follow-up hidden';
+    this.follow.innerHTML = '<kbd></kbd><span></span>';
+    this.followKey = this.follow.querySelector('kbd');
+    this.followMove = this.follow.querySelector('span');
     this.chargeEl = document.createElement('div');
     this.chargeEl.className = 'charge hidden';
     this.chargeEl.innerHTML = '<div class="charge-pips"></div>';
+    this.pips = this.chargeEl.firstElementChild;
 
     this.vignetteEl = document.createElement('div');
     this.vignetteEl.className = 'vignette';
@@ -64,32 +130,26 @@ export class StatusBar extends Entity {
     game.statusBar = this;
   }
 
-  restart(el, cls) {
-    el.classList.remove(cls);
-    void el.offsetWidth; // restart the animation
-    el.classList.add(cls);
-  }
-
   hurt() {
-    this.restart(this.vignetteEl, 'flash');
-    this.restart(this.heartsEl, 'shake');
+    this.vignetteEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+    this.heartsEl.animate(SHAKE, 350);
   }
 
   healed() {
-    this.restart(this.heartsEl, 'glow');
+    this.heartsEl.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], 500);
   }
 
   coinPop() {
-    this.restart(this.coinsEl, 'pop');
+    this.coinsEl.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], 300);
   }
 
   needMagic() {
-    this.restart(this.magicEl, 'shake');
+    this.magicEl.animate(SHAKE, 350);
   }
 
   /** Quick fade from black (used when going down the trapdoor and back up). */
   fade() {
-    this.restart(this.fadeEl, 'go');
+    this.fadeEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' });
   }
 
   showDefeated(on) {
@@ -105,13 +165,19 @@ export class StatusBar extends Entity {
     // Health: a heart for every three points; each heart shows how many thirds of it are left.
     if (p.health !== this.shown.health || p.maxHealth !== this.shown.maxHealth) {
       if (this.shown.health !== undefined && p.health > this.shown.health) this.healed();
-      this.heartsEl.innerHTML = p.maxHealth > 20 * HEART
-        ? `<b>♥ ${healthText(p.health)} / ${healthText(p.maxHealth)} health</b>`
-        : Array.from({ length: Math.ceil(p.maxHealth / HEART) }, (_, i) => {
-        const thirds = Math.max(0, Math.min(HEART, p.health - i * HEART));
-        const base = HEART_SVG.replace('<svg', '<svg class="heart-base"');
-        return `<span class="heart${thirds ? '' : ' empty'}">${base}<span class="heart-fill" style="width: ${(thirds / HEART) * 100}%">${HEART_SVG}</span></span>`;
-      }).join('');
+      if (p.maxHealth > 20 * HEART) {
+        this.heartsEl.textContent = `♥ ${healthText(p.health)} / ${healthText(p.maxHealth)} health`;
+      } else {
+        if (p.maxHealth !== this.shown.maxHealth) {
+          const base = HEART_SVG.replace('<svg', '<svg class="heart-base"');
+          this.heartsEl.innerHTML = `<span class="heart">${base}<span class="heart-fill">${HEART_SVG}</span></span>`.repeat(Math.ceil(p.maxHealth / HEART));
+          this.fills = this.heartsEl.querySelectorAll('.heart-fill');
+        }
+        this.fills.forEach((fill, i) => {
+          const thirds = Math.max(0, Math.min(HEART, p.health - i * HEART));
+          fill.style.width = `${thirds / HEART * 100}%`;
+        });
+      }
     }
     const low = !p.dead && p.health <= HEART && p.maxHealth > 2 * HEART; // one heart left (of more than two)
     this.vignetteEl.classList.toggle('low', low);
@@ -149,66 +215,54 @@ export class StatusBar extends Entity {
     }
 
     // Buffs from Barrett, Grayson and Pip, with the time they have left.
-    const left = (s) => (s >= 60 ? `${Math.ceil(s / 60)}m` : `${Math.ceil(s)}s`);
-    const buffs = Object.entries(p.buffs).map(([id, s]) => `<span class="pill small" title="${BUFFS[id].name}">${BUFFS[id].icon} ${left(s)}</span>`).join('');
-    if (buffs !== this.shown.buffs) this.buffsEl.innerHTML = buffs;
+    for (const buff of this.buffs) {
+      const s = p.buffs[buff.id];
+      const left = !s ? '' : s >= 60 ? `${Math.ceil(s / 60)}m` : `${Math.ceil(s)}s`;
+      if (left === buff.left) continue;
+      buff.left = left;
+      buff.el.classList.toggle('hidden', !left);
+      if (left) buff.el.textContent = `${buff.icon} ${left}`;
+    }
 
-    this.updateActions(game);
     this.updateCharge(game);
     const next = hidden || game.isUiOpen() ? '' : p.followUp;
     if (this.shownFollow !== next) {
       this.shownFollow = next;
       this.follow.classList.toggle('hidden', !next);
+      document.body.classList.toggle('follow-ready', !!next);
       if (next) {
         const bow = next === 'Volley';
         const key = keyName(game.input.bindings[bow ? 'bow' : 'swing'][0]);
-        const action = document.body.classList.contains('touch') ? (bow ? 'Bow' : 'Attack') : key;
-        this.follow.textContent = `${action}  ·  ${next}`;
+        this.followKey.textContent = game.touchControls ? (bow ? 'Bow' : 'Attack') : key;
+        this.followMove.textContent = next;
       }
     }
-    this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, buffs, level: p.level, xp: p.xp, smite };
+    if (!game.touchControls && !hidden) this.updateActions(game);
+    this.shown = { health: p.health, maxHealth: p.maxHealth, magic, coins: p.coins, level: p.level, xp: p.xp, smite };
   }
 
   /** The action bar: what you can do, and with which key. */
   updateActions(game) {
     const p = game.player;
-    const key = (action) => keyName(game.input.bindings[action]?.[0] ?? '?');
-    const slots = [];
-    const slot = (id, icon, label, action, { off = false, badge = '', badgeClass = '', hot = false, cooldown = 0 } = {}) =>
-      slots.push(
-        `<div class="slot${off ? ' off' : ''}${hot ? ' hot' : ''}" data-id="${id}"><div class="slot-icon">${icon}</div>${badge ? `<span class="badge${badgeClass ? ` ${badgeClass}` : ''}">${badge}</span>` : ''}${
-          cooldown > 0 ? `<div class="cooldown" style="--cd:${cooldown}"></div>` : ''
-        }<kbd>${key(action)}</kbd><div class="slot-label">${label}</div></div>`,
-      );
-    slot('roll', icon('roll'), p.hasDreamDash ? 'Dash' : 'Roll', 'dodge', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
-    const attack = p.classDef.attackLabel; // 'Sword', or a mage's 'Magic'
-    // A mage's button counts the bolts left, and shows the rest once they've all been used.
+    const keys = game.input.bindings;
+    const volley = this.shownFollow === 'Volley';
+    this.roll.update(keys, 'roll', p.hasDreamDash ? 'Dash' : 'Roll', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
+    const attack = p.classDef.attackLabel;
     const resting = p.casts && p.castsLeft <= 0;
-    slot('sword', icon(p.classDef.weaponIcon), p.knowsSpin ? `${attack} · hold` : attack, 'swing', {
-      hot: p.counterTimer > 0,
+    this.attack.update(keys, p.classDef.weaponIcon, p.knowsSpin ? `${attack} · hold` : attack, {
+      hot: p.counterTimer > 0 || (this.shownFollow && !volley),
       off: resting,
       badge: p.casts && !resting ? p.castsLeft : '',
-      badgeClass: 'casts',
-      cooldown: resting ? Math.round((p.castCooldown / p.castRestTime) * 20) / 20 : 0,
+      cooldown: resting ? p.castCooldown / p.castRestTime : 0,
     });
-    if (p.hasShield) slot('shield', icon('shield'), 'Block', 'shield', { off: p.swimming, hot: p.shielding });
-    if (p.hasBow) slot('bow', icon('bow'), p.bowTier >= 1 ? 'Bow · hold' : 'Bow', 'bow', { hot: p.drawing });
-    if (p.hasConduit) {
-      slot('burst', icon('burst'), 'Star Burst', 'power', {
-        off: p.magic < MAGIC.burstCost,
-        cooldown: Math.round((p.burstCooldown / DREAM.burstCooldown) * 20) / 20,
-        hot: p.shieldHits > 0,
-      });
-    }
-    if (p.food.length) {
-      const next = FOOD.menu.find((f) => f.id === p.food[0]);
-      slot('food', icon(next?.id ?? 'apple'), 'Eat', 'eat', { badge: p.food.length, off: p.health >= p.maxHealth });
-    }
-    const html = slots.join('');
-    if (html !== this.shownActions) {
-      this.actionsEl.innerHTML = html;
-      this.shownActions = html;
-    }
+    this.shield.update(keys, p.hasShield && 'shield', 'Block', { off: p.swimming, hot: p.shielding });
+    this.bow.update(keys, p.hasBow && 'bow', p.bowTier >= 1 ? 'Bow · hold' : 'Bow', { hot: p.drawing || volley });
+    this.burst.update(keys, p.hasConduit && 'burst', 'Star Burst', {
+      off: p.magic < MAGIC.burstCost,
+      cooldown: p.burstCooldown / DREAM.burstCooldown,
+      hot: p.shieldHits > 0,
+    });
+    this.food.update(keys, p.food[0], 'Eat', { badge: p.food.length, off: p.health >= p.maxHealth });
   }
 
   /** The power bow's charge: one pip per heart's worth of damage (HEART points). */
@@ -224,6 +278,7 @@ export class StatusBar extends Entity {
     this.shownMax = full;
     const count = Math.min(12, Math.ceil(full / HEART));
     const charged = dmg === full ? count : Math.min(count - 1, Math.ceil(dmg / full * count));
-    this.chargeEl.querySelector('.charge-pips').innerHTML = Array.from({ length: count }, (_, i) => `<span class="${i < charged ? 'on' : ''}"></span>`).join('');
+    if (this.pips.childElementCount !== count) this.pips.innerHTML = '<span></span>'.repeat(count);
+    for (let i = 0; i < count; i++) this.pips.children[i].classList.toggle('on', i < charged);
   }
 }

@@ -37,7 +37,8 @@ export class Shop extends Entity {
     this.el.className = 'modal shop hidden';
     document.body.append(this.el);
     this.isOpen = false;
-    this.el.addEventListener('pointerdown', (e) => {
+    // A finger can start scrolling on a buy button. Wait for a completed tap.
+    this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (button?.dataset.index) this.pendingBuy = Number(button.dataset.index);
       if (button?.dataset.close) this.pendingClose = true;
@@ -61,7 +62,7 @@ export class Shop extends Entity {
     this.message = typeof this.greeting === 'function' ? this.greeting.call(this.config, this.game.player) : this.greeting;
     this.titleText = typeof this.title === 'function' ? this.title.call(this.config, this.game.player) : this.title;
     this.mood = '';
-    this.render();
+    this.render(true);
     this.el.classList.remove('hidden');
     this.game.sound?.play('open');
   }
@@ -116,7 +117,8 @@ export class Shop extends Entity {
     this.render();
   }
 
-  render() {
+  render(opening = false) {
+    const scroll = opening ? 0 : this.el.querySelector('.shop-items').scrollTop;
     const { coins } = this.game.player;
     const button = (item) => {
       if (item.using) return 'Using';
@@ -125,7 +127,8 @@ export class Shop extends Entity {
       if (item.action) return item.buttonLabel ?? 'Go';
       return `<span class="coin"></span>${item.price}`;
     };
-    const anyPrices = this.items().some((item) => !item.action);
+    const items = this.items();
+    const anyPrices = items.some((item) => !item.action);
     this.el.innerHTML = `
       <div class="modal-header">
         <div class="modal-title">${this.titleText ?? this.title}</div>
@@ -133,7 +136,7 @@ export class Shop extends Entity {
       </div>
       <p class="modal-message ${this.mood}">${this.message}</p>
       <div class="shop-items">
-      ${this.items()
+      ${items
         .map(
           (item, i) => `${item.section ? `<div class="shop-section">${item.section}</div>` : ''}
         <div class="shop-item${item.owned && !item.use ? ' owned' : ''}${item.using ? ' using' : ''}${item.locked && !item.owned ? ' locked' : ''}">
@@ -150,6 +153,7 @@ export class Shop extends Entity {
         .join('')}
       </div>
       <div class="modal-footer"><button class="ghost" data-close="1"><kbd>Esc</kbd> Close</button></div>`;
+    if (scroll) this.el.querySelector('.shop-items').scrollTop = scroll;
   }
 
   update(_dt, game) {

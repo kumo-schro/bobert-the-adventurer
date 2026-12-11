@@ -15,9 +15,9 @@ const TIPS = [
   {
     id: 'move',
     when: (g) => g.elapsed > 1.5,
-    text: (k, touch) => (touch ? 'Move with the stick, and drag anywhere to look around.' : `Move with ${k('forward')}${k('left')}${k('back')}${k('right')}, and drag the mouse to look around.`),
+    text: (k, touch) => (touch ? 'Move with the stick. Drag the view to look around.' : `Move with ${k('forward')}${k('left')}${k('back')}${k('right')}, and drag the mouse to look around.`),
   },
-  { id: 'quest', when: (g) => g.elapsed > 9 && g.questLog.entries.size > 0, text: () => 'Your quest is in the top right. Follow its arrow!' },
+  { id: 'quest', when: (g) => g.elapsed > 9 && g.questLog.entries.size > 0, text: () => 'Follow the gold quest arrow. Tap the quest to see more.' },
   {
     id: 'fight',
     when: (g) => g.monsters.some((m) => m.aggro),
@@ -51,7 +51,7 @@ const TIPS = [
     id: 'swim',
     when: (g) => g.player.swimming,
     text: (k, touch, g) =>
-      `Swimming! Eels hide by the rocky spots in the sea, and their zap hurts a lot. Swim wide around the rocks, and keep moving when one rears up.${g.player.maxHealth <= 3 * HEART ? ' (A mage can zap them from the shore first!)' : ''}`,
+      `Eels hide by rocks. Swim around them to dodge their zap!${g.player.maxHealth <= 3 * HEART ? ' (A mage can zap them from the shore first!)' : ''}`,
   },
   { id: 'hurt', when: (g) => g.player.health < g.player.maxHealth && g.player.food.length > 0, text: (k, touch) => (touch ? 'Hurt? Tap the apple to eat.' : `Hurt? Press ${k('eat')} to eat some food.`) },
   { id: 'shield', when: (g) => g.player.hasShield, text: (k, touch, g) => `${touch ? 'Hold the shield button' : `Hold ${k('shield')}`} to block attacks with your ${g.player.casts ? 'magic ward' : g.player.classDef.attack === 'fists' ? 'guard' : 'shield'}.` },
@@ -73,7 +73,7 @@ export class Tips extends Entity {
 
   update(dt, game) {
     this.cooldown -= dt;
-    if (this.cooldown > 0 || game.isUiOpen() || game.player.dead || document.body.classList.contains('title-open')) return;
+    if (this.cooldown > 0 || game.questLog.toasts.length || game.bossBar.boss || game.isUiOpen() || game.player.dead || document.body.classList.contains('title-open')) return;
     const tip = TIPS.find((t) => !this.seen.has(t.id) && t.when(game));
     if (!tip) return;
     const key = (action) => `${keyName(game.input.bindings[action]?.[0] ?? '?')}`;
