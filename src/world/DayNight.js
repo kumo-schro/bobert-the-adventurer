@@ -19,8 +19,8 @@ const NIGHTTIME = {
   horizon: '#2e3570',
   sun: '#e8eeff', // the moon
   sunLight: '#9fb4ff',
-  hemiSky: '#5a6fb0',
-  hemiGround: '#2b3550',
+  hemiSky: '#869bda',
+  hemiGround: '#505b83',
 };
 const DUSK = '#ff9a6b';
 const NIGHTFALL = 0.555; // a little more day than night
@@ -45,6 +45,17 @@ export class DayNight extends Entity {
 
   onAdd(game) {
     game.dayNight = this;
+    this.game = game;
+  }
+
+  /** Rest at a crystal or at the inn. A new morning advances the forecast
+   * and renews the Lantern Charm just as a night outdoors does. */
+  rest(morning) {
+    const { game } = this;
+    if (morning) game.weather.newDay();
+    this.time = morning ? .08 : .66;
+    game.statusBar.fade();
+    game.sound.play('magic', { pitch: morning ? 1.2 : .8 });
   }
 
   get nightness() {
@@ -81,9 +92,9 @@ export class DayNight extends Entity {
       game.scene.fog?.color.copy(u.horizonColor.value);
     }
     if (lighting) {
-      lighting.sun.intensity = 2.65 * this.daylight + 0.45 * n; // a strong sun and softer sky light: clearer light and shade
+      lighting.sun.intensity = 2.65 * this.daylight + 0.68 * n; // a strong sun and softer sky light: clearer light and shade
       mix(DAYTIME.sunLight, NIGHTTIME.sunLight, n, lighting.sun.color).lerp(_a.set(DUSK), dusk * 0.4);
-      lighting.hemi.intensity = 1.35 * this.daylight + 0.75 * n;
+      lighting.hemi.intensity = 1.35 * this.daylight + 1.02 * n;
       mix(DAYTIME.hemiSky, NIGHTTIME.hemiSky, n, lighting.hemi.color);
       mix(DAYTIME.hemiGround, NIGHTTIME.hemiGround, n, lighting.hemi.groundColor);
     }

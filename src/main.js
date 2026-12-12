@@ -31,6 +31,7 @@ import { Intro, Ending, introSeen } from './ui/Cutscene.js';
 import { Underwater } from './world/Underwater.js';
 import { DreamWorld, DreamPortal } from './world/Dream.js';
 import { Wisp } from './entities/Wisp.js';
+import { Inn } from './world/Inn.js';
 import { Village } from './world/Village.js';
 import { CavePath } from './world/CavePath.js';
 import { Cave } from './world/Cave.js';
@@ -283,7 +284,7 @@ const afterMerchant = () => mainQuest.stage === 'complete';
 // The merchant's last quest, once Velizar is beaten: bring the Star of Tulane up from the Deep.
 const deepQuest = new DeepQuest(game, { deep, dive: diveSpot, requires: () => game.quests.velizar?.stage === 'complete' });
 const LATER = 60; // seconds before a villager has a new quest for you
-const houses = village.houses;
+const houses = village.houses.filter(h => h !== village.inn); // Keep the inn doorway clear when everyone wakes up.
 const nearestHouse = (spot) => [...houses].sort((a, b) => Math.hypot(a.door.x - spot.x, a.door.z - spot.z) - Math.hypot(b.door.x - spot.x, b.door.z - spot.z))[0];
 const merchant = game.add(
   new Npc({
@@ -828,6 +829,7 @@ game.add(new Npc({ name: FROST.fenn.name, look: LOOKS.angler, lines: FROST.fenn.
 
 // Ollie (new in town) stands by the village save point and tells you how it works.
 game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: freeSpotNear(villageSave.x + 2.2, villageSave.z), facing: Math.PI }));
+game.add(new Inn(village.inn));
 game.add(new Trail());
 game.add(new CavePath());
 

@@ -182,7 +182,7 @@ export class Game {
     this._last = now;
     this.advance(dt);
     // Paused menus are HTML. A static backdrop can stay on the canvas until a change.
-    const still = this.pauseMenu?.isOpen || this.guide?.isOpen;
+    const still = this.pauseMenu?.isOpen || this.guide?.isOpen || this.inn?.isOpen;
     if (still && this.pausedFrame && !this.redraw) {
       this.meter?.idle();
       return;
@@ -197,6 +197,7 @@ export class Game {
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
   render() {
+    if (this.inn?.isOpen) return this.inn.draw(this.renderer);
     this.graphics ??= new Graphics(this);
     this.foliage?.prepare(this);
     if (this.customizer?.isOpen) this.customizer.drawPortrait(this.graphics);
@@ -206,6 +207,13 @@ export class Game {
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
   advance(dt) {
     this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
+    if (this.inn?.isOpen) {
+      this.inn.update(dt, this);
+      this.sound.update(dt, this);
+      this.music.update(dt, this);
+      this.input.endFrame();
+      return;
+    }
     const pause = this.pauseMenu;
     if (pause?.isOpen || pause?.child) {
       // Only the open menus get time. This also preserves queued hits and the daylight clock.

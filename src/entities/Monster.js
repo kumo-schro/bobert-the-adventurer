@@ -458,7 +458,9 @@ export class Monster extends Entity {
   fly(dt, game = this.game) {
     if (this.stunTimer > 0) this.velocity.multiplyScalar(Math.exp(-3 * dt));
     const pos = this.object3d.position;
+    const { x, z } = pos;
     pos.addScaledVector(this.velocity, dt * this.speedScale);
+    this.avoid?.keepOutOfTower(pos, x, z);
     // Never into a hill or a cliff: fly up over it instead.
     if (game?.isWalkable(pos.x, pos.z)) pos.y = Math.max(pos.y, game.heightAt(pos.x, pos.z));
   }

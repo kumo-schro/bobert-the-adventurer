@@ -158,6 +158,7 @@ export function saveData(game) {
       trail: game.trail.save(),
       fieldGuide: game.guide.save(),
       echoTimes: structuredClone(game.arena.records),
+      innDisplay: game.inn.featured,
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
       boatBuilt: !!game.boat?.built,
@@ -264,6 +265,7 @@ function applyWorld(game, world) {
   game.crystals.visited = new Set(world.crystals ?? []);
   game.trail.load(world.trail);
   game.arena.records = world.echoTimes ?? {};
+  game.inn.restore(world.innDisplay);
   if (world.forgeBuilt && !FORGE_SHOP.forgeBuilt) {
     FORGE_SHOP.forgeBuilt = true;
     FORGE_SHOP.onBuilt?.(); // the forge's big new wing

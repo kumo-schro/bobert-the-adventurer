@@ -38,7 +38,7 @@ test('the first songbird leaves the quest alone and remembers its gift after loa
   expect(replay.earned).toBe(0);
 });
 
-test('the flock sings together after a visit to each nest, in any order', async ({ page }) => {
+test('the flock sings in discovery order and its trophy stays on display at the inn', async ({ page }) => {
   await openGame(page, { checkpoint: 'isle', cls: 'mage' });
   const results = await page.evaluate(() => {
     const t = game.test;
@@ -70,4 +70,70 @@ test('the flock sings together after a visit to each nest, in any order', async 
   expect(last.singers).toEqual(results.visits.map((v) => v.id));
   expect(last.gift).toBeGreaterThan(results.visits[0].gift);
   expect(results.clue).toContain('whole flock');
+
+  // Walk from the last nest to the inn. The room is built on the first visit.
+  const visit = await page.evaluate(async () => {
+    const { test: t, inn, player } = game;
+    t.press('map');
+    const unloaded = !inn.room;
+    const { x, z } = inn.door;
+    t.walkTo(x, z, { within: 1.2, seconds: 7 });
+    t.press('interact');
+    if (!inn.isOpen) return { at: player.object3d.position.toArray(), prompt: game.dialog.promptEl.textContent };
+    await inn.ready;
+    const time = game.elapsed;
+    t.step(2);
+    return { unloaded, stopped: time === game.elapsed, open: inn.isOpen };
+  });
+  expect(visit).toEqual({ unloaded: true, stopped: true, open: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => game.test.render());
+  const room = page.locator('.inn');
+  const stand = room.locator('[data-do=display]');
+  const owl = room.locator('[data-trophy=hush]');
+  const bird = room.locator('[data-trophy=birds]');
+  await owl.click();
+  await expect(stand).toBeHidden();
+  await page.evaluate(() => game.test.render());
+  const position = await bird.boundingBox();
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => { game.test.frame(); game.test.render(); });
+  // The shelf stays under the player's finger and Enter plays the current
+  // trophy, even if focus was on a different button before using the arrows.
+  expect(Math.abs((await bird.boundingBox()).y - position.y)).toBeLessThan(2);
+  expect(await bird.evaluate(button => document.activeElement === button)).toBe(true);
+  await page.keyboard.press('Enter');
+  const notes = await page.evaluate(() => {
+    const j = game.inn.jingle;
+    game.test.step(2.5);
+    return j && !game.inn.jingle && j.notes.slice(0, j.next).map(b => b.id);
+  });
+  expect(notes).toEqual(last.singers);
+  await stand.click();
+  await room.locator('[data-do=dusk]').click();
+  await page.evaluate(() => game.test.step(.2));
+  expect(await page.evaluate(() => game.dayNight.isNight && game.inn.display?.visible)).toBe(true);
+  const { after } = await saveAndLoad(page);
+  expect(after.world.innDisplay).toBe('birds');
+  const stayed = await page.evaluate(async () => {
+    const { inn, test: t } = game;
+    await inn.ready;
+    // Give everyone a chance to go to bed, including the nearby villagers.
+    t.step(12, () => t.find('Elda').asleep);
+    const visible = inn.display?.visible;
+    t.press('interact');
+    t.render();
+    return visible && inn.chosen === 'birds' && inn.isOpen;
+  });
+  expect(stayed).toBe(true);
+  await room.locator('[data-do=morning]').click();
+  expect(await page.evaluate(() => {
+    const t = game.test;
+    t.step(.3);
+    if (game.inn.isOpen || game.dayNight.isNight || t.find('Elda').asleep) return false;
+    const { x, z } = game.inn.door;
+    const walk = t.walkTo(x, z, { within: .2, seconds: 1 });
+    t.press('interact');
+    return walk.arrived && game.inn.isOpen;
+  }), 'a villager waking up should leave the doorway clear').toBe(true);
 });

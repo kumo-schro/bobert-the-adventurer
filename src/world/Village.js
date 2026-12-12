@@ -104,6 +104,7 @@ export class Village extends Entity {
         door: { x: house.center.x + house.front.x * (hd + 1.3), z: house.center.z + house.front.z * (hd + 1.3) },
         front: house.front,
       });
+      if (i === 3) this.inn = this.houses.at(-1); // purple roof facing the well
     }
 
     const stall = this.place(marketStall, stallAngle, VILLAGE.plazaRadius + 4, undefined, "the merchant's market stall");

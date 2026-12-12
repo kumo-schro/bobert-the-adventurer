@@ -76,6 +76,8 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 ## Chapter 1: The village in danger
 *Checkpoint: `start`*
 - **The Songbird Trail** begins beside the village well. Whistle at a nest to learn its note. The map offers clues to birds around the sea tower, jungle, dream, volcano, Deep and Tulane as those places open up. Each bird you find adds its own voice to the tune in the order you met them. The seventh brings the flock together. Each discovery earns 4 coins, the last earns 30, and you can play the tune again at any nest.
+- **Crestview Inn** is the purple-roofed house facing the well. Bobert can wait for dusk or sleep until morning. These rests keep the last save crystal as his return point.
+- Two shelves in Bobert’s room hold ten keepsakes. Look at an empty spot for a clue. Defeat the Gelationus Slime, Charibdis, the Viniac, Thomage, Velizar, King Stuart and the Hush for seven of them. The tower crystal, Pella’s Lantern Fair and the seven songbirds earn the other three. Tap a keepsake to hear its sound. The songbird sings the order you found the flock in. Choose one treasure to put on the stand outside, where it’ll still be waiting the next time you play.
 - The soldiers leave Bobert in a village of stone houses on a big island with bays and headlands. Walk straight ahead to find the merchant under the striped awning.
 - Up a lane north of the road to the dock is **Willowby**, a little village of six houses round a well. Its villagers (**Mabel**, **Tobias**, **Wren**, **Felix**, **Daisy** and **Rosie**) chat with Bobert and go to bed at night like everyone else.
 - The merchant waits at the market stall and says:
@@ -135,7 +137,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - Finn asks Bobert to fetch the mystery crystal from the top of a huge tower on an island out at sea.
 - Bobert jumps off the dock and swims there, underwater, past lots of sharks and a few electric eels.
 - After talking to Finn once, Bobert can swim from any beach.
-- Stone gargoyles guard the tower's spiral stairs.
+- Stone gargoyles guard the tower's spiral stairs. They fly around the outside of the tower to reach you. Duck behind stone to break their line of sight before they mark a spot to strike.
 - Bobert brings the crystal back, and Finn lets him keep it.
 - Pip, who collects crystals, gasps when he sees it. He tells Bobert about Old Man Keegan, who lives under the old trapdoor by the road, and opens a crystal shop: a little stall on the plaza, where he works from then on.
   - **Heart Crystal** (80 coins): 1 more max health, up to 2 of them.

@@ -257,7 +257,7 @@ export class MapScreen extends Entity {
     const game = this.game;
     const p = game.player;
     const marks = [
-      { x: 0, z: 0, label: 'Crestview' },
+      { x: 0, z: 0, label: 'Crestview & Inn' },
       { ...PLACES.hamlet, label: 'Willowby' },
       game.dock && { x: game.dock.end, z: game.dock.z, label: 'Dock' },
       { ...PLACES.cave, label: 'Cave' },

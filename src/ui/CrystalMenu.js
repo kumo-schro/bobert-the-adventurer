@@ -38,20 +38,14 @@ export class CrystalMenu extends Shop {
 
   choices() {
     const game = this.game;
-    const rest = (morning) => {
-      if (morning) game.weather.newDay();
-      game.dayNight.time = morning ? .08 : .66;
-      game.statusBar.fade();
-      game.sound.play('magic', { pitch: morning ? 1.2 : .8 });
-    };
     const list = [];
     if (!game.dayNight.isNight) list.push({
       name: 'Wait for dusk', description: 'See the stars and listen for bats.', icon: '🌙', action: true,
-      price: 0, buttonLabel: 'Rest', buy: () => rest(false),
+      price: 0, buttonLabel: 'Rest', buy: () => game.dayNight.rest(false),
     });
     list.push({
       name: 'Sleep until morning', description: 'A new day and a fresh forecast.', icon: '☀️', action: true,
-      price: 0, buttonLabel: 'Rest', buy: () => rest(true),
+      price: 0, buttonLabel: 'Rest', buy: () => game.dayNight.rest(true),
     });
     if (this.here.stop) for (const dest of this.stops) {
       if (dest === this.here) continue;

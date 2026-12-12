@@ -88,17 +88,48 @@ export class TowerIsland extends Entity {
     }
   }
 
-  /** Moves a flying thing at `pos` out of the tower's walls (it can still fly over the roof). */
-  keepOutOfTower(pos, radius) {
-    if (pos.y > TOP + 0.3) return;
-    const dx = pos.x - this.center.x;
-    const dz = pos.z - this.center.z;
+  /** If stone blocks the way, head for a point outside the next bend. The
+   * same line of sight prevents a perched statue striking through the roof. */
+  routeFlight(pos, goal) {
+    const dx = goal.x - pos.x, dz = goal.z - pos.z;
+    const samples = Math.ceil(Math.hypot(dx, dz) / (CELL * .75));
+    for (let i = 1; i < samples; i++) {
+      const t = i / samples;
+      const floor = this.towerHeightAt(pos.x + dx * t, pos.z + dz * t);
+      if (floor === null || floor <= pos.y + (goal.y - pos.y) * t + .05) continue;
+      const { x, z } = this.center;
+      const at = Math.atan2(pos.z - z, pos.x - x);
+      const turn = Math.atan2(goal.z - z, goal.x - x) - at;
+      const around = at + THREE.MathUtils.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -.55, .55);
+      const outside = TOWER_RADIUS + STAIR_WIDTH + 1;
+      const y = goal.y >= TOP ? Math.max(TOP + 1.5, goal.y) : goal.y;
+      goal.set(x + Math.cos(around) * outside, y, z + Math.sin(around) * outside);
+      return true;
+    }
+    return false;
+  }
+
+  /** Resolve a sideways impact before the generic hill check can lift a
+   * gargoyle to the top of the column. It can still fly up over a step. */
+  keepOutOfTower(pos, prevX, prevZ) {
+    if (pos.y >= TOP + 1) return;
+    const dx = pos.x - this.center.x, dz = pos.z - this.center.z;
     const d = Math.hypot(dx, dz);
-    const min = TOWER_RADIUS + radius;
-    if (d >= min) return;
-    const s = d > 0.001 ? min / d : 0;
-    pos.x = this.center.x + (s ? dx * s : min);
-    pos.z = this.center.z + (s ? dz * s : 0);
+    const min = TOWER_RADIUS + CELL;
+    if (d > 0 && d < min && pos.y < TOP && Math.hypot(prevX - this.center.x, prevZ - this.center.z) >= min - .01) {
+      pos.x = this.center.x + dx * min / d;
+      pos.z = this.center.z + dz * min / d;
+    }
+    const limit = pos.y + STEP_HEIGHT;
+    if ((this.towerHeightAt(pos.x, pos.z) ?? -Infinity) <= limit) return;
+    // Slide along the free edge. Rolling back both axes traps a diving
+    // statue on the corner of its stair, high above a player at the foot.
+    if ((this.towerHeightAt(prevX, pos.z) ?? -Infinity) <= limit) pos.x = prevX;
+    else if ((this.towerHeightAt(pos.x, prevZ) ?? -Infinity) <= limit) pos.z = prevZ;
+    else {
+      pos.x = prevX;
+      pos.z = prevZ;
+    }
   }
 
   /** On the island (keeping off the wet beach edge like the main island does)? */

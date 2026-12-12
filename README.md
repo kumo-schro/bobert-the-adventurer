@@ -22,6 +22,8 @@ npm run check    # build + tests + a check of the production build (run before d
 
 Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait to learn how to dodge, which attacks work and what your current gear can do. A star marks a victory. Pick a question mark for a clue about where to look next.
 
+**Crestview Inn** has a purple roof by the village well. Press **T** to go inside. Rest until morning or dusk, tap a trophy to hear it play or check an empty spot for a clue. You can put a favorite on the stand outside. Resting keeps your last save crystal as your return point.
+
 **After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. A songbird by the well in Crestview starts a separate hunt across the islands.
 
 **Rematch a boss** at the Echo Arena, west of the beach road. Any Amberfall crystal can take you there. Press **T** at the drum and choose a rival you’ve beaten. Try for a personal best with each path or a star for winning without taking a hit. Leave the ring to stop. Saving during practice puts you back at the drum with your original supplies.
@@ -104,7 +106,7 @@ src/
                        blocks) + textured voxel materials
     collision.js       Circle, box and grid colliders, pushOut() and colliderAt()
   world/               Scenery: Sky, Lighting, Ground, Water, Mountains, Clouds, Village,
-                       Cave (mountain + tunnels), StoneCircle (puzzle), Forest, Flowers,
+                       Inn (trophy room), Cave (mountain + tunnels), StoneCircle (puzzle), Forest, Flowers,
                        Dock (where you jump in to swim), Road (town to dock), TowerIsland (tower +
                        spiral stairs), SmallIsland, CharibdisCave (locked sea cave), Cellar
                        (Keegan's room under the trapdoor), DayNight (lighting cycle),
@@ -116,14 +118,14 @@ src/
   entities/            Player, Npc (townsfolk), Monster (base) -> Slime, Spider, Shark, Eel (and
                        the sea serpent), Kraken, Gargoyle, Charibdis, JungleMonsters (FlyTrap,
                        Snake, Gorilla, Frog, Panther, Vine (the Viniac), OakFighter), JacksonFighter,
-                       LavaMonster, Velizar (the dragon), FireMonsters, KingStuart (+ TulaneGuard), SavePoint, Wisp, Familiar (a summoner's spirit); Boat, Arrow, MagicBolt, effects (fire, ice and lightning: what bolts and weapons do besides damage), Trapdoor, Chest,
+                       LavaMonster, Velizar (the dragon), FireMonsters, FrostMonsters, KingStuart (+ TulaneGuard), SavePoint, Wisp, Familiar (a summoner's spirit); Boat, Arrow, MagicBolt, effects (fire, ice and lightning: what bolts and weapons do besides damage), Trapdoor, Chest,
                        Collectible, Pickup (coins and health that fly to you), Artifact, Particles, Butterflies, CameraRig
   quest/               Quest (base, with `requires` / `after` for quest chains), ArtifactQuest (main),
                        sideQuests (find things, hunt, puzzle, deliveries, crystal, Charibdis, jungle,
-                       the masters' duels, the Viniac, dream quests, Velizar)
+                       the masters' duels, the Viniac, dream quests, Velizar), LanternFair, frostQuests
   saves.js             Saved games in the browser (what's saved, and setting a fresh game up from a save)
   models/              Voxel model recipes: trees, buildings, character, people (outfits), gear
-  ui/                  TitleScreen, PauseMenu (Esc), MapScreen (M), Dialog (+ "Press T" prompts), QuestLog (quest tracker
+  ui/                  TitleScreen, PauseMenu (Esc), FieldGuide, MapScreen (M), Dialog (+ "Press T" prompts), QuestLog (quest tracker
                        + toasts), StatusBar (health, magic, coins, and the action bar), BossBar,
                        FloatingText (damage numbers), Shop, ControlsMenu, DebugMenu (only when running locally), Suggestions
                        (click on something and suggest a change), SaveMenu (saved games), Customizer

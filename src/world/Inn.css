@@ -1,0 +1,116 @@
+/* The room shares the world canvas. Only the shelf labels and controls are HTML. */
+body.at-inn > :not(#app, .inn) {
+  visibility: hidden !important;
+}
+body.at-inn #app { pointer-events: none; }
+.inn {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 8px;
+  padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  color: #fff9ec;
+  background: radial-gradient(ellipse at 50% 46%, transparent 52%, #090f2b92);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.inn button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: 600 1rem/1.1 var(--heading);
+  cursor: pointer;
+}
+.inn button[hidden] { display: none; }
+.inn button:focus-visible { outline: 3px solid #7df2ff; outline-offset: 3px; }
+.inn header, .inn footer { width: min(100%, 860px); margin: 0 auto; }
+.inn header { display: flex; align-items: center; gap: 14px; }
+.inn header div { margin-right: auto; }
+.inn header span { color: #ffdb6e; font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+.inn h2 { font: 600 clamp(22px, 4vmin, 33px)/1.02 var(--heading); margin: 2px 0; }
+.inn-count { padding: 8px 14px; border-radius: 28px; background: #263d63; color: #a6f8ed; font: 500 17px var(--heading); }
+.inn button[data-do=close] { font-size: 32px; color: white; background: #33496b; height: 44px; width: 44px; }
+.inn-stage { position: relative; display: grid; place-items: center; min-height: 0; }
+.inn [data-trophy] {
+  position: absolute;
+  width: var(--slot);
+  height: calc(var(--slot) * 1.23);
+  transform: translate(-50%, -50%);
+  border-radius: calc(var(--slot) * .12);
+}
+.inn [data-trophy][aria-current=true] { border-color: #ffe989; box-shadow: 0 0 10px #ffce57ae, inset 0 0 9px #ffe57980; }
+.inn [data-trophy] span { color: #f6eaffbc; font: 600 calc(var(--slot) * .45) var(--heading); }
+.inn [data-trophy].featured::before {
+  content: '★';
+  position: absolute;
+  top: 0;
+  right: 1px;
+  color: #ffdc55;
+  font-size: clamp(13px, calc(var(--slot) * .24), 26px);
+  text-shadow: 0 2px #642341;
+}
+.inn footer { display: grid; gap: 12px; }
+.inn-card {
+  display: grid;
+  grid-template-columns: 48px 1fr 48px;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  background: var(--cream);
+  padding: 12px;
+  border: 3px solid #ffcf72;
+  border-radius: 20px;
+  box-shadow: 0 4px #8c4c2d;
+  text-align: center;
+  min-height: 101px;
+}
+.inn h3 { font: 600 24px/1.1 var(--heading); margin: 0 0 4px; }
+.inn p { font-size: 16px; line-height: 1.3; margin: 0 auto; max-width: 600px; }
+.inn .inn-card button { background: #efe0bd; border-radius: 50%; width: 44px; height: 44px; font-size: 34px; }
+.inn-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.inn-actions button { padding: 8px 18px; min-height: 42px; background: #315487; box-shadow: 0 4px #19274c; }
+.inn button[data-do=display] { background: #ffce4d; color: var(--ink); box-shadow: 0 4px #b97923; }
+.inn button[data-do=morning] { background: #496fe1; box-shadow: 0 4px #263888; }
+.inn button:active { filter: brightness(.89); }
+@media (hover: hover) {
+  .inn button:hover { filter: brightness(1.13); }
+  .inn [data-trophy]:hover { background: #fff29d26; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .inn { grid-template-rows: auto min(66vw, 44%) auto; gap: 14px; }
+  .inn header { gap: 8px; }
+  .inn-count { font-size: 14px; padding: 7px 9px; }
+  .inn header span { font-size: 10px; }
+  .inn h3 { font-size: 21px; }
+  .inn p { font-size: 14px; }
+  .inn-card { padding: 10px 5px; gap: 4px; grid-template-columns: 37px 1fr 37px; min-height: 132px; }
+  .inn .inn-card button { width: 36px; height: 40px; }
+  /* Don't move the shelf when a locked trophy hides the display action. */
+  .inn-actions { min-height: 94px; align-content: flex-start; }
+  .inn-actions button { flex: 1; font-size: 15px; padding: 8px 6px; }
+  .inn button[data-do=display] { order: 1; flex-basis: 100%; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .inn { grid-template-columns: minmax(0, 1fr) min(34vw, 300px); grid-template-rows: auto minmax(0, 1fr); padding: 7px 12px 11px; }
+  .inn header { grid-column: 1 / 3; width: 100%; }
+  .inn header div { display: flex; align-items: center; gap: 12px; }
+  .inn h2 { font-size: 21px; }
+  .inn button[data-do=close] { width: 36px; height: 36px; }
+  .inn-count { font-size: 14px; padding: 5px 9px; }
+  .inn footer { align-self: center; gap: 8px; max-height: 100%; overflow: auto; padding: 4px 4px 7px; }
+  .inn-card { min-height: 100px; gap: 4px; grid-template-columns: 32px 1fr 32px; padding: 7px 4px; border-width: 2px; border-radius: 14px; }
+  .inn .inn-card button { font-size: 24px; width: 31px; height: 36px; }
+  .inn h3 { font-size: 18px; }
+  .inn p { font-size: 13px; }
+  .inn-actions { flex-direction: column; gap: 7px; }
+  .inn-actions button { min-height: 34px; padding: 5px; font-size: 14px; }
+}

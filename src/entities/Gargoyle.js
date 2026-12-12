@@ -5,6 +5,7 @@ import { monsterStats } from '../data/db.js';
 
 const STONE = '#8d8f96';
 const DARK = '#5f6268';
+const goal = new THREE.Vector3();
 
 /**
  * A little stone gargoyle perched on the sea tower. Sits still like a statue until you come
@@ -63,19 +64,17 @@ export class Gargoyle extends Monster {
     const pos = this.object3d.position;
     const player = game.player;
     const p = player.object3d.position;
-    const target = new THREE.Vector3(p.x, p.y + 1, p.z);
-    const toTarget = target.clone().sub(pos);
-    const dist3 = toTarget.length();
+    goal.set(p.x, p.y + 1, p.z);
     this.retreatTimer -= dt;
-    this.awake = this.chasing({ ...toPlayer, dist: dist3 }, this.stats.notice);
-    if (this.awake && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'target' })) return;
+    const dist = pos.distanceTo(goal);
+    this.awake = this.chasing({ ...toPlayer, dist }, this.stats.notice);
+    const attacking = this.awake && this.retreatTimer <= 0;
+    if (!this.awake) goal.copy(this.home);
+    else if (!attacking) goal.set(pos.x - toPlayer.x * 3, pos.y + 2, pos.z - toPlayer.z * 3);
+    const detour = this.avoid?.routeFlight(pos, goal);
+    if (attacking && !detour && dist <= this.stats.specialRange && this.tryMove(toPlayer, { shape: 'target' })) return;
 
-    let goal;
-    if (!this.awake) goal = this.home;
-    else if (this.retreatTimer > 0) goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 2, -toPlayer.z * 3));
-    else goal = target;
-
-    const to = goal.clone().sub(pos);
+    const to = goal.sub(pos);
     const d = to.length();
     if (d < 0.1) {
       this.velocity.set(0, 0, 0);
@@ -90,7 +89,6 @@ export class Gargoyle extends Monster {
   }
 
   animate(dt, game) {
-    this.avoid?.keepOutOfTower(this.object3d.position, 0.35);
     const perched = !this.awake && this.object3d.position.distanceTo(this.home) < 0.2;
     for (const eye of this.eyes) eye.material.emissiveIntensity = this.awake ? 1 : 0;
     this.flap += dt * (perched ? 0 : 14);

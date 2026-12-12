@@ -3,7 +3,7 @@
 // arrive. (Home, at the start of a new adventure: start.spec.js.)
 import { test, expect, openGame } from './helpers.js';
 
-test('a snake turns toward its prey and a flying monster clears a hill', async ({ page }) => {
+test('a snake faces its prey and flyers clear hills and the tower stairs', async ({ page }) => {
   await openGame(page);
   const r = await page.evaluate(async () => {
     const { NightBat } = await import('/src/entities/NightBat.js');
@@ -50,6 +50,40 @@ test('a snake turns toward its prey and a flying monster clears a hill', async (
   expect(r.climb).toBeGreaterThan(1.5);
   expect(r.nearestTop, `the bat came over the hill: ${JSON.stringify(r)}`).toBeLessThan(4);
   expect(r.deepest, JSON.stringify(r)).toBeGreaterThan(-0.05);
+
+  const flight = await page.evaluate(() => {
+    // Lure the lower statues up the spiral. A single frame mustn't carry
+    // a gargoyle through the wall to the roof, or leave it under a stair.
+    const t = game.test, tower = game.towerIsland, c = tower.center;
+    const birds = game.monsters.filter(m => m.avoid === tower);
+    const last = birds.map(m => m.object3d.position.clone());
+    let jump = 0, buried = false, pursued = false;
+    const follow = () => birds.forEach((m, i) => {
+      const v = m.object3d.position;
+      jump = Math.max(jump, v.y - last[i].y);
+      buried ||= v.y < game.heightAt(v.x, v.z) - .05;
+      pursued ||= m.awake && m.home.distanceTo(v) > 1;
+      last[i].copy(v);
+    });
+    t.watchers.add(follow);
+    // On the beach beside the first ledge, the lowest statue has to go
+    // around the outside of the stair to reach Bobert.
+    t.teleport(c.x + .72, c.z - 7.97);
+    const lowest = birds.reduce((a, b) => a.home.y < b.home.y ? a : b);
+    const descended = t.step(8, () => lowest.object3d.position.y < game.player.object3d.position.y + 3);
+    for (const spot of tower.gargoyleSpots.filter(s => s.y < tower.crystalSpot.y)) {
+      const angle = Math.atan2(spot.z - c.z, spot.x - c.x) + 1.34;
+      const radius = Math.hypot(spot.x - c.x, spot.z - c.z) + .65;
+      t.teleport(c.x + radius * Math.cos(angle), c.z + radius * Math.sin(angle));
+      t.step(6);
+    }
+    t.watchers.delete(follow);
+    return { jump, buried, pursued, descended };
+  });
+  expect(flight.pursued).toBe(true);
+  expect(flight.descended, 'a stair corner should not pin the gargoyle').toBe(true);
+  expect(flight.buried).toBe(false);
+  expect(flight.jump, 'the flight should be continuous').toBeLessThan(1.1);
 });
 
 // Each place: how to get there (run in the page), how far to walk off from where you arrive, and
