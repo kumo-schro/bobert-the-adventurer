@@ -29,6 +29,10 @@ import characters from './characters.json';
 export const DB = { monsters, weapons, dialogue, characters };
 
 const statProxies = new Map();
+// Instances of one family (slimes, golems, ...) share a class. Use the
+// database key to distinguish them, including local and boss variants.
+const monsterIds = new WeakMap();
+export const monsterId = (stats) => monsterIds.get(stats);
 
 /**
  * A monster's stats by id (a key in monsters.json). Reading a stat always gives the latest value;
@@ -54,6 +58,7 @@ export function monsterStats(id) {
         },
       ),
     );
+    monsterIds.set(statProxies.get(id), id);
   }
   return statProxies.get(id);
 }

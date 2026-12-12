@@ -3,7 +3,8 @@ import { Entity } from '../core/Entity.js';
 import { pushOut } from '../core/collision.js';
 import { part, mergeParts, disposeModel } from '../models/character.js';
 import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART, healthText } from '../config.js';
-import { monsterStats } from '../data/db.js';
+import { monsterId, monsterStats } from '../data/db.js';
+import { FIELD_GUIDE } from '../data/fieldGuide.js';
 import { MonsterMove, clearPath } from './MonsterMove.js';
 import { Pickup } from './Pickup.js';
 
@@ -141,7 +142,8 @@ export class Monster extends Entity {
     this.velocity = new THREE.Vector3();
     this.onGround = true;
     this.stunTimer = 0;
-    this.weakTo = [];
+    this.species = monsterId(stats);
+    this.weakTo = FIELD_GUIDE[this.species]?.weakTo ?? [];
     this.downTimer = 0;
     this.steadyTimer = 0;
     this.special = null;
@@ -500,6 +502,7 @@ export class Monster extends Entity {
     // Bosses stand their ground: a hit only makes them flinch, so you can't keep them stuck.
     const knockback = (how.knockback ?? ALL.otherKnockback) * (this.boss ? ALL.bossKnockback : 1);
     this.health -= damage;
+    game.guide?.record(this, this.health <= 0);
     this.lastHitAt = game.elapsed;
     const cue = topple && this.health > 0 ? 'Down! ' : weak ? 'Weak spot! ' : open ? 'Open! ' : '';
     game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + healthText(damage), cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');

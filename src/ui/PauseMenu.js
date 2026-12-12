@@ -124,6 +124,7 @@ export class PauseMenu extends Entity {
             <button data-choice="save">Save &amp; load</button>
             <button data-choice="map">Map</button>
             <button data-choice="weapons">Weapons</button>
+            <button data-choice="guide">Field guide</button>
             <button data-choice="look">Customize Bobert</button>
             <button data-choice="controls">Controls</button>
             <button data-choice="sound">Sound: ${sound}</button>
@@ -151,6 +152,7 @@ export class PauseMenu extends Entity {
     game.sound?.play('click');
     if (choice === 'resume') this.close();
     else if (choice === 'map') this.openChild(game.map);
+    else if (choice === 'guide') this.openChild(game.guide);
     else if (choice === 'weapons') this.openChild(game.weaponBag);
     else if (choice === 'save') this.openChild(game.saveMenu);
     else if (choice === 'look') this.openChild(game.customizer);

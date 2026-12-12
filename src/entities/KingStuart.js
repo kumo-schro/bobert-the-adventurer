@@ -21,7 +21,6 @@ const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b1f', transpar
 export class KingStuart extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: S, radius: 0.7, barHeight: 2.9, colors: ['#ffcf3f', '#c0392b', '#ffffff'], touchDamage: false });
-    this.weakTo = ['spin', 'slam'];
     this.boss = 'King Stuart';
     this.model = createCharacter(LOOKS.king.colors);
     LOOKS.king.decorate(this.model);
@@ -205,7 +204,6 @@ export class KingStuart extends Monster {
 export class TulaneGuard extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: GUARD, radius: 0.5, barHeight: 2.3, colors: ['#2f5fb8', '#b0b6bd', '#ffcf3f'] });
-    this.weakTo = ['kick', 'bash', 'storm'];
     this.model = createCharacter(LOOKS.soldier.colors);
     LOOKS.soldier.decorate(this.model);
     this.body.add(this.model.root);

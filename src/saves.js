@@ -155,6 +155,7 @@ export function saveData(game) {
       windmill: { ...game.windmill.scores },
       lanternDay: game.fair.spentDay,
       trail: game.trail.save(),
+      fieldGuide: game.guide.save(),
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
       boatBuilt: !!game.boat?.built,
@@ -184,6 +185,7 @@ function apply(game, data) {
   game.questLog.toast = () => {}; // no "you got..." messages while everything is put back
   try {
     applyPlayer(game, data.player);
+    game.guide.load(data.world.fieldGuide);
     applyQuests(game, upgradeQuests(data));
     applyWorld(game, data.world);
     placePlayer(game, data.player);

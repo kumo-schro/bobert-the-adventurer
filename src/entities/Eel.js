@@ -29,7 +29,6 @@ export class Eel extends Monster {
       colors: [k.green, '#ffe94a', '#ffffff'],
       aquatic: true,
     });
-    this.weakTo = ['thrust', 'ice'];
     this.kind = k;
     this.scale = scale;
     if (kind === 'serpent') this.boss = 'The Sea Serpent';

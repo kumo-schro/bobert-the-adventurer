@@ -914,6 +914,10 @@ body.paused :is(.hud, .quests, .toasts, .banner, .actions, .charge, .follow-up, 
   line-height: 1.15;
 }
 
+.pause-buttons [data-choice="suggest"] {
+  grid-column: 1 / -1;
+}
+
 .pause-buttons button:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 2px;

@@ -168,3 +168,29 @@ export function element(w, path) {
   if (w.burnRadius) return 'fire';
   if (path === 'musician' || path === 'summoner') return 'spirit';
 }
+
+// A guide page offers an attack Bobert can actually perform with this loadout.
+// Test both combos, since a delayed second tap can turn a basic slash into a thrust.
+export function fieldAdvice(player, weak) {
+  // Jackson and the King can parry a Whirl. Only a fully charged spin bypasses their guard.
+  if (weak.includes('spin') && player.knowsSpin) return 'Hold attack until you sparkle, then let go to spin.';
+  const school = element(player.weapon, player.subclass);
+  if (weak.includes(school)) return 'Your weapon already hits a weak spot. Keep landing those combos!';
+  const moves = player.moves;
+  const last = moves.length - 1;
+  for (let i = 0; i <= last; i++) {
+    const move = i === last ? finisherFor(moves[i], player.subclass) : moves[i];
+    if (weak.includes(move.kind)) {
+      if (i === 0) return `Tap attack once. Your opening move, ${move.name}, hits a weak spot.`;
+      return `Tap attack ${i + 1} times in a row to land ${move.name}.`;
+    }
+  }
+  const middle = last === 1 ? finisherFor(alternate(player), player.subclass) : alternate(player);
+  if (weak.includes(middle.kind)) return `Tap attack once. Wait for “${middle.name}”, then tap again.`;
+  if (weak.includes('arrow') && player.hasBow) return 'Switch to your bow and shoot while the target is in front of you.';
+  if (weak.includes('slam') && player.knowsSkyStrike) return 'Jump and tap attack in the air for a Sky Strike.';
+  if (weak.includes('spirit') && player.hasConduit) return 'Get close and use Star Burst when you have enough magic.';
+  if (weak.includes('spirit') && player.subclass === 'sage') return 'Stop moving and strike to send a spirit bolt.';
+  return player.casts ? 'Cast from a distance. Save the last bolt of your combo for an opening.'
+    : 'Watch for a pause after the attack. That’s your chance to finish a combo.';
+}

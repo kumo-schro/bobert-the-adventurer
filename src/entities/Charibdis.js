@@ -66,7 +66,6 @@ export class Charibdis extends Monster {
       aquatic: true,
       touchDamage: false,
     });
-    this.weakTo = ['thrust', 'storm'];
     this.boss = 'Charibdis';
     this.awake = false;
     this.whirling = false;

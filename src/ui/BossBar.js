@@ -63,6 +63,12 @@ export class BossBar extends Entity {
         bestDist = d;
       }
     }
+    // Learn about a foe when its hint appears, even if you never land a hit.
+    const meeting = best ?? near;
+    if (meeting && meeting !== this.lastSeen && !game.isUiOpen()) {
+      game.guide.record(meeting);
+      this.lastSeen = meeting;
+    } else if (!meeting) this.lastSeen = null;
     if (!best && near && !game.isUiOpen()) this.showWeakness(game, near);
     else this.tip.classList.add('hidden');
     return best;

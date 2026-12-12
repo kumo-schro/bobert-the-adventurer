@@ -19,7 +19,6 @@ const shine = (mesh, intensity) => {
 export class EmberBat extends Monster {
   constructor({ x, z }) {
     super({ x, z, y: 3, stats: BAT, radius: 0.45, barHeight: 1, colors: ['#ff7a1f', '#2b1d1d', '#ffd23f'], flying: true, hitSound: 'squish' });
-    this.weakTo = ['arrow', 'ice'];
     this.overGround = true; // (3 above the hills too)
     this.phase = Math.random() * 10;
     this.retreatTimer = 0;
@@ -79,7 +78,6 @@ export class EmberBat extends Monster {
 export class MagmaSlime extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: MAGMA, radius: 0.6, barHeight: 1.4, colors: ['#ff5a1f', '#ffd23f', '#2b2422'], hitSound: 'squish' });
-    this.weakTo = ['smash', 'ice'];
     this.hopTimer = Math.random() * 2;
     this.shape = new THREE.Group();
     this.body.add(this.shape);
@@ -122,7 +120,6 @@ export class MagmaSlime extends Monster {
 export class ObsidianGolem extends Monster {
   constructor({ x, z }, stats = monsterStats('obsidianGolem'), { rock = '#1d1a24', edge = '#4a4258', amber = false } = {}) {
     super({ x, z, stats, radius: 0.9, barHeight: 3, colors: ['#1d1a24', '#ff5a1f', '#4a4258'], hitSound: 'stone', touchDamage: false });
-    this.weakTo = ['smash', 'slam', 'ice'];
     this.walkPhase = 0;
     this.poundTimer = 0;
     this.cooldown = attackTime(stats.firstPoundDelay);

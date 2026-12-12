@@ -23,7 +23,6 @@ export class Slime extends Monster {
       hitSound: 'squish',
       colors: [color, '#ffffff', glow],
     });
-    this.weakTo = ['thrust', 'ice'];
     this.size = size;
     this.hopTimer = 1;
     this.squash = 0;

@@ -1,4 +1,4 @@
-import { test, expect, openGame } from './helpers.js';
+import { test, expect, openGame, saveAndLoad } from './helpers.js';
 
 test('a spider aims at the old spot, leaves time to escape, then rests', async ({ page }) => {
   await openGame(page);
@@ -28,6 +28,23 @@ test('a spider aims at the old spot, leaves time to escape, then rests', async (
     return { warning, weakness, opening, rested, escaped, cleared, hit };
   });
   expect(result).toEqual({ warning: true, weakness: true, opening: true, rested: true, escaped: true, cleared: true, hit: true });
+
+  // A player can review a new enemy after leaving the encounter and reloading.
+  await page.evaluate(() => game.test.teleport(0, 0));
+  await saveAndLoad(page);
+  await page.evaluate(() => game.test.pressKey('Escape'));
+  const guide = page.getByRole('button', { name: /Field guide/ });
+  expect(await guide.count()).toBe(1);
+  await guide.click();
+  await page.evaluate(() => game.test.frame());
+  await page.locator('.guide [data-foe="spider"]').click();
+  await expect(page.locator('.guide-detail')).toContainText(/Spider/);
+  await expect(page.locator('.guide-detail')).toContainText(/slash/i);
+  await page.locator('.guide [data-foe="theHush"]').click();
+  await expect(page.locator('.guide-detail')).not.toContainText('The Hush');
+  await expect(page.locator('.guide-detail')).toContainText('Frostreach');
+  await page.evaluate(() => game.test.pressKey('Escape'));
+  await expect(page.locator('.pause')).toBeVisible();
 });
 
 test('boss warnings change with the stage and clear on defeat or knockout', async ({ page }) => {

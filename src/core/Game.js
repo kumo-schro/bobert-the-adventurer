@@ -180,11 +180,12 @@ export class Game {
     this._last = now;
     this.advance(dt);
     // Paused menus are HTML. A static backdrop can stay on the canvas until a change.
-    if (this.pauseMenu?.isOpen && this.pausedFrame && !this.redraw) {
+    const still = this.pauseMenu?.isOpen || this.guide?.isOpen;
+    if (still && this.pausedFrame && !this.redraw) {
       this.meter?.idle();
       return;
     }
-    this.pausedFrame = !!this.pauseMenu?.isOpen;
+    this.pausedFrame = !!still;
     this.redraw = false;
     const updated = this.meter && performance.now();
     if (this.meter) this.renderer.info.reset();

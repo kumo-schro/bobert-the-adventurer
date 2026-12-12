@@ -1,0 +1,229 @@
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(13, 20, 37, 0.64);
+  color: var(--ink);
+}
+
+.guide-book {
+  width: min(820px, 96vw);
+  height: min(630px, 94vh);
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  border-radius: 24px;
+  background: var(--cream);
+  overflow: hidden;
+  box-shadow: 0 0 0 4px #fff8, var(--shadow);
+}
+
+.guide header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 21px;
+}
+
+.guide h2, .guide h3 {
+  margin: 0;
+  font: 650 30px/1.1 var(--heading);
+}
+
+.guide header strong {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.guide button {
+  border: none;
+  background: var(--cream);
+  color: var(--ink);
+  font: 600 18px var(--heading);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.guide header button {
+  margin-left: auto;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--cream-deep);
+}
+
+.guide-index, .guide-detail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+
+.guide-index {
+  background: var(--cream-deep);
+  box-shadow: inset -6px 0 8px -5px #281d111a;
+  padding: 0 16px 20px;
+  scroll-padding: 38px 0 10px;
+}
+
+.guide-index section {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.guide-index h3 {
+  grid-column: 1 / -1;
+  font-size: 18px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--cream-deep);
+  padding: 14px 0 3px;
+}
+
+.guide-index button {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 12px;
+  font: 700 28px var(--heading);
+  color: #9b8163;
+  box-shadow: 0 2px 0 #e0cbaa;
+}
+
+.guide-index b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  color: #ffcc21;
+  font-size: 18px;
+  text-shadow: 0 1px 2px #8a4e0d;
+  -webkit-text-stroke: 1px #b6680e;
+}
+
+.guide button:hover { background: #ffebb0; }
+.guide button[aria-current] { background: #ffe397; box-shadow: 0 0 0 3px #f19d1c; }
+.guide button:focus-visible { outline: 3px solid #2765bb; outline-offset: 2px; }
+
+.guide-portrait {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  background: url('/guide/portraits.webp') no-repeat;
+  background-size: 800% 600%;
+}
+
+.guide-view {
+  position: relative;
+  isolation: isolate;
+  height: clamp(143px, 26vh, 214px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(154deg, var(--sky, #a9e9ff) 0%, var(--horizon, #ffedbd) 78%);
+}
+
+.guide-view::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--hills, #55a069);
+  opacity: 0.4;
+  clip-path: polygon(0 35%, 10% 35%, 10% 43%, 17% 43%, 17% 52%, 27% 52%, 27% 60%, 43% 60%, 43% 72%, 62% 72%, 62% 62%, 76% 62%, 76% 47%, 85% 47%, 85% 52%, 91% 52%, 91% 39%, 100% 39%, 100% 100%, 0 100%);
+  z-index: -2;
+}
+
+.guide-view::after {
+  content: '';
+  position: absolute;
+  width: 37%;
+  height: 10%;
+  bottom: 2%;
+  border-radius: 50%;
+  background: #2830362e;
+  z-index: -1;
+}
+
+.guide-view > span:first-child, .guide-view > b {
+  position: absolute;
+  top: 12px;
+  padding: 5px 11px;
+  font: 600 16px var(--heading);
+  border-radius: 10px;
+  background: #ffffffe8;
+  left: 14px;
+}
+
+.guide-view > b { right: 14px; left: auto; color: #683507; background: #ffe291; }
+
+.guide-view .guide-portrait {
+  height: 100%;
+  width: auto;
+  position: absolute;
+  z-index: -1;
+}
+
+.guide-view i {
+  font: 700 96px var(--heading);
+  color: #fff;
+  text-shadow: 0 4px 1px #1f294152;
+}
+
+.guide-detail[data-region="Open sea"], .guide-detail[data-region="The Deep"] {
+  --sky: #2da9d8; --horizon: #bbfff0; --hills: #1269ab;
+}
+.guide-detail[data-region="Jungle"] { --sky: #7adeba; --horizon: #efff9b; --hills: #00874e; }
+.guide-detail[data-region="Fire Island"] { --sky: #f7886f; --horizon: #ffe19a; --hills: #b34c50; }
+.guide-detail[data-region="Tulane"], .guide-detail[data-region="The Dream"] {
+  --sky: #9d9fe8; --horizon: #f7dbff; --hills: #7767b2;
+}
+.guide-detail[data-region="Amberfall"] { --sky: #ffb380; --horizon: #fff1a9; --hills: #e57336; }
+.guide-detail[data-region="Underground"] { --sky: #928fc0; --horizon: #fbd297; --hills: #705898; }
+.guide-detail[data-region="Frostreach"] { --sky: #86bffc; --horizon: #d5fff8; --hills: #5ba6d7; }
+
+.guide-notes {
+  padding: 18px 26px;
+  font: 700 17px/1.38 var(--body);
+}
+
+.guide-notes p { margin: 12px 0; }
+.guide-weak { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--ink-soft); margin-top: 10px; font-size: 15px; }
+.guide-weak strong { padding: 3px 9px; background: #ffdfba; color: #733c1a; border-radius: 8px; }
+.guide-notes aside { padding: 12px 16px; background: #e3f3ef; border-radius: 14px; }
+.guide-notes aside b { display: block; color: #13685a; font: 600 18px var(--heading); margin-bottom: 2px; }
+
+@media (max-width: 760px) {
+  .guide-book { grid-template-columns: 33% minmax(0, 1fr); border-radius: 16px; }
+  .guide-index { padding-inline: 10px; }
+  .guide-index section { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .guide-view > span:first-child, .guide-view > b { font-size: 13px; padding: 4px 6px; }
+  .guide h2, .guide-notes h3 { font-size: 23px; }
+  .guide header { padding: 8px 12px; gap: 8px; }
+  .guide header strong { font-size: 13px; }
+  .guide-notes { padding: 12px 16px; font-size: 15px; }
+}
+
+@media (max-width: 540px) {
+  .guide-book { grid-template-columns: 92px minmax(0, 1fr); }
+  .guide-index section { grid-template-columns: 1fr; }
+  .guide-index h3 { font-size: 14px; padding-top: 8px; }
+  .guide header button { padding: 8px 10px; font-size: 16px; }
+  .guide-view { height: 165px; }
+  .guide-view > span:first-child { left: 6px; top: 6px; }
+  .guide-view > b { right: 6px; top: 6px; }
+  .guide-view .guide-portrait { height: 82%; bottom: 0; }
+  .guide-weak { font-size: 13px; }
+  .guide-notes { padding: 12px; }
+}
+
+@media (max-height: 490px) and (min-width: 541px) {
+  .guide header { padding: 6px 12px; }
+  .guide-view { height: 110px; }
+  .guide-notes { padding: 10px 16px; font-size: 15px; }
+  .guide-notes h3 { font-size: 22px; }
+}

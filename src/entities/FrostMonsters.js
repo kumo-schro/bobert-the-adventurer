@@ -49,7 +49,6 @@ export class Rimehare extends FrostMonster {
   constructor(spot) {
     super(spot, { stats: monsterStats('rimehare'), radius: 0.62, barHeight: 2.76, colors: ['#97eaff', '#ff668a', '#ffffff'] });
     this.model = rimehare(this.body);
-    this.weakTo = ['thrust', 'fire'];
     this.interruptWith = 'thrust';
   }
 
@@ -80,7 +79,6 @@ export class Bellwing extends FrostMonster {
     super(spot, { stats, y: stats.hover, radius: 0.63, barHeight: 1.9, flying: true, colors: ['#ff6792', '#ffe767', '#fff6d6'] });
     this.overGround = true;
     this.model = bellwing(this.body);
-    this.weakTo = ['arrow', 'spirit'];
     this.interruptWith = 'arrow';
   }
 
@@ -127,7 +125,6 @@ export class TheHush extends FrostMonster {
     super(spot, { stats: monsterStats('theHush'), radius: 1.65, barHeight: 7, colors: ['#60ffdf', '#779bff', '#ff9af7', '#ffffff'] });
     this.boss = 'The Hush';
     this.model = hush(this.body);
-    this.weakTo = ['fire', 'spirit'];
     this.songStage = 0;
     this.beat = 0;
   }

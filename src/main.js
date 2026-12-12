@@ -69,6 +69,7 @@ import { SaveMenu } from './ui/SaveMenu.js';
 import { PauseMenu } from './ui/PauseMenu.js';
 import { TitleScreen } from './ui/TitleScreen.js';
 import { FloatingText } from './ui/FloatingText.js';
+import { FieldGuide } from './ui/FieldGuide.js';
 import { BossBar } from './ui/BossBar.js';
 import { MapScreen } from './ui/MapScreen.js';
 import { Tips } from './ui/Tips.js';
@@ -844,6 +845,7 @@ game.add(winstonTrips);
 for (const shop of isleShops) game.add(shop);
 game.add(new QuestLog());
 game.add(new StatusBar());
+game.guide = new FieldGuide(game);
 game.add(new BossBar()); // a big health bar while you fight a boss
 game.add(new Tips()); // how-to-play tips, each once, when they're useful
 game.add(new TouchControls()); // a stick and buttons on phones and tablets

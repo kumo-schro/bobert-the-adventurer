@@ -25,7 +25,6 @@ export class Gargoyle extends Monster {
       colors: [STONE, DARK, '#ff4d4d'],
       flying: true,
     });
-    this.weakTo = ['smash', 'bolt'];
     this.awake = false;
     this.retreatTimer = 0;
     this.flap = Math.random() * 10;

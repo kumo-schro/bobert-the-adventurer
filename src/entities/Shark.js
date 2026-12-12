@@ -20,7 +20,6 @@ export class Shark extends Monster {
       colors: ['#6f8fa8', '#ffffff', '#3cc6ea'],
       aquatic: true,
     });
-    this.weakTo = ['thrust', 'storm'];
     this.patrolAngle = Math.random() * Math.PI * 2;
     this.patrolRadius = 6 + Math.random() * 3;
     this.retreatTimer = 0;

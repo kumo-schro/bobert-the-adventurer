@@ -16,7 +16,6 @@ const EAR = '#5a4670';
 export class NightBat extends Monster {
   constructor({ x, y = 3, z }, { stats = monsterStats('nightBat'), size = 1, colors = [FUR, WING, '#ffd23f'] } = {}) {
     super({ x, y, z, stats, radius: 0.5 * size, barHeight: 1.3 * size, colors, flying: true, hitSound: 'squish' });
-    this.weakTo = ['arrow', 'fire'];
     this.size = size;
     this.awake = false;
     this.retreatTimer = 0;

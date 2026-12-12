@@ -43,6 +43,11 @@ const TIPS = [
     text: () => 'Missed the last hit? You’re off balance for a moment. Roll away or block!',
   },
   {
+    id: 'guide',
+    when: (g) => !!g.guide.last && !g.monsters.some((m) => m.aggro),
+    text: (_k, touch) => `${touch ? 'Tap Pause' : 'Press Esc'} and open the Field guide to see the monsters you’ve met and how to dodge their attacks.`,
+  },
+  {
     id: 'path',
     when: (g) => !!g.player.subclass && g.monsters.some((m) => m.aggro),
     text: (_k, _touch, g) => moveHint(g.player),

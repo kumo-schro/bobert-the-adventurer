@@ -109,7 +109,6 @@ class RuneCircle extends Entity {
 export class Thomage extends Monster {
   constructor({ x, y, z }) {
     super({ x, z, y, stats: S, radius: 0.8, barHeight: 3.4, flying: true, touchDamage: false, colors: ['#7b4dff', '#ff8fe0', '#ffffff'] });
-    this.weakTo = ['spirit', 'arrow'];
     this.boss = 'Thomage, the Nightmare Mage';
     this.ground = y; // the floor of the arena
     this.arena = { x, z };

@@ -27,7 +27,6 @@ export class FlyTrap extends Monster {
       colors: ['#3fae3a', '#d9293f', '#ffffff'],
       touchDamage: false,
     });
-    this.weakTo = ['slash', 'fire'];
     this.isFlyTrap = true;
     this.windup = 0; // > 0 while the mouth is open, about to snap
     this.cooldown = Math.random() * attackTime(TRAP.firstBiteDelay);
@@ -116,7 +115,6 @@ export class FlyTrap extends Monster {
 export class Snake extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: SNAKE, radius: 0.5, barHeight: 1, colors: ['#e0c22e', '#2f8f3a', '#1d1d1d'] });
-    this.weakTo = ['slash', 'ice'];
     this.segments = [];
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.phase = Math.random() * 10;
@@ -169,7 +167,6 @@ export class Snake extends Monster {
 export class Gorilla extends Monster {
   constructor({ x, z }, stats = monsterStats('gorilla')) {
     super({ x, z, stats, radius: 0.8, barHeight: 2.6, colors: ['#3b3b3b', '#5a4a42', '#ffffff'] });
-    this.weakTo = ['kick', 'fire'];
     this.walkPhase = 0;
     const fur = '#3b3b3b';
     part(this.body, [1.1, 1.1, 0.8], fur, [0, 1.2, 0]); // chest
@@ -240,7 +237,6 @@ export class Gorilla extends Monster {
 export class Frog extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: FROG, radius: 0.45, barHeight: 1, colors: ['#3fd0ff', '#1d1d1d', '#ffd23f'], hitSound: 'squish' });
-    this.weakTo = ['thrust', 'bolt'];
     this.hopTimer = Math.random();
     const color = ['#3fd0ff', '#ff3b8d', '#ffd23f'][Math.floor(Math.random() * 3)];
     part(this.body, [0.6, 0.35, 0.7], color, [0, 0.25, 0]);
@@ -283,7 +279,6 @@ export class Frog extends Monster {
 export class Panther extends Monster {
   constructor({ x, z }, stats = monsterStats('panther'), fur = '#202028') {
     super({ x, z, stats, radius: 0.7, barHeight: 1.6, colors: ['#1d1d1d', '#3b3b3b', '#ffd23f'] });
-    this.weakTo = ['thrust', 'storm'];
     this.walkPhase = 0;
     part(this.body, [0.6, 0.6, 1.5], fur, [0, 0.75, 0]); // body
     part(this.body, [0.5, 0.45, 0.5], fur, [0, 0.95, 0.9]); // head
@@ -364,7 +359,6 @@ export class Vine extends Monster {
       colors: [VINE_GREEN, '#ff3b8d', '#ffd23f'],
       touchDamage: false,
     });
-    this.weakTo = ['slash', 'fire'];
     this.boss = 'The Viniac';
     this.isVine = true;
     this.slams = [];
@@ -522,7 +516,6 @@ export class Vine extends Monster {
 export class OakFighter extends Monster {
   constructor({ x, z }, model) {
     super({ x, z, stats: OAK, radius: 0.6, barHeight: 2.6, colors: ['#3fae3a', '#8a5a35', '#ffd23f'], touchDamage: false });
-    this.weakTo = ['kick', 'arrow'];
     this.boss = 'Master Oak';
     this.model = model;
     this.body.add(model.root);

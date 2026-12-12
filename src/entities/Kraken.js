@@ -45,7 +45,6 @@ export class Kraken extends Monster {
       aquatic: true,
       touchDamage: false,
     });
-    this.weakTo = ['slash', 'storm'];
     this.boss = 'The Kraken';
     this.slam = null; // { x, z, timer } while a slam is coming
     this.slamCooldown = attackTime(S.firstSlamDelay);

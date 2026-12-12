@@ -25,7 +25,6 @@ const turnTo = (body, angle, dt, speed = 10) => {
 export class SandCrab extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: CRAB, radius: 0.6, barHeight: 1.3, colors: ['#e0663a', '#ffb38a', '#5b2a1a'], hitSound: 'stone' });
-    this.weakTo = ['smash', 'storm'];
     this.walkPhase = Math.random() * 10;
     this.wanderAngle = Math.random() * Math.PI * 2;
     const shell = '#e0663a';
@@ -93,7 +92,6 @@ export class SandCrab extends Monster {
 export class Anglerfish extends Monster {
   constructor({ x, z }, area) {
     super({ x, z, y: 1.7, stats: ANGLER, radius: 0.65, barHeight: 1.4, colors: ['#3a3f5c', '#d9ff6b', '#1d2033'], flying: true, hitSound: 'squish' });
-    this.weakTo = ['arrow', 'storm'];
     this.area = area; // the Deep: it never swims out of it
     this.phase = Math.random() * 10;
     this.lungeTimer = 0;
@@ -210,7 +208,6 @@ const SHELL_LIGHT = '#e8704a';
 export class GiantCrab extends Monster {
   constructor({ x, z }) {
     super({ x, z, stats: CLAWDIA, radius: 1.9, barHeight: 3.6, colors: [SHELL, SHELL_LIGHT, '#ffd9c2'], hitSound: 'stone' });
-    this.weakTo = ['smash', 'storm'];
     this.boss = 'Clawdia the Giant Crab';
     this.awake = false;
     this.state = 'walk';

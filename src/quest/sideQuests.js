@@ -252,7 +252,12 @@ export class CharibdisQuest extends Quest {
 
   loadProgress({ keyDropped, alive }) {
     const { game } = this;
-    this.keyHolders.forEach((m, i) => alive[i] || game.remove(m));
+    this.keyHolders.forEach((m, i) => {
+      if (alive[i]) return;
+      // A pre-guide save can still tell which of Keegan’s two guardians was beaten.
+      if (!game.guide.won.has(m.species)) game.guide.record(m, true);
+      game.remove(m);
+    });
     if (!keyDropped) return;
     this.keyDropped = true;
     game.player.hasKey = true; // if it was still lying on the seabed, it's in your pocket now
