@@ -181,8 +181,8 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 21,
-        "help": "Seven basic hits with the starting sword, fewer if you hit while it rests."
+        "value": 30,
+        "help": "The starting sword deals 3 base damage. Hit the slime while it rests to do more."
       },
       "damage": {
         "label": "Damage",
@@ -1685,7 +1685,7 @@
     "stats": {
       "health": {
         "label": "Health",
-        "value": 90,
+        "value": 100,
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
