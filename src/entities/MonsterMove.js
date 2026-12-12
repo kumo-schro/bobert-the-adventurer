@@ -114,7 +114,9 @@ export class MonsterMove {
     const p = player.object3d.position;
     const pos = owner.object3d.position;
     this.time -= dt;
-    owner.velocity.set(0, 0, 0);
+    // A charge may run off a ledge. Keep gravity working during the rush.
+    owner.velocity.x = owner.velocity.z = 0;
+    if (owner.flying || owner.aquatic) owner.velocity.y = 0;
     if (this.time > 0) return;
     if (!this.released) {
       this.released = true;
@@ -126,7 +128,8 @@ export class MonsterMove {
     if (this.rushTime) {
       // Walk/swim physics still apply. A rush hurts only when the monster reaches you.
       const speed = this.range / this.rushTime / owner.speedScale;
-      owner.velocity.copy(this.dir).multiplyScalar(speed);
+      owner.velocity.x = this.dir.x * speed;
+      owner.velocity.z = this.dir.z * speed;
     }
     const reached = !this.rushTime || Math.hypot(p.x - pos.x, p.z - pos.z) < owner.radius + this.contactReach;
     const clear = !player.swimming && p.y - game.heightAt(p.x, p.z) > ALL.jumpClearance;

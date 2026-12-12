@@ -252,7 +252,7 @@ export class Charibdis extends Monster {
     const up = new THREE.Vector3(0, 1, 0);
     for (const angle of this.enraged ? [-S.spread, 0, S.spread] : [0]) {
       const target = aim.clone().applyAxisAngle(up, angle).add(from);
-      game.add(new WaterBall(from, target, S.spitDamage));
+      this.summon(game, new WaterBall(from, target, S.spitDamage));
     }
   }
 
@@ -294,7 +294,7 @@ export class Charibdis extends Monster {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const spot = { x: pos.x + Math.cos(a) * 7, z: pos.z + Math.sin(a) * 7 };
-      const helper = game.add(sharks ? new Shark(spot) : new Eel(spot));
+      const helper = this.summon(game, sharks ? new Shark(spot) : new Eel(spot));
       this.helpers.push(helper);
       game.particles?.burst(new THREE.Vector3(spot.x, pos.y + 0.5, spot.z), { count: 20, colors: ['#ffffff', '#3cc6ea'], speed: 5 });
     }

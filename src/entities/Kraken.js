@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { part } from '../models/character.js';
+import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('kraken'); // its numbers (slam range, warning time...): src/data/monsters.json
@@ -8,8 +9,6 @@ const S = monsterStats('kraken'); // its numbers (slam range, warning time...): 
 const PURPLE = '#7b3fd1';
 const DARK = '#5a2a9e';
 const SUCKER = '#f2a6c8';
-
-const warningMaterial = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.4, depthWrite: false });
 
 function tentacle(parent, length, thickness) {
   const root = new THREE.Group();
@@ -81,7 +80,9 @@ export class Kraken extends Monster {
     // The slamming tentacle and its warning circle live in world space (not turned with the head).
     this.slammer = tentacle(this.object3d, 7, 0.6);
     this.slammer.root.visible = false;
-    this.warning = new THREE.Mesh(new THREE.CircleGeometry(1, 24), warningMaterial);
+    const warningMaterial = color => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.warning = new THREE.Mesh(new THREE.CircleGeometry(1, 40), warningMaterial('#ff3b26'));
+    this.warning.add(new THREE.Mesh(new THREE.RingGeometry(.94, 1, 40), warningMaterial('#fff6a6')));
     this.warning.rotation.x = -Math.PI / 2;
     this.warning.visible = false;
     this.object3d.add(this.warning);
@@ -148,7 +149,10 @@ export class Kraken extends Monster {
     s.timer -= dt;
     const lx = s.x - pos.x;
     const lz = s.z - pos.z;
-    warning.position.set(lx, 0.06, lz);
+    // Aim at Bobert’s feet. A fixed bright rim marks the full reach from the
+    // start, while the fill gets stronger as the tentacle comes down.
+    warning.position.set(lx, SEA.level - SEA.swimDepth + .09 - pos.y, lz);
+    warning.material.opacity = .32 + .36 * (1 - Math.max(0, s.timer) / Math.max(s.warning, Number.EPSILON));
     warning.scale.setScalar(S.slamRadius);
     warning.visible = true;
     slammer.root.visible = true;

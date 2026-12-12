@@ -40,18 +40,20 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - The monster editor’s attack speed scales both the warning and the wait between attacks. A warning you can already see finishes normally. A monster’s recovery time stays the same, and Charibdis keeps the rhythm of the whirlpool.
 - **Weather.** Each sunrise brings a forecast for the whole day. Two days in eight bring rain and one in eight brings a thunderstorm. The other five are clear. The little weather symbol next to the coins shows the time of day. The forecast travels with a save. Caves, dungeons, the dream and the Deep stay dry.
 - **Storm gear.** Lightning weapons, the Thunder Palm and Storm Mages do ⅓ less damage in dry weather and snow, 1 more in rain and 1⅔ more in lightning. A Storm Mage with a lightning book gets the bonus once. Equipment in the shop shows the current damage in the same units as the numbers over a monster.
-- **Coins are worth 3 times the numbers written in this story** (monsters, quest rewards and treasure chests; but the merchant's 100 coins for the artifact are exactly 100). Every monster Bobert defeats drops coins: its health plus its attack damage (at least 1), times 3. Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
-- **Levelling up:** every monster beaten gives xp (bosses give extra). Levels have no ceiling. Each new level offers a choice of two boosts, and once Bobert has a path (see Amberfall), some levels give a special ability instead, like the knight's **Shield Bash** (level 3: tap block twice to charge behind the shield), the rogue's **Sneak Attack** (level 5: double damage on monsters that haven't noticed you) or the paladin's **Divine Smite** (level 5: every 10th attack that lands does 7 more damage).
+- **Coins are worth 3 times the numbers written in this story** (monsters, quest rewards and treasure chests; but the merchant’s 100 coins, songbirds, windmill and Wind Run prizes are the amounts you actually receive). Outside of practice and duels, a beaten monster drops coins worth its health plus its attack damage (at least 1), times 3. Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
+- **Levelling up:** beating monsters outside the practice ring and duels gives xp (bosses give extra). Levels have no ceiling. Each new level offers a choice of two boosts, and once Bobert has a path (see Amberfall), some levels give a special ability instead, like the knight's **Shield Bash** (level 3: tap block twice to charge behind the shield), the rogue's **Sneak Attack** (level 5: double damage on monsters that haven't noticed you) or the paladin's **Divine Smite** (level 5: every 10th attack that lands does 7 more damage).
 - Past level 10, pick between permanent upgrades to health, attack power, counter hits and healing on a win. The pause menu groups repeat choices and shows both the equipped combo and a move for the chosen path.
 - **Combos.** Each of the 48 weapons, spell books and techniques has a chain of two to four taps. Wait a beat after the first strike for a different attack. Watch for the follow-up near Bobert. A miss on a big melee finish leaves him open for the next half second. A charged Power Bow shot can knock a monster over too. The Weapons page in the editor changes the stats of all 48 and the bow while you play.
 - **Paths.** Knights counter a block with a rush. Berserkers run into a spinning finish. Rangers switch from a blade to a volley. Rogues turn a roll into a shadow strike. Paladins finish with a circle of light. Fire mages spread a fan, frost mages pierce a line, summoners direct their spirits, musicians delay a note for a wider chord and storm mages chain their last bolt. Tiger monks pounce, cranes roll into flying kicks, turtles counter with a shell kick, dragons send a fireball through a crowd and sages cast a spirit bolt by standing still.
 - **Reading a fight.** Watch the shapes on the ground, the move name, and a monster’s cue when it rests. Match a weakness for extra damage. Use a finisher or a counter to knock it down, then hit while it’s open. A monster gets a chance to stand before it can fall again.
 - At half health bosses change their tactics. The Slime rushes, the Sea Serpent sparks a ring, the Kraken sweeps a cross and Charibdis spits a fan. Oak weaves rings between spins and the Viniac crosses its roots. Jackson charges, Velizar splits its fireballs, Clawdia draws a sand ring and Stuart calls guards and rushes behind his shield. Thomage reverses his spells and teleports. In Amberfall, Gloopus and the Colossus cross their attacks, Duskwing dives between echoes, Old Rumble sends out a shock wave, Queen Skitter doubles her webs and Goldfang swipes in a wide arc.
-- Bosses (the Gelationus Slime, the Kraken, the Sea Serpent, Charibdis, Master Oak, the Viniac, Master Jackson, Velizar, Clawdia the Giant Crab and King Stuart) show a big health bar at the top of the screen.
-- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and Amberfall (five: the beach, the Hall of Paths, and one in each of its three villages). Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
+- A boss gets a big health bar at the top of the screen. The marks show when the next stage starts. Watch the tip below the bar to spot a new attack.
+- **Field guide.** Opening the book from Pause stops time. Bobert sketches each of the 48 different opponents he meets. Look up an attack to learn how to dodge it, what the monster is weak to and how to use the equipment Bobert’s carrying. A win earns a star. A question mark gives a clue to the creature’s home.
+- There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and Amberfall (the beach, the Hall of Paths, the Echo Arena and all three villages), plus two in Frostreach. Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
 - Every island has its own shape, with long headlands sticking out into the sea, and its land rolls up into hills (in half-block steps, so Bobert can walk up them without jumping) with rocky plateaus whose cliffs are steep on some sides and ramp up gently on others. Beaches, villages, roads, castles and other important places stay flat. The map shows the hills paler the higher they go.
 - If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
+  - Open the list to choose a different job. Continue remembers the job you picked if it is still active.
   - Between the big story quests, a **Next** line says who to see (Finn after the merchant, Finn again after Keegan, Master Oak after the jungle, the merchant after Velizar).
   - When what you're after is somewhere else (across the sea, down in the cellar, in the cave or the dream), the map and arrow point at the way there first: Finn, the boat dock, the ladder, the cave mouth, the dream portal.
 - Eels rear up high and crackle before they lunge, and only zap during the lunge. Sleeping bosses (Velizar, Clawdia) shrug off a sneak attack from far away and wake up.
@@ -168,7 +170,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 
 ## Chapter 8: The jungle island
 *Checkpoint: `jungle`*
-- Captain Finn takes Bobert through the sea currents to a wild jungle island.
+- Captain Finn takes Bobert through the sea currents to a wild jungle island. Flowering vines hang over the trails. Look up at the temple and the crowned frog looks right back.
 - Giant Venus fly traps can't move and bite slowly, but each bite does 5 damage. One hit defeats them.
 - Snakes and gorillas roam the jungle. An old temple hides treasure.
 - Bobert defeats all the fly traps and Finn brings him home a hero. (Came home before they were all gone? Finn at the dock sails you back.)
@@ -198,7 +200,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 
 ## Chapter 11: The dream dimension
 *Checkpoints: `dream`, `dream-powers`*
-- The portal leads to floating pastel islands in a starry purple sky, joined by rainbow bridges.
+- The portal leads to floating pastel islands in a starry purple sky, joined by rainbow bridges. Little lights wake up as Bobert crosses beneath a sleeping pink planet.
 - Aleli at the shrine sells a **magic conduit** (60 coins). It holds up to 100 magic points (it comes with 50), and gives Bobert his one dream power: the **Star Burst** (press L, 25 magic). A ring of starlight blasts every monster around him (3 damage, and it throws them back) and wraps him in a star shield that blocks the next hit.
 - Every monster Bobert defeats (once he has the conduit) gives magic points: its health plus its damage, divided by 4, and at least 1.
 - The Dream Keeper's quests each teach one dream ability. None of them needs a new key:
@@ -212,7 +214,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 ## Chapter 12: The fire island
 *Checkpoints: `fire-island`, `velizar`*
 - When the Viniac falls, the old volcano across the sea wakes up. Captain Finn on the jungle beach can now take Bobert to the fire island (or he can sail his boat there).
-- The island is dark rock and black sand, with a smoking volcano and rivers of lava. Walking on lava burns (1 damage at a time, and it pushes you back out). Jump over the rivers, or use Pip's Frost Crystal.
+- The island is dark rock and black sand, with a smoking volcano, spitting pools of lava and gold sulfur crystals. Black horns of basalt ring Velizar’s lair. Walking on lava burns (1 damage at a time, and it pushes you back out). Jump over the rivers, or use Pip's Frost Crystal.
 - Now and then (it's rare), a **lava monster** climbs out of a lava flow: a lump of rock with glowing cracks (4 health, 2 damage). Never more than two at a time.
 - Other fire monsters live on the island too: **ember bats** (swoop and nip, 2 health), **magma slimes** (hopping molten blobs, 3 health, 2 damage) and **obsidian golems** (slow and tough, 8 health; they pound the ground around them for 3 after a red circle shows).
 - **Ani**, who studies the volcano, asks Bobert to defeat **Velizar**, the dragon who lives in the lair beside the volcano.
@@ -220,6 +222,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 
 ## Chapter 13: The Deep
 *Checkpoint: `deep`*
+- Schools of fish scatter around Bobert as he makes his way through coral fans toward the wreck’s glowing portholes.
 - Once Velizar is beaten, the **merchant** has one more story: long ago a Tulane treasure ship sank far out at sea, into **the Deep**, carrying the **Star of Tulane** (the kingdom's royal jewel). Bring it back, and the tale will cross the sea to Tulane.
 - The way down is out at sea, south of the island, where bubbles rise from a dark swirl on the seabed (a ring of foam shows it on the surface). Swim over it and press T to dive. A bubble lift where you land takes you back up.
 - The Deep is the bottom of a sea trench: dark sand, rock cliffs all round, kelp forests, glowing coral, anemones and mushrooms, rising bubbles and faint beams of sunlight from far above. There's a save point, and a treasure chest (60 coins).
@@ -229,6 +232,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 
 ## The last chapter: The King of Tulane
 *Checkpoint: `tulane`*
+- Follow the blue and gold road from the pennants on the pier to the castle. The king’s crest hangs over the gate.
 - When the Star of Tulane is back, the tale crosses the sea: a **herald** comes to Crestview Village to take Bobert back to Tulane by ship. (Captain Finn can sail there too, from then on.)
 - **King Stuart** waits on his throne. Talk to him and he fights (40 health):
   - his big shield blocks every hit from the front: get behind him, or use a spin attack or a Sky Strike;
@@ -242,7 +246,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
 - **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. A warm autumn wind blows maple leaves across the stone roads. In the distance the hills fade into a haze the colour of honey. Winston waits on the south beach to sail you back to Tulane or home to the dock.
 - The **Wind Run** lines the road from the beach to the Hall. Catch a gold hoop to race ahead in a gust of wind. Catch all eight in one run for 90 coins and a time to beat. Leaving the road or starting over resets the run. A save remembers a run in progress.
-- **Crystal travel.** At any outdoor save crystal you can rest until dusk or the next morning. In Amberfall, use a crystal to travel for free between the five places you’ve discovered. Travel itself leaves your last save where it was.
+- **Crystal travel.** At any outdoor save crystal you can rest until dusk or the next morning. In Amberfall, crystals link the beach, the Hall, the Echo Arena and three villages. You can travel to the arena right away. Visit the other stops to unlock them. All trips are free. Travel itself leaves your last save where it was.
 - A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick. The first path is free; changing it later costs **300 coins**. The stone can also **change your class** (warrior, mage or monk) for **300 coins**, and then you choose a path for the new class for free.
   - A **warrior** has five paths:
     - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
@@ -297,6 +301,13 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - **Shops on Amberfall** charge **double** what the shops back home do (everything came a long way across the sea):
   - Every village has a **market stall** that sells Hana's food: **Tamsin** in Maplewood, **Corwin** in Hollowmere and **Juniper** in Emberbrook.
   - **Greta the blacksmith** in Emberbrook sells everything the forge in Crestview sells for your class (the weapon rack, the gear and the royal treasures), except building the bigger forge and the boss trophies. What the bigger forge unlocks still needs the one in Crestview built. Knocked out by a boss? It goes away until you talk to the elder again.
+
+## The Echo Arena
+
+- Turn west off the beach road or take a crystal straight to the drum. Press T and choose one of the bosses Bobert’s beaten. The ring has room for 18 different challenges, including the three dungeon guardians and The Hush. Beating Charibdis opens both the Kraken and the Sea Serpent challenges, whichever one dropped the key.
+- On land, follow the gold edge of the compass mosaic. For the three swimming fights, look for the red and white buoys over the reef. A hit can send Bobert over the line. Swim or run back in to keep fighting, or stay outside to stop.
+- Each class or path keeps its own best times. Beat a rival without taking a hit to earn a star. Early foes are tougher here. They still use their own attacks and call their usual helpers.
+- Bobert starts at full health. A victory, a loss or a walk out of the ring brings him back to the drum with his original health, food, magic and Divine Smite charge. He can practise without spending his Lantern Charm. Practice earns no coins, xp or quest credit. Saving during a round puts him at the drum on Continue.
 
 ## Amberfall’s Lantern Fair
 *Checkpoint `fair` jumps ahead to lighting the lamps.*

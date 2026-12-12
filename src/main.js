@@ -22,6 +22,7 @@ import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
 import { PuffinQuest, BellQuest, HushQuest } from './quest/frostQuests.js';
 import { LanternFair } from './quest/LanternFair.js';
+import { ARENA, EchoArena } from './world/EchoArena.js';
 import { WindRoad } from './world/WindRoad.js';
 import { PathIsle } from './world/PathIsle.js';
 import { DeepWorld, DiveSpot } from './world/Deep.js';
@@ -186,6 +187,7 @@ const frost = game.add(new FrostReach());
 await loadingStep(57, 'Laying the roads to Amberfall…');
 const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
 game.add(new WindRoad(pathIsle));
+game.add(new EchoArena(pathIsle));
 // Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).
 const dungeons = ['mine', 'caves', 'vault'].map((id, i) => {
   const dungeon = game.add(new Dungeon(id));
@@ -637,6 +639,7 @@ for (const [spot, name, stop] of [
   [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), `the ${ISLE.name} beach save point`, 'South beach'],
   ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`, v.name]),
   [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point', 'Hall of Paths'], // on the Hall's floor, north of the Stone (between two roads)
+  [freeSpotNear(pathIsle.arenaGate.x - 4.5, pathIsle.arenaGate.z), 'the Echo Arena save point', ARENA],
   [freeSpotNear(frost.saveSpot.x, frost.saveSpot.z), 'the Frostreach harbor save point'],
   [freeSpotNear(frost.roostSave.x, frost.roostSave.z), 'the owl roost save point'],
   [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],

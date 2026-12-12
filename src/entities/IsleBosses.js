@@ -1,3 +1,4 @@
+import { attackTime } from './Monster.js';
 import { Slime } from './Slime.js';
 import { NightBat } from './NightBat.js';
 import { ObsidianGolem } from './FireMonsters.js';
@@ -44,7 +45,7 @@ export class SlimeKing extends Slime {
   constructor(spot) {
     super(spot, { stats: SLIME_KING, color: '#ff9a2e', glow: '#b8480f' });
     this.boss = 'Gloopus the Slime King';
-    this.nextSplit = this.maxHealth - SLIME_KING.splitEvery;
+    this.damageSinceSplit = 0;
     this.minions = [];
     // A gold crown (in the slime's own scale, so it sits on its head).
     const gold = '#ffcf3f';
@@ -54,21 +55,33 @@ export class SlimeKing extends Slime {
   }
 
   hit(game, toPlayer, damage, how) {
+    const before = this.health;
     super.hit(game, toPlayer, damage, how);
-    while (this.health > 0 && this.health <= this.nextSplit) {
-      this.nextSplit -= SLIME_KING.splitEvery;
-      const pos = this.object3d.position;
-      const count = SLIME_KING.splitCount;
-      for (let i = 0; i < count; i++) {
-        const side = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // spread out from -1 (left) to 1 (right)
-        const little = new Slime({ x: pos.x + side * 2.5, z: pos.z + 1.5 }, { stats: monsterStats('slimeKingSlime'), color: '#ffc46b', glow: '#c2611a' });
-        little.velocity.set(side * 4, 7, 2);
-        little.onGround = false;
-        this.minions.push(game.add(little));
-      }
-      game.sound?.play('squish', { volume: 1.4 });
-      game.questLog?.toast('Splat! Little slimes broke off the Slime King!');
+    if (this.health <= 0 || this.health >= before) return;
+    // Read the current interval per hit. A zero interval disables splitting,
+    // and a heavy hit can cross several thresholds without an unbounded loop.
+    const gap = SLIME_KING.splitEvery;
+    if (!(gap > 0)) {
+      this.damageSinceSplit = 0;
+      return;
     }
+    this.damageSinceSplit += before - this.health;
+    if (this.damageSinceSplit < gap) return;
+    const splits = Math.floor(this.damageSinceSplit / gap);
+    this.damageSinceSplit %= gap;
+    this.minions = this.minions.filter(m => game.monsters.includes(m));
+    const count = Math.min(splits * SLIME_KING.splitCount, SLIME_KING.splitMost - this.minions.length);
+    if (count <= 0) return;
+    const pos = this.object3d.position;
+    for (let i = 0; i < count; i++) {
+      const side = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // spread out from -1 (left) to 1 (right)
+      const little = new Slime({ x: pos.x + side * 2.5, z: pos.z + 1.5 }, { stats: monsterStats('slimeKingSlime'), color: '#ffc46b', glow: '#c2611a' });
+      little.velocity.set(side * 4, 7, 2);
+      little.onGround = false;
+      this.minions.push(this.summon(game, little));
+    }
+    game.sound?.play('squish', { volume: 1.4 });
+    game.questLog?.toast('Splat! Little slimes broke off the Slime King!');
   }
 }
 
@@ -91,7 +104,7 @@ export class BatQueen extends NightBat {
     super({ ...spot, y: 4 }, { stats: QUEEN, size: QUEEN.size, colors: ['#4a2f6b', '#2a1840', '#ff5ec4'] });
     this.boss = 'Duskwing the Bat Queen';
     this.isNightBat = false; // (dawn doesn't send her away)
-    this.callTimer = QUEEN.callEvery / 2;
+    this.callTimer = attackTime(QUEEN.callEvery) / 2;
     this.minions = [];
     // A little silver crown between her ears.
     const g = this.body.children[0];
@@ -106,13 +119,13 @@ export class BatQueen extends NightBat {
     this.minions = this.minions.filter((m) => game.monsters.includes(m));
     const count = QUEEN.callCount;
     if (this.callTimer > 0 || this.minions.length > QUEEN.callMost - count) return;
-    this.callTimer = QUEEN.callEvery;
+    this.callTimer = attackTime(QUEEN.callEvery);
     const pos = this.object3d.position;
     for (let i = 0; i < count; i++) {
       const side = count > 1 ? (i / (count - 1)) * 2 - 1 : 0; // spread out from -1 (left) to 1 (right)
       const bat = new NightBat({ x: pos.x + side * 3, y: pos.y + 1, z: pos.z });
       bat.aggro = true; // straight after you
-      this.minions.push(game.add(bat));
+      this.minions.push(this.summon(game, bat));
     }
     game.sound?.play('boing', { volume: 0.8, pitch: 1.6 });
     game.questLog?.toast('Duskwing screeches... bats come flying!');

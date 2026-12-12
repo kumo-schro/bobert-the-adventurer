@@ -132,6 +132,9 @@ export class PathIsle extends Entity {
     this.arrive = { x, z: z - south + 3, facing: 0 }; // on the south beach, looking up the road
     this.winstonSpot = { x: x + 3.5, z: z - south + 5 };
     this.hall = { x, z: z + 6 };
+    // Southwest of the Hall, in the gap between the beach road and the warriors.
+    this.arena = { x: this.hall.x - 43, z: this.hall.z - 111, radius: 18 };
+    this.arenaGate = { x: this.arena.x, z: this.arena.z - this.arena.radius - 5 };
     // One shrine for every subclass in the game, on a ring round the Hall. Each class has its own
     // part of the ring (`isle` in CLASSES): the warriors' down the west side, the monks' across the
     // north and the mages' down the east, leaving the south open for the road up from the beach.
@@ -173,6 +176,7 @@ export class PathIsle extends Entity {
       ...this.shrines.map((s) => [[this.hall.x, this.hall.z], [s.x, s.z]]),
       ...this.villages.map((v) => [[this.hall.x, this.hall.z], [v.center.x + v.toHall.x * 6, v.center.z + v.toHall.z * 6]]),
     ];
+    this.roads.push([[this.hall.x, this.arenaGate.z], [this.arenaGate.x, this.arenaGate.z]]);
     // Reuse segment vectors in the ground loop (hundreds of thousands of tiles).
     this.segments = this.roads.map(([[x, z], [ex, ez]]) => {
       const dx = ex - x, dz = ez - z;
@@ -192,6 +196,7 @@ export class PathIsle extends Entity {
       f.keepFlat(v.puzzleSpot.x, v.puzzleSpot.z, 11);
       f.keepFlat(v.bossSpot.x, v.bossSpot.z, 14);
     }
+    f.keepFlat(this.arena.x, this.arena.z, this.arena.radius + 8);
     f.keepFlat(this.hall.x, this.hall.z, PLAZA + 5);
     f.keepFlat(this.arrive.x, this.arrive.z, 12);
     for (const s of this.shrines) f.keepFlat(s.x, s.z, 11);
@@ -279,6 +284,7 @@ export class PathIsle extends Entity {
 
   /** Is (x, z) somewhere scenery and monsters should keep out of (roads, the Hall, the shrines, the villages, the landing)? */
   isKeptClear(x, z, margin = 0) {
+    if (Math.hypot(x - this.arena.x, z - this.arena.z) < this.arena.radius + 9 + margin) return true;
     if (this.roadDistance(x, z) < PATH + 1.5 + margin) return true;
     for (const v of this.villages) {
       if (v.contains(x, z, margin)) return true;
@@ -413,6 +419,7 @@ export class PathIsle extends Entity {
         const toHall = Math.hypot(x - this.hall.x, z - this.hall.z);
         if (d > edge - 1.5) sand.box(x, (SEA.floor - 1) / 2, z, 1, -1 - SEA.floor, 1, vary(WET_SAND, rng));
         else if (d > edge - 5) sand.add(x, -0.5, z, vary(SAND, rng));
+        else if ((x - this.arena.x) ** 2 + (z - this.arena.z) ** 2 < (this.arena.radius + 2) ** 2) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.03));
         else if (toHall < PLAZA) stone.add(x, -0.5, z, vary(rng.pick(MARBLE), rng, 0.03));
         else if (this.roadDistance(x, z) < PATH || this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
         else if (this.villages.some((v) => Math.hypot(x - v.puzzleSpot.x, z - v.puzzleSpot.z) < 6.5)) stone.add(x, -0.5, z, vary(rng.pick(COBBLE), rng, 0.04));
@@ -494,6 +501,7 @@ export class PathIsle extends Entity {
         side = -side;
         const x = a[0] + dir.x * t - dir.z * side * (PATH + 1.6);
         const z = a[1] + dir.z * t + dir.x * side * (PATH + 1.6);
+        if (Math.hypot(x - this.arena.x, z - this.arena.z) < this.arena.radius + 9) continue;
         if (!this.isInside(x, z, 4) || Math.hypot(x - this.hall.x, z - this.hall.z) < PLAZA + 2) continue;
         if (this.shrines.some((s) => Math.hypot(x - s.x, z - s.z) < 9) || this.roadDistance(x, z) < PATH + 1) continue;
         if (this.villages.some((v) => v.contains(x, z, 4))) continue;
@@ -574,6 +582,7 @@ export class PathIsle extends Entity {
         const x = X + rng.range(-this.radius - 28, this.radius + 28);
         const z = Z + rng.range(-this.radius - 28, this.radius + 28);
         if (!this.isInside(x, z, 5) || this.isKeptClear(x, z, 4)) continue;
+        if (Math.hypot(x - this.arena.x, z - this.arena.z) < this.arena.radius + monsterStats('all').giveUpDistance) continue;
         if (Math.hypot(x - this.arrive.x, z - this.arrive.z) < fromBeach || nearVillage(x, z, 20)) continue;
         if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 2.5)) continue;
         if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 12)) continue;
@@ -628,12 +637,14 @@ export class PathIsle extends Entity {
    */
   updateBats(dt, game) {
     const p = game.player.object3d.position;
-    const here = this.contains(p.x, p.z);
+    // Rematches take place away from the wild flock. Only Duskwing can
+    // bring her own bats into the ring, including through dawn.
+    const here = !game.arena?.round && this.contains(p.x, p.z);
     if (!game.dayNight?.isNight || !here) {
       if (!this.batsOut) return;
       this.batsOut = false;
       for (const m of [...game.monsters]) {
-        if (!m.isNightBat) continue;
+        if (!m.isNightBat || m.echo) continue;
         if (here && m.object3d.position.distanceTo(p) < 200) m.flyAway();
         else game.remove(m);
       }

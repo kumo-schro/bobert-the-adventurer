@@ -6,42 +6,73 @@ A colorful voxel adventure game for the web built with [Three.js](https://threej
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build into dist/
-npm test         # play-tests the game in a headless browser (about 2 minutes: see tests/README.md)
+npm test         # play-tests the game in a headless browser (see tests/README.md)
 npm run check    # build + tests + a check of the production build (run before deploying)
 ```
 
-**Controls** (every key can be changed in the pause menu): WASD / arrow keys move (and swim), **Space** jumps, **Shift** rolls (you can't be hurt mid-roll; keep holding it to run), **Return** or left click swings the sword (tap again for a three-hit combo; once Master Oak teaches you, hold it for a spin attack, or swing in mid-air for a Sky Strike), hold **J** to block with a shield, **K** shoots the bow (hold it to charge the power bow), **L** is the Star Burst (once you have a magic conduit), **F** eats food, **T** talks / opens / uses, **B** opens your weapons bag (pick which weapon to use). **Tab** shows all your quests, **M** opens the map, **Esc** is the pause menu (map, weapons, save and load, customize Bobert, controls, sound and music, suggest a change, and how to play). Shortcuts: **P** customize, **O** sound on/off, **/** suggest a change. Camera: drag with the left or right mouse button, **Q/E** turn, **R/G** tilt, **C** swings round behind you, scroll or **-/=** zoom. Where you go never moves the camera by itself: walls, houses and cave rock in the way turn see-through instead.
+## Playing
 
-**Feel:** swings turn you toward the nearest monster in front of you and step you in; hits pause the action for a split second, shake the camera and pop up damage numbers; monsters show a "!" when they spot you; coins (and sometimes health) pop out of defeated monsters and fly to you; bosses get a big health bar at the top of the screen. Most of the numbers are in `PLAYER`, `DODGE`, `DROPS` and `DREAM` in `src/config.js`.
+- Walk or swim with **WASD** or the arrow keys. Jump with **Space**. Tap **Shift** to roll, or hold it to run. Hold run on the blue ice in Frostreach to skate.
+- Press **Return** or click to attack. Tap again to chain moves. For a different second move, pause after the first tap until the gold cue appears. Try both at the windmill on the way from the merchant to the mountain cave.
+- Hold **J** to block. Shoot the bow with **K**, holding to charge the power bow. **L** uses Star Burst once you have a conduit. **F** eats food. **B** opens the bag and shows your weapon’s moves.
+- **T** talks, opens and uses things. **Tab** opens the list of quests. Select a job to follow its arrow. **M** opens the map. **Esc** pauses and lets you change controls, graphics, sound and music. **P** opens the outfit preview. **O** toggles sound and **/** opens suggestions.
+- Drag to turn the camera, or use **Q/E** to turn and **R/G** to tilt. **C** centers it behind Bobert. Scroll or use **-/=** to zoom. On touch screens, drag the world to look around and use the labeled buttons.
+
+**Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. A monster’s weak spot and recovery cue tell you when to hit back. Bosses change moves as their health drops.
+
+Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait to learn how to dodge, which attacks work and what your current gear can do. A star marks a victory. Pick a question mark for a clue about where to look next.
+
+**After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. A songbird by the well in Crestview starts a separate hunt across the islands.
+
+**Rematch a boss** at the Echo Arena, west of the beach road. Any Amberfall crystal can take you there. Press **T** at the drum and choose a rival you’ve beaten. Try for a personal best with each path or a star for winning without taking a hit. Leave the ring to stop. Saving during practice puts you back at the drum with your original supplies.
+
+## Performance
+
+The graphics setting in Pause starts on **Auto**. **Smooth** draws fewer pixels and a smaller patch of grass. **Full** keeps high detail. The choice stays on this device.
+
+Open the game with `?stats` for live frame times, slow frames, input latency and graphics workload. For a repeatable camera tour and two boss fights, run the command below. See [the profiling guide](tests/README.md#measuring-performance) for the benchmarks, timing definitions, CPU profiles and comparison options.
+
+```bash
+npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
+```
+
+## Editing the game
 
 **The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests go in the editor's **Ideas** tab (`npm run dev`, then `/editor.html#/ideas`): type them whenever you think of them, even while Claude is busy, then ask Claude to "build the ideas". Everything asked for so far is in [`history.md`](history.md) (a record, not rules: the game can change any of it).
 
-**🗂️ Game database and editor:** every monster's stats, every line characters say and a card for every character (personality and backstory) live in `src/data/` (`monsters.json`, `dialogue.json`, `characters.json`). To change them, run `npm run dev` and open [`/editor.html`](http://localhost:5173/editor.html): change a number or a line, press **Save** (or ⌘S), and a game open in another tab picks it up straight away (monsters already out change too). Each monster shows the number from the last commit next to the current one, plus the XP and coins it's worth; the **Changes** tab lists everything that's different from the last commit. The editor only works locally; commit and deploy to put changes on the website.
+**🗂️ Game database and editor:** monster and weapon stats, every line characters say and a card for every character (personality and backstory) live in `src/data/` (`monsters.json`, `weapons.json`, `dialogue.json`, `characters.json`). To change them, run `npm run dev` and open [`/editor.html`](http://localhost:5173/editor.html): change a number or a line, press **Save** (or ⌘S), and a game open in another tab picks it up straight away (monsters already out change too). Each monster shows the number from the last commit next to the current one, plus the XP and coins it's worth; the **Changes** tab lists everything that's different from the last commit. The editor runs locally. A website build keeps the text and stats used in play. Character cards, design notes and editor help stay out of the bundle.
 
 **Debug menu:** only when the game runs locally (`npm run dev`): **`** (the key above Tab) opens it. The website (a production build) has no debug menu, no `?checkpoint=` jumps and no `game` in the console, so players can't cheat (see `CHEATS` in `src/config.js`). Use it to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class or subclass, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
 
-**⚔️🪄🥋 Classes:** a new adventure starts by picking a class (it's saved with your game, and saves from before there were classes are warriors).
-- **Warrior:** fights up close. Sword combos, 6 health, and can use the bow.
-- **Mage:** fights from far away. The attack button fires a magic bolt from a staff at the nearest monster in front of you (it costs no magic, and every third bolt in a row is a big one that blasts the monster back). Bolts are cast at will, but after 9 of them the magic has to rest for 4 seconds (`casts` and `cooldown` in `BOLT`); the Magic button counts the bolts left. 3 health, a wizard hat, no bow, and once there's a magic conduit the magic slowly comes back by itself. Instead of the blacksmith, a **Bookseller** stands at the forge and sells **spell books**: the book a mage reads from changes the staff's magic (and how it looks), and the Book of Warding is a magic ward that blocks like a shield.
-- **Monk:** no sword and no spells: classic self-defense. A fast combo of a jab, a cross and a spinning kick, 5 health, a red headband, no bow, and a calm mind (health comes back twice as fast). Instead of the blacksmith, the **Mentor** stands at the forge and teaches **techniques** (new ways to punch and kick), the Iron Guard (blocks like a shield) and Inner Strength. The moves are `STRIKES` in `src/entities/swordMoves.js`.
+**Classes** change the moves you start with and who runs the forge. Each adventure remembers the class you picked.
 
-**Weapons:** there are 39: 13 for a warrior (swords, a dagger, a club, a spear, an axe, a katana, a hammer), 13 spell books for a mage and 13 techniques for a monk. They differ in damage, reach, speed and knockback, and some do more: burn the monsters nearby, freeze, send lightning to a second monster, or heal you when a monster is beaten. A staff can also change how many bolts you get before the magic rests. You keep every weapon you get and pick which one to use: at the forge's **weapon rack** (the first line of the forge's menu) or in the **weapons bag** (**B**, or the pause menu). The simple ones are always for sale, the best need the bigger forge, and five for each class are **boss trophies** that can't be bought: you win them by beating the Viniac, Charibdis, Velizar, Thomage and King Stuart (saved games that already beat them get theirs when they load). Every weapon is a line in `SWORDS`, `STAFFS` or `TECHNIQUES` in `src/config.js` (the comment above them lists the fields); add a line to add a weapon. The models are drawn from each weapon's `look` by `createSword`, `createStaff` and `createFists` in `src/models/gear.js`. The debug menu has "Get every weapon".
+- **Warriors** start with 6 health. Chain close attacks, block with a shield and learn to use a bow. Visit the Blacksmith for weapons and armor.
+- **Mages** start with 3 health. Aim toward a foe to fire a bolt, then keep tapping for the book’s finishing spell. Watch the Magic button for the number of casts left before a rest. The Bookseller sells spell books and a ward for blocking. A mage who finds the conduit regenerates magic.
+- **Monks** start with 5 health. Chain punches and kicks, learn new techniques from the Mentor and block with the Iron Guard. A monk’s health comes back twice as fast.
 
-**Subclasses:** once King Stuart is beaten, open the cage in Tulane's courtyard to free **Winston**. He sails you to **Amberfall**, a huge island where you choose a subclass at the Stone of Paths (and can come back to change it): a warrior becomes a **Knight** (2 more health, the shield blocks from every side), a **Berserker** (1 more damage, 25% faster swings), a **Ranger** (a free bow, 1 more arrow damage, draws twice as fast), a **Rogue** (1 less health, 1 more damage, 50% faster swings) or a **Paladin** (beating a monster heals 1 health); a mage becomes a **Fire Mage** (exploding bolts, 1 more damage), a **Frost Mage** (freezing bolts, 1 more health), a **Summoner** (two spirits that zap monsters), a **Musician** (music-note bolts, and a chord every third note that hits nearby monsters and heals) or a **Storm Mage** (lightning that jumps to a second monster, 20% faster casts); a monk becomes a **Tiger** (1 more damage, 25% faster), a **Crane** (longer reach, bigger counters), a **Turtle** (2 more health, guards from every side), a **Dragon** (burning hits, 1 more damage) or a **Sage** (heals on every win, faster healing). Each path has its own shrine on the island (warriors in the west, monks in the north, mages in the east). Subclasses are the `subclasses` of each class in `CLASSES` (the comment above it lists what one can change); the island's trees, treasure and monsters are in `ISLE`. To try it, open `?checkpoint=winston` or `?checkpoint=isle` (add `&class=mage` for the mage paths).
+**Weapons and paths.** Each class has 16 weapons, books or techniques, with a distinct sequence of two to four attacks for each. Buy gear from the appropriate teacher, win trophies from bosses or visit the royal armory. The bag and the forge rack show each combo. Choose a path for free in Amberfall. Changing a path or class later costs 300 coins.
 
-The masters teach every class the same moves (the spin, the Sky Strike, the Perfect Dodge). Classes are a table, `CLASSES` in `src/config.js`: add an entry to add a class (the picker, the forge and the HUD all read from it). To try one quickly, open a checkpoint with `&class=mage`, like `http://localhost:5173/?checkpoint=start&class=mage`, or switch class in the debug menu.
+- A **warrior** can counter a block as a Knight, spin through a group as a Berserker, follow a blade hit with a volley as a Ranger, strike out of a roll as a Rogue or finish with a circle of light as a Paladin.
+- A **mage** can fan out flames, pierce a line of monsters with ice, direct two spirits, play a healing chord or chain lightning. Lightning gear gets stronger in rain and thunderstorms.
+- A **monk** can pounce as a Tiger, roll into a flying kick as a Crane, counter with a spinning kick as a Turtle, launch a Dragon fireball or send a spirit bolt by standing still as a Sage.
 
-**👕 Customize Bobert:** when you start a new adventure for the first time, and any time you press **P** (or pick it in the pause menu), pick Bobert's skin, hair color and style, shirt, trousers and shoes. The look is remembered in the browser and in saved games. The color choices are in `CUSTOMIZE` in `src/config.js`.
+Weapon numbers live in `src/data/weapons.json`. Looks and availability are in `src/config.js`. Attacks and follow-ups are in `src/entities/combat.js`, with poses in `src/entities/swordMoves.js`. The local debug menu can grant every weapon. To jump to the Hall as a mage, open `?checkpoint=isle&class=mage`. Use `?checkpoint=fair` or `?checkpoint=frost` to test the later adventures.
+
+**Field guide art.** The 48 portraits use the game’s models. After changing a monster’s appearance or the order in `src/data/fieldGuide.js`, run `node scripts/guide-portraits.mjs` and commit the updated `public/guide/portraits.webp`. The game fetches the sheet on demand. In the monster editor, the shared Echo Arena health setting gives early opponents time to use their second stage against late-game gear. Set it to zero to keep their original health.
+
+The masters teach every class to hold attack for a spin, attack in mid-air for a Sky Strike and roll at the last instant for a Perfect Dodge. Classes are a table, `CLASSES` in `src/config.js`: add an entry to add a class (the picker, the forge and the HUD all read from it). To try one quickly, open a checkpoint with `&class=mage`, like `http://localhost:5173/?checkpoint=start&class=mage`, or switch class in the debug menu.
+
+**👕 Customize Bobert:** when you start a new adventure for the first time, and any time you press **P** (or pick it in the pause menu), pick Bobert's skin, hair color and style, shirt, trousers and shoes. Use **Show gear** to try the outfit with your armor and hat. The look is remembered in the browser and in saved games. The color choices are in `CUSTOMIZE` in `src/config.js`.
 
 **🔊 Sound:** swinging the sword swishes, and hits sound different for monsters (squishy slimes, stony gargoyles), trees, chests and posts (a wooden knock) and rocks and walls (a clink). The sounds are made in code (`src/core/Sound.js`), no sound files. **O** (or the pause menu) turns them off.
 
-**🎵 Music:** an orchestral soundtrack, written as LilyPond scores in `music/scores/` and rendered to seamless loops in `public/music/` (how to build and write it: [music/README.md](music/README.md)). `src/core/Music.js` picks the track for where you are and crossfades: the title, Tulane, Crestview by day, any island at night, the wilds, the sea, caves, underwater, the jungle, the fire island, the dream, Amberfall, boss fights and the King. Turn it on or off in the pause menu.
+**🎵 Music:** an orchestral soundtrack, written as LilyPond scores in `music/scores/` and rendered to seamless loops in `public/music/` (how to build and write it: [music/README.md](music/README.md)). `src/core/Music.js` picks the track for where you are and crossfades: the title, Tulane, Crestview by day, any island at night, the wilds, the sea, caves, underwater, the jungle, the fire island, the dream, Amberfall, Frostreach, boss fights and the King. Turn it on or off in the pause menu.
 
-**🏰 The story:** the game opens on a title screen (Continue, New adventure, Load). A new adventure starts with an intro in Tulane Kingdom: Bobert is banished after a sword juggling accident and marched to Crestview Village (Esc skips it). Once Bobert brings the Star of Tulane up from the Deep (the merchant's last quest), Tulane's herald comes for him, and the last boss, King Stuart, waits on his throne. See `story.md`.
+**🏰 The story:** the game opens on a title screen (Continue, New adventure, Load). A new adventure starts with an intro in Tulane Kingdom: Bobert is banished after a juggling accident and marched to Crestview Village (Esc skips it). Once Bobert brings the Star of Tulane up from the Deep (the merchant's last quest), Tulane's herald comes for him, and the last boss, King Stuart, waits on his throne. See `story.md`.
 
 **💎 Save points:** there's a glowing save crystal on every island. Walk up to one and it saves straight away, under the name of the adventure you're playing (the first time, it asks for a name).
 
-**💾 Saved games:** press **Esc** and pick **Save & load**, type a name and press Save. Saves are kept in this browser; load or delete them from the same menu. After a big update to the game (`SAVES.version` in `src/config.js`), older saves can't be loaded any more.
+**💾 Saved games:** press **Esc** and pick **Save & load**, type a name and press Save. Saves stay in this browser. Load or delete them from the same menu. Older saves still work. The field guide can recover victories from cleared rooms and completed quests. Later discoveries and arena times are saved with the adventure.
 
 **💡 Suggest a change:** press **/** (or pick it in the pause menu), click on anything in the game, and type how you'd like it changed. It's saved with where you were, what you clicked, your quest and a small screenshot. Nothing happens automatically; the ideas are just collected for later:
 - Playing locally (`npm run dev`), ideas go straight into `recommendations.json` (screenshots in `recommendations/`).
@@ -55,7 +86,7 @@ src/
   checkpoints.js       Story checkpoints for the debug menu (match the chapters in story.md)
   config.js            Tweakable settings (sizes, counts, health, prices, places, camera)
   story.js             Hooks the dialogue up to the game (the words are in data/dialogue.json)
-  data/                The game database: monsters.json, dialogue.json, characters.json, and
+  data/                The game database: monsters.json, weapons.json, dialogue.json, characters.json and
                        db.js (how the game reads them). Edit them in editor.html
   editor/              The database editor (/editor.html; saves through scripts/gameDatabase.js)
   shops.js             What each shop sells (forge, bakery, and the shops in Tulane and Amberfall)
@@ -63,6 +94,8 @@ src/
   controls.js          Every control and its default keys (players can change them)
   core/
     Game.js            Renderer, scene, camera, main loop, entity list
+    Graphics.js        Rendering, lights and adaptive resolution
+    FrameMeter.js      Live frame and input timings with ?stats
     Entity.js          Base class for everything in the world
     Input.js           Keyboard + mouse state (game.input)
     Sound.js           Sound effects made in code with Web Audio (game.sound)
@@ -77,6 +110,7 @@ src/
                        (Keegan's room under the trapdoor), DayNight (lighting cycle),
                        Gathering (boulders), Jungle (the jungle island), FireIsland (volcano, lava, Velizar's lair), Tulane (the castle: intro and last boss, and Winston's cage),
                        PathIsle (Amberfall: the Hall of Paths, the shrines, the villages, and choosing a subclass),
+                       FrostReach (ice lake, Bellhaven and the roost), Weather, WindRoad, EchoArena, CavePath, Trail,
                        terrain (hills and cliffs for every island: Heightfield, withLobes),
                        Underwater (seabed + underwater/dream look), Dream (dream dimension + portal)
   entities/            Player, Npc (townsfolk), Monster (base) -> Slime, Spider, Shark, Eel (and

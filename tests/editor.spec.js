@@ -30,6 +30,38 @@ test('live edits update monster and weapon stats and can be undone', async ({ pa
     expect.soft(r.newOne.health, 'a new spider is tougher too').toBeGreaterThan(r.before.health);
     expect.soft(r.back, 'and back to normal when changed back').toEqual(r.before);
   });
+  await test.step('the Slime King uses the live split interval, including when it starts disabled', async () => {
+    const observed = await page.evaluate(async () => {
+      const { DB } = await import('/src/data/db.js');
+      const { SlimeKing } = await import('/src/entities/IsleBosses.js');
+      const t = game.test;
+      t.teleport(-20, 30);
+      const interval = DB.monsters.slimeKing.stats.splitEvery;
+      const old = interval.value;
+      try {
+        interval.value = 0;
+        const king = t.spawn(SlimeKing, { distance: 3 });
+        // Set a long interval before attacking so even an older build can't get stuck in a zero-step loop.
+        interval.value = king.maxHealth;
+        const hit = () => {
+          const p = king.object3d.position;
+          t.face(p.x, p.z);
+          const before = king.health;
+          t.press('swing');
+          return t.step(1, () => king.health < before);
+        };
+        const first = hit();
+        const waited = !king.minions.length;
+        interval.value = 1;
+        t.step(.55);
+        const second = hit();
+        return { first, waited, second, split: !!king.minions.length };
+      } finally {
+        interval.value = old;
+      }
+    });
+    expect(observed).toEqual({ first: true, waited: true, second: true, split: true });
+  });
   await test.step('the weapon in hand and arrows', async () => {
     const r = await page.evaluate(async () => {
       const { DB } = await import('/src/data/db.js');

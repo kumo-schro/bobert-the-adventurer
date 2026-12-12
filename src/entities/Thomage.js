@@ -68,6 +68,13 @@ class RuneCircle extends Entity {
     this.ring.material.opacity = 0.85;
   }
 
+  onRemove() {
+    for (const mesh of [this.ring, this.fill]) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
+
   update(dt, game) {
     if (game.isUiOpen()) return;
     this.timer -= dt;
@@ -298,7 +305,7 @@ export class Thomage extends Monster {
     for (let i = 0; i < count; i++) {
       const a = (i - (count - 1) / 2) * spread;
       const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(S.boltSpeed);
-      game.add(new StarBolt(from.clone(), v, this.damage));
+      this.summon(game, new StarBolt(from.clone(), v, this.damage));
     }
     game.sound?.play('bow', { volume: 1.2 });
   }
@@ -315,7 +322,7 @@ export class Thomage extends Monster {
     for (const [dx, dz] of spots) {
       const at = new THREE.Vector3(p.x + dx, this.ground, p.z + dz);
       if (Math.hypot(at.x - this.arena.x, at.z - this.arena.z) > 13) continue; // only on the island
-      game.add(new RuneCircle(at, this.damage));
+      this.summon(game, new RuneCircle(at, this.damage));
     }
     game.sound?.play('magic');
   }

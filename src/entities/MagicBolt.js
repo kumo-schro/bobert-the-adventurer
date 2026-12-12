@@ -127,6 +127,10 @@ export class MagicBolt extends Entity {
     freezeMonster(game, monster, this.freeze);
   }
 
+  onAdd(game) {
+    this.echo = game.arena?.round;
+  }
+
   onRemove() {
     disposeModel(this.model); // every bolt has its own meshes
   }

@@ -240,6 +240,7 @@ export class MapScreen extends Entity {
       ctx.stroke();
     }
     this.label(r, isle.hall.x, isle.hall.z, 'Hall of Paths');
+    this.label(r, isle.arenaGate.x, isle.arenaGate.z, 'Echo Arena');
     this.label(r, isle.winstonSpot.x, isle.winstonSpot.z, 'Winston');
     for (const [i, door] of isle.dungeonDoors.entries()) {
       const name = this.game.dungeons[i].name.replace(/^the /i, '');

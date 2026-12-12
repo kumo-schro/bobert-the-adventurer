@@ -11,6 +11,30 @@ const ABYSS = new THREE.Color('#0f4a5e'); // the Deep, at the bottom of the sea
 const SEAWEED = ['#2f8f3a', '#3aa84a', '#1f7a35'];
 const CORAL = ['#ff6b8a', '#ff9a3d', '#b46bff', '#ffd23f'];
 
+// Dappled sand seen through blue water. Pixel-sized ridges are baked once and
+// tile in both directions. The whole sea still takes just one plane.
+function sandRipples() {
+  const n = 96, pixels = new Uint8Array(n * n * 4);
+  const tones = [0x478c9d, 0x529ba7, 0x5aa8b1, 0x71bab8, 0x97d1c2]
+    .map(color => [color >> 16, color >> 8 & 255, color & 255, 255]);
+  const rand = createRng(SEED + 21);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const u = x * Math.PI * 2 / n, v = y * Math.PI * 2 / n;
+    const ripple = Math.sin(7 * v + 1.3 * Math.sin(u * 2 + v) + .5 * Math.sin(4 * u - 3 * v));
+    const light = .45 * Math.sin(u - v) + .35 * Math.sin(2 * u + v) + .26 * Math.sin(v * 3 - u * 3);
+    const tone = Math.round(1.6 + light + .45 * ripple + (ripple > .93 ? .7 : 0) + rand.range(-.24, .24));
+    pixels.set(tones[Math.max(0, Math.min(tones.length - 1, tone))], (y * n + x) * 4);
+  }
+  const map = new THREE.DataTexture(pixels, n, n);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(36, 36);
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 /**
  * Everything below the waves: a sandy seabed with seaweed, coral and rocks, and the underwater
  * look. When the camera dips under the surface the world turns blue and hazy, and the sky and
@@ -26,7 +50,7 @@ export class Underwater extends Entity {
 
   buildSeabed() {
     const rng = createRng(SEED + 131);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ color: '#c9b77a' }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshLambertMaterial({ map: sandRipples() }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = SEA.floor;
     floor.receiveShadow = true;

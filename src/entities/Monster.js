@@ -178,6 +178,7 @@ export class Monster extends Entity {
   }
 
   setMaxHealth(max) {
+    if (this.echo && this.boss) max = Math.max(max, ALL.echoHealth);
     if (max === this.maxHealth || !(max > 0)) return;
     const fraction = this.health / this.maxHealth;
     this.maxHealth = max;
@@ -221,11 +222,17 @@ export class Monster extends Entity {
 
   onRemove(game) {
     this.finishMove(false);
-    if (this.batched) disposeModel(this.object3d);
+    if (this.batched || this.echo || this.disposeOnRemove) disposeModel(this.object3d);
     const i = game.colliders.indexOf(this.collider);
     if (i !== -1) game.colliders.splice(i, 1);
     const m = game.monsters.indexOf(this);
     if (m !== -1) game.monsters.splice(m, 1);
+  }
+
+  /** Allies and spell effects leave the arena when their owner does. */
+  summon(game, entity) {
+    if (this.echo) entity.echo = this.echo;
+    return game.add(entity);
   }
 
   /** Aquatic monsters: is (x, z) open water, away from the shore? */
@@ -357,7 +364,10 @@ export class Monster extends Entity {
       // Freezing a normal monster freezes its wind-up too. Bosses stay committed.
       if (this.stunTimer <= 0 || this.boss) this.special.update(dt);
     } else if (this.rest <= 0 && this.stunTimer <= 0) this.think(dt, game, toPlayer);
-    else if (this.rest > 0) this.velocity.set(0, 0, 0);
+    else if (this.rest > 0) {
+      this.velocity.x = this.velocity.z = 0;
+      if (this.flying || this.aquatic) this.velocity.y = 0;
+    }
 
     // Physics
     if (this.flying) this.fly(dt);
@@ -366,6 +376,9 @@ export class Monster extends Entity {
       else this.walk(dt, game);
       pushOut(pos, this.radius, game.colliders, this.collider);
     }
+    if (this.echo) game.arena.contain(this);
+    // A collision or arena boundary can move us onto a different step.
+    if (!this.flying && !this.aquatic) this.settleOnGround(game);
     this.special?.align();
     this.collider.x = pos.x;
     this.collider.z = pos.z;
@@ -404,6 +417,9 @@ export class Monster extends Entity {
     this.setFlash(this.flashTimer > 0);
 
     this.animate(dt, game);
+    // Let walkers turn toward their movement before stopping for the next
+    // decision. Keep the momentum of hops, falls and knockbacks.
+    if (!this.flying && !this.aquatic && this.onGround && this.stunTimer <= 0) this.velocity.x = this.velocity.z = 0;
     // Crouch before releasing a move. Fall sideways when the player knocks us over.
     if (!this.special && this.downTimer <= 0 && !this.pose.rotation.z && this.pose.scale.y === 1) return;
     const fall = this.downTimer > 0 ? 1 : 0;
@@ -425,14 +441,18 @@ export class Monster extends Entity {
       pos.z = nz;
     }
     pos.y += this.velocity.y * dt;
+  }
+
+  settleOnGround(game) {
+    const pos = this.object3d.position;
     const ground = game.heightAt(pos.x, pos.z);
-    if (pos.y <= ground) {
+    const stepDown = this.onGround && this.velocity.y <= 0 && pos.y - ground <= MONSTER_STEP_UP;
+    if (pos.y <= ground || stepDown) {
       pos.y = ground;
       if (!this.onGround) this.landed?.();
       this.onGround = true;
       this.velocity.y = 0;
-      if (this.stunTimer <= 0) this.velocity.x = this.velocity.z = 0;
-    }
+    } else this.onGround = false;
   }
 
   fly(dt, game = this.game) {
@@ -540,6 +560,17 @@ export class Monster extends Entity {
     });
     game.hitStop?.(this.boss ? 0.25 : 0.07);
     game.sound?.play('defeat');
+    const player = game.player;
+    // A paladin (and some weapons) get a little health back for every monster beaten.
+    const blessing = player.healOnDefeat ?? 0;
+    if (blessing && !this.noCoins && !player.dead && player.heal(blessing) > 0) game.sound?.play('heart', { volume: 0.7 });
+    if (!this.noCoins) player.countSmiteKill?.(game); // a paladin's Divine Smite charges up
+    if (this.echo) {
+      // No loot, XP, quest watchers or respawns for a practice opponent.
+      game.remove(this);
+      this.onDefeated?.(where);
+      return;
+    }
     if (coinsFor(this)) {
       // Barrett's Lucky Tail buff doubles them; Pip's Lucky Crystal adds two more. They pop out
       // and fly to you.
@@ -547,14 +578,9 @@ export class Monster extends Entity {
       Pickup.coins(game, where.clone().setY(where.y + 0.6), coins);
     }
     // When you're hurt, now and then a little health too.
-    const player = game.player;
     if (player.health < player.maxHealth && !this.noCoins && Math.random() < DROPS.healthChance) {
       game.add(new Pickup('health', where.clone().setY(where.y + 0.6), HEART)); // one heart
     }
-    // A paladin (and some weapons) get a little health back for every monster beaten.
-    const blessing = player.healOnDefeat ?? 0;
-    if (blessing && !this.noCoins && !player.dead && player.heal(blessing) > 0) game.sound?.play('heart', { volume: 0.7 });
-    if (!this.noCoins) player.countSmiteKill?.(game); // a paladin's Divine Smite charges up
     // xp, and maybe a new level (see leveling.js).
     const xp = monsterXp(this);
     if (xp > 0) {

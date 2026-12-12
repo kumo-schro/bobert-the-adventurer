@@ -8,6 +8,7 @@ const RESUME_WITHIN = 60; // come back to a track within this many seconds and i
 
 // How long the new place must stay the same before the music changes (so wading in and out of the
 // sea at the beach doesn't flip the music back and forth), and how long the crossfade takes.
+const RETRY_DELAYS = [5, 20]; // seconds, for an interrupted download or decode
 const SETTLE = { normal: 1.5, boss: 0.3, instant: 0 };
 const FADE = { normal: 2.5, boss: 0.8 };
 
@@ -115,21 +116,21 @@ export class Music extends Entity {
     if (!on) {
       // Stop decoding/playing while off; it picks up again when turned back on.
       if (this.voice) this.stopVoice(ctx, 0.5);
-      this.track = null;
+      this.track = this.wanted = null;
       return;
     }
 
     const want = this.pickTrack(game);
     if (want !== this.wanted) {
       this.wanted = want;
-      this.wantedFor = 0;
+      this.wantedFor = this.retryAt = this.retries = 0;
     } else {
       this.wantedFor += dt;
     }
     const urgent = isBattle(want) || isBattle(this.track);
     const instant = !this.track || want === 'title' || this.track === 'title';
     const settle = instant ? SETTLE.instant : urgent ? SETTLE.boss : SETTLE.normal;
-    if (want !== this.track && this.wantedFor >= settle) this.play(want, ctx, urgent ? FADE.boss : FADE.normal);
+    if (want !== this.track && this.wantedFor >= Math.max(settle, this.retryAt)) this.play(want, ctx, urgent ? FADE.boss : FADE.normal);
   }
 
   /** Crossfade to a track (downloading and decoding it first if needed). */
@@ -142,8 +143,13 @@ export class Music extends Entity {
       return;
     }
     this.load(name, ctx).then((buffer) => {
-      // Still wanted once it's ready?
-      if (buffer && this.track === name && this.voice?.name !== name) this.start(name, buffer, ctx, fade);
+      // Never interrupt a working loop on a failed request. If we stay in
+      // this area, give the download two more chances without retrying every frame.
+      if (this.track !== name) return;
+      if (!buffer || this.wanted !== name) {
+        this.track = this.voice?.name ?? null;
+        if (this.wanted === name) this.retryAt = this.wantedFor + (RETRY_DELAYS[this.retries++] ?? Infinity);
+      } else if (this.voice?.name !== name) this.start(name, buffer, ctx, fade);
     });
   }
 

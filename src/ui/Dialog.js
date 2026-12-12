@@ -109,7 +109,7 @@ export class Dialog extends Entity {
     this.advanceRequested = false;
 
     // Interaction prompt (only when nothing else is open).
-    const canInteract = offer && !game.isUiOpen() && !game.player?.dead;
+    const canInteract = offer && !game.arena?.round && !game.isUiOpen() && !game.player?.dead;
     this.promptEl.classList.toggle('hidden', !canInteract);
     if (canInteract) {
       // Prompts say "Press T to ..."; show the key the player has picked for talking, then what it does.

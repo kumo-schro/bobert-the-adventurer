@@ -43,7 +43,7 @@ const clues = {
   Frostreach: 'Help a village in Amberfall or finish an expedition for Ida. Then visit Winston on the south beach.',
 };
 const nameOf = id => DB.monsters[id].name.replace(/ \(.*\)$/, '');
-const sprite = id => {
+export const guidePortrait = id => {
   const i = ids.indexOf(id);
   return `<span class="guide-portrait" style="background-position: ${(i % 8) / 7 * 100}% ${Math.floor(i / 8) / 5 * 100}%"></span>`;
 };
@@ -151,7 +151,7 @@ export class FieldGuide {
         tile.dataset.foe = id;
         tile.title = known ? nameOf(id) : 'Where to look';
         tile.setAttribute('aria-label', `${region} · ${tile.title}${this.stars.has(id) ? ' · Victory' : ''}`);
-        tile.innerHTML = known ? sprite(id) + (this.stars.has(id) ? '<b>★</b>' : '') : '?';
+        tile.innerHTML = known ? guidePortrait(id) + (this.stars.has(id) ? '<b>★</b>' : '') : '?';
         section.append(tile);
       }
       index.append(section);
@@ -174,7 +174,7 @@ export class FieldGuide {
     page.innerHTML = `
       <div class="guide-view">
         <span>${region}</span>${this.stars.has(id) ? '<b>★ Victory</b>' : ''}
-        ${known ? sprite(id) : '<i>?</i>'}
+        ${known ? guidePortrait(id) : '<i>?</i>'}
       </div>
       <div class="guide-notes">
         <h3></h3>

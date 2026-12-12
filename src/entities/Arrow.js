@@ -26,6 +26,10 @@ export class Arrow extends Entity {
     this.stuck = 0; // > 0 once it has hit something: sits there for a moment, then vanishes
   }
 
+  onAdd(game) {
+    this.echo = game.arena?.round;
+  }
+
   onRemove() {
     disposeModel(this.object3d);
   }

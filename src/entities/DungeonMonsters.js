@@ -1,4 +1,5 @@
 import { ObsidianGolem } from './FireMonsters.js';
+import { attackTime } from './Monster.js';
 import { Spider } from './Spider.js';
 import { Panther } from './JungleMonsters.js';
 import { amberSlime } from './IsleBosses.js';
@@ -56,6 +57,25 @@ export class OldRumble extends AmberGolem {
  * GuardianRoom in world/Dungeon.js; callEvery, callCount and callMost are in her numbers).
  */
 export class QueenSkitter extends Spider {
+  // Both the dungeon and the Echo Arena call this. The owner of the fight
+  // manages the spiderlings so a reset takes the entire brood away.
+  callSpiders(dt, game, center, half, add) {
+    this.callTimer -= dt;
+    if (this.callTimer > 0) return;
+    this.callTimer = attackTime(this.stats.callEvery);
+    this.brood = this.brood.filter(m => game.monsters.includes(m));
+    const count = Math.min(this.stats.callCount, this.stats.callMost - this.brood.length);
+    if (count <= 0) return;
+    for (let i = 0; i < count; i++) {
+      const side = count > 1 ? (i / (count - 1)) * 2 - 1 : 0;
+      const spot = { x: center.x + side * (half - 1.5), z: center.z + (Math.random() - 0.5) * half };
+      const spider = new Spider(spot, monsterStats('amberSpider'));
+      spider.aggro = true;
+      this.brood.push(add(spider));
+    }
+    game.questLog?.toast('Queen Skitter calls her spiders!');
+  }
+
   get web() {
     if (!this.enraged) return super.web;
     if (this.stageTwoMoves % 2 === 0) return { shape: 'twins', hint: 'Two webs! Stay in the gap' };
@@ -73,6 +93,8 @@ export class QueenSkitter extends Spider {
     this.collider.radius = this.radius;
     this.body.scale.setScalar(stats.size);
     this.boss = 'Queen Skitter';
+    this.callTimer = attackTime(stats.firstCall);
+    this.brood = [];
     this.healthBar.position.y *= stats.size;
     this.colors = ['#5b3a8c', '#c0c8d8', '#ff4d6d'];
     const silver = '#c0c8d8';

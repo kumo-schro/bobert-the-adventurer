@@ -142,6 +142,11 @@
         "label": "Jump over ground attacks",
         "value": 0.85,
         "help": "Height above ground to clear a marked special move."
+      },
+      "echoHealth": {
+        "label": "Echo Arena minimum boss health",
+        "value": 135,
+        "help": "A rematch gives early bosses at least this much health, so late-game gear still gives you time to see both stages. Set to 0 to keep their original health."
       }
     }
   },
@@ -2659,7 +2664,7 @@
       "splitEvery": {
         "label": "Little slimes split off every",
         "value": 60,
-        "help": "health it loses..."
+        "help": "Health lost between splits. Set to 0 to stop little slimes splitting off."
       },
       "splitCount": {
         "label": "...this many each time",
@@ -2686,6 +2691,11 @@
         "value": 3.2,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "splitMost": {
+        "label": "Most little slimes at once",
+        "value": 10,
+        "help": "Caps the flock even if you make the boss tougher or lower the split interval."
       }
     }
   },
@@ -2790,8 +2800,9 @@
       },
       "callEvery": {
         "label": "Calls night bats every",
-        "value": 5,
-        "help": "seconds, while she's after you..."
+        "value": 6.25,
+        "help": "seconds, while she's after you...",
+        "timer": true
       },
       "callCount": {
         "label": "...this many each time",
@@ -3137,8 +3148,9 @@
       },
       "callEvery": {
         "label": "Calls spiders every",
-        "value": 7,
-        "help": "seconds, while she's after you..."
+        "value": 8.75,
+        "help": "seconds, while she's after you...",
+        "timer": true
       },
       "callCount": {
         "label": "...this many each time",
@@ -3169,6 +3181,12 @@
         "label": "Special move cooldown",
         "value": 2.6,
         "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "firstCall": {
+        "label": "Time until the first spiders",
+        "value": 3.75,
+        "help": "Seconds from the start of the battle.",
         "timer": true
       }
     }

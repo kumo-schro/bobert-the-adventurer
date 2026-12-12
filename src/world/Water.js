@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { FOG } from '../config.js';
+import { FOG, SEA } from '../config.js';
 import { reliefUniforms } from '../core/relief/ReliefMaterial.js';
 import { L } from '../core/relief/layers.js';
 
@@ -14,6 +14,7 @@ import { L } from '../core/relief/layers.js';
 export class Water extends Entity {
   constructor() {
     super();
+    this.swimmer = { value: new THREE.Vector3() };
     const material = new THREE.MeshStandardMaterial({
       color: '#12729c',
       transparent: true,
@@ -24,6 +25,7 @@ export class Water extends Entity {
     material.onBeforeCompile = (shader) => {
       shader.uniforms.tReliefA = reliefUniforms.tReliefA;
       shader.uniforms.uTime = reliefUniforms.uTime;
+      shader.uniforms.uSwimmer = this.swimmer;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vWaterPos;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWaterPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -34,6 +36,7 @@ export class Water extends Entity {
           precision highp sampler2DArray;
           uniform sampler2DArray tReliefA;
           uniform float uTime;
+          uniform vec3 uSwimmer;
           varying vec3 vWaterPos;
           vec2 ripple(vec2 p) { return texture(tReliefA, vec3(p, ${L.ripples}.0)).rg * 2.0 - 1.0; }`,
         )
@@ -54,6 +57,11 @@ export class Water extends Entity {
             // See into the water looking down, and a mirror at a glancing angle.
             float fres = pow(1.0 - clamp(dot(nW, V), 0.0, 1.0), 4.0);
             diffuseColor.a = mix(diffuseColor.a, 1.0, max(fres, smoothstep(30.0, 200.0, dist) * 0.6));
+            // Keep Bobert, submerged enemies and attack marks readable from above.
+            if (uSwimmer.z > 0.0 && below < 0.5) {
+              float away = distance(vWaterPos.xz, uSwimmer.xy);
+              diffuseColor.a *= mix(0.26, 1.0, smoothstep(10., 26., away));
+            }
             diffuseColor.rgb *= 1.0 - 0.25 * fres;
           }`,
         )
@@ -71,7 +79,10 @@ export class Water extends Entity {
   }
 
   update(_dt, game) {
-    this.mesh.position.y = -0.4 + Math.sin(game.elapsed * 0.8) * 0.06;
+    const p = game.player;
+    if (p.swimming && !p.boat) this.swimmer.value.set(p.object3d.position.x, p.object3d.position.z, 1);
+    else this.swimmer.value.z = 0;
+    this.mesh.position.y = SEA.level + Math.sin(game.elapsed * 0.8) * 0.06;
     this.mesh.position.x = game.camera.position.x;
     this.mesh.position.z = game.camera.position.z;
   }

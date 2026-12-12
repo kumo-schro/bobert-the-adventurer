@@ -1,3 +1,4 @@
+import { ARENA } from '../world/EchoArena.js';
 import { Shop } from './Shop.js';
 
 // The crystal remembers a village when you reach it, even if you never overwrite a
@@ -56,15 +57,16 @@ export class CrystalMenu extends Shop {
       if (dest === this.here) continue;
       const { x, z } = dest.object3d.position;
       const from = this.here.object3d.position;
+      const arena = dest.stop === ARENA;
       list.push({
-        name: dest.stop, description: `${Math.round(Math.hypot(x - from.x, z - from.z))} m across Amberfall`,
-        icon: '💎', action: true, price: 0, buttonLabel: 'Travel', locked: this.visited.has(dest.stop) ? null : 'Visit first',
+        name: dest.stop, description: arena ? 'Beat the drum to challenge a boss again.' : `${Math.round(Math.hypot(x - from.x, z - from.z))} m across Amberfall`,
+        icon: '💎', action: true, price: 0, buttonLabel: 'Travel', locked: arena || this.visited.has(dest.stop) ? null : 'Visit first',
         lockedMessage: `Find the crystal at ${dest.stop} to open this route.`,
         buy: () => {
           // The crystal spots are chosen with room on either side. Arrive with
           // the crystal disarmed so a trip never overwrites a save mid-adventure.
           dest.armed = false;
-          game.teleport(x + 1.25, z, { facing: Math.PI });
+          game.teleport(x + 1.25, z, { facing: arena ? Math.PI / 2 : Math.PI });
           game.sound.play('magic');
           game.questLog.toast(dest.stop, { icon: '💎' });
         },

@@ -5,8 +5,6 @@ import { stoneTexture, basaltTexture, texturedVoxelMaterial, blockMaterial, cobb
 import { createRng } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
-import { Spider } from '../entities/Spider.js';
-import { monsterStats } from '../data/db.js';
 import { DUNGEON_MONSTERS, GUARDIANS, QueenSkitter } from '../entities/DungeonMonsters.js';
 import { PushBlocks, Braziers, LightBeams } from './DungeonPuzzles.js';
 import { DUNGEON_LAYOUTS } from './dungeonLayouts.js';
@@ -245,7 +243,6 @@ class GuardianRoom extends FightRoom {
   spawn(game) {
     const { x, z } = this.center;
     this.guardian = this.add(game, GUARDIANS[this.def.guardian]({ x, z: z + this.half * 0.4 }));
-    this.callTimer = 3;
     game.questLog?.toast(`${this.guardian.boss} wakes up!`, { icon: '⚠️', seconds: 4 });
   }
 
@@ -255,18 +252,9 @@ class GuardianRoom extends FightRoom {
 
   /** Queen Skitter's little spiders, scuttling out from the walls now and then. */
   whileFighting(dt, game) {
-    if (!(this.guardian instanceof QueenSkitter)) return;
-    const calls = this.guardian.stats;
-    this.callTimer -= dt;
-    if (this.callTimer > 0) return;
-    this.callTimer = calls.callEvery;
-    if (this.monsters.length - 1 >= calls.callMost) return;
-    const { x, z } = this.center;
-    for (let i = 0; i < calls.callCount; i++) {
-      const side = calls.callCount > 1 ? (i / (calls.callCount - 1)) * 2 - 1 : 0; // from -1 (left wall) to 1 (right)
-      this.add(game, new Spider({ x: x + side * (this.half - 1.5), z: z + (Math.random() - 0.5) * this.half }, monsterStats('amberSpider')));
+    if (this.guardian instanceof QueenSkitter) {
+      this.guardian.callSpiders(dt, game, this.center, this.half, spider => this.add(game, spider));
     }
-    game.questLog?.toast(`${this.guardian.boss} calls her spiders!`);
   }
 
   finish(game) {

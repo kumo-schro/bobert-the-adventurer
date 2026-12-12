@@ -964,6 +964,7 @@ export const PLACES = {
   hamlet: { x: 70, z: 86 }, // Willowby, a little village north of the road to the dock (a lane leads up to it)
   dockZ: 6, // the dock sticks out of the east beach at this z
   towerIsland: { x: 265, z: 35, radius: 23 }, // island with the big tower and the mystery crystal
+  echoBay: { x: 105, z: 320 }, // clear water for Echo Arena sea rematches
   kraken: { x: 156, z: -288 },
   seaSerpent: { x: -312, z: 16 },
   charibdisCave: { x: -47, z: 319 }, // rocky sea cave, locked with the key

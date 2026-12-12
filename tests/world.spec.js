@@ -3,12 +3,21 @@
 // arrive. (Home, at the start of a new adventure: start.spec.js.)
 import { test, expect, openGame } from './helpers.js';
 
-test('a flying monster chasing you over a hill flies over it, not through it', async ({ page }) => {
+test('a snake turns toward its prey and a flying monster clears a hill', async ({ page }) => {
   await openGame(page);
   const r = await page.evaluate(async () => {
     const { NightBat } = await import('/src/entities/NightBat.js');
+    const { Snake } = await import('/src/entities/JungleMonsters.js');
     const t = game.test;
     game.player.godMode = true;
+    // A side-on chase across flat ground. The face should lead the tail
+    // even on a frame when the snake has both started and finished on land.
+    t.teleport(-20, 30);
+    const snake = t.spawn(Snake, { at: { x: -14, z: 30 } });
+    const start = snake.object3d.position.x;
+    t.step(.4);
+    const slithered = snake.object3d.position.x < start && Math.sin(snake.body.rotation.y) < -.5;
+    game.remove(snake);
     // The highest hill near the village, and low ground on its far side.
     let hill = null;
     for (let x = -60; x <= 60; x += 4) {
@@ -35,8 +44,9 @@ test('a flying monster chasing you over a hill flies over it, not through it', a
       nearestTop = Math.min(nearestTop, Math.hypot(p.x - hill.x, p.z - hill.z));
     });
     t.step(10);
-    return { climb: hill.y - low.y, deepest, nearestTop };
+    return { slithered, climb: hill.y - low.y, deepest, nearestTop };
   });
+  expect(r.slithered, 'the snake turned toward Bobert as it approached').toBe(true);
   expect(r.climb).toBeGreaterThan(1.5);
   expect(r.nearestTop, `the bat came over the hill: ${JSON.stringify(r)}`).toBeLessThan(4);
   expect(r.deepest, JSON.stringify(r)).toBeGreaterThan(-0.05);
@@ -89,6 +99,16 @@ for (const [tour, places] of Object.entries(TOURS)) {
         const arrived = { x: p.x, z: p.z };
         const area = game.suggestions.areaName(p.x, p.y, p.z);
         const feet = t.watchGround();
+        // A snapshot at the very end can miss a walker floating between two steps.
+        const snakes = game.monsters.filter(m => m.species === 'snake');
+        let loose = 0;
+        const watch = () => {
+          for (const m of snakes) {
+            const { x, y, z } = m.object3d.position;
+            if (m.onGround) loose = Math.max(loose, Math.abs(y - game.heightAt(x, z)));
+          }
+        };
+        if (game.jungle.isInside(p.x, p.z)) t.watchers.add(watch);
         t.step(8); // monsters nearby wake up and move about
         t.closeMenus();
         // Walk ahead, then back.
@@ -96,11 +116,13 @@ for (const [tour, places] of Object.entries(TOURS)) {
         const ahead = t.walkTo(arrived.x + Math.sin(f) * walk, arrived.z + Math.cos(f) * walk, { seconds: 10 });
         const back = t.walkTo(arrived.x, arrived.z, { seconds: 10 });
         feet.stop();
+        t.watchers.delete(watch);
         t.step(0.5);
         t.render();
-        return { area, off: t.offGround(), broken: t.brokenPositions(), ahead, back, feet: feet.report() };
+        return { area, loose, off: t.offGround(), broken: t.brokenPositions(), ahead, back, feet: feet.report() };
       }, [go.toString(), walk]);
       expect(r.area, `got to ${name}`).toBe(area);
+      expect(r.loose, 'a grounded snake should follow the slope').toBeLessThan(.15);
       expect(r.off, name).toEqual([]);
       expect(r.broken, name).toEqual([]);
       expect(r.ahead.arrived, `${name}, walking off: ${JSON.stringify(r.ahead)}`).toBe(true);

@@ -81,6 +81,7 @@ export class SaveMenu extends Entity {
     this.overwrite = null;
     this.nameEl.value = this.game.saveName ?? ''; // (a new adventure starts with an empty name, so it can't save over another by accident)
     if (loadOnly) this.show('Pick an adventure to carry on with.');
+    else if (this.game.arena.round) this.show('When you load this save, you’ll be back at the drum with your supplies. The rematch will end.');
     else this.show(this.game.player.dead ? "You can save once you're back on your feet." : 'Type a name and press Save. Using the same name again saves over it.');
     this.el.classList.remove('hidden');
     if (loadOnly) this.focusLoad();

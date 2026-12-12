@@ -1,6 +1,6 @@
 import { Monster, attackTime } from './Monster.js';
 import { monsterStats } from '../data/db.js';
-import { disposeModel, turnToward } from '../models/character.js';
+import { turnToward } from '../models/character.js';
 import { rimehare, bellwing, hush } from '../models/FrostMonsters.js';
 
 // All three use the same marked ground and interruption rules as the rest of
@@ -8,15 +8,11 @@ import { rimehare, bellwing, hush } from '../models/FrostMonsters.js';
 class FrostMonster extends Monster {
   constructor(spot, options) {
     super({ x: spot.x, z: spot.z, touchDamage: false, ...options });
+    this.disposeOnRemove = true;
   }
 
   get strongestAttack() {
     return { damage: this.damage, cooldown: attackTime(this.stats.specialCooldown), windup: attackTime(this.stats.specialWindup) };
-  }
-
-  onRemove(game) {
-    super.onRemove(game);
-    disposeModel(this.object3d);
   }
 
   // While aiming, face the locked direction even if Bobert runs behind us.

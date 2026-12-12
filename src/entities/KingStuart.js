@@ -91,7 +91,7 @@ export class KingStuart extends Monster {
     const guards = S.guards;
     for (let i = 0; i < guards; i++) {
       const a = this.facing + Math.PI + (i - (guards - 1) / 2) * 1.2;
-      this.guards.push(game.add(new TulaneGuard({ x: pos.x + Math.sin(a) * 5, z: pos.z + Math.cos(a) * 5 })));
+      this.guards.push(this.summon(game, new TulaneGuard({ x: pos.x + Math.sin(a) * 5, z: pos.z + Math.cos(a) * 5 })));
     }
   }
 

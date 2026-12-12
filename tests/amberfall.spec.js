@@ -173,3 +173,141 @@ test('light the village lamps, save halfway through the fair and keep the charm 
   });
   expect(dawn).toEqual({ days: 1, forecast: true, saved: true });
 });
+
+test('echo rematches keep a time without quest loot, and saving at sea returns safely to the drum', async ({ page }) => {
+  await openGame(page, { checkpoint: 'frost' });
+  const gate = await page.evaluate(() => {
+    const t = game.test;
+    t.closeMenus();
+    const c = game.savePoints.find(point => point.stop === 'Hall of Paths').object3d.position;
+    t.teleport(c.x + 2.1, c.z);
+    t.step(.2);
+    t.press('interact');
+    const i = game.crystals.items().findIndex(item => item.name === 'Echo Arena');
+    if (i < 0) return false;
+    t.pressKey('Digit' + (i + 1));
+    const { x, z } = game.pathIsle.arenaGate;
+    t.walkTo(x, z, { within: .5 });
+    t.press('interact');
+    const p = game.player;
+    return { open: game.arena.menu.isOpen, before: [p.coins, p.xp, p.health, game.questLog.tracked] };
+  });
+  expect(gate.open).toBe(true);
+  const menu = page.locator('.shop:not(.hidden)');
+  await menu.locator('.shop-item', { hasText: 'Gelationus' }).getByRole('button').click();
+  const result = await page.evaluate(() => {
+    const t = game.test, p = game.player;
+    p.godMode = true;
+    t.step(.3);
+    const boss = game.arena.round.boss;
+    const fight = t.fight(boss);
+    t.step(1.5);
+    t.press('interact');
+    return { won: fight.beaten && !fight.wentAway, after: [p.coins, p.xp, p.health, game.questLog.tracked] };
+  });
+  expect(result.won).toBe(true);
+  expect(result.after).toEqual(gate.before);
+  await expect(menu.locator('.shop-item', { hasText: 'Gelationus' })).toContainText('Best');
+  await menu.locator('.shop-item', { hasText: 'Kraken' }).getByRole('button').click();
+  expect(await page.evaluate(() => {
+    const t = game.test, p = game.player;
+    t.step(.4);
+    const r = game.arena.round;
+    if (!p.swimming || game.bossBar.boss?.species !== 'kraken') return false;
+    // Reproduce an outward shove on the buoy line. Even a swimmer who takes
+    // a moment to react should have time to make it back into the fight.
+    const edge = r.z - game.arena.center.radius;
+    t.teleport(r.x, edge + .1, { y: p.object3d.position.y });
+    p.knockback(0, -1);
+    t.step(.85);
+    if (p.object3d.position.z >= edge) return false;
+    t.walkTo(r.x, edge + 3, { seconds: 3 });
+    return game.arena.round === r && p.object3d.position.z > edge;
+  })).toBe(true);
+  // A practice fight intentionally changes both the location and swim state on load.
+  await page.evaluate(() => game.test.pressKey('Escape'));
+  await page.locator('.pause [data-choice="save"]').click();
+  await page.evaluate(() => game.test.frame());
+  await expect(page.locator('.save-menu')).toContainText('drum');
+  await page.locator('.save-name').fill('Echoes');
+  await page.locator('.save-new button[type="submit"]').click();
+  await page.evaluate(() => game.test.frame());
+  await page.locator('.pause [data-choice="save"]').click();
+  await page.evaluate(() => game.test.frame());
+  const slot = page.locator('.save-menu [data-load]').first();
+  await slot.click();
+  await slot.click();
+  await page.waitForURL(/\?test$/);
+  await page.waitForFunction(() => window.game?.test);
+  const safe = await page.evaluate(() => {
+    game.test.step(.2);
+    const p = game.player.object3d.position;
+    const { x, z } = game.pathIsle.arenaGate;
+    return game.arena.choices(game.player).some(item => item.name.includes('Gelationus') && item.description.includes('Best'))
+      && !game.player.swimming && !game.arena.round && !game.monsters.some(m => m.echo)
+      && Math.hypot(x - p.x, z - p.z) < 2;
+  });
+  expect(safe).toBe(true);
+});
+
+test('night rematches keep wildlife out, bring spirits along and return supplies on a walk-out or loss', async ({ page }) => {
+  await openGame(page, { checkpoint: 'frost' });
+  const result = await page.evaluate(() => {
+    const t = game.test, p = game.player, arena = game.arena;
+    t.closeMenus();
+    const crystal = game.savePoints.find(point => point.stop === 'Echo Arena').object3d.position;
+    t.teleport(crystal.x + 2, crystal.z);
+    t.step(.2);
+    t.press('interact');
+    const dusk = game.crystals.items().findIndex(item => item.name.includes('dusk'));
+    if (dusk >= 0) t.pressKey('Digit' + (dusk + 1));
+    t.step(4);
+    t.closeMenus();
+    p.setClass('warrior');
+    p.setSubclass('paladin');
+    const spawn = p.spawn.clone(), supply = () => [p.health, p.magic, ...p.food, p.smiteKills, p.smiteReady, game.fair.spentDay];
+    const before = supply();
+    p.godMode = true;
+    arena.start('queenSkitter');
+    const queen = arena.round;
+    t.step(.2);
+    const attacks = queen.boss.aggro;
+    t.press('power');
+    const spent = p.magic < before[1];
+    t.step(7);
+    const spider = game.monsters.find(m => m.echo === queen && !m.boss);
+    // A practice win should charge the Paladin’s next smite within this round only.
+    const charged = !!spider && t.fight(spider, { seconds: 10 }).beaten && (p.smiteKills > 0 || p.smiteReady);
+    const quiet = game.dayNight.isNight && !game.monsters.some(m => m.isNightBat && !m.echo);
+    // Cross the line by the save crystal. Passing it mustn't move the real respawn.
+    t.walkTo(crystal.x, crystal.z, { within: 1.45, seconds: 5, run: true });
+    t.step(2);
+    const walkedOut = !!queen.left && !arena.round && !game.saveMenu.isOpen && p.spawn.equals(spawn);
+    const restored = supply();
+    const clear = !game.entities.some(e => e.echo);
+    t.closeMenus();
+    p.godMode = false;
+    p.setClass('mage');
+    p.setSubclass('summoner');
+    t.step(3);
+    const original = supply();
+    // Park a built boat at the sea start. Pressing Use here mustn't board it.
+    if (!game.boat.built) game.boat.build(game);
+    arena.start('kraken');
+    const kraken = arena.round;
+    game.boat.object3d.position.copy(p.object3d.position);
+    t.step(.2);
+    const together = p.familiars.length > 0 && p.familiars.every(f => f.object3d.position.distanceTo(p.object3d.position) < 12);
+    t.press('interact');
+    const swimming = game.boat.built && !p.boat && p.swimming;
+    if (swimming) t.step(65, () => !arena.round);
+    const lost = !!kraken.lost && !p.dead && !p.swimming && !game.entities.some(e => e.echo);
+    return { attacks, spent, charged, quiet, walkedOut, clear, before, restored, together, swimming,
+      lost, original, after: supply(), noWin: !Object.keys(arena.records).length };
+  });
+  expect(result).toEqual({
+    attacks: true, spent: true, charged: true, quiet: true, walkedOut: true, clear: true,
+    before: result.before, restored: result.before, together: true, swimming: true,
+    lost: true, original: result.original, after: result.original, noWin: true,
+  });
+});

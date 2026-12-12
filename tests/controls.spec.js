@@ -308,6 +308,12 @@ test('on a phone: walk, talk, tap through dialogue and lose focus while attackin
 
 test('looking around and switching windows never leave a click or movement queued', async ({ page }) => {
   await openGame(page);
+  // Interrupt the first music download. A transient error should recover
+  // without leaving the village or toggling music a second time.
+  let attempts = 0;
+  await page.route('**/music/*.m4a', route => ++attempts === 1
+    ? route.fulfill({ contentType: 'audio/mp4', body: 'incomplete' })
+    : route.continue());
   await page.mouse.move(460, 350);
   await page.mouse.down();
   await page.mouse.move(540, 350);
@@ -339,6 +345,12 @@ test('looking around and switching windows never leave a click or movement queue
     return { stopped, music, resumed: !game.isUiOpen() && game.elapsed > at };
   });
   expect({ clicked, stuck, ...paused }).toEqual({ clicked: false, stuck: false, stopped: true, music: true, resumed: true });
+  await page.evaluate(async () => {
+    await Promise.all(game.music.loading.values());
+    game.test.step(10);
+    await Promise.all(game.music.loading.values());
+  });
+  expect(attempts, 'retry the interrupted track').toBeGreaterThan(1);
 });
 
 test('on a phone: one active quest after loading, pause releases the stick, and swiping in the bag never equips', async ({ page }) => {

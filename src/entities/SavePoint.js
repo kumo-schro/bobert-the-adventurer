@@ -55,6 +55,8 @@ export class SavePoint extends Entity {
     const pos = this.object3d.position;
     const dist = Math.hypot(p.x - pos.x, p.z - pos.z);
     this.object3d.visible = game.camera.position.distanceToSquared(pos) < 105 ** 2;
+    // A knockback can land at the crystal before an arena round has ended.
+    if (game.arena?.round) return;
     if (dist > REARM) this.armed = true;
     if (this.stop && dist < 25) {
       // The Hall crystal stands at the far edge of its plaza. Count arriving

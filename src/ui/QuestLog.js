@@ -184,7 +184,7 @@ export class QuestLog extends Entity {
       this.bannerEl.classList.remove('show');
     }
 
-    const menu = game.isUiOpen();
+    const menu = game.isUiOpen() || !!game.arena?.round;
     if (!menu && (game.input.hit('quests') || game.input.wasPressed('AltLeft', 'AltRight'))) this.toggleList();
     for (const [id, entry] of this.entries) {
       if (entry.done && (entry.done -= dt) <= 0) this.remove(id);

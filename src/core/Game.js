@@ -144,6 +144,8 @@ export class Game {
     player.resetCombat();
     if (this.windRoad?.taken) this.windRoad.reset();
     player.object3d.position.set(x, y ?? (this.isWalkable(x, z) ? this.heightAt(x, z) : 0), z);
+    // Spirits may already have a new target on the first frame after a trip.
+    for (const spirit of player.familiars) spirit.object3d.position.set(x, player.object3d.position.y + 2, z);
     player.velocity.set(0, 0, 0);
     player.swimming = false;
     if (facing !== undefined) player.model.root.rotation.y = facing;
@@ -229,6 +231,7 @@ export class Game {
       this.entities[this.updating].update(dt, this);
     }
     this.updating = -1;
+    this.arena?.finishFrame();
     this.input.endFrame();
   }
 }

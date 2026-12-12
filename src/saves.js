@@ -142,6 +142,7 @@ export function saveData(game) {
     inBoat: !!p.boat,
     look: p.look,
   });
+  game.arena.prepareSave(player);
   const quests = {};
   for (const q of allQuests(game)) quests[q.id] = { stage: q.stage, progress: q.stage === 'active' ? q.saveProgress?.() : undefined };
   return {
@@ -156,6 +157,7 @@ export function saveData(game) {
       lanternDay: game.fair.spentDay,
       trail: game.trail.save(),
       fieldGuide: game.guide.save(),
+      echoTimes: structuredClone(game.arena.records),
       forgeBuilt: FORGE_SHOP.forgeBuilt,
       pipCrystalShown: !!game.pip?.crystalShown,
       boatBuilt: !!game.boat?.built,
@@ -172,7 +174,7 @@ export function saveData(game) {
 function summarize(game) {
   const p = game.player;
   const pos = p.object3d.position;
-  const area = game.suggestions?.areaName(pos.x, pos.y, pos.z) ?? '';
+  const area = game.arena.round ? 'Echo Arena' : game.suggestions?.areaName(pos.x, pos.y, pos.z) ?? '';
   const done = allQuests(game).filter((q) => q.stage === 'complete').length;
   const where = area ? `${area[0].toUpperCase()}${area.slice(1)} · ` : ''; // "The jungle · ..."
   return `${p.className} · ${where}${p.coins} coins · ${done} quest${done === 1 ? '' : 's'} done`;
@@ -261,6 +263,7 @@ function applyWorld(game, world) {
   game.fair.spentDay = world.lanternDay ?? null;
   game.crystals.visited = new Set(world.crystals ?? []);
   game.trail.load(world.trail);
+  game.arena.records = world.echoTimes ?? {};
   if (world.forgeBuilt && !FORGE_SHOP.forgeBuilt) {
     FORGE_SHOP.forgeBuilt = true;
     FORGE_SHOP.onBuilt?.(); // the forge's big new wing
