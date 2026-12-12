@@ -1,0 +1,162 @@
+.frame-meter {
+  background: var(--glass-strong);
+  color: #bcffe2;
+  border-radius: 9px;
+  padding: 5px 9px;
+  box-shadow: 0 0 0 1px var(--glass-edge);
+  font: 700 12px/1.5 ui-monospace, monospace;
+  white-space: pre;
+}
+
+.pause .pause-performance {
+  width: 530px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  animation: none;
+}
+
+.timings {
+  display: grid;
+  gap: 10px;
+  background: #1f2b46;
+  color: #cee3f8;
+  padding: 16px;
+  border-radius: 15px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timings.empty {
+  text-align: center;
+  font-size: 14px;
+}
+
+.timings-readings,
+.timings-caption {
+  display: flex;
+  gap: 6px;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.timings-readings b {
+  display: block;
+  color: white;
+  font: 600 25px/1.25 var(--heading);
+}
+
+.timings-readings span:first-child b {
+  color: #8ef1bf;
+}
+
+.timings-readings small {
+  font-size: .64em;
+}
+
+.timings-history {
+  display: flex;
+  height: 54px;
+  gap: 3px;
+  align-items: end;
+  background: repeating-linear-gradient(to top, #ffffff12, #ffffff12 1px, transparent 1px, transparent 25%);
+}
+
+.timings-history i {
+  flex: 1;
+  max-width: 10%;
+  background: #75e1ba;
+  border-radius: 4px 4px 0 0;
+  min-height: 2px;
+}
+
+.timings-history .slow {
+  background: var(--gold);
+}
+
+.timings-history .hitch {
+  background: #ff899e;
+}
+
+.performance-options {
+  display: grid;
+  gap: 11px;
+}
+
+.pause .performance-options button {
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px 14px;
+}
+
+.performance-options small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.performance-options strong {
+  text-align: center;
+  min-width: 70px;
+  padding: 5px 9px;
+  background: #def5ea;
+  color: #176347;
+  border-radius: 10px;
+}
+
+.performance-options strong.off,
+.performance-options [aria-pressed="false"] strong {
+  background: #eeeef6;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 470px), (max-height: 520px) {
+  .frame-meter {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .pause .pause-performance {
+    gap: 12px;
+  }
+  .timings {
+    font-size: 11px;
+    padding: 12px;
+    gap: 7px;
+  }
+  .timings-readings b {
+    font-size: 20px;
+  }
+  .timings-history {
+    gap: 2px;
+    height: 40px;
+  }
+  .pause .performance-options button {
+    padding: 9px 12px;
+  }
+}
+
+@media (min-width: 700px) and (max-height: 520px) {
+  .pause .pause-performance {
+    width: 750px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .pause-performance .pause-header {
+    grid-column: 1 / -1;
+  }
+  .performance-options {
+    gap: 8px;
+  }
+  .performance-options small {
+    font-size: 12px;
+  }
+  .timings-history {
+    height: 102px;
+  }
+}
+
+body.reduce-motion :is(.pause-card, .pause, .modal, .loading-bar svg, .pause button, .modal button) {
+  animation: none;
+  transition: none;
+}

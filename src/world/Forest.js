@@ -1,13 +1,10 @@
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { barkTexture, leafTexture, texturedVoxelMaterial } from '../core/textures.js';
+import { barkMaterial, leafMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
 import { TREE_KINDS } from '../models/trees.js';
 import { SEED, WORLD } from '../config.js';
 import { lifted } from './terrain.js';
-
-const barkMaterial = texturedVoxelMaterial(barkTexture);
-const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
 
 /**
  * Scatters trees evenly across the grass (at least `spacing` apart, so there's room to walk
@@ -44,7 +41,6 @@ export class Forest extends Entity {
 
     const trunks = parts.trunk.build({ merge: true, chunk: 48, material: barkMaterial });
     const leaves = parts.leaves.build({ merge: true, chunk: 48, material: leafMaterial });
-    // Not camera blockers: walking under trees shouldn't make the camera jump in.
     this.object3d.add(trunks, leaves);
   }
 }

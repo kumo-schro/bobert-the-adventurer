@@ -16,7 +16,9 @@ npm run check    # build + tests + a check of the production build (run before d
 - Press **Return** or click to attack. Tap again to chain moves. For a different second move, pause after the first tap until the gold cue appears. Try both at the windmill on the way from the merchant to the mountain cave.
 - Hold **J** to block. Shoot the bow with **K**, holding to charge the power bow. **L** uses Star Burst once you have a conduit. **F** eats food. **B** opens the bag and shows your weapon’s moves.
 - **T** talks, opens and uses things. **Tab** opens the list of quests. Select a job to follow its arrow. **M** opens the map. **Esc** pauses and lets you change controls, graphics, sound and music. **P** opens the outfit preview. **O** toggles sound and **/** opens suggestions.
-- Drag to turn the camera, or use **Q/E** to turn and **R/G** to tilt. **C** centers it behind Bobert. Scroll or use **-/=** to zoom. On touch screens, drag the world to look around and use the labeled buttons.
+- Drag to turn the camera, or use **Q/E** to turn and **R/G** to tilt. **C** centers it behind Bobert. Scroll or use **-/=** to zoom. On a touch screen, drag the world to look around, pinch to zoom and tap with two fingers to center the view behind Bobert. You can keep one thumb on the stick while you look around.
+
+**The mountain cave** has two lanterns and a green slime sign above the entrance. Follow the green drops to the slime pool or explore the side passages. The map tracks which of the three chests you’ve opened.
 
 **Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. A monster’s weak spot and recovery cue tell you when to hit back. Bosses change moves as their health drops.
 
@@ -30,9 +32,15 @@ Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait
 
 ## Performance
 
-The graphics setting in Pause starts on **Auto**. **Smooth** draws fewer pixels and a smaller patch of grass. **Full** keeps high detail. The choice stays on this device.
+Open **Pause → Performance** right after a slowdown. The graph shows the last 240 frames of play. Taller bars mean slower frames. You can see the frame rate, input lag and how long the first frame took to load. Turn on the **Frame meter** to keep an eye on FPS while you play, or choose **Details** to see more.
 
-Open the game with `?stats` for live frame times, slow frames, input latency and graphics workload. For a repeatable camera tour and two boss fights, run the command below. See [the profiling guide](tests/README.md#measuring-performance) for the benchmarks, timing definitions, CPU profiles and comparison options.
+- **Graphics** starts on **Auto**. **Smooth** draws fewer pixels and a smaller patch of grass. **Full** keeps high detail.
+- **Reduce motion** steadies the camera, calms the weather and turns off lightning flashes. It follows your device’s preference until you change it here.
+- Turn **Hit pause** off to keep moving when a blow lands. Perfect Dodge still gives you a moment of slow motion to strike back.
+
+These choices stay on this device across all your adventures.
+
+You can also open the game with `?stats` to start with the detailed meter. For a repeatable camera tour and two boss fights, run the command below. See [the profiling guide](tests/README.md#measuring-performance) for the benchmarks, timing definitions, CPU profiles and comparison options.
 
 ```bash
 npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
@@ -97,7 +105,8 @@ src/
   core/
     Game.js            Renderer, scene, camera, main loop, entity list
     Graphics.js        Rendering, lights and adaptive resolution
-    FrameMeter.js      Live frame and input timings with ?stats
+    FrameMeter.js      Frame history, input timing and live diagnostics
+    displaySettings.js Device preferences for graphics, motion and combat effects
     Entity.js          Base class for everything in the world
     Input.js           Keyboard + mouse state (game.input)
     Sound.js           Sound effects made in code with Web Audio (game.sound)

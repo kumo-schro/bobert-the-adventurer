@@ -345,7 +345,7 @@ export class DreamWorld extends Entity {
     this.object3d.visible = this.contains(p.x, p.y, p.z) || this.contains(cam.x, cam.y, cam.z);
     if (!this.object3d.visible) return;
     this.wakePortal.rotation.y += dt;
-    this.lightBridges(dt, p, game.weather?.reduced.matches);
+    this.lightBridges(dt, p, game.effects.reduced);
     for (const pad of this.bouncePads) {
       if (!pad.squash) continue;
       pad.squash = Math.max(0, pad.squash - dt * 4);

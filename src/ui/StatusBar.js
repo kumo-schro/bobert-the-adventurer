@@ -128,11 +128,13 @@ export class StatusBar extends Entity {
 
   onAdd(game) {
     game.statusBar = this;
+    this.effects = game.effects;
+    this.el.append(game.meter.el);
   }
 
   hurt() {
-    this.vignetteEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
-    this.heartsEl.animate(SHAKE, 350);
+    this.vignetteEl.animate([{ opacity: this.effects.reduced ? 0.4 : 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+    if (!this.effects.reduced) this.heartsEl.animate(SHAKE, 350);
   }
 
   healed() {
@@ -140,11 +142,11 @@ export class StatusBar extends Entity {
   }
 
   coinPop() {
-    this.coinsEl.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], 300);
+    if (!this.effects.reduced) this.coinsEl.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], 300);
   }
 
   needMagic() {
-    this.magicEl.animate(SHAKE, 350);
+    this.magicEl.animate(this.effects.reduced ? [{ opacity: .45 }, { opacity: 1 }] : SHAKE, 350);
   }
 
   /** Quick fade from black (used when going down the trapdoor and back up). */

@@ -15,7 +15,7 @@ const TIPS = [
   {
     id: 'move',
     when: (g) => g.elapsed > 1.5,
-    text: (k, touch) => (touch ? 'Move with the stick. Drag the view to look around.' : `Move with ${k('forward')}${k('left')}${k('back')}${k('right')}, and drag the mouse to look around.`),
+    text: (k, touch) => (touch ? 'Move with the stick. Drag to look around, pinch to zoom or tap with two fingers to center the view.' : `Move with ${k('forward')}${k('left')}${k('back')}${k('right')}, and drag the mouse to look around.`),
   },
   { id: 'quest', when: (g) => g.elapsed > 9 && g.questLog.entries.size > 0, text: () => 'Follow the gold quest arrow. Tap the quest to see more.' },
   {

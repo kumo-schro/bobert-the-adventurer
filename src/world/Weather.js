@@ -106,7 +106,6 @@ export class Weather extends Entity {
     this.day = 1;
     this.set(FORECAST.includes(today) ? today : this.forecast());
     this.clock = 0;
-    this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.precipitation = flurry(SEED + 260, 1400);
     this.motes = flurry(SEED + 261, 300);
     this.object3d.add(this.precipitation, this.motes);
@@ -182,11 +181,11 @@ export class Weather extends Entity {
     // The snow comes in waves with time to explore between squalls.
     this.gust = frost ? THREE.MathUtils.smoothstep(Math.sin(dayNight.time * Math.PI * 12), .36, .95) : 0;
     const u = sky.uniforms;
-    u.skyTime.value = this.reduced.matches ? 0 : this.clock;
+    u.skyTime.value = game.effects.reduced ? 0 : this.clock;
     u.aurora.value = frost ? .32 + .68 * (1 - day) : 0;
     u.overcast.value = storm ? .88 : rain ? .68 : frost ? .34 + .48 * this.gust : 0;
     cloudMaterial.color.set(rain ? '#94a4c3' : '#ffffff');
-    lush.windStrength.value = this.reduced.matches ? .5 : storm ? 1.8 : rain ? 1.35 : amber ? 1.25 + .4 * Math.sin(this.clock) : 1;
+    lush.windStrength.value = game.effects.reduced ? .5 : storm ? 1.8 : rain ? 1.35 : amber ? 1.25 + .4 * Math.sin(this.clock) : 1;
     if (!surface) return; // Underwater sets the fog and view distance in enclosed areas.
     const far = amber ? 270 : frost ? 160 : jungle || fire ? 220 : FOG.far;
     scene.fog.near = amber || jungle || frost ? 12 : FOG.near;
@@ -196,7 +195,7 @@ export class Weather extends Entity {
       camera.updateProjectionMatrix();
     }
     if (!outside) return;
-    this.density = (this.reduced.matches ? .33 : 1) * (game.graphics?.level >= 2 ? .55 : 1);
+    this.density = (game.effects.reduced ? .33 : 1) * (game.graphics?.level >= 2 ? .55 : 1);
     this.field(this.precipitation, frost ? SNOW : WET, frost ? 720 + this.gust * 680 : storm ? 1400 : rain ? 1000 : 0, day);
     this.field(this.motes, amber ? LEAF : fire ? EMBER : FIREFLY, amber ? 186 : fire ? 170 : !rain && night ? (jungle ? 280 : 95) : 0, day);
 
@@ -230,7 +229,7 @@ export class Weather extends Entity {
         game.sound.play('thunder');
       }
       // One slow swell, no strobe. Skip the effect for reduced motion.
-      if (this.thunderIn < 1.3 && !this.reduced.matches) {
+      if (this.thunderIn < 1.3 && !game.effects.reduced) {
         const pulse = Math.sin(Math.PI * this.thunderIn / 1.3);
         lighting.hemi.intensity += .38 * pulse;
         u.horizonColor.value.lerp(shade.set('#c3dbff'), .21 * pulse);

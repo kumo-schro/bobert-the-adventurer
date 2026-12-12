@@ -55,7 +55,10 @@ const FOLIAGE = new Map([
   [cobbleTexture, KIND.COBBLE],
 ]);
 
-// Shared materials for the world.
+// Shared materials for the world. Tree trunks and leaves use a per-pixel
+// cutaway so branches never hide Bobert or fade an entire stand of trees.
+export const barkMaterial = texturedVoxelMaterial(barkTexture, { fadeNearCamera: true });
+export const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true });
 export const grassMaterial = texturedVoxelMaterial(grassTexture);
 export const sandMaterial = texturedVoxelMaterial(sandTexture);
 export const dirtMaterial = texturedVoxelMaterial(dirtTexture);

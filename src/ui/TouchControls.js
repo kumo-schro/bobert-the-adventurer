@@ -6,7 +6,8 @@ const DEAD_ZONE = 0.3;
 /**
  * On-screen controls for phones and tablets (only shown on touch screens): a stick on the left to
  * move, and buttons on the right. They press the same keys the keyboard would (the first key of
- * each control), so everything else in the game just works. Drag anywhere else to look around.
+ * each control), so everything else in the game just works. On the world, drag to look around,
+ * pinch to zoom or tap with two fingers to bring the camera behind Bobert.
  */
 export class TouchControls extends Entity {
   constructor() {

@@ -55,7 +55,10 @@ test('boss warnings change with the stage and clear on defeat or knockout', asyn
     t.teleport(-20, 30);
     game.player.godMode = true;
     const p = game.player.object3d.position;
+    game.questLog.celebrate(game.mainQuest.title);
     const boss = game.add(Slime.boss({ x: p.x, z: p.z + 2 }));
+    t.step(.2);
+    const covered = game.questLog.bannerEl.checkVisibility({ visibilityProperty: true });
     if (!t.step(4, () => boss.special)) return { warning: false };
     t.step();
     const first = boss.special.shape;
@@ -72,9 +75,11 @@ test('boss warnings change with the stage and clear on defeat or knockout', asyn
     const stage = document.querySelector('.boss-stage')?.textContent;
     const mark = boss.special?.group;
     game.remove(boss);
-    return { warning, changed, stage, cleared: !!mark && !mark.parent };
+    t.step(.1);
+    const reward = game.questLog.bannerEl.checkVisibility({ visibilityProperty: true });
+    return { warning, changed, stage, cleared: !!mark && !mark.parent, covered, reward };
   });
-  expect(result).toEqual({ warning: true, changed: true, stage: 'Stage 2', cleared: true });
+  expect(result).toEqual({ warning: true, changed: true, stage: 'Stage 2', cleared: true, covered: false, reward: true });
   const canceled = await page.evaluate(async () => {
     const { GiantCrab } = await import('/src/entities/DeepMonsters.js');
     const p = game.player, t = game.test;

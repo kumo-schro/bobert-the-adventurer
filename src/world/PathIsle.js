@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { barkTexture, leafTexture, stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
+import { barkMaterial, leafMaterial, stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { part } from '../models/character.js';
@@ -35,8 +35,6 @@ const LEAVES = [
 const PLAZA = 14; // radius of the Hall of Paths' round floor
 const PATH = 1.7; // half the width of the roads
 
-const barkMaterial = texturedVoxelMaterial(barkTexture);
-const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
 const glow = (emissive) => new THREE.MeshLambertMaterial({ color: '#ffffff', emissive, emissiveIntensity: 0.85 });
 const goldGlow = glow('#ffb300');

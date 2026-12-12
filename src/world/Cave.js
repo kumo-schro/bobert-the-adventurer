@@ -7,6 +7,7 @@ import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
 import { Spider } from '../entities/Spider.js';
 import { addWild } from '../entities/Monster.js';
+import { caveMouth, caveInterior } from './caveScenery.js';
 import { SEED, PLACES } from '../config.js';
 
 // The cave, seen from above. North is the top row; the entrance (E) faces south toward the village.
@@ -50,7 +51,7 @@ const GOO = ['#4caf50', '#5fc35a', '#3f9e45'];
 const GRASS_TOP = '#5cb85c';
 const SNOW = '#f4f7fb';
 
-const wallMaterial = texturedVoxelMaterial(cliffTexture);
+const wallMaterial = texturedVoxelMaterial(cliffTexture, { fadeNearCamera: 'wall' });
 const roofMaterial = texturedVoxelMaterial(cliffTexture);
 const floorMaterial = texturedVoxelMaterial(stoneTexture);
 const flameMaterial = new THREE.MeshLambertMaterial({ color: '#ffb300', emissive: '#ff8a00', emissiveIntensity: 1 });
@@ -78,8 +79,18 @@ export class Cave extends Entity {
     this.originZ = Math.round(z - MAP.length / 2);
     this.readMap();
     this.carveEntrance();
+    // Centers of the two bends, the crossing and the entrance to the slime room in MAP.
+    this.trail = [
+      this.entrance,
+      { x: this.entrance.x, z: this.originZ + 16 },
+      { x: this.originX + 13, z: this.originZ + 16 },
+      { x: this.originX + 13, z: this.originZ + 11 },
+      { x: this.originX + 13, z: this.originZ + 8 },
+      this.bossSpot,
+    ];
     this.buildMountain();
     this.buildTorches();
+    this.markSideRooms();
   }
 
   heightAt(ix, iz) {
@@ -119,6 +130,75 @@ export class Cave extends Entity {
     this.entrance = { x: mouth[0][0] + 1, z: iz + 1 };
   }
 
+  // Each alcove is three tiles deep, with a chest on the middle row.
+  // Guide a visitor around its solid lid, then back onto the through lane.
+  markSideRooms() {
+    for (const chest of this.spawns.chests) {
+      const sign = Math.sign(this.center.x - chest.x);
+      const point = (side, row) => ({ x: chest.x + side * sign, z: chest.z + row });
+      const mark = (side, row, via) => {
+        const p = point(side, row);
+        const cell = this.cells.get(`${Math.floor(p.x)},${Math.floor(p.z)}`);
+        if (cell) cell.via = via;
+      };
+      mark(-1, 0, point(-1, -1));
+      mark(-1, -1, point(1, -1));
+      mark(0, -1, point(1, -1));
+      mark(0, 1, point(1, 1));
+      for (let i = -1; i <= 3; i++) if (i) mark(i, 1, point(i, -1));
+    }
+  }
+
+  route(from, goal) {
+    const cell = this.cells.get(`${Math.floor(from.x)},${Math.floor(from.z)}`);
+    if (!cell) return goal;
+    const out = goal === this.entrance;
+    const chamber = !out && this.cells.get(`${Math.floor(goal.x)},${Math.floor(goal.z)}`)?.chamber;
+    if (chamber && cell.chamber) return goal;
+    // The slime can follow us into the passages, or drop the artifact there.
+    // Leave the main trail as soon as that moving target is in clear view.
+    const detour = !out && !chamber;
+    if (detour && this.clearPath(from.x, from.z, goal, true)) return goal;
+    const turn = this.nextTurn(cell, out || (detour && goal.z > from.z));
+    if (!turn || (!turn.remaining && !detour)) return goal;
+    if (detour) return { x: turn.x, z: turn.z, destination: goal, remaining: Math.hypot(goal.x - turn.x, goal.z - turn.z) };
+    turn.destination = goal;
+    return turn;
+  }
+
+  // Cache the furthest visible bend from each tile, once per direction.
+  // Side rooms join the same trail. The map still points to the final goal.
+  nextTurn(cell, out) {
+    const key = out ? 'wayOut' : 'wayIn';
+    if (cell[key]) return cell[key];
+    if (cell.via) {
+      const a = cell.via;
+      const b = this.nextTurn(this.cells.get(`${Math.floor(a.x)},${Math.floor(a.z)}`), out);
+      return cell[key] = { ...a, remaining: Math.hypot(b.x - a.x, b.z - a.z) + b.remaining };
+    }
+    const points = out ? this.trail : [...this.trail].reverse();
+    let remaining = 0;
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i];
+      if (i) remaining += Math.hypot(a.x - points[i - 1].x, a.z - points[i - 1].z);
+      if (this.clearPath(cell.x, cell.z, a)) return cell[key] = { x: a.x, z: a.z, remaining };
+    }
+  }
+
+  clearPath(x, z, target, checkChests = false) {
+    const dx = target.x - x, dz = target.z - z;
+    const steps = Math.ceil(Math.hypot(dx, dz) * 3);
+    for (let i = 1; i <= steps; i++) {
+      const px = x + dx * i / steps, pz = z + dz * i / steps;
+      if (checkChests && this.spawns.chests.some(c => Math.abs(c.x - px) < .95 && Math.abs(c.z - pz) < .95)) return false;
+      // Leave room for Bobert's shoulders when turning past a corner.
+      for (const sx of [-.4, .4]) for (const sz of [-.4, .4]) {
+        if (this.isSolid(Math.floor(px + sx), Math.floor(pz + sz))) return false;
+      }
+    }
+    return true;
+  }
+
   buildMountain() {
     const walls = new VoxelBuilder();
     const roof = new VoxelBuilder();
@@ -144,6 +224,8 @@ export class Cave extends Entity {
         const z = iz + 0.5;
 
         if (cell) {
+          cell.x = x;
+          cell.z = z;
           const palette = cell.chamber ? GOO : GRAVEL;
           floor.box(x, 0.03, z, 1, 0.06, 1, vary(rng.pick(palette), rng, 0.04));
           cell.covered = h > cell.ceiling + 1;
@@ -202,10 +284,13 @@ export class Cave extends Entity {
     game.colliders.push(this);
     for (const t of this.spawns.torches) game.colliders.push({ x: t.x, z: t.z, radius: 0.25 });
     game.reservedAreas.push({ ...this.center, radius: MOUNTAIN_RADIUS + 1 });
-    game.cameraBlockers.push(this.walls, this.roof);
+    game.cameraBlockers.push(this.roof);
     game.cave = this;
+    this.mouth = caveMouth(this, game);
+    this.interior = caveInterior(this, WALL_HEIGHT);
+    this.object3d.add(this.mouth, this.interior);
 
-    this.spawns.chests.forEach((spot, i) => game.add(new Chest(spot, { coins: CHEST_COINS[i % CHEST_COINS.length] })));
+    this.chests = this.spawns.chests.map((spot, i) => game.add(new Chest(spot, { coins: CHEST_COINS[i % CHEST_COINS.length] })));
     for (const spot of this.spawns.spiders) addWild(game, () => new Spider(spot));
   }
 
@@ -214,6 +299,9 @@ export class Cave extends Entity {
     const inside = !!p && this.isUnderRoof(p.x, p.z);
     if (inside !== this.inside) {
       this.inside = inside;
+      this.mouth.visible = !inside;
+      this.interior.visible = inside;
+      wallMaterial.color.set(inside ? '#928ab8' : '#ffffff');
       // Hide the roof but keep its shadow, so the cave stays dark and cozy.
       roofMaterial.colorWrite = roofMaterial.depthWrite = !inside;
       this.roof.userData.ignoreCamera = inside; // the walls turn see-through when they're in the way

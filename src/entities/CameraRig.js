@@ -41,6 +41,7 @@ export class CameraRig extends Entity {
 
   /** Give the camera a little shake (0.1 = a tap, 0.4 = a big thump). */
   shake(amount) {
+    if (this.game.effects.reduced) return;
     this.shakeAmount = Math.max(this.shakeAmount ?? 0, amount);
   }
 
@@ -60,7 +61,7 @@ export class CameraRig extends Entity {
     this.yaw -= turn;
     this.pitch = THREE.MathUtils.clamp(this.pitch + tilt, CAMERA.minPitch, CAMERA.maxPitch);
     const zoomKeys = input.axisOf('zoomOut', 'zoomIn');
-    this.distance = THREE.MathUtils.clamp(this.distance * (1 + input.wheel * 0.001) * (1 - zoomKeys * 1.2 * dt), 4, 40);
+    this.distance = THREE.MathUtils.clamp(this.distance * input.pinchScale * (1 + input.wheel * 0.001) * (1 - zoomKeys * 1.2 * dt), 4, 40);
 
     // C: swing round behind the player (any other turning cancels it).
     if (input.hit('camBehind')) this.recenter = true;
@@ -111,7 +112,7 @@ export class CameraRig extends Entity {
 
     // The title screen: drift slowly round, a little higher and further out.
     if (game.titleScreen?.isOpen || document.body.classList.contains('title-open')) {
-      this.yaw += dt * 0.05;
+      if (!game.effects.reduced) this.yaw += dt * 0.05;
       wantedZoom = 17;
       wantedTilt = 0.3;
       focusHeight = 2.5;
@@ -137,7 +138,7 @@ export class CameraRig extends Entity {
 
     // A touch wider while running or rolling, for a sense of speed (the angle never changes).
     const player = this.target;
-    const fov = 60 + (player.running ? 4 : 0) + (player.rolling ? 5 : 0);
+    const fov = game.effects.reduced ? 60 : 60 + (player.running ? 4 : 0) + (player.rolling ? 5 : 0);
     const nextFov = camera.fov + (fov - camera.fov) * (dt === 0 ? 1 : 1 - Math.exp(-6 * dt));
     if (Math.abs(nextFov - camera.fov) > 0.01) {
       camera.fov = nextFov;
@@ -156,7 +157,7 @@ export class CameraRig extends Entity {
       if (camera.position.y < ground) camera.position.y = ground;
     }
     camera.lookAt(this.focus);
-    cameraFade.focus.value.copy(this.focus); // tree leaves in the way fade out
+    cameraFade.focus.value.copy(this.focus); // fade foreground scenery without moving the camera
     if (this.shakeAmount > 0.001) {
       const s = this.shakeAmount;
       camera.position.x += (Math.random() - 0.5) * s;
@@ -202,7 +203,9 @@ export class CameraRig extends Entity {
       fade.opacity += ((blocking.has(mesh) ? SEE_THROUGH : 1) - fade.opacity) * k;
       mesh.material.opacity = fade.opacity;
       mesh.material.depthWrite = fade.opacity > 0.9;
-      if (!blocking.has(mesh) && fade.opacity > 0.99) {
+      // A roof cut away by a cave must immediately regain its hidden
+      // material. Fading the clone back to opaque would briefly cover Bobert.
+      if (mesh.userData.ignoreCamera || (!blocking.has(mesh) && fade.opacity > 0.99)) {
         mesh.material.dispose();
         mesh.material = fade.original;
         this.faded.delete(mesh);

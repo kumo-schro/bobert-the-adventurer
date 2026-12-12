@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { barkTexture, leafTexture, stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial } from '../core/textures.js';
+import { barkMaterial, leafMaterial, stoneTexture, texturedVoxelMaterial, grassMaterial, sandMaterial } from '../core/textures.js';
 import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { Chest } from '../entities/Chest.js';
@@ -14,8 +14,6 @@ import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLOR
 const GRASS = ['#2f9e3a', '#38a83f', '#278a33', '#44b04a'];
 const SAND = '#ecd38f';
 const WET_SAND = '#d9bb72';
-const barkMaterial = texturedVoxelMaterial(barkTexture);
-const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true }); // leaves get out of the camera's way
 const stoneMaterial = texturedVoxelMaterial(stoneTexture);
 const gold = '#f9b636';
 

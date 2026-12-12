@@ -226,6 +226,7 @@ game.route = (to) => {
   const p = game.player.object3d.position;
   const here = areaOf(p.x, p.z);
   let there = areaOf(to.x, to.z);
+  if (here === 'cave') return cave.route(p, there === here ? to : cave.entrance);
   if (here === there) return to;
   if (here === 'home' && there === 'cave') return game.windmill?.nextBend(p) ?? cave.entrance;
   if (here !== 'home' && AREAS[there]?.from !== here) return AREAS[here].out; // leave this place first

@@ -2,6 +2,7 @@ import { Entity } from '../core/Entity.js';
 import { moveHint, weaponHint } from '../entities/combat.js';
 import { keyName } from '../controls.js';
 import { levelKind, pickedBoost } from '../leveling.js';
+import { performancePanel } from './performance.js';
 import { bindMenuKeys } from './menuKeys.js';
 
 /**
@@ -37,6 +38,7 @@ export class PauseMenu extends Entity {
   }
 
   open() {
+    this.performance = false;
     this.isOpen = true;
     // The world stops updating immediately, including TouchControls.
     this.game.touchControls?.suspend();
@@ -61,7 +63,13 @@ export class PauseMenu extends Entity {
     menu.open();
   }
 
-  render() {
+  render(focus = this.el.querySelector(':focus')?.dataset.choice) {
+    this.el.setAttribute('aria-label', this.performance ? 'Performance' : 'Paused');
+    this.el.innerHTML = this.performance ? performancePanel(this.game) : this.mainPanel();
+    if (focus) this.el.querySelector(`[data-choice="${focus}"]`)?.focus();
+  }
+
+  mainPanel() {
     const game = this.game;
     const p = game.player;
     const touch = !!game.touchControls;
@@ -107,12 +115,13 @@ export class PauseMenu extends Entity {
       [key('interact'), 'Talk · open · use'],
       !touch && [key('weapons'), 'Pick your weapon'],
       ['<kbd>Drag</kbd>', touch ? 'Look around' : 'Look around · scroll to zoom'],
+      touch && ['<kbd>Pinch</kbd>', 'Zoom in or out'],
+      touch && ['<kbd>2 fingers</kbd>', 'Tap to look ahead of Bobert'],
       [key('quests'), 'All your quests'],
       !touch && [key('map'), 'Map'],
     ].filter(Boolean);
-    const focus = document.activeElement?.dataset.choice;
     const sound = game.sound?.muted ? 'Off' : 'On';
-    this.el.innerHTML = `
+    return `
       <div class="pause-card">
         <div class="pause-main">
           <div class="pause-header">
@@ -130,6 +139,7 @@ export class PauseMenu extends Entity {
             <button data-choice="sound">Sound: ${sound}</button>
             <button data-choice="music">Music: ${game.music?.enabled ? 'On' : 'Off'}</button>
             <button data-choice="graphics">Graphics: ${game.graphics?.qualityLabel ?? 'Auto'}</button>
+            <button data-choice="performance">Performance</button>
             <button data-choice="suggest">Suggest a change</button>
           </div>
           ${levelBlock}
@@ -144,7 +154,6 @@ export class PauseMenu extends Entity {
           <ul>${help.map(([k, what]) => `<li><span class="keys">${k}</span><span>${what}</span></li>`).join('')}</ul>
         </div>
       </div>`;
-    if (focus) this.el.querySelector(`[data-choice="${focus}"]`)?.focus();
   }
 
   choose(choice) {
@@ -163,9 +172,21 @@ export class PauseMenu extends Entity {
     } else if (choice === 'music') {
       game.music?.toggle();
       this.render();
+    } else if (choice === 'performance' || choice === 'back') {
+      this.performance = choice === 'performance';
+      this.render(this.performance ? 'back' : 'performance');
     } else if (choice === 'graphics') {
       game.graphics?.cycleQuality();
-      this.render();
+      this.render(choice);
+    } else if (choice === 'meter') {
+      game.meter.cycle();
+      this.render(choice);
+    } else if (choice === 'motion') {
+      game.effects.toggleMotion();
+      this.render(choice);
+    } else if (choice === 'impact') {
+      game.effects.toggleImpact();
+      this.render(choice);
     } else if (choice === 'suggest') {
       this.close();
       game.suggestions?.startPicking();
@@ -182,7 +203,7 @@ export class PauseMenu extends Entity {
     }
     if (this.isOpen) {
       if (this.pending) this.choose(this.pending);
-      else if (input.wasPressed('Escape')) this.close();
+      else if (input.wasPressed('Escape')) this.performance ? this.choose('back') : this.close();
       this.pending = null;
       return;
     }

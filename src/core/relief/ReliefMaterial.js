@@ -164,6 +164,7 @@ uniform float uUnderwater;
 uniform float uTime;
 uniform float uPomFar;
 uniform vec3 cameraFocus;
+uniform float uCutawayWall;
 uniform float uBevelScale;
 uniform float uReliefDebug;
 uniform float uGrassFar;
@@ -220,21 +221,41 @@ float reliefCaustic(vec2 xz) {
 `;
 
 const FRAGMENT_MAIN = /* glsl */ `
+  float rPk = floor(vRPacked + 0.5);
+  rEdge = mod(rPk, 16.0);
+  rL = mod(floor(rPk / 16.0), 32.0);
   #ifdef RELIEF_FADE
-    // Leaves between the camera and Bobert (or right in front of the lens) dissolve in a fine
-    // dither, so a tree never hides him or fills the screen with green.
+    // A small dithered window through foreground scenery. Keep the far
+    // side of a tree solid when Bobert is standing right next to it.
     {
       vec3 toFocus = cameraFocus - cameraPosition;
-      float along = clamp(dot(vRWP - cameraPosition, toFocus) / max(dot(toFocus, toFocus), 0.001), 0.0, 1.0);
-      float off = distance(vRWP, cameraPosition + toFocus * along);
+      float along = dot(vRWP - cameraPosition, toFocus) / max(dot(toFocus, toFocus), 0.001);
+      float off = distance(vRWP, cameraPosition + toFocus * clamp(along, 0.0, 1.0));
       float keep = smoothstep(1.4, 3.2, off);
+      if (uCutawayWall > 1.5) {
+        // Look into the flooded arena from above its front rim. The far
+        // wall stays intact while there's room to see a whole whirlpool.
+        vec2 axis = toFocus.xz / max(length(toFocus.xz), 0.001);
+        vec2 delta = cameraFocus.xz - vRWP.xz;
+        float side = abs(dot(delta, vec2(-axis.y, axis.x)));
+        keep = max(smoothstep(7.0, 12.0, side), 1.0 - smoothstep(.0, 1.5, dot(delta, axis)));
+      } else if (uCutawayWall > .5) {
+        float ahead = (1.0 - along) * length(toFocus);
+        keep = max(smoothstep(.85, 1.55, off), 1.0 - smoothstep(.0, .55, ahead));
+      } else if (rL == ${L.bark}.0) {
+        // Fade up the length of a trunk, leaving a faint silhouette of
+        // the obstacle instead of a floating top and bottom section.
+        vec2 axis = toFocus.xz / max(length(toFocus.xz), 0.001);
+        vec2 delta = cameraFocus.xz - vRWP.xz;
+        float ahead = dot(delta, axis);
+        float side = abs(dot(delta, vec2(-axis.y, axis.x)));
+        float edge = max(smoothstep(0.7, 2.1, side), 1.0 - smoothstep(0.0, 0.7, ahead));
+        keep = max(edge, mix(0.055, 0.48, smoothstep(0.8, 4.5, off)));
+      }
       float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
       if (keep < dither) discard;
     }
   #endif
-  float rPk = floor(vRPacked + 0.5);
-  rEdge = mod(rPk, 16.0);
-  rL = mod(floor(rPk / 16.0), 32.0);
   float rVAO = vRAO;
   rLI = uReliefLayer[int(rL)];
   vec4 rRef = uReliefRef[int(rL)];
@@ -355,6 +376,10 @@ const AO_MAIN = /* glsl */ `
     reflectedLight.directDiffuse *= (0.5 + 1.8 * c * exp(-wd * 0.25)) * exp(-wd * vec3(0.4, 0.1, 0.07));
     if (uUnderwater < 0.5) {
       float k = 1.0 - exp(-wd * 0.55);
+      // From above the waves, keep the blue depth cue on distant rocks
+      // but spare Bobert's gear and nearby creatures when swimming.
+      float swimming = smoothstep(0.0, 1.25, uWaterY - cameraFocus.y);
+      k *= mix(1.0, smoothstep(12.0, 24.0, distance(vRWP.xz, cameraFocus.xz)), swimming);
       reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, vec3(0.02, 0.16, 0.24), k);
       reflectedLight.directDiffuse *= 1.0 - k * 0.8;
     }
@@ -363,7 +388,7 @@ const AO_MAIN = /* glsl */ `
 
 /**
  * A relief material. layers: { top, side, bottom } layer names (or one name for every face).
- * fadeNearCamera: dissolve where it gets between the camera and the player (tree leaves).
+ * fadeNearCamera: dissolve where it gets between the camera and the player. 'wall' keeps a narrower opening.
  * pick(color, normal): for merged meshes, the layer of each face from the voxel's color (THREE.Color,
  * linear) and its normal (by default: top / side / bottom).
  */
@@ -410,6 +435,7 @@ export class ReliefMaterial extends THREE.MeshStandardMaterial {
     Object.assign(shader.uniforms, reliefUniforms);
     shader.uniforms.uReliefLayers = { value: this.reliefLayers };
     shader.uniforms.uBevelScale = { value: this.bevelScale };
+    shader.uniforms.uCutawayWall = { value: this.fadeNearCamera === 'pool' ? 2 : this.fadeNearCamera === 'wall' ? 1 : 0 };
     const defines = [this.merged && 'RELIEF_MERGED', this.fadeNearCamera && 'RELIEF_FADE', RELIEF.low && 'RELIEF_LOW'].filter(Boolean);
     const head = defines.map((d) => `#define ${d}\n`).join('');
     shader.vertexShader = head + shader.vertexShader

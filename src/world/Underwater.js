@@ -89,13 +89,16 @@ export class Underwater extends Entity {
     const surface = water ? water.mesh.position.y : SEA.level;
     const cam = game.camera.position;
     const p = game.player.object3d.position;
-    // 'under' the sea, down in the 'deep', up in the 'dream' dimension, down a 'dungeon', or 'normal'.
+    // Pick the view from Bobert's location in roofed spaces. The camera
+    // can be well outside their walls after a turn or a long zoom.
     let mode = 'normal';
     if (game.dream?.contains(cam.x, cam.y, cam.z)) mode = 'dream';
     // Zooming all the way out can put the camera beyond the cliffs while Bobert is still below.
     else if (game.deep?.contains(cam.x, cam.z) || game.deep?.contains(p.x, p.z)) mode = 'deep';
     else if (game.dungeons?.some((d) => d.contains(cam.x, cam.z))) mode = 'dungeon';
     else if (cam.y < surface) mode = 'under';
+    else if (game.cave.inside) mode = 'cave';
+    else if (game.charibdisCave.inside) mode = 'grotto';
     const fog = game.scene.fog;
     const look = LOOKS[mode];
     if (mode !== this.mode) {
@@ -108,7 +111,7 @@ export class Underwater extends Entity {
       }
       if (water) {
         water.mesh.material.side = mode === 'under' ? THREE.BackSide : THREE.FrontSide; // see the surface from below
-        water.object3d.visible = mode === 'normal' || mode === 'under';
+        water.object3d.visible = mode === 'normal' || mode === 'under' || mode === 'grotto';
       }
       if (fog) {
         fog.near = look?.near ?? FOG.near;
@@ -120,6 +123,17 @@ export class Underwater extends Entity {
       game.scene.background = look ? look.color.clone() : null;
     }
     this.under = mode === 'under' || mode === 'deep';
+    if (look?.cavern) {
+      // The glow reaches the same distance beyond Bobert at any zoom.
+      const distance = game.cameraRig.focus.distanceTo(cam);
+      fog.near = Math.max(2, distance - 3);
+      fog.far = distance + look.reach;
+      const { sun, hemi } = game.lighting;
+      sun.intensity = .83;
+      hemi.intensity = mode === 'grotto' ? 2.6 : 1.38;
+      hemi.color.set(look.cavern);
+      hemi.groundColor.set('#8a84b8');
+    }
     if (look && fog) {
       // The sea gets darker at night, like the sky. The dream is always the same.
       const night = look.night ? (game.dayNight?.nightness ?? 0) * look.night : 0;
@@ -135,6 +149,8 @@ const LOOKS = {
   under: { color: DEEP, near: 1, far: 55, night: 0.6 },
   deep: { color: ABYSS, near: 4, far: 62, night: 0.4 },
   dream: { color: DREAMY, near: 30, far: 260, night: 0 },
+  cave: { color: new THREE.Color('#17172f'), near: 8, far: 62, cavern: '#bdd7ff', reach: 18 },
+  grotto: { color: new THREE.Color('#11384f'), near: 8, far: 72, cavern: '#a6f3ee', reach: 29 },
   dungeon: { color: new THREE.Color('#120d0a'), near: 14, far: 60, night: 0 }, // underground, in Amberfall's dungeons
 };
 

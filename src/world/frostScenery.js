@@ -194,8 +194,8 @@ export function iceForest(isle, game) {
   }
   const canopy = trees.build({ ...merged, material: fir });
   const caps = drifts.build({ ...merged, material: texturedVoxelMaterial({ layers: 'powder' }, { fadeNearCamera: true }) });
-  const trunks = wood.build({ ...merged, material: plankMaterial });
+  const trunks = wood.build({ ...merged, material: texturedVoxelMaterial({ layers: 'bark' }, { fadeNearCamera: true }) });
   const ridges = ice.build({ ...merged, material: rime });
   isle.object3d.add(canopy, caps, trunks, ridges);
-  game.cameraBlockers.push(trunks, ridges);
+  game.cameraBlockers.push(ridges);
 }

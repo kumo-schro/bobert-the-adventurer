@@ -216,7 +216,7 @@ export class Suggestions extends Entity {
       player: {
         position: roundVector(pos),
         swimming: p.swimming,
-        health: `${healthText(p.health)}/${healthText(p.maxHealth)} hearts`,
+        health: `${healthText(p.health)}/${healthText(p.maxHealth)} health`,
         coins: p.coins,
         gear: [
           p.hasShield && (p.shieldTier >= 1 ? 'iron shield' : 'shield'),

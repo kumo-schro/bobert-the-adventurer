@@ -326,6 +326,10 @@ test('learn a combo on the cave path, come back for the late beat and earn one r
   // without claiming we've arrived at every turn in the lane.
   const walk = await page.evaluate(() => {
     const t = game.test, pos = game.player.object3d.position, stall = game.village.merchantSpot;
+    // At the cave entrance a tree can stand directly between Bobert and the camera.
+    const forest = game.entities.find(e => e.constructor.name === 'Forest');
+    const trees = game.cameraRig.raycaster.intersectObject(forest.object3d);
+    const obscured = trees.some(h => !h.object.material.fadeNearCamera && h.object.material.opacity === 1);
     t.teleport(stall.x + 1.7, stall.z + 1);
     t.step(.4);
     const entry = game.questLog.entries.get(game.questLog.tracked);
@@ -340,15 +344,71 @@ test('learn a combo on the cave path, come back for the late beat and earn one r
       if (entry.distanceEl.textContent === 'Here!' && Math.hypot(cave.x - pos.x, cave.z - pos.z) > 5) early = true;
     }
     t.releaseAll();
-    return { early, passedMill, area: game.areaOf(pos.x, pos.z) };
+    return { obscured, early, passedMill, area: game.areaOf(pos.x, pos.z) };
   });
-  expect(walk).toEqual({ early: false, passedMill: true, area: 'cave' });
+  expect(walk).toEqual({ obscured: false, early: false, passedMill: true, area: 'cave' });
+  const tunnel = await page.evaluate(() => {
+    const { cave, cameraRig: camera, test: t } = game;
+    const at = game.player.object3d.position;
+    const e = cave.entrance;
+    // Walk up to one of the timber posts. Its base stops us before the rock face.
+    t.teleport(e.x + 1.4, e.z + 1);
+    t.walkTo(e.x + 1.4, e.z - 1, { within: .1, seconds: .7 });
+    const post = at.z >= e.z;
+    t.teleport(e.x, e.z + 1);
+    // Enter backwards, with the mountain already faded between the camera and Bobert.
+    t.aimAt(e.x, e.z + 10);
+    t.step(.6);
+    t.hold('back');
+    const inside = t.step(2, () => cave.inside);
+    t.releaseAll();
+    const clear = !camera.faded.has(cave.roof) && game.underwater.mode === 'cave';
+    t.press('map');
+    const localMap = game.map.isOpen && game.map.region()?.id === 'cave';
+    t.press('map');
+    const turn = game.route(cave.bossSpot);
+    const aroundRock = turn.destination === cave.bossSpot && turn.remaining > 0;
+    // Follow the live directions around the corner and back. No pathfinder.
+    const follow = (goal, reached) => {
+      t.hold('forward');
+      const ok = t.step(10, () => {
+        if (reached()) return true;
+        if (!game.player.isAttacking && t.monstersNear(3.5).length) t.press('swing', 1);
+        if (game.isUiOpen()) { t.closeMenus(); t.hold('forward'); }
+        const step = game.route(goal);
+        t.aimAt(step.x, step.z);
+        return false;
+      });
+      t.releaseAll();
+      return ok;
+    };
+    const chamber = follow(cave.bossSpot, () => cave.cells.get(Math.floor(at.x) + ',' + Math.floor(at.z))?.chamber);
+    // Looking down one passage from the elbow must leave the other walls solid.
+    const bend = cave.trail[2];
+    t.teleport(bend.x, bend.z, { facing: Math.PI });
+    t.step(.4);
+    const walls = cave.walls.material.opacity === 1;
+    // Turn back from behind the west chest, around the solid lid.
+    const chest = cave.chests[0].object3d.position;
+    t.teleport(chest.x - 1, chest.z + 1);
+    const aroundChest = game.route(game.village.merchantSpot).z < at.z;
+    // The slime can chase us into the crossing and drop the artifact there.
+    const crossing = cave.trail[3];
+    const toCrossing = game.route(crossing).destination === crossing;
+    const returned = follow(game.village.merchantSpot, () => at.z >= e.z && Math.abs(at.x - e.x) < 2);
+    return { post, inside, clear, localMap, aroundRock, chamber, walls, aroundChest, toCrossing, returned };
+  });
+  expect(tunnel).toEqual({
+    post: true, inside: true, clear: true, localMap: true, aroundRock: true,
+    chamber: true, walls: true, aroundChest: true, toCrossing: true, returned: true,
+  });
   const first = await page.evaluate(() => {
     const t = game.test, p = game.player, yard = game.windmill;
     if (!yard) return { active: false };
     const spot = yard.pad;
     t.teleport(spot.x, spot.z);
-    t.step(.2);
+    // The fast trip skipped the walk home, when the staff would recharge.
+    t.step(p.castRestTime + .2, () => p.castsLeft === p.maxCasts);
     const tracked = game.questLog.tracked;
     const coins = p.coins;
     t.press('interact');

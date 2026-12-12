@@ -33,7 +33,7 @@ export class MapScreen extends Entity {
       <div class="map-card">
         <div class="map-header"><div class="map-title"></div><div class="map-hint"></div></div>
         <canvas width="${SIZE}" height="${SIZE}"></canvas>
-        <div class="map-legend"><span><i class="you"></i>You</span><span><i class="goal"></i>Quest</span><span><i class="save"></i>Save crystal</span></div>
+        <div class="map-legend"><span><i class="you"></i>You</span><span><i class="goal"></i>Quest</span><span class="map-key"><i class="save"></i>Save crystal</span></div>
         <div class="map-trail"></div>
       </div>`;
     this.canvas = this.el.querySelector('canvas');
@@ -68,6 +68,11 @@ export class MapScreen extends Entity {
   /** The region the player is in (or null somewhere with no map, like Keegan's cellar). */
   region() {
     const p = this.game.player.object3d.position;
+    const c = this.game.cave;
+    if (this.game.areaOf(p.x, p.z) === 'cave') {
+      const top = c.entrance.z, bottom = c.bossSpot.z - 4;
+      return { id: 'cave', name: 'Mountain cave', x: c.center.x, z: (top + bottom) / 2, half: (top - bottom) / 2 + 3 };
+    }
     const d = this.game.dungeons?.find((d) => d.contains(p.x, p.z));
     if (d) return { id: d.id, name: d.name, x: d.x, z: (d.north + d.south) / 2, half: (d.north - d.south) / 2 + 10, dungeon: d };
     return REGIONS.find((r) => Math.hypot(p.x - r.x, p.z - r.z) < r.half * 1.4) ?? null;
@@ -111,6 +116,8 @@ export class MapScreen extends Entity {
     const game = this.game;
     const ctx = this.ctx;
     const r = this.region();
+    this.el.querySelector('.map-key').innerHTML = r?.id === 'cave'
+      ? '<i class="map-chest"></i>Treasure' : '<i class="save"></i>Save crystal';
     this.el.querySelector('.map-trail').textContent = r?.dungeon ? 'The gold bars are closed gates. Green rooms are clear.' : game.trail.hint(r?.id);
     this.el.querySelector('.map-title').textContent = r ? r.name : 'No map down here!';
     this.el.querySelector('.map-hint').innerHTML = game.touchControls ? 'Tap to close' : `<kbd>${keyName(game.input.bindings.map?.[0] ?? 'KeyM')}</kbd> or <kbd>Esc</kbd> close`;
@@ -123,7 +130,8 @@ export class MapScreen extends Entity {
       const { x, z } = s.object3d.position;
       this.symbols.push(this.toMap(r, x, z));
     }
-    if (r.dungeon) this.drawDungeon(r);
+    if (r.id === 'cave') this.drawCave(r);
+    else if (r.dungeon) this.drawDungeon(r);
     else this.drawRegion(r);
     for (const s of game.savePoints ?? []) {
       const [x, y] = this.toMap(r, s.object3d.position.x, s.object3d.position.z);
@@ -142,6 +150,52 @@ export class MapScreen extends Entity {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('N', SIZE - 34, 35);
+  }
+
+  drawCave(r) {
+    const { ctx } = this;
+    const { cells, trail, chests, entrance, bossSpot } = this.game.cave;
+    const scale = SIZE / (2 * r.half);
+    const found = chests.filter(c => c.opened).length;
+    this.el.querySelector('.map-trail').textContent = `Follow the green trail. You’ve opened ${found} of ${chests.length} chests.`;
+    ctx.save();
+    ctx.fillStyle = '#1e203d';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    const tiles = [];
+    for (const [key, cell] of cells) {
+      const [ix, iz] = key.split(',').map(Number);
+      const [x, y] = this.toMap(r, ix, iz + 1);
+      tiles.push({ x, y, chamber: cell.chamber });
+      ctx.fillStyle = '#6e75a3';
+      ctx.fillRect(x - 3, y - 3, scale + 6, scale + 6);
+    }
+    for (const { x, y, chamber } of tiles) {
+      ctx.fillStyle = chamber ? '#345f5b' : '#434e74';
+      ctx.fillRect(x, y, scale + .6, scale + .6);
+    }
+    ctx.strokeStyle = '#88f1ad';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([2, 10]);
+    ctx.beginPath();
+    for (const point of trail) ctx.lineTo(...this.toMap(r, point.x, point.z));
+    ctx.stroke();
+    ctx.restore();
+    for (const chest of chests) {
+      const p = chest.object3d.position;
+      const [x, y] = this.toMap(r, p.x, p.z);
+      this.symbols.push([x, y]);
+      ctx.fillStyle = '#241c36';
+      ctx.fillRect(x - 12, y - 10, 24, 20);
+      ctx.fillStyle = chest.opened ? '#66718e' : '#f59430';
+      ctx.fillRect(x - 10, y - 8, 20, 6);
+      ctx.fillRect(x - 10, y, 20, 8);
+      ctx.fillStyle = chest.opened ? '#ace8cb' : '#ffe772';
+      ctx.fillRect(x - 3, y - 4, 6, 7);
+    }
+    this.label(r, entrance.x, entrance.z - .4, 'Way out');
+    this.label(r, bossSpot.x + 3.5, bossSpot.z, 'Slime pool', '#88f1ad');
   }
 
   drawDungeon(r) {

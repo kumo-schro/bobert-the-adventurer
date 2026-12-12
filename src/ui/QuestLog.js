@@ -179,9 +179,15 @@ export class QuestLog extends Entity {
         toast.el.remove();
       } else if (toast.timer < 0.25) toast.el.classList.toggle('leaving', true);
     }
-    if (this.bannerTimer > 0 && (this.bannerTimer -= dt) <= 0) {
-      this.bannerEl.classList.add('hidden');
-      this.bannerEl.classList.remove('show');
+    if (this.bannerTimer > 0) {
+      // Hold the reward while you're reading, levelling up, or watching
+      // a boss wind up. Its animation and its lifetime pause together.
+      const wait = game.isUiOpen() || !!game.bossBar?.boss || game.player.dead;
+      this.bannerEl.classList.toggle('waiting', wait);
+      if (!wait && (this.bannerTimer -= dt) <= 0) {
+        this.bannerEl.classList.add('hidden');
+        this.bannerEl.classList.remove('show');
+      }
     }
 
     const menu = game.isUiOpen() || !!game.arena?.round;

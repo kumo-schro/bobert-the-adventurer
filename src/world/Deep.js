@@ -488,7 +488,7 @@ export class DeepWorld extends Entity {
     // These chunks have world-space vertices. Skip whole walls beyond the haze.
     const range = (game.scene.fog?.far ?? Infinity) + 4;
     for (const mesh of this.terrain) mesh.visible = mesh.geometry.boundingBox.distanceToPoint(game.camera.position) < range;
-    this.swimFish(dt, p, game.camera.position, game.weather?.reduced.matches);
+    this.swimFish(dt, p, game.camera.position, game.effects.reduced);
 
     // Bubbles rise, wobble, and start again at the bottom.
     const m = _matrix;

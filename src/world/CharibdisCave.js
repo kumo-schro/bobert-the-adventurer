@@ -15,7 +15,7 @@ const TUNNEL_HALF = 2; // the way in is 4 wide, on the side facing the main isla
 const ROCK = ['#6f7480', '#5f646e', '#7b808a', '#676157'];
 const MOSS = ['#3f8f4a', '#4fa35a', '#367a40'];
 
-const wallMaterial = texturedVoxelMaterial(stoneTexture);
+const wallMaterial = texturedVoxelMaterial(stoneTexture, { fadeNearCamera: 'pool' });
 const roofMaterial = texturedVoxelMaterial(stoneTexture);
 
 /**
@@ -125,7 +125,7 @@ export class CharibdisCave extends Entity {
 
   onAdd(game) {
     game.colliders.push(this);
-    game.cameraBlockers.push(this.walls, this.roof);
+    game.cameraBlockers.push(this.roof);
     game.charibdisCave = this;
   }
 

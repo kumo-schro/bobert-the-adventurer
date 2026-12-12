@@ -914,11 +914,7 @@ body.paused :is(.hud, .quests, .toasts, .banner, .actions, .charge, .follow-up, 
   line-height: 1.15;
 }
 
-.pause-buttons [data-choice="suggest"] {
-  grid-column: 1 / -1;
-}
-
-.pause-buttons button:focus-visible {
+.pause button:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
@@ -1868,6 +1864,17 @@ body.in-cutscene .toasts {
   animation: banner 3s cubic-bezier(0.2, 1.2, 0.4, 1) forwards;
 }
 
+body.boss-fight .banner.show,
+body.paused .banner.show,
+.banner.show.waiting {
+  animation-play-state: paused;
+  visibility: hidden;
+}
+
+body.reduce-motion .banner.show {
+  animation: none;
+}
+
 @keyframes banner {
   0% {
     opacity: 0;
@@ -2689,6 +2696,7 @@ body.touch .prompt kbd {
 
 .map-screen canvas {
   display: block;
+  align-self: center;
   width: min(560px, calc(100vw - 72px), calc(100vh - 170px));
   aspect-ratio: 1;
   border-radius: 16px;
@@ -2736,7 +2744,46 @@ body.touch .prompt kbd {
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 
+.map-legend .map-chest {
+  border: 2px solid #493148;
+  border-radius: 3px;
+  background: linear-gradient(#f59430 40%, #ffe772 40% 60%, #f59430 60%);
+}
+
 .map-legend .save {
   background: #7af0ff;
   transform: rotate(45deg) scale(0.8);
+}
+
+@media (min-aspect-ratio: 3/2) and (max-height: 520px) {
+  .map-card {
+    display: grid;
+    grid-template-columns: auto minmax(132px, min(32vw, 205px));
+    grid-template-rows: 1fr auto 1fr;
+    padding: 13px;
+    gap: 10px 16px;
+  }
+  .map-screen canvas {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: min(calc(100vh - 52px), 55vw);
+  }
+  .map-header {
+    display: grid;
+    align-self: end;
+    justify-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+  .map-title {
+    font-size: 21px;
+  }
+  .map-legend {
+    display: grid;
+    gap: 5px;
+  }
+  .map-trail {
+    align-self: start;
+    font-size: 12px;
+  }
 }

@@ -58,7 +58,6 @@ export class Inn extends Entity {
     this.light = new THREE.PointLight('#ffd695', 0, 8, 1.65);
     this.light.position.set(.78, 3.6, 2.2);
     this.object3d.add(this.light);
-    this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
     this.featured = null;
     this.isOpen = false;
   }
@@ -273,7 +272,7 @@ export class Inn extends Entity {
     }
     const age = j.time - Math.max(0, j.next - 1) * .24;
     if (age >= .44) return this.endTune();
-    if (this.reduced.matches) return;
+    if (this.game.effects.reduced) return;
     const pop = Math.sin(age / .44 * Math.PI);
     const mesh = j.slot.trophy;
     mesh.rotation.y = Math.sin(age * 13) * pop * .65;

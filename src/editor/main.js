@@ -467,7 +467,7 @@ function monsterDetail(id, content) {
       ...(d
         ? [
             h('span.chip', { title: 'XP for beating it (worked out from its health and its strongest attack)' }, `⭐ ${d.xp} XP`),
-            h('span.chip', { title: '(health + damage, in hearts) × ' + COINS.earn }, `🪙 ${d.coins} coins`),
+            h('span.chip', { title: '(health + damage as displayed) × ' + COINS.earn }, `🪙 ${d.coins} coins`),
             d.respawn != null ? h('span.chip', { title: 'How long before a new one comes back' }, `⏱ comes back after ${fmt(d.respawn)} s`) : null,
           ].filter(Boolean)
         : []),
@@ -623,7 +623,7 @@ const characters = () => db.characters.data;
 
 function lintText(textValue, entry) {
   const problems = [];
-  if (/heart/i.test(textValue)) problems.push('Say "health" or "hits", not "hearts".');
+  if (/heart/i.test(textValue)) problems.push('Use “health” or “hits” for amounts.');
   if (!textValue.trim()) problems.push('This is empty.');
   if (textValue.length > 300) problems.push(`Long (${textValue.length} letters): it may not fit in the speech box. Split it into two pages?`);
   for (const [, key] of textValue.matchAll(/\{(\w+)\}/g)) if (!entry.placeholders?.[key]) problems.push(`{${key}} isn't a placeholder this line can use.`);

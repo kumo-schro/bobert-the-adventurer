@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { ashlarTexture, barkTexture, leafTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
+import { ashlarTexture, barkMaterial, leafMaterial, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
 import { TREE_KINDS } from '../models/trees.js';
 import { IsleVillage } from './IsleVillage.js';
 import { Lane } from './Road.js';
@@ -21,8 +21,6 @@ const WALL = ['#c9c2b4', '#bdb5a6', '#d4cdbf', '#b3ab9b'];
 const BLUE = '#2f5fb8';
 const GOLD = '#ffcf3f';
 const stoneMaterial = texturedVoxelMaterial(ashlarTexture); // cut stone walls, cobbles on top
-const barkMaterial = texturedVoxelMaterial(barkTexture);
-const leafMaterial = texturedVoxelMaterial(leafTexture, { fadeNearCamera: true });
 const glowMaterial = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffb347', emissiveIntensity: 0.9 });
 
 const HALF = 15; // the castle walls make a square this far from the middle of the courtyard

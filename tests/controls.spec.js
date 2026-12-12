@@ -295,6 +295,66 @@ test('on a phone: walk, talk, tap through dialogue and lose focus while attackin
   }
   expect(await page.evaluate(() => game.dialog.isOpen), 'tapping reads through to the end').toBe(false);
 
+  await test.step('one finger looks around, two zoom or recenter without attacking', async () => {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: points.map(([x, y = 390], id) => ({ x, y, id })),
+    });
+    const view = () => page.evaluate(() => {
+      const { yaw, distance } = game.cameraRig;
+      const behind = Math.cos(yaw - game.player.model.root.rotation.y - Math.PI);
+      return { yaw, distance, behind, swings: game.player.swingId };
+    });
+    const before = await view();
+    const thumb = [cx, cy - 40];
+    await touch('touchStart', thumb, [130]);
+    await touch('touchMove', thumb, [260]);
+    await step();
+    expect(await page.evaluate(() => game.input.held('forward'))).toBe(true);
+    await touch('touchEnd');
+    await step(0.3);
+    const turned = await view();
+    expect(turned.yaw).not.toBeCloseTo(before.yaw);
+    expect(turned.distance).toBeCloseTo(before.distance);
+
+    // The first finger stays still throughout, but must never count as a sword tap.
+    await touch('touchStart', [130], [230]);
+    await touch('touchMove', [130], [310]);
+    await step();
+    expect((await view()).distance).toBeLessThan(turned.distance);
+    await touch('touchMove', [130], [230]);
+    await touch('touchEnd');
+    await step(0.3);
+    const pinched = await view();
+    expect(pinched.distance).toBeCloseTo(turned.distance);
+    expect(pinched.yaw).toBeCloseTo(turned.yaw);
+    expect(pinched.swings).toBe(before.swings);
+
+    // Pause with fingers still down. After resuming, only a fresh gesture should move the camera.
+    await touch('touchStart', [130], [230]);
+    await page.keyboard.press('Escape');
+    await step();
+    await expect(page.locator('.pause')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await step(0.1);
+    await touch('touchMove', [130], [310]);
+    await touch('touchEnd');
+    await step();
+    expect((await view()).distance).toBeCloseTo(pinched.distance);
+
+    await touch('touchStart', [130], [230]);
+    await touch('touchEnd');
+    await step(1);
+    const centered = await view();
+    expect(centered.behind).toBeCloseTo(1);
+    expect(centered.swings).toBe(before.swings);
+    await touch('touchStart', [130]);
+    await touch('touchEnd');
+    await step();
+    expect((await view()).swings).toBeGreaterThan(centered.swings);
+    await cdp.detach();
+  });
+
   await test.step('losing focus releases a held touch attack', async () => {
     const swing = page.locator('.touch-buttons .attack');
     await swing.hover();
@@ -326,6 +386,8 @@ test('looking around and switching windows never leave a click or movement queue
     window.dispatchEvent(new Event('blur'));
     return game.input.drag.active || game.input.held('forward') || game.input.hit('forward');
   });
+  await page.mouse.up();
+  await page.keyboard.up('KeyW');
   await page.waitForFunction(() => game.sound.ctx?.state === 'running');
   const paused = await page.evaluate(() => {
     const t = game.test;
@@ -351,6 +413,80 @@ test('looking around and switching windows never leave a click or movement queue
     await Promise.all(game.music.loading.values());
   });
   expect(attempts, 'retry the interrupted track').toBeGreaterThan(1);
+
+  await test.step('a hit pause ends on time and can be switched off without leaving the fight', async () => {
+    const strike = (counter = false) => page.evaluate(async counter => {
+      const { Spider } = await import('/src/entities/Spider.js');
+      const t = game.test;
+      t.closeMenus();
+      t.teleport(-20, 30);
+      const spider = t.spawn(Spider, { distance: 1.7 });
+      const health = spider.health;
+      if (counter) game.player.perfectDodge(game);
+      t.press('swing');
+      const hit = t.step(1, () => spider.health < health);
+      const shock = game.cameraRig.shakeAmount > .001;
+      const stopped = game.hitStopTimer > 0;
+      // At a lower frame rate the last bit of a hit pause can finish partway
+      // through a frame. The rest of that frame still belongs to the player.
+      if (game.hitStopTimer > .03) t.step(1, () => game.hitStopTimer <= .03);
+      const remaining = game.hitStopTimer ?? 0;
+      const at = game.elapsed, slowAt = game.slowMoTimer;
+      game.advance(.05);
+      const keptTime = counter
+        ? game.slowMoTimer < slowAt && game.elapsed - at < .05 - remaining
+        : game.elapsed - at >= .05 - remaining - .0001;
+      if (game.monsters.includes(spider)) game.remove(spider);
+      t.step(1);
+      return { hit, shock, stopped, keptTime };
+    }, counter);
+    expect.soft(await strike()).toEqual({ hit: true, shock: true, stopped: true, keptTime: true });
+    expect.soft(await strike(true), 'a counter stays in slow motion after impact').toMatchObject({ hit: true, stopped: true, keptTime: true });
+    const toggle = async choice => {
+      const button = page.locator(`.pause [data-choice="${choice}"]`);
+      expect(await button.count(), choice).toBe(1);
+      await button.click();
+      await page.evaluate(() => game.test.frame());
+    };
+    const escape = () => page.evaluate(() => game.test.pressKey('Escape'));
+    // A touch display can have a mouse as its primary pointer and no on-screen stick.
+    const cdp = await page.context().newCDPSession(page);
+    const pinch = (type, x) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: x ? [{ x: 240, y: 300, id: 0 }, { x, y: 300, id: 1 }] : [],
+    });
+    await pinch('touchStart', 380);
+    await pinch('touchMove', 440);
+    const zoom = await page.evaluate(() => {
+      // The normal loop records times after drawing. Supply a slow interval
+      // right before Escape, without stalling the browser to manufacture it.
+      game.test.frame();
+      game.meter.frame(game, 10);
+      game.meter.frame(game, 30);
+      return game.cameraRig.distance;
+    });
+    await page.keyboard.press('Escape');
+    const time = await page.evaluate(() => {
+      game.test.frame();
+      game.meter.frame(game, 130);
+      return game.elapsed;
+    });
+    await toggle('performance');
+    expect.soft(await page.locator('.timings').innerText(), 'catch the hitch just before Pause').toContain('1 over 50 ms');
+    await toggle('motion');
+    await toggle('impact');
+    await toggle('meter');
+    await expect(page.locator('.pause [data-choice="meter"]')).toContainText('FPS');
+    await escape();
+    await expect(page.locator('.pause [data-choice="performance"]')).toBeFocused();
+    expect(await page.evaluate(() => game.elapsed)).toBe(time);
+    await escape();
+    await pinch('touchMove', 510);
+    await pinch('touchEnd');
+    await cdp.detach();
+    await page.evaluate(() => game.test.frame());
+    expect.soft(await page.evaluate(() => game.cameraRig.distance), 'pause cancels the pinch').toBeCloseTo(zoom);
+    expect(await strike()).toMatchObject({ hit: true, shock: false, stopped: false });
+  });
 });
 
 test('on a phone: one active quest after loading, pause releases the stick, and swiping in the bag never equips', async ({ page }) => {

@@ -15,13 +15,11 @@ export class Input {
     this.keys = new Set();
     this.pressed = new Set(); // keys that went down this frame
     this.drag = { dx: 0, dy: 0, active: false };
+    this.pointers = new Map();
     this.wheel = 0;
+    this.pinchScale = 1;
+    this.touchCamera = true;
     this.clicked = false; // a click (press + release without dragging) on the canvas this frame
-
-    let lastX = 0;
-    let lastY = 0;
-    let downX = 0;
-    let downY = 0;
 
     // Typing in a text box (like the suggestion box) shouldn't move the player.
     const typing = (e) => e.target instanceof HTMLElement && e.target.closest('input, textarea');
@@ -34,45 +32,88 @@ export class Input {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => {
       this.keys.clear();
-      this.drag.active = false;
+      this.cancelPointers();
       this.endFrame();
     });
 
+    // Only pointers that started on the world count. A thumb on the stick or a button
+    // leaves the other hand free to orbit or pinch.
+    const { pointers } = this;
+    let twoFingerTap = false;
+    let span = 0;
+    const separation = () => {
+      const [a, b] = pointers.values();
+      return Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)); // avoid jumps if the fingers cross
+    };
     // Right-click drag looks around too, so don't pop up the browser menu.
     element.addEventListener('contextmenu', (e) => e.preventDefault());
     element.addEventListener('pointerdown', (e) => {
-      if (this.drag.active) return;
-      this.drag.pointer = e.pointerId;
-      this.drag.active = true;
-      this.drag.button = e.button;
-      this.downAt = performance.now();
-      this.holdBroken = false; // set once the pointer drags away (then it's looking around, not a held click)
-      lastX = downX = e.clientX;
-      lastY = downY = e.clientY;
+      const touch = e.pointerType === 'touch';
+      if (this.drag.active && !(touch && this.drag.touch)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, downX: e.clientX, downY: e.clientY });
       element.setPointerCapture(e.pointerId);
+      if (pointers.size === 1) {
+        this.drag.active = true;
+        this.drag.touch = touch;
+        this.drag.button = e.button;
+        this.downAt = performance.now();
+        this.holdBroken = false;
+        twoFingerTap = false;
+      } else {
+        twoFingerTap = pointers.size === 2 && !this.holdBroken;
+        this.holdBroken = true; // no click or spin, even after lifting one finger
+        if (pointers.size === 2) span = separation();
+      }
     });
+    const track = (e) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      if (Math.hypot(e.clientX - p.downX, e.clientY - p.downY) >= 6) {
+        this.holdBroken = true;
+        twoFingerTap = false;
+      }
+      return p;
+    };
     element.addEventListener('pointermove', (e) => {
-      if (!this.drag.active || e.pointerId !== this.drag.pointer) return;
-      if (Math.hypot(e.clientX - downX, e.clientY - downY) >= 6) this.holdBroken = true;
-      this.drag.dx += e.clientX - lastX;
-      this.drag.dy += e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      const p = track(e);
+      if (!p || (this.drag.touch && !this.touchCamera)) return;
+      if (pointers.size === 1 && !twoFingerTap) {
+        this.drag.dx += e.clientX - p.x;
+        this.drag.dy += e.clientY - p.y;
+      }
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (pointers.size === 2 && !twoFingerTap) {
+        const next = separation();
+        this.pinchScale *= span / next;
+        span = next;
+      }
     });
     const endDrag = (e) => {
-      if (e.pointerId === this.drag.pointer) this.drag.active = false;
-    };
-    element.addEventListener('pointerup', (e) => {
+      if (!track(e)) return;
+      pointers.delete(e.pointerId);
+      this.drag.active = pointers.size > 0;
+      if (pointers.size === 2) span = separation();
+      if (e.type !== 'pointerup') {
+        this.holdBroken = true;
+        twoFingerTap = false;
+        return;
+      }
+      if (this.drag.active) return;
+      const held = performance.now() - this.downAt > HOLD_MS;
+      if (twoFingerTap && !held && this.touchCamera) {
+        this.drag.dx = this.drag.dy = 0;
+        this.pressed.add(this.bindings.camBehind[0]);
+      }
       // Only a left click counts as a click (it swings the sword); other buttons just look around.
-      if (!this.drag.active || e.pointerId !== this.drag.pointer) return;
-      if (!this.holdBroken && this.drag.button === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+      if (!this.holdBroken && this.drag.button === 0) {
         this.clicked = true;
-        this.clickHeld = performance.now() - this.downAt > HOLD_MS; // a long press (it can let go of a spin attack)
+        this.clickHeld = held; // a long press (it can let go of a spin attack)
         this.clickX = e.clientX; // where on the screen (for picking things to suggest changes to)
         this.clickY = e.clientY;
       }
-      endDrag(e);
-    });
+    };
+    element.addEventListener('pointerup', endDrag);
     element.addEventListener('pointercancel', endDrag);
     element.addEventListener('lostpointercapture', endDrag);
     element.addEventListener(
@@ -83,6 +124,20 @@ export class Input {
       },
       { passive: false },
     );
+  }
+
+  cancelPointers() {
+    this.pointers.clear();
+    this.drag.active = false;
+    this.holdBroken = true;
+    this.drag.dx = this.drag.dy = 0;
+    this.pinchScale = 1;
+  }
+
+  // A tap can still advance dialogue, but a gesture can't carry across a menu.
+  setTouchCamera(enabled) {
+    if (enabled !== this.touchCamera && this.drag.touch) this.cancelPointers();
+    this.touchCamera = enabled;
   }
 
   /** The left mouse button (or a finger) held down without dragging, for a moment: like holding the swing key. */
@@ -142,6 +197,7 @@ export class Input {
     this.pressed.clear();
     this.drag.dx = 0;
     this.drag.dy = 0;
+    this.pinchScale = 1;
     this.wheel = 0;
     this.clicked = false;
   }

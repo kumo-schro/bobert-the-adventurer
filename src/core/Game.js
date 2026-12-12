@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Colliders } from './collision.js';
 import { surfaces } from '../world/lush/surfaces.js';
 import { FrameMeter } from './FrameMeter.js';
+import { ScreenEffects } from './displaySettings.js';
 import { Input } from './Input.js';
 import { Graphics } from './Graphics.js';
 import { FOG } from '../config.js';
@@ -31,10 +32,8 @@ export class Game {
     this.lowPower = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
 
     surfaces.enabled = !this.lowPower;
-    if (new URLSearchParams(location.search).has('stats')) {
-      this.meter = new FrameMeter();
-      this.renderer.info.autoReset = false;
-    }
+    this.effects = new ScreenEffects(this);
+    this.meter = new FrameMeter(this.renderer);
     this.scene = new THREE.Scene();
     // Nothing past the fog is drawn (the fog hides it anyway). The sky is drawn at any distance;
     // Underwater changes the far plane along with the fog.
@@ -129,6 +128,7 @@ export class Game {
 
   /** Freeze the action for a split second (makes big hits feel punchy). */
   hitStop(seconds) {
+    if (!this.effects.impact) return;
     this.hitStopTimer = Math.max(this.hitStopTimer ?? 0, seconds);
   }
 
@@ -184,15 +184,15 @@ export class Game {
     // Paused menus are HTML. A static backdrop can stay on the canvas until a change.
     const still = this.pauseMenu?.isOpen || this.guide?.isOpen || this.inn?.isOpen;
     if (still && this.pausedFrame && !this.redraw) {
-      this.meter?.idle();
+      this.meter.idle();
       return;
     }
     this.pausedFrame = !!still;
     this.redraw = false;
-    const updated = this.meter && performance.now();
-    if (this.meter) this.renderer.info.reset();
+    const updated = this.meter.details ? performance.now() : 0;
+    if (this.meter.details) this.renderer.info.reset();
     this.render();
-    this.meter?.frame(this, now, updated);
+    this.meter.frame(this, now, updated);
   }
 
   /** Draw one frame. Everything that draws the world goes through here (post effects too). */
@@ -207,32 +207,42 @@ export class Game {
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
   advance(dt) {
     this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
+    const pause = this.pauseMenu;
     if (this.inn?.isOpen) {
       this.inn.update(dt, this);
       this.sound.update(dt, this);
       this.music.update(dt, this);
-      this.input.endFrame();
-      return;
-    }
-    const pause = this.pauseMenu;
-    if (pause?.isOpen || pause?.child) {
+    } else if (pause?.isOpen || pause?.child) {
       // Only the open menus get time. This also preserves queued hits and the daylight clock.
       if (pause.child?.isOpen) pause.child.update(dt, this);
       pause.update(dt, this);
       this.music?.update(dt, this); // fade and apply the pause menu's audio settings
       if (this.customizer?.isOpen || this.camera.view?.enabled) this.cameraRig.update(dt, this);
-      this.input.endFrame();
-      return;
-    }
+    } else this.advanceWorld(dt);
+
+    // A touchscreen laptop can have a mouse as its primary pointer, so
+    // capture and release gestures independently of the on-screen stick.
+    this.input.setTouchCamera(!this.isUiOpen());
+    this.input.endFrame();
+  }
+
+  advanceWorld(dt) {
+    // A hit pause can end partway through a long frame. Play the rest at
+    // normal speed, or in slow motion if we just countered a Perfect Dodge.
+    let stopped = 0;
     if (this.hitStopTimer > 0) {
-      this.hitStopTimer -= dt;
-      dt *= 0.05; // nearly frozen
-    } else if (this.slowMoTimer > 0) {
-      this.slowMoTimer -= dt;
-      // Ease back to full speed over the last 0.2 seconds.
-      const k = Math.min(1, this.slowMoTimer / 0.2);
-      dt *= this.slowMoScale + (1 - this.slowMoScale) * (1 - k);
+      stopped = Math.min(dt, this.hitStopTimer);
+      this.hitStopTimer -= stopped;
+      dt -= stopped;
     }
+    if (this.slowMoTimer > 0 && dt > 0) {
+      // Ease back to full speed over the last 0.2 seconds. Never overshoot
+      // normal speed on the last frame, even at a low frame rate.
+      this.slowMoTimer = Math.max(0, this.slowMoTimer - dt);
+      const k = Math.min(1, this.slowMoTimer / 0.2);
+      dt *= 1 - (1 - this.slowMoScale) * k;
+    }
+    dt += stopped * 0.05;
     this.elapsed += dt;
 
     for (this.updating = 0; this.updating < this.entities.length; this.updating++) {
@@ -240,6 +250,5 @@ export class Game {
     }
     this.updating = -1;
     this.arena?.finishFrame();
-    this.input.endFrame();
   }
 }

@@ -7,10 +7,10 @@ doesn't require changing the test.
 | File | What it checks |
 |---|---|
 | `start.spec.js` | Start a new adventure as a mage, choose a look and preview gear with keyboard or mouse, watch the intro to the end and arrive home with the first quest. |
-| `controls.spec.js` | Walk, run, jump, roll, fight, block, charge a bow, swim, sail, recover from a knockout and level up. Interrupt the first music download and check that it retries. Switching windows pauses the game and releases input. Phone controls cover movement, dialogue, held attacks, the quest tracker and menus. |
+| `controls.spec.js` | Walk, run, jump, roll, fight, block, charge a bow, swim, sail, recover from a knockout and level up. Interrupt the first music download and check that it retries. Check hit timing during a counter, switches in Performance and a hitch immediately before Pause. Switching windows releases input. Touch covers movement, pinching, recentering, dialogue, held attacks, the quest tracker and menus. |
 | `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths, keeping the right gear. |
-| `moves.spec.js` | The guided path to the cave, a windmill lesson across a reload, weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. Fast shots hit nearby targets, walls stop shots and splash damage leaves piercing and fan attacks intact. |
-| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. Check the warnings on a hillside and dodge six different Amberfall attacks, including the panther’s follow-up. The slime boss changes attacks and shows a hint in the second stage. A knockout clears Clawdia’s warning. The field guide remembers a spider encounter across a reload and responds to keys and taps. |
+| `moves.spec.js` | The path past the windmill, a clear view of Bobert at the cave, the cave map, following the arrow in and out through a fight and a windmill lesson across a reload, weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. Fast shots hit nearby targets, walls stop shots and splash damage leaves piercing and fan attacks intact. |
+| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. Check the warnings on a hillside and dodge six different Amberfall attacks, including the panther’s follow-up. The slime boss changes attacks and shows a hint in the second stage. A reward waits until the boss leaves the screen. A knockout clears Clawdia’s warning. The field guide remembers a spider encounter across a reload and responds to keys and taps. |
 | `frost.spec.js` | Sail both ways, skate, check local snowfall, guide Mira’s flock, save midway through a bell, resume from the roost crystal, fight the owl and glide. |
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
 | `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Snakes face their prey and follow hills after collision handling. Flyers clear hills and round the tower stairs without getting stuck or passing through stone. Zooming out in the Deep keeps the wreck and cliff transparent, shrines fade out of the way and treasure lands on slopes. |
@@ -94,8 +94,16 @@ for a separate, untimed frame that breaks down draws, shadows and triangles per 
 Use `--query=quality=Smooth` to measure a particular graphics setting. These are diagnostics,
 so the test suite has no machine-specific FPS threshold.
 
-For a live reading, open the game with `?stats`. The overlay reports real frame intervals, 95th
-percentile, frames over 50 ms, CPU work, the largest recent time from a key or pointer event to
-submitting its frame, resolution, draw calls and triangles. Display scanout follows submission.
+**Pause → Performance** shows the last 240 real frame intervals of play, including the interval
+ending when you opened the menu. It ignores menu time. Each bar shows the slowest frame in its group.
+The panel reports average FPS, the 95th percentile frame time, frames over 50 ms, peak input lag
+and time from navigation to first frame submission. Input lag runs from a key, pointer or wheel
+event to the end of drawing that frame. It excludes display scanout. A dash means no recent input.
+
+**Frame meter** cycles through Off, FPS and Details. `?stats` starts with Details. Live FPS and CPU
+update and draw times cover the last second of play. The other timings use the same history as the
+panel. Details also shows resolution, draw calls and triangles. On small screens it shows FPS and
+peak input lag to leave the controls clear.
+
 In Pause, Graphics cycles through Auto (respond to sustained slowdowns), Smooth (reduce pixels and
 grass distance) and Full (keep high detail). The setting is local to this device.

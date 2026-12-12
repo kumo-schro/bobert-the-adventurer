@@ -5,6 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RELIEF, reliefUniforms } from './relief/ReliefMaterial.js';
 import { SKY } from '../config.js';
+import { readDisplay, saveDisplay } from './displaySettings.js';
 import { DreamInk } from './DreamInk.js';
 
 // How the world is drawn: the relief blocks' shared uniforms, the sky's light (an environment map
@@ -67,9 +68,8 @@ const FINAL = {
 };
 
 // How much the sky's light (its reflections and soft light from every side) shows, by place.
-const ENV_INTENSITY = { normal: 0.5, dream: 0.5, under: 0.25, deep: 0.2, dungeon: 0.06 };
+const ENV_INTENSITY = { normal: 0.5, dream: 0.5, under: 0.25, deep: 0.2, dungeon: 0.06, cave: 0.12, grotto: 0.18 };
 const QUALITY = ['Auto', 'Smooth', 'Full'];
-const PREF = 'bobert.graphics';
 const LIGHT_POOL = 3; // how many of the world's little lights are on at once (the nearest)
 const HIDDEN_LAYER = 7; // where the world's own lights go (the camera only sees layer 0)
 const _p = new THREE.Vector3();
@@ -101,9 +101,7 @@ export class Graphics {
     if (this.halfFloat && !this.low && params.get('post') === '1') this.setUpPost();
     this.setUpLights();
     this.allowAdapt = !params.has('test') && params.get('relief') !== 'high';
-    let quality = 'Auto';
-    try { quality = localStorage.getItem(PREF) ?? quality; } catch { /* local storage may be off */ }
-    if (params.has('quality')) quality = params.get('quality');
+    const quality = params.get('quality') ?? readDisplay('graphics', 'Auto');
     this.qualityLabel = QUALITY.includes(quality) ? quality : 'Auto';
     this.setLevel(this.qualityLabel === 'Smooth' || (this.low && this.qualityLabel === 'Auto') ? 2 : 0);
   }
@@ -111,7 +109,7 @@ export class Graphics {
   cycleQuality() {
     this.qualityLabel = QUALITY[(QUALITY.indexOf(this.qualityLabel) + 1) % QUALITY.length];
     this.setLevel(this.qualityLabel === 'Smooth' ? 2 : this.low && this.qualityLabel === 'Auto' ? 2 : 0);
-    try { localStorage.setItem(PREF, this.qualityLabel); } catch { /* still works for this session */ }
+    saveDisplay('graphics', this.qualityLabel);
   }
 
   updateResolution() {
