@@ -23,7 +23,7 @@ its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" he
 - **Julian**: a friendly villager who gives handy tips.
 - **Captain Finn**: a sailor with an eye patch who lives by the dock.
 - **Max**: Captain Finn's young deckhand, in a red bandana. He fishes on the beach beside the dock and knows the sailors' stories about the sea.
-- **Old Man Keegan**: lives under an old trapdoor. Knows the secrets of the sea.
+- **Old Man Keegan** has a head full of white curls and a long beard. He lives under an old trapdoor and knows the secrets of the sea.
 - **Ward**: a woodcutter with a big beard and a green wool hat. He chops wood on the way from the village to the mountain, and warns you about the cave.
 - **Clara, Emi, Hatty, Eve, Evie**: villagers who live in the outer houses and love to chat.
 - **Master Oak**: an old jungle master with a leafy beard and a glowing staff.

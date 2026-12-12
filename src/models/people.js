@@ -1,4 +1,4 @@
-import { part } from './character.js';
+import { applyLook, part } from './character.js';
 
 // Outfits for the townsfolk. Each entry is the colors for createCharacter() plus a
 // `decorate(model)` that adds hats, beards, aprons... Add new looks here.
@@ -136,12 +136,13 @@ export const LOOKS = {
 
   oldMan: {
     colors: { skin: '#e8b98a', shirt: '#6b5a3a', pants: '#4a3a28', shoes: '#2b1d14', hair: '#f2f2f2' },
-    decorate({ head, root }) {
+    decorate(model) {
+      applyLook(model, { hairStyle: 'curly' });
+      const { head, root } = model;
       part(head, [0.56, 0.5, 0.1], '#f2f2f2', [0, -0.02, 0.33]); // long white beard
       part(head, [0.4, 0.3, 0.1], '#f2f2f2', [0, -0.35, 0.33]);
       part(head, [0.2, 0.25, 0.1], '#f2f2f2', [0, -0.6, 0.33]);
       part(head, [0.5, 0.06, 0.05], '#f2f2f2', [0, 0.45, 0.32]); // bushy eyebrows
-      part(head, [0.6, 0.12, 0.6], '#e8b98a', [0, 0.64, 0]); // bald on top
       part(root, [0.7, 1.1, 0.42], '#4a6b8a', [0, 0.95, 0]); // long sea-blue robe
       part(root, [0.08, 1.4, 0.08], '#8a5a35', [-0.5, 0.7, 0.25]); // walking stick
     },
