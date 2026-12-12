@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
+import { MonsterMove, clearPath } from './MonsterMove.js';
 import { part } from '../models/character.js';
 import { monsterStats } from '../data/db.js';
 
@@ -121,7 +122,13 @@ export class ObsidianGolem extends Monster {
   constructor({ x, z }, stats = monsterStats('obsidianGolem'), { rock = '#1d1a24', edge = '#4a4258', amber = false } = {}) {
     super({ x, z, stats, radius: 0.9, barHeight: 3, colors: ['#1d1a24', '#ff5a1f', '#4a4258'], hitSound: 'stone', touchDamage: false });
     this.walkPhase = 0;
-    this.poundTimer = 0;
+    if (this.species === 'amberGolem') {
+      amber = true;
+      edge = '#8d5032';
+      for (const side of [-1, 1]) {
+        part(this.body, [.24, .65, .24], '#fda42a', [side * .72, 2.67, -.23]).rotation.z = -side * .48;
+      }
+    }
     this.cooldown = attackTime(stats.firstPoundDelay);
     part(this.body, [1.5, 1.4, 1.0], rock, [0, 1.8, 0]);
     part(this.body, [1.55, 0.15, 1.05], edge, [0, 2.5, 0]);
@@ -143,15 +150,11 @@ export class ObsidianGolem extends Monster {
       part(leg, [0.6, 1.1, 0.6], rock, [0, -0.55, 0]);
       return leg;
     });
-    this.warning = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 24), // (scaled to the pound's size)
-      new THREE.MeshBasicMaterial({ color: '#ff3b1f', transparent: true, opacity: 0.35, depthWrite: false }),
-    );
-    this.warning.rotation.x = -Math.PI / 2;
-    this.warning.position.y = 0.06;
-    this.warning.visible = false;
-    this.object3d.add(this.warning);
     this.batchBody();
+  }
+
+  get quake() {
+    return this.species === 'amberGolem' ? { shape: 'ring', hint: 'Sparks! Step inside the ring' } : null;
   }
 
   /** How far the pound reaches (the red circle). */
@@ -165,33 +168,27 @@ export class ObsidianGolem extends Monster {
   }
 
   get battleHint() {
-    return this.poundTimer > 0 ? 'Pound! Jump or roll' : 'Smash the stone';
+    return 'Smash the stone';
   }
 
   interrupt() {
-    this.poundTimer = 0;
-    this.warning.visible = false;
     this.cooldown = attackTime(this.stats.poundCooldown);
   }
 
   think(dt, game, toPlayer) {
     this.cooldown -= dt;
     this.moving = 0;
-    if (this.poundTimer > 0) {
-      this.velocity.x = this.velocity.z = 0;
-      this.poundTimer -= dt;
-      if (this.poundTimer <= 0) this.pound(game);
-      return;
-    }
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
     if (chasing && this.quake && this.cooldown <= 0 && (this.quakeNext || toPlayer.dist > this.poundRadius) && this.tryMove(toPlayer, this.quake)) {
       this.quakeNext = false;
       return;
     }
-    if (chasing && toPlayer.dist < this.poundRadius && this.cooldown <= 0) {
-      this.poundTimer = attackTime(this.stats.poundWindup);
-      this.warning.scale.setScalar(this.poundRadius);
-      this.warning.visible = true;
+    if (chasing && this.onGround && toPlayer.dist < this.poundRadius && this.cooldown <= 0 && clearPath(this, toPlayer)) {
+      // The close pound and ranged quake have independent cooldowns. Only
+      // quake advances a guardian's sequence of ranged attacks.
+      this.velocity.set(0, 0, 0);
+      const pound = { shape: 'pound', hint: 'Pound! Jump or roll', radius: this.poundRadius, range: this.poundRadius };
+      this.special = new MonsterMove(this, toPlayer, pound, attackTime(this.stats.poundWindup), 0);
       return;
     }
     const speed = chasing && toPlayer.dist > 1.5 ? this.stats.speed : 0;
@@ -200,35 +197,26 @@ export class ObsidianGolem extends Monster {
     this.moving = speed;
   }
 
-  pound(game) {
-    this.quakeNext = !!this.quake;
-    this.rest = attackTime(this.stats.poundCooldown) / 2;
-    this.warning.visible = false;
+  recover(move, completed) {
+    if (move.shape !== 'pound') return super.recover(move, completed);
     this.cooldown = attackTime(this.stats.poundCooldown);
-    const pos = this.object3d.position;
-    const player = game.player;
-    const p = player.object3d.position;
-    game.particles?.burst(new THREE.Vector3(pos.x, pos.y + 0.2, pos.z), { count: 30, colors: ['#4a4258', '#ff7a1f', '#1d1a24'], speed: 6, size: 0.2, up: 0.5 });
-    game.cameraRig?.shake(0.3);
-    game.sound?.play('thump', { volume: 1.5 });
-    if (!player.dead && !player.swimming && Math.hypot(p.x - pos.x, p.z - pos.z) < this.poundRadius && p.y - game.heightAt(p.x, p.z) < 1) player.takeDamage(game, this.power, pos.x, pos.z);
-  }
-
-  defeat(game) {
-    this.warning.visible = false;
-    super.defeat(game);
+    if (!completed) return;
+    this.quakeNext = !!this.quake;
+    this.rest = this.cooldown / 2;
+    this.game.cameraRig?.shake(.3);
   }
 
   animate(dt, game) {
     const p = game.player.object3d.position;
     const pos = this.object3d.position;
-    if (this.moving || this.poundTimer > 0) this.body.rotation.y = Math.atan2(p.x - pos.x, p.z - pos.z);
+    if (this.special) this.body.rotation.y = Math.atan2(this.special.dir.x, this.special.dir.z);
+    else if (this.moving) this.body.rotation.y = Math.atan2(p.x - pos.x, p.z - pos.z);
     this.walkPhase += dt * (this.moving ? 4 : 0);
     const s = Math.sin(this.walkPhase);
     this.legs[0].rotation.x = s * 0.4;
     this.legs[1].rotation.x = -s * 0.4;
     // Fists raised high while winding up the pound.
-    const raise = this.poundTimer > 0 ? -2.8 : -s * 0.3;
+    const raise = this.special?.shape === 'pound' ? -2.8 : this.special ? -1.5 : -s * 0.3;
     for (const arm of this.arms) arm.rotation.x += (raise - arm.rotation.x) * (1 - Math.exp(-10 * dt));
   }
 }

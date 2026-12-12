@@ -1,6 +1,18 @@
 // Shared by the encounter, the hint above a monster and its page in the field guide.
 // The order is the portrait sheet order (scripts/guide-portraits.mjs).
-const entry = (region, weakTo, tell, later) => ({ region, weakTo, tell, later });
+export const attacks = {
+  slash: 'Slashes', thrust: 'Thrusts', smash: 'Heavy blows', kick: 'Kicks', bolt: 'Magic bolts',
+  spin: 'Spins', slam: 'Sky Strike', bash: 'Shield Bash', arrow: 'Arrows', fire: 'Fire', ice: 'Ice',
+  storm: 'Lightning', spirit: 'Spirit magic',
+};
+
+// Translate move types once, keeping the quick cue and the book in sync.
+function entry(region, weakTo, tell, later) {
+  const items = weakTo.map(w => ['slam', 'bash'].includes(w) ? attacks[w] : attacks[w].toLowerCase());
+  const last = items.pop();
+  const counter = 'Try ' + (items.length ? items.join(', ') + ' or ' : '') + last;
+  return { region, weakTo, tell, later, counter };
+}
 const coast = 'Crestview', sea = 'Open sea', vines = 'Jungle', fire = 'Fire Island', deep = 'The Deep';
 const castle = 'Tulane', fall = 'Amberfall', below = 'Underground', dream = 'The Dream', snow = 'Frostreach';
 const jelly = ['thrust', 'ice'];
@@ -51,10 +63,10 @@ export const FIELD_GUIDE = {
   tulaneGuard: entry(castle, ['kick', 'bash', 'storm'], 'Move sideways when a guard lines up a thrust. A kick or shield bash can make room to get back to the King.'),
   royalSlime: entry(castle, jelly, 'A royal splat leaves a little lane between two puddles. Hold your ground in the lane, then jab when the puddles fade.'),
 
-  amberGargoyle: entry(fall, ['smash', 'bolt'], 'Look up at the pillars. When a gargoyle stirs, move off the mark and aim for it as it swoops down.'),
-  amberPanther: entry(fall, ['thrust', 'storm'], 'Watch for a low shape in the fallen leaves. Draw the pounce into open ground so you have room to roll sideways.'),
-  amberGorilla: entry(fall, ['kick', 'fire'], 'Stand close to one shoulder. It’s a short hop past the narrow end of the fan when the gorilla winds up.'),
-  amberGolem: entry(fall, stone, 'The glow around its feet shows how far the pound reaches. Jump as the hands fall, then hit it on the way down.'),
+  amberGargoyle: entry(fall, ['smash', 'bolt'], 'Watch the gold horns on the pillars. The first stones fall in a ring around you. Hold still in the clear spot, then turn to meet the swoop.'),
+  amberPanther: entry(fall, ['thrust', 'storm'], 'The striped ones whip their tails when they land. Sidestep the pounce, jump the sweep and strike when the tail stops.'),
+  amberGorilla: entry(fall, ['kick', 'fire'], 'When one gold cuff goes up and the other goes back, the clap hits both ways. Get beside a shoulder and kick.'),
+  amberGolem: entry(fall, stone, 'A ring of sparks circles the golem. Step through the middle to hit it. When the fists go up high, jump the pound.'),
   amberSlime: entry(fall, jelly, 'A circle follows your last step. Lead the splat away from the other slimes, then turn and jab.'),
   nightBat: entry(fall, ['arrow', 'fire'], 'Look above the meadows after dark. A bat’s screech spreads out as it travels. Dodge past the wing or shoot first.'),
   slimeKing: entry(fall, jelly, 'Gloopus calls little slimes to his side. Slip inside his crown ring and try to catch the whole family in a spin.',
@@ -65,8 +77,8 @@ export const FIELD_GUIDE = {
   amberColossus: entry(fall, stone, 'Leave the crystal mark as soon as it appears. Watch the fists too. That ground pound reaches well past its toes.',
     'Cracks spread out in a cross. Slip between them on the diagonal.'),
 
-  dungeonGolem: entry(below, stone, 'Keep the doorway behind you so you can see the room. Wait for the fists to rise, then roll around the golem and strike.'),
-  amberSpider: entry(below, ['slash', 'fire'], 'In a tight passage, lead the web to one side. Cross to the other side and follow the clear path to the spider.'),
+  dungeonGolem: entry(below, stone, 'Two hot cracks split the floor. Run up the path between them to get close, then jump when the fists come down.'),
+  amberSpider: entry(below, ['slash', 'fire'], 'A red spider strings a web across the passage. Cross it before it snaps tight, or take two steps back and wait.'),
   oldRumble: entry(below, stone, 'A straight crack runs down the mine floor. Step across it while Rumble is winding up, then strike from the side.',
     'Watch for a ring after the crack. Move inside it.'),
   queenSkitter: entry(below, ['slash', 'fire'], 'Keep moving around the cave. Once she marks the ground, you can leave the web behind and turn back to strike.',

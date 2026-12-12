@@ -306,9 +306,21 @@ export class Monster extends Entity {
 
   finishMove(completed = true) {
     if (!this.special) return;
-    this.special.dispose();
-    this.special = null;
+    const move = this.special;
+    move.dispose();
     this.velocity.set(0, 0, 0);
+    // A second strike gets a fresh warning at the landing spot. Cancelling a
+    // move (a knockdown, defeat or travel) cancels the entire chain.
+    const next = completed && this.followUp?.(move);
+    if (next) {
+      this.special = new MonsterMove(this, move.dir, next, attackTime(next.windup), 0);
+      return;
+    }
+    this.special = null;
+    this.recover(move, completed);
+  }
+
+  recover(_move, completed) {
     this.specialCooldown = attackTime(this.stats.specialCooldown);
     if (completed) this.rest = attackTime(ALL.specialRest);
   }

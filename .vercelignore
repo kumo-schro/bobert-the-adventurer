@@ -7,3 +7,11 @@ node_modules
 dist
 .env*
 .DS_Store
+
+# Only the finished audio in public/music is used in the game.
+/music/build/
+/music/.venv/
+/music/soundfonts/
+**/__pycache__/
+/test-results/
+/playwright-report/

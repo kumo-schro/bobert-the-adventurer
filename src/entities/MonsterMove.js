@@ -1,9 +1,21 @@
 import * as THREE from 'three';
+import { attackSurface } from './attackSurface.js';
 import { colliderAt } from '../core/collision.js';
 import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
 const ALL = monsterStats('all');
+
+// Some ordinary moves use just a footprint. Give them the same short
+// dodge cue as a boss attack, even before the guide has a page for them.
+const dodge = {
+  target: 'Move off the mark!',
+  twins: 'Stay between the marks!',
+  ring: 'Step inside the ring!',
+  burst: 'Back away from the splash!',
+  line: 'Move sideways!',
+  fan: 'Slip past the narrow end!',
+};
 
 /**
  * A warning and its hit area share one set of dimensions and a fixed aim. A monster can
@@ -12,9 +24,10 @@ const ALL = monsterStats('all');
  */
 export class MonsterMove {
   constructor(owner, toPlayer, move, windup, rushTime) {
-    const { specialRange: range, specialRadius: radius } = owner.stats;
+    const range = move.range ?? owner.stats.specialRange;
+    const radius = move.radius ?? owner.stats.specialRadius;
     const { shape, hint, rush } = move;
-    this.hint = hint;
+    this.hint = hint ?? dodge[shape];
     this.shape = shape;
     this.owner = owner;
     this.origin = owner.object3d.position.clone();
@@ -26,7 +39,8 @@ export class MonsterMove {
     this.contactReach = radius;
     this.swimming = owner.game.player.swimming;
     this.zones = [];
-    this.fill = new THREE.MeshBasicMaterial({ color: '#ff3725', transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.fill = new THREE.MeshBasicMaterial({ color: '#ff3829', transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.fill.forceSinglePass = true;
     this.edge = new THREE.LineBasicMaterial({ color: '#fff3a2', transparent: true, depthWrite: false });
     this.group = new THREE.Group();
     owner.object3d.add(this.group);
@@ -36,6 +50,22 @@ export class MonsterMove {
     switch (shape) {
       case 'target':
         this.circle(aim, radius);
+        break;
+      case 'halo':
+        // The stones land around the point where you were standing.
+        this.circle(aim, radius, Math.min(radius, owner.stats.eyeRadius));
+        break;
+      case 'wire':
+        this.strip(aim, angle + Math.PI / 2, half, radius);
+        break;
+      case 'rails':
+        for (const side of [-1, 1]) {
+          const d = side * (radius + owner.stats.laneWidth / 2);
+          const center = this.origin.clone().addScaledVector(this.dir, half);
+          center.x += toPlayer.z * d;
+          center.z -= toPlayer.x * d;
+          this.strip(center, angle, half, radius);
+        }
         break;
       case 'twins':
         for (const side of [-1, 1]) {
@@ -50,12 +80,15 @@ export class MonsterMove {
       case 'ring':
         this.circle(this.origin, range, Math.max(0, range - radius));
         break;
+      case 'pound':
       case 'burst':
         this.circle(this.origin, radius);
         break;
       case 'line':
       case 'fan':
-        this.strip(this.origin.clone().addScaledVector(this.dir, half), angle, half, radius, shape === 'fan');
+      case 'clap':
+        this.strip(this.origin.clone().addScaledVector(this.dir, half), angle, half, radius, shape !== 'line');
+        if (shape === 'clap') this.strip(this.origin.clone().addScaledVector(this.dir, -half), angle + Math.PI, half, radius, true);
         break;
       default:
         throw new Error('Unknown attack shape ' + shape);
@@ -63,47 +96,55 @@ export class MonsterMove {
     this.align();
   }
 
-  circle(center, outer, inner = 0) {
-    const geometry = new THREE.RingGeometry(inner, outer, 40, 5).rotateX(-Math.PI / 2);
-    this.addZone(geometry, center, 0, (x, z) => {
-      const d = Math.hypot(x, z);
-      return d <= outer && d >= inner;
-    });
-  }
-
-  strip(center, angle, half, radius, fan = false) {
-    const geometry = new THREE.PlaneGeometry(radius * 2, half * 2, 2, 16).rotateX(-Math.PI / 2);
-    const scale = (z) => fan ? (z + half) / (2 * half) : 1;
-    const points = geometry.attributes.position;
-    if (fan) for (let i = 0; i < points.count; i++) points.setX(i, points.getX(i) * scale(points.getZ(i)));
-    this.addZone(geometry, center, angle, (x, z) => Math.abs(z) <= half && Math.abs(x) <= radius * scale(z));
-  }
-
-  // Drape the warning over hills. It stays where it was aimed even if a hit or another
-  // monster moves the attacker. In the sea the marker goes just under the swimmer.
-  addZone(geometry, { x, z }, angle, contains) {
-    const game = this.owner.game;
-    const positions = geometry.attributes.position;
-    geometry.rotateY(angle).translate(x - this.origin.x, 0, z - this.origin.z);
-    for (let i = 0; i < positions.count; i++) {
-      const ground = this.swimming ? SEA.level - SEA.swimDepth : game.heightAt(this.origin.x + positions.getX(i), this.origin.z + positions.getZ(i));
-      positions.setY(i, ground + 0.09 - this.origin.y);
-    }
-    const zone = new THREE.Mesh(geometry, this.fill);
-    const outline = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 90), this.edge);
-    this.group.add(zone, outline);
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
+  circle({ x, z }, outer, inner = 0) {
+    const n = 40;
+    const point = (i, radius, rim) => {
+      const a = i * (2 * Math.PI / n);
+      return { x: x + Math.cos(a) * radius, z: z + Math.sin(a) * radius, rim };
+    };
+    // A disc is convex. Split a hollow ring into wedges, hiding their joins.
+    const pieces = inner > 0
+      ? Array.from({ length: n }, (_, i) => [
+          point(i, outer, true), point(i + 1, outer, false), point(i + 1, inner, true), point(i, inner, false),
+        ])
+      : [Array.from({ length: n }, (_, i) => point(i, outer, true))];
+    attackSurface(this, pieces);
     this.zones.push({
-      center: new THREE.Vector3(x, this.swimming ? SEA.level - SEA.swimDepth : game.heightAt(x, z), z),
-      hits: (p) => contains((p.x - x) * cos - (p.z - z) * sin, (p.x - x) * sin + (p.z - z) * cos),
+      center: this.onSurface(x, z),
+      band: inner > 0 ? (inner + outer) / 2 : 0,
+      hits: p => {
+        const d = Math.hypot(p.x - x, p.z - z);
+        return d <= outer && d >= inner;
+      },
     });
+  }
+
+  strip({ x, z }, angle, half, radius, fan = false) {
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const point = (u, v) => ({ x: x + u * cos + v * sin, z: z - u * sin + v * cos, rim: true });
+    const points = fan ? [point(0, -half)] : [point(-radius, -half), point(radius, -half)];
+    points.push(point(radius, half), point(-radius, half));
+    attackSurface(this, [points]);
+    this.zones.push({
+      center: this.onSurface(x, z),
+      hits: p => {
+        const u = (p.x - x) * cos - (p.z - z) * sin;
+        const v = (p.x - x) * sin + (p.z - z) * cos;
+        const width = fan ? radius * (v + half) / (2 * half) : radius;
+        return Math.abs(v) <= half && Math.abs(u) <= width;
+      },
+    });
+  }
+
+  onSurface(x, z) {
+    const y = this.swimming ? SEA.level - SEA.swimDepth : this.owner.game.heightAt(x, z);
+    return new THREE.Vector3(x, y, z);
   }
 
   align() {
     this.group.position.copy(this.origin).sub(this.owner.object3d.position);
     const progress = 1 - Math.max(0, this.time) / this.windup;
-    this.fill.opacity = 0.2 + progress * 0.38;
+    this.fill.opacity = 0.36 + progress * 0.34;
     this.edge.opacity = 0.8 + Math.sin(progress * Math.PI * 5) * 0.2;
   }
 
@@ -120,9 +161,17 @@ export class MonsterMove {
     if (this.time > 0) return;
     if (!this.released) {
       this.released = true;
-      game.sound?.play(this.rushTime ? 'swish' : 'thump');
+      if (this.shape === 'pound') game.sound?.play('thump', { volume: 1.5 });
+      else game.sound?.play(this.rushTime ? 'swish' : 'thump');
       for (const zone of this.zones) {
-        game.particles?.burst(zone.center, { count: 22, colors: owner.colors, speed: 6, size: 0.18, life: 0.45 });
+        if (zone.band) {
+          // Keep the opening readable even at the instant of impact.
+          for (let i = 0; i < 12; i++) {
+            const a = i * Math.PI / 6;
+            const p = this.onSurface(zone.center.x + zone.band * Math.cos(a), zone.center.z + zone.band * Math.sin(a));
+            game.particles?.burst(p, { count: 2, colors: owner.colors, speed: 2, up: 2, size: .22, life: .4 });
+          }
+        } else game.particles?.burst(zone.center, { count: 22, colors: owner.colors, speed: 6, size: 0.18, life: 0.45 });
       }
     }
     if (this.rushTime) {

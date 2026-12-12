@@ -1,6 +1,6 @@
 import './FieldGuide.css';
 import { DB } from '../data/db.js';
-import { FIELD_GUIDE } from '../data/fieldGuide.js';
+import { FIELD_GUIDE, attacks } from '../data/fieldGuide.js';
 import { fieldAdvice } from '../entities/combat.js';
 import { bindMenuKeys } from './menuKeys.js';
 
@@ -12,11 +12,6 @@ for (const id of ids) {
   regions.get(region).push(id);
 }
 const order = [...regions.values()].flat();
-const attacks = {
-  slash: 'Slashes', thrust: 'Thrusts', smash: 'Heavy blows', kick: 'Kicks', bolt: 'Magic bolts',
-  spin: 'Spins', slam: 'Sky Strike', bash: 'Shield Bash', arrow: 'Arrows', fire: 'Fire', ice: 'Ice',
-  storm: 'Lightning', spirit: 'Spirit magic',
-};
 // A finished job can stand in for a past encounter in older adventures. A
 // quest may also describe other creatures, even if Bobert never fought them.
 const victories = {

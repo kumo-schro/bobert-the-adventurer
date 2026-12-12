@@ -15,7 +15,7 @@ export class Spider extends Monster {
   }
 
   buildModel() {
-    const purple = '#5b3a8c';
+    const purple = this.species === 'amberSpider' ? '#992e57' : '#5b3a8c';
     const dark = '#2b1d40';
     part(this.body, [0.7, 0.42, 0.8], purple, [0, 0.45, -0.15]); // abdomen
     part(this.body, [0.5, 0.36, 0.42], dark, [0, 0.42, 0.42]); // head
@@ -49,6 +49,7 @@ export class Spider extends Monster {
   }
 
   get web() {
+    if (this.species === 'amberSpider') return { shape: 'wire', hint: 'Web! Step forward or back' };
     return { shape: 'target', hint: 'Web! Move off the mark' };
   }
 

@@ -167,6 +167,9 @@ export class Snake extends Monster {
 export class Gorilla extends Monster {
   constructor({ x, z }, stats = monsterStats('gorilla')) {
     super({ x, z, stats, radius: 0.8, barHeight: 2.6, colors: ['#3b3b3b', '#5a4a42', '#ffffff'] });
+    this.clap = this.species === 'amberGorilla'
+      ? { shape: 'clap', hint: 'Clap! Stay at one shoulder' }
+      : { shape: 'fan', hint: 'Slap! Get behind it' };
     this.walkPhase = 0;
     const fur = '#3b3b3b';
     part(this.body, [1.1, 1.1, 0.8], fur, [0, 1.2, 0]); // chest
@@ -190,6 +193,10 @@ export class Gorilla extends Monster {
       this.body.add(arm);
       part(arm, [0.36, 1.3, 0.36], fur, [0, -0.6, 0]);
       part(arm, [0.42, 0.2, 0.42], '#5a4a42', [0, -1.25, 0.02]); // knuckles
+      if (this.species === 'amberGorilla') {
+        part(arm, [.43, .18, .43], '#f7a523', [0, -1, 0]);
+        part(arm, [.39, .08, .39], '#ffe287', [0, -.83, 0]);
+      }
       return arm;
     });
     this.legs = [-1, 1].map((s) => {
@@ -205,7 +212,7 @@ export class Gorilla extends Monster {
 
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, { shape: 'fan' })) return;
+    if (chasing && this.tryMove(toPlayer, this.clap)) return;
     const speed = chasing ? this.stats.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
@@ -215,13 +222,18 @@ export class Gorilla extends Monster {
   animate(dt, game) {
     const p = game.player.object3d.position;
     const pos = this.object3d.position;
-    const turn = Math.atan2(p.x - pos.x, p.z - pos.z) - this.body.rotation.y;
+    const aim = this.special?.dir;
+    const turn = (aim ? Math.atan2(aim.x, aim.z) : Math.atan2(p.x - pos.x, p.z - pos.z)) - this.body.rotation.y;
     this.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-4 * dt));
     this.walkPhase += dt * (this.moving ? 6 : 0);
     const s = Math.sin(this.walkPhase) * 0.5;
     this.legs[0].rotation.x = s;
     this.legs[1].rotation.x = -s;
-    if (this.moving) {
+    if (this.special?.shape === 'clap') {
+      const wind = 1 - this.special.time / this.special.windup;
+      this.arms[0].rotation.x = -1.25 - wind;
+      this.arms[1].rotation.x = 1.25 + wind;
+    } else if (this.moving) {
       this.arms[0].rotation.x = -s;
       this.arms[1].rotation.x = s;
     } else {
@@ -279,12 +291,18 @@ export class Frog extends Monster {
 export class Panther extends Monster {
   constructor({ x, z }, stats = monsterStats('panther'), fur = '#202028') {
     super({ x, z, stats, radius: 0.7, barHeight: 1.6, colors: ['#1d1d1d', '#3b3b3b', '#ffd23f'] });
+    this.striped = this.species === 'amberPanther';
     this.walkPhase = 0;
     part(this.body, [0.6, 0.6, 1.5], fur, [0, 0.75, 0]); // body
     part(this.body, [0.5, 0.45, 0.5], fur, [0, 0.95, 0.9]); // head
     for (const s of [-1, 1]) {
       part(this.body, [0.1, 0.06, 0.04], '#ffd23f', [s * 0.12, 1.02, 1.16], { emissive: '#ffd23f' }); // glowing eyes
       part(this.body, [0.12, 0.14, 0.08], fur, [s * 0.16, 1.24, 0.85]); // ears
+    }
+    if (this.striped) {
+      for (const z of [-.48, -.2, .08]) {
+        part(this.body, [.62, .44, .115], '#df8533', [0, .84, z]);
+      }
     }
     part(this.body, [0.12, 0.12, 0.9], fur, [0, 0.95, -1.1]).rotation.x = -0.5; // tail
     this.legs = [];
@@ -302,6 +320,12 @@ export class Panther extends Monster {
     return { shape: 'line', rush: true, hint: 'Pounce! Step aside' };
   }
 
+  followUp(move) {
+    if (this.striped && move.rushTime && this.stats.sweepRadius > 0) {
+      return { shape: 'burst', hint: 'Tail sweep! Jump or back up', radius: this.stats.sweepRadius, windup: this.stats.sweepWindup };
+    }
+  }
+
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
     if (chasing && this.tryMove(toPlayer, this.pounce)) return;
@@ -312,7 +336,12 @@ export class Panther extends Monster {
   }
 
   animate(dt) {
-    if (this.moving) {
+    const attack = this.special;
+    this.body.position.y = attack?.rushTime ? (attack.released ? .23 : -.21) : 0;
+    if (attack) {
+      const turn = attack.shape === 'burst' ? (1 - attack.time / attack.windup) ** 3 * Math.PI * 2 : 0;
+      this.body.rotation.y = Math.atan2(attack.dir.x, attack.dir.z) + turn;
+    } else if (this.moving) {
       const turn = Math.atan2(this.velocity.x, this.velocity.z) - this.body.rotation.y;
       this.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-8 * dt));
     }

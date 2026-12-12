@@ -26,6 +26,9 @@ export class Gargoyle extends Monster {
       colors: [STONE, DARK, '#ff4d4d'],
       flying: true,
     });
+    this.fall = this.species === 'amberGargoyle'
+      ? { shape: 'halo', hint: 'Stay in the clear center!' }
+      : { shape: 'target', hint: 'Stone! Step off the mark' };
     this.awake = false;
     this.retreatTimer = 0;
     this.flap = Math.random() * 10;
@@ -44,6 +47,9 @@ export class Gargoyle extends Monster {
     part(this.body, [0.3, 0.16, 0.18], DARK, [0, 0.66, 0.36]); // snout
     for (const side of [-1, 1]) {
       part(this.body, [0.08, 0.22, 0.08], DARK, [side * 0.15, 1.02, 0.05]).rotation.z = side * -0.4; // horns
+      if (this.species === 'amberGargoyle') {
+        part(this.body, [.13, .16, .14], '#ffb531', [side * .15, 1.19, .02]);
+      }
       part(this.body, [0.1, 0.08, 0.04], '#3b3b3b', [side * 0.1, 0.8, 0.33]); // eyes (glow when awake)
       part(this.body, [0.12, 0.2, 0.14], DARK, [side * 0.18, 0.08, 0.12]); // feet
     }
@@ -54,6 +60,7 @@ export class Gargoyle extends Monster {
       wing.position.set(side * 0.25, 0.55, -0.1);
       part(wing, [0.7, 0.06, 0.45], DARK, [side * 0.38, 0, 0]);
       part(wing, [0.4, 0.05, 0.3], STONE, [side * 0.8, 0.02, -0.05]);
+      if (this.species === 'amberGargoyle') part(wing, [.2, .2, .13], '#ffb531', [side * .88, .14, 0]);
       this.body.add(wing);
       return { wing, side };
     });
@@ -72,7 +79,7 @@ export class Gargoyle extends Monster {
     if (!this.awake) goal.copy(this.home);
     else if (!attacking) goal.set(pos.x - toPlayer.x * 3, pos.y + 2, pos.z - toPlayer.z * 3);
     const detour = this.avoid?.routeFlight(pos, goal);
-    if (attacking && !detour && dist <= this.stats.specialRange && this.tryMove(toPlayer, { shape: 'target' })) return;
+    if (attacking && !detour && dist <= this.stats.specialRange && this.tryMove(toPlayer, this.fall)) return;
 
     const to = goal.sub(pos);
     const d = to.length();

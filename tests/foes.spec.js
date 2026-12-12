@@ -121,3 +121,75 @@ test('a slash hits a spider harder, and waiting for it to rest adds another bonu
   expect(weak).toBeGreaterThan(normal);
   expect(rested).toBeGreaterThan(weak);
 });
+
+test('follow the warnings across a hill, dodge the panther’s tail and walk between cracks', async ({ page }) => {
+  await openGame(page);
+  const encounters = await page.evaluate(async () => {
+    const { Spider } = await import('/src/entities/Spider.js');
+    const { Gargoyle } = await import('/src/entities/Gargoyle.js');
+    const { Panther, Gorilla } = await import('/src/entities/JungleMonsters.js');
+    const { ObsidianGolem } = await import('/src/entities/FireMonsters.js');
+    const { AmberGolem } = await import('/src/entities/DungeonMonsters.js');
+    const { monsterStats } = await import('/src/data/db.js');
+    const { test: t, player } = game;
+    const x = -20, z = 30;
+    const walk = (across, forward) => t.walkTo(x + across, z - forward, { within: .25, seconds: 1 });
+    const lessons = [];
+    // Face each species on the same hillside. Check that the
+    // marked and unmarked spots agree with the outcome of the dodge.
+    const face = (Kind, id, distance, escape) => {
+      t.teleport(x, z);
+      t.aimAt(x, z - distance);
+      const m = game.add(new Kind({ x, z: z - distance, y: game.heightAt(x, z) + 1 }, monsterStats(id)));
+      const health = player.health;
+      const marked = (dx, dz) => m.special?.zones.some(zone => zone.hits({ x: x + dx, z: z + dz }));
+      const start = t.step(3, () => m.special);
+      t.step(); // The HUD reads the new attack on its next frame.
+      const tip = document.querySelector('.foe-tip');
+      const warned = start && tip.getBoundingClientRect().width > 0 && tip.textContent.includes(m.special.hint);
+      // A steep half-step used to cover parts of the warning. Sample the
+      // actual drawn triangles, including the part crossing the hillside.
+      let buried = false;
+      if (start) {
+        const move = m.special;
+        for (const mesh of move.group.children.filter(o => o.isMesh)) {
+          const { index, attributes: { position } } = mesh.geometry;
+          for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+            const a = index ? index.getX(i) : i, b = index ? index.getX(i + 1) : i + 1, c = index ? index.getX(i + 2) : i + 2;
+            const mid = axis => (position[axis](a) + position[axis](b) + position[axis](c)) / 3;
+            const h = game.heightAt(move.origin.x + mid('getX'), move.origin.z + mid('getZ'));
+            buried ||= move.origin.y + mid('getY') < h - .01;
+          }
+        }
+      }
+      const learned = !!start && !!escape(m, marked);
+      const rested = t.step(3, () => m.rest > 0);
+      lessons.push({ id, warned, learned, rested, buried, safe: player.health === health });
+      game.remove(m);
+    };
+    face(Gargoyle, 'amberGargoyle', 3, (_, marked) => !marked(0, 0) && marked(2, 0));
+    face(Spider, 'amberSpider', 4, (_, marked) => marked(2, 0) && !marked(0, -2) && walk(0, 2).arrived);
+    face(Gorilla, 'amberGorilla', 2.8, (m, marked) => {
+      const behind = m.object3d.position.z - z - 2;
+      return marked(0, behind) && !marked(2, -2.8) && walk(2, 2.8).arrived;
+    });
+    face(ObsidianGolem, 'amberGolem', 6.4, (_, marked) => marked(0, 0) && !marked(0, -2.5) && walk(0, 2.5).arrived);
+    face(AmberGolem, 'dungeonGolem', 6, (_, marked) => !marked(0, 0) && marked(1.6, 0));
+    face(Panther, 'amberPanther', 4, (m, marked) => {
+      const first = m.special;
+      walk(1.65, 0);
+      t.step(2, () => m.special !== first);
+      t.step();
+      const hint = document.querySelector('.foe-tip');
+      if (!m.special || !hint.getBoundingClientRect().width || !hint.textContent.includes(m.special.hint)) return false;
+      if (first.group.parent || m.opportunity || !marked(1.65, 0)) return false;
+      return walk(4.5, 0).arrived;
+    });
+    // The same small step that would dodge a tower stone walks into the halo.
+    face(Gargoyle, 'amberGargoyle', 3, () => walk(2, 0).arrived);
+    return lessons;
+  });
+  const last = encounters.pop();
+  expect(encounters.filter(e => !e.warned || !e.learned || !e.rested || e.buried || !e.safe)).toEqual([]);
+  expect(last.safe, 'stepping into the falling stones hurts').toBe(false);
+});

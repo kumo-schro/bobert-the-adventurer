@@ -10,7 +10,7 @@ doesn't require changing the test.
 | `controls.spec.js` | Walk, run, jump, roll, fight, block, charge a bow, swim, sail, recover from a knockout and level up. Interrupt the first music download and check that it retries. Switching windows pauses the game and releases input. Phone controls cover movement, dialogue, held attacks, the quest tracker and menus. |
 | `abilities.spec.js` | Shield Bash, Sneak Attack, Divine Smite and Sky Strike. Choose a path, pay to change it and switch class at the Hall of Paths, keeping the right gear. |
 | `moves.spec.js` | The guided path to the cave, a windmill lesson across a reload, weapon editor navigation, bag descriptions, combo timing, missed finishers, weapon changes, knockdowns and path moves. Weather affects storm gear and survives a reload. Fast shots hit nearby targets, walls stop shots and splash damage leaves piercing and fan attacks intact. |
-| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. The slime boss changes attacks and shows a hint in the second stage. A knockout clears Clawdia’s warning. The field guide remembers a spider encounter across a reload and responds to keys and taps. |
+| `foes.spec.js` | Dodge a spider's marked attack, exploit its weakness and catch it resting. Check the warnings on a hillside and dodge six different Amberfall attacks, including the panther’s follow-up. The slime boss changes attacks and shows a hint in the second stage. A knockout clears Clawdia’s warning. The field guide remembers a spider encounter across a reload and responds to keys and taps. |
 | `frost.spec.js` | Sail both ways, skate, check local snowfall, guide Mira’s flock, save midway through a bell, resume from the roost crystal, fight the owl and glide. |
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
 | `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Snakes face their prey and follow hills after collision handling. Flyers clear hills and round the tower stairs without getting stuck or passing through stone. Zooming out in the Deep keeps the wreck and cliff transparent, shrines fade out of the way and treasure lands on slopes. |
@@ -72,8 +72,18 @@ The `hitches` list splits any frame over 50 ms into update and draw submission t
 how many shader programs were added. It lets you match a spike to the frame in the CPU profile.
 Profiling itself adds overhead, so leave it off when comparing timings.
 
+To compare a change against a local copy of the previous version, point `--root` at
+that copy with its dependencies installed. Use a scene both versions support. This
+example isolates the first visit to the jungle fight in each run.
+
+```bash
+npm run profile -- --places=fight --frames=300 --root=../before --out=/tmp/before.json
+npm run profile -- --places=fight --frames=300 --out=/tmp/after.json
+```
+
 Compare the same machine, renderer, scenes, frame count, and drawing resolution. The default is
-1280 × 800 at scale 1.5. Use `--scale=1` for a standard-density screen or `--software` to reproduce
+1280 × 800 at scale 1.5. The automated tour holds the resolution steady, so
+Auto cannot hide a slowdown by lowering detail mid-run. Use `--scale=1` for a standard-density screen or `--software` to reproduce
 the test renderer. Check the printed renderer and foliage flag. Graphics drivers cache shaders, so
 compare first runs and warmed runs separately. `readyMs` includes the dev server, imports and world
 creation. `firstDrawMs` also waits for textures and a completed GPU draw. Arrival includes the first

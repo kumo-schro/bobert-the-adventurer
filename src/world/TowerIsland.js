@@ -55,6 +55,7 @@ export class TowerIsland extends Entity {
   constructor({ x, z, radius } = PLACES.towerIsland) {
     super();
     this.center = { x, z };
+    this.stairCell = CELL; // ground warnings follow the half-size stair blocks
     this.swimFromShore = true; // you can walk off the beach into the sea to swim home
     this.radius = radius;
     this.rng = createRng(SEED + 41);

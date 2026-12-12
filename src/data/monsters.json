@@ -2248,7 +2248,7 @@
   "amberGargoyle": {
     "name": "Gargoyle (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's gargoyles, asleep on the tops of the tall pillars: far tougher than anywhere else (about 3 times the health and twice the damage). No wild monster starts near the beach or a village. It calls down a falling stone just before it swoops.",
+    "about": "The statues on Amberfall’s pillars wake as you pass beneath them. Each drops a ring of stones around you, then swoops in to nip.",
     "code": "src/entities/Gargoyle.js, src/world/PathIsle.js",
     "wild": true,
     "attack": {
@@ -2288,12 +2288,12 @@
       "specialRange": {
         "label": "Special move reach",
         "value": 4.6,
-        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+        "help": "Starts a stone ring when it gets this close, including the height of its perch."
       },
       "specialRadius": {
-        "label": "Special move width",
-        "value": 1.45,
-        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+        "label": "Outer edge of the stone ring",
+        "value": 3.1,
+        "help": "Blocks from where the player was when the warning appeared."
       },
       "specialWindup": {
         "label": "Special move warning",
@@ -2306,13 +2306,18 @@
         "value": 4,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "eyeRadius": {
+        "label": "Clear space inside the stones",
+        "value": 1.15,
+        "help": "Safe radius in blocks. Keep this smaller than the outer edge."
       }
     }
   },
   "amberPanther": {
     "name": "Panther (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's panthers, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). It crouches, then pounces in a straight line.",
+    "about": "The striped panthers of Amberfall pounce like their jungle cousins, then spin at the landing spot. Wait for the tail to go by before closing in.",
     "code": "src/entities/JungleMonsters.js (Panther), src/world/PathIsle.js",
     "wild": true,
     "notes": "Personality: silent and sleek, and bigger-headed than its jungle cousins.",
@@ -2360,13 +2365,24 @@
         "value": 3.6,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "sweepRadius": {
+        "label": "Reach of the tail",
+        "value": 2.95,
+        "help": "Blocks from where the panther lands. Set to zero to turn off the second attack."
+      },
+      "sweepWindup": {
+        "label": "Warning before a tail sweep",
+        "value": 1.1,
+        "help": "Seconds between the end of the pounce and the sweep.",
+        "timer": true
       }
     }
   },
   "amberGorilla": {
     "name": "Gorilla (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's gorillas, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). It beats its chest, then slaps a wide fan in front.",
+    "about": "The gold cuffs give away an Amberfall gorilla. A double clap hits in front and behind at once. Its sides are safe.",
     "code": "src/entities/JungleMonsters.js (Gorilla), src/world/PathIsle.js",
     "wild": true,
     "notes": "Personality: an even grumpier show-off than the jungle gorillas.",
@@ -2420,7 +2436,7 @@
   "amberGolem": {
     "name": "Obsidian Golem (Amberfall)",
     "area": "Amberfall",
-    "about": "Amberfall's obsidian golems, out in the meadows: far tougher than anywhere else (about 3 times the health and twice the damage). Everything else works the same.",
+    "about": "A heavy stone sentinel in the meadows. It sends a ring of sparks out around its feet at a distance. Up close, it pounds the ground.",
     "code": "src/entities/FireMonsters.js (ObsidianGolem), src/world/PathIsle.js",
     "wild": true,
     "attack": {
@@ -2436,9 +2452,9 @@
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
-        "label": "Pound damage",
+        "label": "Pound and shock damage",
         "value": 18,
-        "help": "To anyone in the circle."
+        "help": "Each attack deals damage once."
       },
       "poundRadius": {
         "label": "Pound hits everything within",
@@ -2474,6 +2490,28 @@
         "label": "Wait before the first pound",
         "value": 1.25,
         "help": "seconds",
+        "timer": true
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 6.5,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.35,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.6,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4.6,
+        "help": "Seconds from impact to the next warning.",
         "timer": true
       }
     }
@@ -2923,7 +2961,7 @@
   "dungeonGolem": {
     "name": "Amber Golem (dungeons)",
     "area": "Amberfall's dungeons",
-    "about": "A smaller cousin of the Amber Colossus, made of brown stone with amber crystals. It guards the fight rooms of all three of Amberfall's dungeons. It walks and pounds like an obsidian golem, over a smaller circle.",
+    "about": "This smaller cousin of the Amber Colossus guards the fight rooms of all three dungeons. It splits the floor into two glowing tracks. Watch out for a pound up close.",
     "code": "src/entities/DungeonMonsters.js (AmberGolem), src/world/Dungeon.js",
     "attack": {
       "damage": "damage",
@@ -2938,9 +2976,9 @@
         "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
       },
       "damage": {
-        "label": "Pound damage",
+        "label": "Pound and shock damage",
         "value": 12,
-        "help": "To anyone in the circle."
+        "help": "Each attack deals damage once."
       },
       "poundRadius": {
         "label": "Pound hits everything within",
@@ -2972,13 +3010,40 @@
         "value": 1.25,
         "help": "seconds",
         "timer": true
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 5.7,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 0.83,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.4,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 4.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "laneWidth": {
+        "label": "Gap between the cracks",
+        "value": 1.55,
+        "help": "Full width of the safe lane between the two cracks, in blocks."
       }
     }
   },
   "amberSpider": {
     "name": "Spider (Amberfall)",
     "area": "Amberfall's dungeons",
-    "about": "The spiders in Amberfall's dungeons: far tougher than cave spiders (about 3 times the health and twice the damage). Queen Skitter calls them too. A web hits the place where you stood.",
+    "about": "In Amberfall’s dungeons a spider draws a strand of web across your path. Step over it or back away. Queen Skitter calls these spiders too.",
     "code": "src/entities/Spider.js, src/world/Dungeon.js",
     "notes": "Personality: skittish and sneaky, but bolder than their cave cousins.",
     "stats": {
@@ -3007,12 +3072,12 @@
       "specialRange": {
         "label": "Special move reach",
         "value": 5,
-        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+        "help": "How close a spider must get to cast a web. Also the length of its strand."
       },
       "specialRadius": {
         "label": "Special move width",
         "value": 1.25,
-        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+        "help": "Half the thickness of the web across your path, in blocks."
       },
       "specialWindup": {
         "label": "Special move warning",

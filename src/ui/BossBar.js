@@ -1,5 +1,6 @@
 import './BossBar.css';
 import { Vector3 } from 'three';
+import { FIELD_GUIDE } from '../data/fieldGuide.js';
 import { monsterStats } from '../data/db.js';
 import { Entity } from '../core/Entity.js';
 
@@ -80,10 +81,15 @@ export class BossBar extends Entity {
     v.y += monster.healthBar.position.y + 0.3;
     v.project(game.camera);
     this.tip.classList.toggle('hidden', v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1);
-    const hint = monster.opportunity || ('Try ' + monster.weakTo.join(' or '));
+    const warning = monster.special?.hint;
+    const counter = FIELD_GUIDE[monster.species].counter;
+    const hint = monster.opportunity || (warning ? warning + '\n' + counter : counter);
+    this.tip.classList.toggle('warning', !!warning);
     if (this.tip.textContent !== hint) this.tip.textContent = hint;
     this.tip.classList.toggle('opening', !!monster.opportunity);
-    this.tip.style.transform = `translate(${(v.x + 1) * 50}vw, ${(1 - v.y) * 50}vh) translate(-50%, -100%)`;
+    // Keep both lines on a narrow phone when the foe is near the edge.
+    const x = (v.x + 1) * 50, y = (1 - v.y) * 50;
+    this.tip.style.transform = `translate(clamp(6px, ${x}vw - 50%, 100vw - 100% - 6px), max(6px, ${y}vh - 100%))`;
   }
 
   onAdd(game) {
@@ -108,7 +114,7 @@ export class BossBar extends Entity {
     if (!boss) return;
     const number = boss.stage ?? (boss.enraged ? 2 : 1);
     const stage = `Stage ${number}` + (boss.echo ? ` · ${boss.echo.elapsed.toFixed(1)} s` : '');
-    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || ('Try ' + boss.weakTo.join(' or '));
+    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || FIELD_GUIDE[boss.species]?.counter || '';
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
       this.el.classList.toggle('enraged', number > 1);

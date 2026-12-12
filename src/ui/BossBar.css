@@ -90,16 +90,24 @@ body.boss-fight .toasts {
 
 .foe-tip {
   position: fixed;
-  z-index: 8;
+  z-index: 10; /* An alert or a damage number can rise behind this hint. */
   inset: 0 auto auto 0;
   padding: 4px 9px;
   border-radius: 7px;
   background: #19233cde;
   color: #ffe998;
   font: 700 13px/1.2 var(--heading);
-  white-space: nowrap;
+  white-space: pre;
+  text-align: center;
   pointer-events: none;
 }
+
+.foe-tip.warning {
+  background: #541e25ed;
+  color: #ffeab5;
+}
+
+.foe-tip.warning::first-line { color: #fff; }
 
 .foe-tip.opening {
   background: #113c42ed;

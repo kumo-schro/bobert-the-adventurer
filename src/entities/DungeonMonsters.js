@@ -20,10 +20,14 @@ function amberCrystals(golem, crystals) {
 
 /**
  * An amber golem: a smaller cousin of the Amber Colossus, made of brown stone with amber crystals.
- * It walks and pounds like an obsidian golem (a red circle, then THUMP), over a smaller circle.
+ * It cuts two cracks through the floor between its short-range pounds.
  * `stats`: its numbers (dungeonGolem; the guardian Old Rumble has his own).
  */
 export class AmberGolem extends ObsidianGolem {
+  get quake() {
+    return { shape: 'rails', hint: 'Keep between the cracks!' };
+  }
+
   constructor(spot, stats = monsterStats('dungeonGolem')) {
     super(spot, stats, { rock: '#6b4a2e', edge: '#8a6440', amber: true });
     this.colors = ['#6b4a2e', '#ffb347', '#ffe08a'];
