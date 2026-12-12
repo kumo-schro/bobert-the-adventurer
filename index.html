@@ -5,16 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bobert the Adventurer</title>
     <meta name="description" content="A voxel adventure: help a village, fight monsters, and win back your name." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/fonts.css" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app"></div>
-    <div id="loading"><div class="loading-title">Bobert</div><div class="loading-bar"><span></span></div></div>
+    <div id="loading" role="status">
+      <div class="loading-title">Bobert</div>
+      <div class="loading-bar" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 36 32" shape-rendering="crispEdges">
+          <path fill="#493959" d="M16 1h2v23h-2zM1 22h34v3h-3v3h-3v3H7v-3H4v-3H1z"/>
+          <path fill="#bc613a" d="M4 24h28v2h-3v2H7v-2H4z"/>
+          <path fill="#fff4d6" d="M19 5h3v3h3v3h3v4h3v5H19zM14 10h-3v3H8v3H5v4h9z"/>
+          <path fill="#ec4759" d="M6 1h10v5H6l3-3zM19 12h9v3h-9z"/>
+        </svg>
+      </div>
+      <div class="loading-step">Packing for the trip…</div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { cleanRecommendation } from './server/recommendations.js';
-import { gameDatabase } from './scripts/gameDatabase.js';
+import { gameDatabase, playerDatabase } from './scripts/gameDatabase.js';
 
 const FILE = 'recommendations.json';
 const SCREENSHOTS = 'recommendations';
@@ -48,13 +48,16 @@ function localRecommendations() {
 // scripts/gameDatabase.js. It only works with `npm run dev`; a production build is just the game
 // (index.html), with the database (src/data/*.json) baked in.
 export default defineConfig({
-  plugins: [localRecommendations(), gameDatabase()],
+  plugins: [localRecommendations(), gameDatabase(), playerDatabase()],
   build: {
-    // three.js alone is ~500 kB (the whole game is ~1 MB, ~280 kB gzipped), so raise the warning threshold.
-    chunkSizeWarningLimit: 1400,
-    // Keep class names when minifying: the game looks some entities up by name (and the
-    // suggestion tool reports what you clicked on by its class name).
-    rolldownOptions: { output: { keepNames: true } },
+    chunkSizeWarningLimit: 950,
+    rolldownOptions: {
+      output: {
+        keepNames: true, // the game and the suggestion tool look up entities by class name
+        // Keep Three.js cacheable when a quest, line of dialogue or art asset changes.
+        codeSplitting: { groups: [{ name: 'three', test: /\/node_modules\/three\// }] },
+      },
+    },
   },
   // Saving a recommendation writes these files: don't reload the page when that happens.
   server: { watch: { ignored: ['**/recommendations.json', '**/recommendations/**'] } },

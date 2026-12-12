@@ -116,3 +116,28 @@ export function gameDatabase() {
     },
   };
 }
+
+// In development the editor needs every field. The website only reads dialogue,
+// stat values and weapon names. Don't publish the owner's notes or backstories.
+export function playerDatabase() {
+  return {
+    name: 'bobert-player-database',
+    apply: 'build',
+    enforce: 'pre',
+    transform(source, id) {
+      const file = id.match(/\/src\/data\/(weapons|monsters|dialogue|characters)\.json$/)?.[1];
+      if (!file) return;
+      if (file === 'characters') return '{}';
+      const data = JSON.parse(source);
+      for (const [key, item] of Object.entries(data)) {
+        if (file === 'dialogue') data[key] = { text: item.text, lines: item.lines };
+        else {
+          const stats = {};
+          for (const [name, stat] of Object.entries(item.stats)) stats[name] = { value: stat.value };
+          data[key] = { name: item.name, stats };
+        }
+      }
+      return JSON.stringify(data);
+    },
+  };
+}

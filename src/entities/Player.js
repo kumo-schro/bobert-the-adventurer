@@ -18,6 +18,15 @@ import { monsterStats } from '../data/db.js';
 
 const MONSTERS = monsterStats('all'); // knockback numbers ("all" in src/data/monsters.json)
 
+const STEP_SOUNDS = { frost: 'powder', isle: 'leaves', jungle: 'leaves' };
+const FOOTPRINTS = {
+  frost: ['#e6f8ff', '#9bdcf3', '#ffffff'],
+  isle: ['#b96435', '#fec553', '#c04727'],
+  fire: ['#524958', '#746a74', '#957770'],
+  jungle: ['#328344', '#8bc849', '#886045'],
+  dream: ['#ffffff', '#e8d8ff'],
+  deep: ['#90dadf', '#cbe7ff', '#e6faff'],
+};
 const WALK_SPEED = PLAYER.walkSpeed;
 const RUN_SPEED = PLAYER.runSpeed;
 const SHIELD_SPEED = 3; // you move slowly while holding the wooden shield up
@@ -1244,7 +1253,8 @@ export class Player extends Entity {
   /** What the ground kicks up under your feet. */
   dustColors(game) {
     const p = this.object3d.position;
-    if (p.y > 50) return ['#ffffff', '#e8d8ff']; // the dream clouds
+    const palette = FOOTPRINTS[game.weather.region];
+    if (palette) return palette;
     if (game.terrain?.isGrass(p.x, p.z) && Math.hypot(p.x, p.z) < 200) return ['#c9a46b', '#e0c9a0', '#9fd67a'];
     return ['#e0c9a0', '#f5dfa0', '#ffffff'];
   }
@@ -1491,7 +1501,13 @@ export class Player extends Entity {
       }
     }
     this.model.root.rotation.y = facing;
-    game.sound?.play('swish', { pitch: this.move.finisher ? 0.8 : 1 + this.comboStep * 0.12 });
+    const { kind, arc } = this.move;
+    const sound = kind === 'kick' || arc === 180 ? 'sweep'
+      : this.classDef.attack === 'fists' ? 'punch'
+      : kind === 'thrust' || kind === 'bash' ? 'thrust'
+      : kind === 'smash' || this.weapon.look?.kind === 'club' ? 'heavy'
+      : 'swish';
+    game.sound?.play(sound, { pitch: this.move.finisher ? 0.8 : 1 + this.comboStep * 0.12 });
   }
 
   /** Sparks trace a wide move's edge. The Sage and Dragon can reach beyond their fists. */
@@ -1517,7 +1533,7 @@ export class Player extends Entity {
     const aim = target?.object3d.position.clone().setY(target.object3d.position.y + target.radius);
     game.add(new MagicBolt(start, MagicBolt.aim(start, aim, angle), Math.ceil(this.attackDamage / 2),
       { colors, element: move.wave, range: 10, big: fire, pierce: fire }));
-    game.sound?.play('bolt', { volume: 0.65 });
+    game.sound?.play(move.wave, { volume: 0.65 });
   }
 
   /**
@@ -1560,6 +1576,7 @@ export class Player extends Entity {
     const velocity = MagicBolt.aim(start, aimAt, angle);
     const hit = new Set(); // one direct hit per monster even if it catches every ray of a fan
     const affected = new Set(); // explosions and lightning share their exclusions across the fan too
+    const school = element(this.weapon, this.subclass);
     const turns = this.move.fan ? [0, -0.28, 0.28] : [0];
     if (this.move.burst) magic.splash = Math.max(magic.splash ?? 0, big ? 3.2 : 2.4);
     if (big && this.onBeat && magic.bigSplash) magic.bigSplash *= 1.6;
@@ -1569,7 +1586,7 @@ export class Player extends Entity {
     for (const turn of turns) {
       const ray = velocity.clone().applyAxisAngle(UP, turn);
       game.add(new MagicBolt(start, ray, damage, {
-        ...magic, big, counter, hit, affected, pierce: this.move.pierce, element: element(this.weapon, this.subclass),
+        ...magic, big, counter, hit, affected, pierce: this.move.pierce, element: school,
         doubleChain: big && this.subclass === 'storm',
       }));
     }
@@ -1579,7 +1596,7 @@ export class Player extends Entity {
       const pitch = TUNE[this.tuneStep++ % TUNE.length];
       for (const p of big ? [1, 1.26, 1.5] : [1]) game.sound?.play('note', { volume: big ? 0.8 : 1, pitch: pitch * p });
     } else {
-      game.sound?.play('bolt', { volume: big ? 1.3 : 1 });
+      game.sound?.play(school ?? 'bolt', { volume: big ? 1.3 : 1, pitch: big ? .8 : this.move.fan ? 1.2 : 1 });
     }
     if (big) game.cameraRig?.shake(0.12);
     // That's one bolt used. After the last one the magic has to rest (restCasts).
@@ -2039,7 +2056,9 @@ export class Player extends Entity {
       legR.rotation.x = .64;
       root.rotation.x = .24;
     } else if (this.skating && this.onGround) {
+      const last = Math.floor(this.walkPhase / Math.PI);
       this.walkPhase += dt * 6;
+      if (horizontal > 2 && Math.floor(this.walkPhase / Math.PI) !== last) game.sound?.play('skate');
       const stride = Math.sin(this.walkPhase);
       armL.rotation.z = .75 + .3 * stride;
       armR.rotation.z = -.75 + .3 * stride;
@@ -2053,7 +2072,7 @@ export class Player extends Entity {
       this.walkPhase += horizontal * dt * 1.6;
       // A soft footstep each time a foot comes down (and a puff of dust when running).
       if (horizontal > 2 && Math.floor(this.walkPhase / Math.PI) !== lastStep && !this.rolling) {
-        game.sound?.play('step', { volume: this.running ? 1 : 0.6 });
+        game.sound?.play(STEP_SOUNDS[game.weather.region] ?? 'step', { volume: this.running ? 1 : 0.6 });
         if (this.running) game.particles?.burst(this.object3d.position.clone().setY(this.object3d.position.y + 0.1), { count: 3, colors: this.dustColors(game), speed: 1.2, size: 0.12, life: 0.35, up: 0.3 });
       }
       poseWalk(this.model, this.walkPhase, Math.min(horizontal / WALK_SPEED, 1.3) * 0.8);

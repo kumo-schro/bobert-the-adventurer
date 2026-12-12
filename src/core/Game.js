@@ -166,8 +166,10 @@ export class Game {
 
   async start() {
     await this.prepare();
+    this.input.endFrame(); // don't trigger menu actions from keys pressed under the loader
     this._last = performance.now() - 1000 / 60;
     this.tick();
+    this._last = performance.now(); // drawing the loading frame isn't time spent playing
     this.renderer.setAnimationLoop(() => this.tick());
   }
 
@@ -178,7 +180,10 @@ export class Game {
     this._last = now;
     this.advance(dt);
     // Paused menus are HTML. A static backdrop can stay on the canvas until a change.
-    if (this.pauseMenu?.isOpen && this.pausedFrame && !this.redraw) return;
+    if (this.pauseMenu?.isOpen && this.pausedFrame && !this.redraw) {
+      this.meter?.idle();
+      return;
+    }
     this.pausedFrame = !!this.pauseMenu?.isOpen;
     this.redraw = false;
     const updated = this.meter && performance.now();

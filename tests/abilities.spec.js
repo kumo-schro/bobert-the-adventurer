@@ -60,23 +60,30 @@ test("rogue's Sneak Attack: double damage on a monster that hasn't noticed you (
       t.step(0.6);
       return h - m.health;
     };
-    // Creep up on a slime, and hit it before it notices.
-    const slime = t.spawn(Slime, { distance: 14, health: 150 });
+    // Walk into reach before the slime's first wandering hop. A longer walk
+    // to its old position can put Bobert directly underneath the landing.
+    const slime = t.spawn(Slime, { distance: 5, health: 150 });
     t.walkTo(slime.object3d.position.x, slime.object3d.position.z, { within: slime.radius + 1.6 });
     const unaware = !slime.aggro;
     const sneak = hit(slime);
+    // Block the hop back, then let the recoil finish before attacking again.
+    // Compare the same opening move, with and without surprise.
+    t.hold('shield');
     t.step(1);
-    // Walk back into reach after the knockback, and use the same opener each time.
     t.walkTo(slime.object3d.position.x, slime.object3d.position.z, { within: slime.radius + 1.6 });
-    const normal = hit(slime); // (it's noticed us now)
+    t.step(1, () => game.player.stunTimer <= 0);
+    t.release('shield');
+    const alerted = slime.aggro;
+    const normal = hit(slime);
     game.remove(slime);
     t.step(1); // let the thrust follow-up window close
     // A boss is never caught off guard.
     const boss = t.spawn(SlimeKing, { distance: 3 });
     const bossHit = hit(boss);
-    return { unaware, sneak, normal, bossHit };
+    return { unaware, alerted, sneak, normal, bossHit };
   });
   expect(r.unaware).toBe(true);
+  expect(r.alerted).toBe(true);
   expect(r.normal).toBeGreaterThan(0);
   expect(r.sneak).toBe(r.normal * 2);
   expect(r.bossHit).toBe(r.normal);

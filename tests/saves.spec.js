@@ -287,9 +287,10 @@ const MAKE = [
   },
 ];
 
-for (const make of MAKE) {
+// Generating fixtures is a maintenance command. Don't start a browser page
+// for each one just to skip it during ordinary test runs.
+for (const make of process.env.MAKE_SAVES === '1' ? MAKE : []) {
   test(`make ${make.file}`, async ({ page }) => {
-    test.skip(!process.env.MAKE_SAVES, 'only with MAKE_SAVES=1');
     const { writeFileSync, existsSync } = await import('node:fs');
     const path = new URL(make.file, FIXTURES);
     test.skip(existsSync(path), 'already made (never change an old save)');

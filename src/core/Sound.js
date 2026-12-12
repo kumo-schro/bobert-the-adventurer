@@ -154,6 +154,23 @@ const RECIPES = {
   swish(s, t, v, p) {
     s.noise(t, { duration: 0.16, volume: 0.12 * v, frequency: 900 * p, endFrequency: 3200 * p, q: 1.5 });
   },
+  // Different air sounds make the next beat of a combo audible. The impact
+  // itself still comes from the material the player actually hit.
+  thrust(s, t, v, p) {
+    s.noise(t, { duration: .14, volume: .14 * v, frequency: 3400 * p, endFrequency: 630 * p, q: 2.4 });
+  },
+  heavy(s, t, v, p) {
+    s.noise(t, { duration: .28, volume: .19 * v, frequency: 380 * p, endFrequency: 1250 * p });
+    s.tone(t, { duration: .23, volume: .07 * v, type: 'triangle', frequency: 145 * p, endFrequency: 72 * p });
+  },
+  punch(s, t, v, p) {
+    s.noise(t, { duration: .09, volume: .17 * v, frequency: 520 * p, endFrequency: 1550 * p });
+    s.tone(t, { duration: .08, volume: .08 * v, frequency: 240 * p, endFrequency: 125 * p });
+  },
+  sweep(s, t, v, p) {
+    s.noise(t, { duration: .2, volume: .13 * v, frequency: 650 * p, endFrequency: 2400 * p, q: 1.4 });
+    s.noise(t + .085, { duration: .16, volume: .1 * v, frequency: 1800 * p, endFrequency: 360 * p, q: 1.4 });
+  },
   thwack(s, t, v, p) {
     s.noise(t, { duration: 0.09, volume: 0.5 * v, type: 'lowpass', frequency: 2400 * p, endFrequency: 500 });
     s.tone(t, { duration: 0.14, volume: 0.45 * v, frequency: 190 * p, endFrequency: 70 });
@@ -229,6 +246,24 @@ const RECIPES = {
     s.tone(t, { duration: 0.2, volume: 0.16 * v, type: 'triangle', frequency: 1400 * p, endFrequency: 500 * p });
     s.noise(t, { duration: 0.14, volume: 0.1 * v, frequency: 3200 * p, endFrequency: 1200, q: 1.2 });
   },
+  ice(s, t, v, p) {
+    s.tone(t, { duration: .24, volume: .12 * v, frequency: 1570 * p, endFrequency: 1420 * p });
+    s.tone(t + .04, { duration: .18, volume: .055 * v, frequency: 2355 * p });
+    s.noise(t, { duration: .13, volume: .1 * v, frequency: 4500 * p, endFrequency: 2800 });
+  },
+  fire(s, t, v, p) {
+    s.noise(t, { duration: .34, volume: .22 * v, type: 'lowpass', frequency: 1600 * p, endFrequency: 170 });
+    s.tone(t, { duration: .16, volume: .13 * v, type: 'triangle', frequency: 335 * p, endFrequency: 87 });
+  },
+  storm(s, t, v, p) {
+    s.noise(t, { duration: .17, volume: .19 * v, frequency: 3600 * p, endFrequency: 670 * p });
+    s.tone(t, { duration: .12, volume: .065 * v, type: 'sawtooth', frequency: 920 * p, endFrequency: 93 });
+    s.noise(t + .07, { duration: .08, volume: .13 * v, frequency: 2750 * p, endFrequency: 320 });
+  },
+  spirit(s, t, v, p) {
+    s.tone(t, { duration: .27, volume: .13 * v, frequency: 330 * p, endFrequency: 660 * p });
+    s.tone(t + .025, { duration: .24, volume: .08 * v, frequency: 495 * p, endFrequency: 990 * p });
+  },
   // A musician's note: a plucked string (give it a `pitch` to play a tune).
   note(s, t, v, p) {
     s.tone(t, { duration: 0.45, volume: 0.2 * v, type: 'triangle', frequency: 392 * p });
@@ -239,6 +274,17 @@ const RECIPES = {
   },
   step(s, t, v, p) {
     s.noise(t, { duration: 0.06, volume: 0.06 * v, type: 'lowpass', frequency: 900 * p, endFrequency: 250 });
+  },
+  powder(s, t, v, p) {
+    s.noise(t, { duration: .12, volume: .075 * v, frequency: 2900 * p, endFrequency: 810, q: .7 });
+    s.noise(t + .045, { duration: .09, volume: .05 * v, frequency: 4800 * p, endFrequency: 1950, q: 1.75 });
+  },
+  skate(s, t, v, p) {
+    s.noise(t, { duration: .45, volume: .065 * v, frequency: 1550 * p, endFrequency: 4600 * p, q: 2.7 });
+  },
+  leaves(s, t, v, p) {
+    s.noise(t, { duration: .14, volume: .06 * v, frequency: 1100 * p, endFrequency: 260 });
+    s.noise(t + .03, { duration: .1, volume: .043 * v, frequency: 3650 * p, endFrequency: 1800, q: 1.3 });
   },
   draw(s, t, v, p) {
     s.noise(t, { duration: 0.3, volume: 0.07 * v, frequency: 500 * p, endFrequency: 1400 * p, q: 4 });

@@ -1,0 +1,17 @@
+/* Serve the game's two variable typefaces from the same origin as the art.
+   The matching Open Font Licenses ship in /fonts/. */
+@font-face {
+  font-family: 'Fredoka';
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+}

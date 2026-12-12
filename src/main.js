@@ -111,6 +111,17 @@ import { monsterStats } from './data/db.js';
 
 const game = new Game(document.getElementById('app'));
 
+// Let the browser present progress and start the relief worker. A single long
+// task here can leave that worker waiting to start until the entire world exists.
+const loading = document.getElementById('loading');
+function loadingStep(progress, label) {
+  loading?.style.setProperty('--progress', progress + '%');
+  const step = loading?.querySelector('.loading-step');
+  if (step) step.textContent = label;
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+await loadingStep(8, 'Planting the village gardens…');
+
 // Background
 game.add(new Sky());
 game.add(new Lighting());
@@ -162,6 +173,7 @@ const params = new URLSearchParams(location.search);
 const testing = CHEATS && params.has('test');
 if (!testing || params.has('profile')) game.prepare();
 
+await loadingStep(33, 'Charting the islands…');
 // Out at sea: the tower island, little islands to rest on, and Charibdis's locked cave.
 const towerIsland = game.add(new TowerIsland());
 const smallIslands = SEA.islands.map((island, i) => game.add(new SmallIsland(island, i)));
@@ -170,6 +182,7 @@ const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
 const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
 const frost = game.add(new FrostReach());
+await loadingStep(57, 'Laying the roads to Amberfall…');
 const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
 game.add(new WindRoad(pathIsle));
 // Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).
@@ -217,6 +230,7 @@ game.route = (to) => {
 };
 
 // Living things. The player spawns in the middle of the village plaza.
+await loadingStep(81, 'Waking the monsters…');
 game.add(new Particles());
 game.add(new Butterflies());
 const player = game.add(new Player({ x: 0, z: 0 }));
@@ -877,6 +891,7 @@ frost.placeTreasure(game); // keep saved chest indices stable
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).
 const checkpoint = CHEATS && CHECKPOINTS.some((c) => c.id === params.get('checkpoint')); // (an unknown one: the title screen, as usual)
 if (checkpoint && CLASSES[params.get('class')]) player.setClass(params.get('class'));
+await loadingStep(94, 'Lighting the lanterns…');
 debugMenu?.start();
 // Bobert's look from last time, then a saved game to load (the page reloaded for it), which
 // brings its own look.
@@ -928,10 +943,10 @@ if (!loaded && !checkpoint) {
 
 // Locally, game.test drives the game for the tests in tests/ (see testing/TestDriver.js). With ?test in
 // the URL, time only moves when a test says so.
-if (CHEATS) import('./testing/TestDriver.js').then(({ TestDriver }) => (game.test = new TestDriver(game)));
+if (import.meta.env.DEV) import('./testing/TestDriver.js').then(({ TestDriver }) => (game.test = new TestDriver(game)));
 // Keep the loader until the shaders are ready and the first frame has been submitted.
 function showGame() {
-  const loading = document.getElementById('loading');
+  loading?.style.setProperty('--progress', '100%');
   loading?.classList.add('done');
   setTimeout(() => loading?.remove(), 600);
 }

@@ -160,6 +160,7 @@ export class Weather extends Entity {
     const { dayNight, scene, camera, lighting, sky, player } = game;
     const { x, z } = player.object3d.position;
     const region = game.areaOf(x, z);
+    this.region = region;
     const outside = !game.cave.inside && !game.charibdisCave.inside && !game.cellar.inside &&
       region !== 'deep' && region !== 'dream' && !game.dungeons.some(d => d.id === region);
     const surface = game.underwater.mode === 'normal';

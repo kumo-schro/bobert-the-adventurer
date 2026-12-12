@@ -68,7 +68,9 @@ export class VoxelBuilder {
   buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register }) {
     const grid = columnGrid(this.items);
     const hidden = grid?.masks ?? hiddenFaces(this.items);
-    const relief = material.isReliefMaterial ? { material, solid: grid?.solid ?? occupancy(this.items) } : null;
+    const relief = material.isReliefMaterial ? {
+      material, shade: grid?.shade, solid: grid?.shade ? null : occupancy(this.items),
+    } : null;
     const groups = new Map(); // chunk key -> list of item indices
     this.items.forEach((v, i) => {
       const key = chunk > 0 ? Math.floor(v.x / chunk) * 100003 + Math.floor(v.z / chunk) : 0;
@@ -159,12 +161,45 @@ function columnGrid(items) {
     }
     masks[i] = sides | (cells[at] << 2) | (below << 3);
   }
-  // A corner's lighting samples at quarter steps. On unit tiles, the same padded
-  // grid answers all of them without a second (eight times larger) half-block grid.
+  // The shader rounds exposed edges and darkens corners next to other blocks.
+  // On unit columns those samples fall in the same padded grid. Look directly
+  // at the eight neighbours above each face instead of projecting 20 world
+  // positions per face. The one-cell border handles sides at the map edge.
   if (sx !== 1 || sz !== 1) return { masks };
-  const solid = (px, py, pz) => cells[(Math.floor(2 * py) - y0 + 1) * layer +
-    (Math.floor(pz - z0 + 0.5) + 1) * width + Math.floor(px - x0 + 0.5) + 1] === 1;
-  return { masks, solid };
+  const open = (a, b) => (cells[a] || cells[b]) ? 0 : 1;
+  const occlusion = (a, b, diagonal) => a && b ? 3 : a + b + cells[diagonal];
+  const shade = (v, { axis, side }, ao) => {
+    const bottom = base(v), top = bottom + (2 * v.sy - 1) * layer;
+    // Corner 0 is -u,-v and 2 is +u,+v on every face. Reverse the other
+    // two for negative faces to match the winding in FACES.
+    if (axis === 1) {
+      const at = side > 0 ? top : bottom;
+      const out = at + side * layer;
+      const left = cells[out - 1], right = cells[out + 1];
+      const back = cells[out - width], front = cells[out + width];
+      ao[0] = occlusion(left, back, out - 1 - width);
+      ao[2] = occlusion(right, front, out + 1 + width);
+      ao[2 - side] = occlusion(left, front, out - 1 + width);
+      ao[2 + side] = occlusion(right, back, out + 1 - width);
+      return open(at - 1, out - 1) | open(at + 1, out + 1) << 1 |
+        open(at + side * width, out + side * width) << 2 | open(at - side * width, out - side * width) << 3;
+    }
+    // A tall wall has two different rows of neighbours. Sample horizontal
+    // edges near its top, as reliefFace does for arbitrary-sized scenery.
+    const step = axis === 0 ? width : 1;
+    const outward = axis === 0 ? side : side * width;
+    const direction = axis === 0 ? side : -side;
+    const lo = bottom + outward, hi = top + outward;
+    const up = cells[hi + layer], down = cells[lo - layer];
+    ao[0] = occlusion(cells[lo - step], down, lo - step - layer);
+    ao[2] = occlusion(cells[hi + step], up, hi + step + layer);
+    ao[2 - direction] = occlusion(cells[hi - step], up, hi - step + layer);
+    ao[2 + direction] = occlusion(cells[lo + step], down, lo + step - layer);
+    const across = step * direction;
+    return open(top + across, hi + across) | open(top - across, hi - across) << 1 |
+      open(bottom - layer, lo - layer) << 2 | open(top + layer, hi + layer) << 3;
+  };
+  return { masks, shade };
 }
 
 /**
@@ -384,8 +419,9 @@ const _e = new THREE.Vector3();
  * The packed relief data of one face (layer and outside edges), and its corners' ambient
  * occlusion (0..3) into `ao`. The face's frame (T across, B up) matches the shader's.
  */
-function reliefFace({ material, solid }, v, f, normal, ao) {
+function reliefFace({ material, solid, shade }, v, f, normal, ao) {
   const layer = material.layerFor(_color, normal[1]);
+  if (shade) return shade(v, f, ao) + 16 * layer;
   ao.fill(0);
   if (!solid || v.rotation) return 15 + 16 * layer;
   _n.fromArray(normal);

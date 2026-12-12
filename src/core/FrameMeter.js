@@ -16,13 +16,24 @@ export class FrameMeter {
     for (const name of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(name, mark, { capture: true, passive: true });
   }
 
+  idle() {
+    this.input = 0;
+    this.last = undefined;
+  }
+
   frame(game, start, updated) {
     const end = performance.now();
     const { renderer, graphics } = game;
-    if (!this.first) this.first = end;
+    // The first render is part of the loading screen. Its time is reported
+    // separately, and a stationary pause menu has no animation to measure.
+    if (!this.first) {
+      this.first = end;
+      this.idle();
+      return;
+    }
     if (this.input && this.input < end) this.lag.push(end - this.input);
     this.input = 0;
-    const ms = start - this.last;
+    const ms = this.last === undefined ? 0 : start - this.last;
     this.last = start;
     if (!ms || ms > 2000) return;
     this.interval.push(ms);
