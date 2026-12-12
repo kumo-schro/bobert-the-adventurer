@@ -160,7 +160,7 @@ export function describeWeapon(w, staff, player) {
   if (w.freeze) stats.push(`freezes for ${w.freeze}s`);
   if (w.chain) stats.push('lightning jumps');
   if (weatherBonus(w, player)) stats.push(`⚡ Damage · −${healthText(1)} dry or snow, +${healthText(3)} rain, +${healthText(5)} lightning`);
-  return `<strong>${weaponHint(w, player)}</strong><br>${stats.join(' · ')}`;
+  return `<strong>${weaponHint(w, player)}</strong><br>${stats.join(' · ')}${w.ultimate ? `<br>${w.ultimate}` : ''}`;
 }
 
 /** A weapon as a row of a Shop menu: owned ones can be picked up ("Use"). */
@@ -169,6 +169,7 @@ function weaponItem(player, w, extra = {}) {
     name: w.name,
     icon: w.icon,
     description: describeWeapon(w, player.casts, player),
+    ultimate: w.ultimate,
     price: w.price ?? 0,
     owned: player.ownsWeapon(w.id),
     using: player.weapon === w,
@@ -224,12 +225,18 @@ export const WEAPON_BAG = {
     const total = player.classDef.weapons.length;
     const owned = player.ownedWeapons.length;
     const { kind, kinds } = player.classDef.shop.rack;
-    const seller = player.classDef.shop.keeper.toLowerCase();
-    if (owned === 1) return `This is your only ${kind} so far. There are ${total} to collect: the ${seller} at the forge has lots, and bosses guard the best ones!`;
-    return `You have ${owned} of ${total} ${kinds}. Pick the one to use.`;
+    return `${owned} of ${total} ${kinds} collected. Choose a ${kind} or change the order of your attacks.`;
   },
   items(player) {
-    return player.ownedWeapons.map((w) => weaponItem(player, w));
+    const ultimate = player.classDef.weapons.find(w => w.ultimate);
+    const items = player.ownedWeapons.map(w => weaponItem(player, w, { editCombo: w.id }));
+    if (!player.ownsWeapon(ultimate.id)) {
+      items.push({
+        name: ultimate.name, icon: '🔒', ultimate: true, preview: true,
+        description: 'Beat The Hush in Frostreach, then return to Tavi in Bellhaven.',
+      });
+    }
+    return items;
   },
 };
 

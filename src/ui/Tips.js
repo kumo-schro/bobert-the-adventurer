@@ -38,6 +38,11 @@ const TIPS = [
     text: (_k, _touch, g) => `Try a different combo! Tap once, wait for “${alternate(g.player).name}”, then tap again.`,
   },
   {
+    id: 'edit-combo',
+    when: (g) => g.player.swingId >= 6 && !g.monsters.some(m => m.aggro) && !g.player.combos[g.player.weapon.id],
+    text: (k, touch) => `${touch ? 'Open Weapons from Pause' : `Press ${k('weapons')}`} and choose Edit combo to pick the move for each tap.`,
+  },
+  {
     id: 'balance',
     when: (g) => g.player.exposedTime > 0,
     text: () => 'Missed the last hit? You’re off balance for a moment. Roll away or block!',

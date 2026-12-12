@@ -6,7 +6,8 @@ import * as THREE from 'three';
 /** Stuck in ice for `seconds`: the monster can't move, and can't hurt you. */
 export function freezeMonster(game, monster, seconds) {
   monster.stunTimer = Math.max(monster.stunTimer, seconds);
-  monster.flashTimer = seconds; // it stays frosty white until it thaws (or something hits it)
+  monster.frozenUntil = Math.max(monster.frozenUntil ?? 0, game.elapsed + seconds);
+  monster.flashTimer = Math.max(monster.flashTimer, seconds);
   monster.velocity.x = monster.velocity.z = 0;
   const mp = monster.object3d.position;
   game.particles?.burst(new THREE.Vector3(mp.x, mp.y + monster.radius, mp.z), { count: 14, colors: ['#e8fbff', '#7ad8ff', '#ffffff'], speed: 2.5, size: 0.16, life: 0.7, gravity: 6 });

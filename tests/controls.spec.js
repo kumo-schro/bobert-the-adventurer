@@ -208,6 +208,8 @@ test('knocked out, then back at the save crystal with full health', async ({ pag
     t.teleport(-20, 30);
     p.health = 3;
     const slime = t.spawn(Slime, { distance: 2, health: 297 });
+    // With retreats between attacks, a splash aimed from outside its own
+    // radius can leave a stationary player healing faster than the foe hits.
     const knockedOut = t.step(10, () => p.dead);
     game.remove(slime);
     const back = t.step(10, () => !p.dead);
@@ -515,6 +517,8 @@ test('on a phone: one active quest after loading, pause releases the stick, and 
   await click('.pause [data-choice="weapons"]');
   const bag = page.locator('.shop:visible');
   const before = await page.evaluate(() => game.player.weapon.id);
+  await expect(bag.locator('.aurora')).toContainText('The Hush');
+  await expect(bag.locator('.aurora button')).toHaveCount(0);
   const button = bag.locator('.buy:enabled').last();
   await button.scrollIntoViewIfNeeded();
   await button.hover();

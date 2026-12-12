@@ -137,4 +137,12 @@ test('guide the puffins, finish a bell tune after reloading, defeat The Hush and
   });
   expect(final.done, JSON.stringify(final)).toBe(true);
   expect(final.gliding && final.landed).toBe(true);
+  const forms = await page.evaluate(() => {
+    const p = game.player;
+    return ['warrior', 'mage', 'monk'].map(id => {
+      p.setClass(id);
+      return p.ownedWeapons.find(w => w.ultimate)?.name;
+    });
+  });
+  expect(forms).toEqual(['Aurora Blade', 'Aurora Staff', 'Aurora Gauntlets']);
 });

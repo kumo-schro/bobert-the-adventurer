@@ -160,3 +160,6 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - can you get rid of the max level of ten
 - The combat is kind of boring so can you add different attacks and combos that can knock enemys over for easy attacking and weaknesses to certain attacks that monsters and maybe you have in certain scenarios etc
 - Can you make lightning storm weapons do 1 less damage until a storm where they  do three more damage for rain and five for lightning ( there is a 1 in four chance a day will have rain  1/8 chance for lightning
+- make  it so you can choose the order of your combo thrusts do 1 less damage but reach farther slashes do 1 more but dont have good reach sweeps are normal
+- make monsters and bosses run away when they aren't attacking
+- decrease knockback

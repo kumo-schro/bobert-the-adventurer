@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { part } from './character.js';
 
 const GOLD = '#ffc93c';
+const AURORA_GOLD = '#ffcf63';
+const INDIGO = '#38286e';
+const LILAC = '#bc97ff';
+const SNOW = '#efffff';
 
 /**
  * A warrior's weapon, to hold in a hand: the hand is at the origin and the blade points along +Y
@@ -17,7 +21,9 @@ export function createSword(look = {}) {
   const sword = new THREE.Group();
   const { kind = 'sword', length = 0.7, glow = '#bfe6ff' } = look;
   let tip = length;
-  if (kind === 'club') {
+  if (look.aurora) {
+    tip = auroraBlade(sword, length, glow);
+  } else if (kind === 'club') {
     const { wood = '#7a4a25', metal = '#c9ced6' } = look;
     part(sword, [0.08, 0.34, 0.08], '#3a2a1a', [0, 0, 0]); // grip
     part(sword, [0.1, 0.06, 0.1], metal, [0, -0.18, 0]); // pommel
@@ -75,6 +81,36 @@ export function createSword(look = {}) {
   return sword;
 }
 
+// The Hush spreads her wings across the hilt. The owl and the inset run through
+// the guard so they read from both sides when the sword swings.
+function auroraBlade(sword, length, glow) {
+  part(sword, [0.09, 0.34, 0.09], INDIGO, [0, 0, 0]);
+  part(sword, [0.13, 0.07, 0.13], AURORA_GOLD, [0, -0.18, 0]);
+  part(sword, [0.085, 0.085, 0.09], LILAC, [0, -0.23, 0]).rotation.z = Math.PI / 4;
+
+  const base = 0.22;
+  const tip = base + length;
+  part(sword, [0.21, length, 0.045], SNOW, [0, base + length / 2, 0]);
+  part(sword, [0.13, length + 0.09, 0.06], glow, [0, base + (length + 0.09) / 2, 0], { emissive: glow }).material.emissiveIntensity = 0.6;
+  part(sword, [0.065, 0.08, 0.05], SNOW, [0, tip + 0.13, 0]);
+  part(sword, [0.065, length * 0.54, 0.075], INDIGO, [0, base + length * 0.27, 0]);
+  part(sword, [0.105, 0.105, 0.08], INDIGO, [0, base + length * 0.54, 0]).rotation.z = Math.PI / 4;
+  part(sword, [0.065, 0.065, 0.09], LILAC, [0, base + length * 0.54, 0]).rotation.z = Math.PI / 4;
+  part(sword, [0.055, 0.055, 0.08], SNOW, [0, base + length * 0.69, 0]).rotation.z = Math.PI / 4;
+
+  part(sword, [0.38, 0.09, 0.12], AURORA_GOLD, [0, 0.2, 0]);
+  part(sword, [0.24, 0.16, 0.14], INDIGO, [0, 0.23, 0]);
+  for (const s of [-1, 1]) {
+    part(sword, [0.25, 0.075, 0.07], SNOW, [s * 0.26, 0.34, 0]).rotation.z = s * 0.78;
+    part(sword, [0.22, 0.08, 0.08], glow, [s * 0.27, 0.27, 0]).rotation.z = s * 0.5;
+    part(sword, [0.18, 0.065, 0.09], LILAC, [s * 0.25, 0.2, 0]).rotation.z = s * 0.18;
+    part(sword, [0.065, 0.065, 0.16], AURORA_GOLD, [s * 0.065, 0.23, 0]);
+    part(sword, [0.15, 0.04, 0.17], SNOW, [s * 0.08, 0.305, 0]).rotation.z = s * 0.42;
+  }
+  part(sword, [0.07, 0.07, 0.18], AURORA_GOLD, [0, 0.16, 0]).rotation.z = Math.PI / 4;
+  return tip + 0.17;
+}
+
 /**
  * A mage's staff, held like the sword (the hand is at the origin, the top points along +Y).
  * `look` comes from a weapon in STAFFS (config.js):
@@ -85,24 +121,45 @@ export function createSword(look = {}) {
  */
 export function createStaff(look = {}) {
   const staff = new THREE.Group();
-  const { top = 0.9, wood = '#8a5a35', gem = '#b98cff', size = 0.18, claw = false, goldGrip = false, thick = false, short = false, ring } = look;
+  const { top = 0.9, wood = '#8a5a35', gem = '#b98cff', size = 0.18, claw = false, goldGrip = false, thick = false, short = false, ring, aurora } = look;
   const w = thick ? 0.11 : 0.08;
   const below = short ? 0.12 : 0.45; // how far it sticks out under the hand
-  part(staff, [w, top + below, w], wood, [0, (top - below) / 2, 0]); // shaft
-  part(staff, [w + 0.03, 0.14, w + 0.03], goldGrip ? GOLD : '#5e3b22', [0, 0, 0], goldGrip ? { emissive: GOLD } : {}); // grip
-  part(staff, [w + 0.08, 0.06, w + 0.08], GOLD, [0, top, 0], { emissive: GOLD }); // collar under the gem
+  const tip = top + 0.06 + size / 2;
+  const neck = aurora ? tip - 0.29 : top;
+  part(staff, [w, neck + below, w], wood, [0, (neck - below) / 2, 0]); // shaft
+  part(staff, [w + 0.03, 0.14, w + 0.03], aurora ? LILAC : goldGrip ? GOLD : '#5e3b22', [0, 0, 0], goldGrip ? { emissive: GOLD } : {}); // grip
+  if (aurora) auroraCrescent(staff, tip, gem, size);
+  else part(staff, [w + 0.08, 0.06, w + 0.08], GOLD, [0, top, 0], { emissive: GOLD }); // collar under the gem
   if (ring) part(staff, [w + 0.14, 0.04, w + 0.14], ring, [0, top - 0.12, 0], { emissive: ring });
   if (claw) {
     const r = size / 2;
     for (const [x, z] of [[r, 0], [-r, 0], [0, r], [0, -r]]) part(staff, [0.04, size * 0.9, 0.04], GOLD, [x, top + size * 0.5, z], { emissive: GOLD });
   }
-  const orb = part(staff, [size, size, size], gem, [0, top + 0.06 + size / 2, 0], { emissive: gem });
+  const orb = part(staff, [size, size, size], gem, [0, tip, 0], { emissive: gem });
   orb.material.emissiveIntensity = 0.9;
-  orb.rotation.y = Math.PI / 4;
-  staff.userData.tip = top + 0.06 + size / 2; // where the magic comes out
+  if (aurora) orb.rotation.z = Math.PI / 4;
+  else orb.rotation.y = Math.PI / 4;
+  staff.userData.tip = tip; // where the magic comes out
   staff.userData.glow = gem;
   staff.rotation.x = 0.35;
+  if (aurora) staff.rotation.z = 0.16; // lean the crescent clear of the brim
   return staff;
+}
+
+// The crescent curls around a floating north star, away from the wizard's hat.
+function auroraCrescent(staff, tip, gem, size) {
+  part(staff, [0.12, 0.08, 0.12], AURORA_GOLD, [0, -0.44, 0]);
+  part(staff, [0.12, 0.06, 0.12], LILAC, [0, tip - 0.46, 0]);
+  part(staff, [0.17, 0.09, 0.17], AURORA_GOLD, [0, tip - 0.36, 0]);
+  part(staff, [0.15, 0.24, 0.11], LILAC, [-0.275, tip, 0]);
+  part(staff, [0.075, 0.23, 0.13], AURORA_GOLD, [-0.225, tip, 0]);
+  for (const s of [-1, 1]) {
+    part(staff, [0.245, 0.115, 0.12], AURORA_GOLD, [-0.205, tip + s * 0.192, 0]).rotation.z = s * 0.82;
+    part(staff, [0.19, 0.1, 0.13], SNOW, [-0.04, tip + s * 0.27, 0]);
+    part(staff, [0.13, 0.065, 0.09], gem, [0.092, tip + s * 0.24, 0]).rotation.z = -s * 0.46;
+  }
+  part(staff, [0.09, 0.09, size + 0.015], SNOW, [0, tip, 0]).rotation.z = Math.PI / 4;
+  part(staff, [0.065, 0.065, 0.065], AURORA_GOLD, [0.25, tip, 0]).rotation.z = Math.PI / 4;
 }
 
 /**
@@ -114,7 +171,7 @@ export function createStaff(look = {}) {
 export function createFists(look = {}) {
   const fists = new THREE.Group();
   const { glow = '#fff3c4' } = look;
-  fists.add(createWraps(look));
+  fists.add(createWraps(look, -1));
   fists.userData.tip = 0.3; // the swoosh is short: it's a fist
   fists.userData.base = -0.15;
   fists.userData.glow = glow;
@@ -123,8 +180,20 @@ export function createFists(look = {}) {
 }
 
 /** Cloth wraps round one hand and wrist (see createFists). */
-export function createWraps({ wrap = '#f4ecd8', band = '#c0392b', glow = '#fff3c4', spikes } = {}) {
+export function createWraps({ wrap = '#f4ecd8', band = '#c0392b', glow = '#fff3c4', spikes, aurora } = {}, side = 1) {
   const g = new THREE.Group();
+  if (aurora) {
+    // Sweep the feathers back along the outside of each arm, clear of the guard.
+    part(g, [0.29, 0.28, 0.32], wrap, [0, 0, 0]);
+    part(g, [0.32, 0.08, 0.35], band, [0, 0.105, 0]);
+    part(g, [0.3, 0.1, 0.18], glow, [0, -0.095, 0.085], { emissive: glow }).material.emissiveIntensity = 0.55;
+    for (const [i, color] of [SNOW, glow, LILAC].entries()) {
+      part(g, [0.075, 0.36 - 0.035 * i, 0.09], color, [side * (0.18 + 0.008 * i), 0.17 - 0.055 * i, -0.085 - 0.055 * i]).rotation.x = -0.42 - 0.35 * i;
+    }
+    part(g, [0.09, 0.16, 0.16], band, [side * 0.19, 0.035, 0]).rotation.x = Math.PI / 4;
+    part(g, [0.06, 0.1, 0.1], glow, [side * 0.215, 0.035, 0]).rotation.x = Math.PI / 4;
+    return g;
+  }
   part(g, [0.25, 0.24, 0.29], wrap, [0, 0.0, 0]); // fist
   part(g, [0.27, 0.07, 0.31], band, [0, 0.1, 0]); // stripe round the wrist
   const knuckles = part(g, [0.26, 0.07, 0.1], glow, [0, -0.1, 0.1], { emissive: glow }); // knuckles

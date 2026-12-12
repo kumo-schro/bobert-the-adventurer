@@ -1,0 +1,76 @@
+.shop button.edit-combo {
+  padding: 6px 10px;
+  min-height: 34px;
+  font-size: 13px;
+  margin: 7px 0 2px;
+  color: #483686;
+  background: #eee9ff;
+  box-shadow: inset 0 -2px 0 #d4c9fc;
+}
+.shop-item.aurora {
+  background: linear-gradient(115deg, #282052, #343464 56%, #145963);
+  box-shadow: 0 0 0 2px #9b83ff;
+  color: white;
+}
+.shop-item.aurora .shop-desc { color: #edeaff; }
+.shop-item.aurora .shop-icon { background: #ffffff22; }
+.shop-item.aurora .shop-name small { display: block; color: #8af9da; letter-spacing: .1em; text-transform: uppercase; font: 900 11px var(--body); }
+.shop-item.aurora button.buy:disabled { color: #87f8df; }
+.combo-editor {
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: -4px;
+  padding: 4px;
+}
+.combo-head {
+  border-radius: 16px;
+  padding: 12px;
+  background: linear-gradient(120deg, #292355 5%, #453580 62%, #15585d);
+  color: white;
+}
+.combo-head b { font: 600 18px/1.2 var(--heading); }
+.combo-head p { margin: 10px 0 0; font-size: 13px; color: #b3ffef; }
+.combo-slots, .combo-options { display: grid; gap: 9px; }
+.combo-slots { grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 10px; }
+.combo-editor button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 4px;
+  line-height: 1.1;
+  font-size: 15px;
+  min-width: 0;
+}
+.combo-slots button:not(:hover):not([aria-pressed=true]) { background: #ffffff17; box-shadow: none; color: #fff; }
+.combo-slots button[aria-pressed=true] { background: var(--gold); box-shadow: inset 0 -3px var(--gold-deep); }
+.combo-slots small { font: 900 10px var(--body); text-transform: uppercase; letter-spacing: .06em; }
+.combo-prompt { margin: 14px 0 10px; font: 600 17px var(--heading); }
+.combo-options { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; }
+.combo-options button[aria-pressed=true] { background: #e2ffef; box-shadow: 0 0 0 2px #12967e; }
+.combo-options button b { font: 600 17px var(--heading); }
+.combo-options button span { color: #6042ab; font-size: 12px; }
+.combo-options small { color: var(--ink-soft); font: 800 12px/1.25 var(--body); }
+.combo-hint { margin: 12px 0 2px; color: var(--ink-soft); font-size: 13px; }
+.shop .combo-actions button { width: auto; flex: 1; }
+.shop .combo-actions button.primary { background: var(--gold); }
+@media (max-width: 460px) {
+  .combo-head { padding: 10px; }
+  .combo-editor button { font-size: 13px; }
+  .combo-options button b { font-size: 15px; }
+  .combo-slots { gap: 6px; }
+  .combo-options button span, .combo-options small { font-size: 11px; }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  .combo-editor { display: grid; grid-template-columns: 38% 1fr; column-gap: 12px; align-items: start; }
+  .combo-head { grid-row: 1 / 4; padding: 8px; position: sticky; top: 0; }
+  .combo-head b { font-size: 15px; }
+  .combo-head p { margin-top: 5px; font-size: 12px; }
+  .combo-head:has(p) { position: static; }
+  .combo-slots { grid-auto-flow: row; margin-top: 6px; gap: 5px; }
+  .combo-slots button { flex-direction: row; justify-content: space-between; padding: 7px; font-size: 13px; }
+  .combo-prompt { margin: 2px 0 8px; }
+  .combo-options button { padding: 6px 2px; }
+  .combo-options button b { font-size: 14px; }
+  .combo-options small, .combo-options button span { font-size: 11px; }
+  .combo-hint { margin-top: 6px; }
+}

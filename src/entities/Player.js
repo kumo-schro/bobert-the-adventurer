@@ -18,6 +18,7 @@ import { monsterStats } from '../data/db.js';
 
 const MONSTERS = monsterStats('all'); // knockback numbers ("all" in src/data/monsters.json)
 
+const AURORA = ['#63ffda', '#bc97ff', '#ffcf63', '#ffffff'];
 const STEP_SOUNDS = { frost: 'powder', isle: 'leaves', jungle: 'leaves' };
 const FOOTPRINTS = {
   frost: ['#e6f8ff', '#9bdcf3', '#ffffff'],
@@ -109,6 +110,7 @@ export class Player extends Entity {
     this.familiars = []; // a summoner's spirits (see updateFamiliars)
     this.tuneStep = 0; // where a musician is in their tune
     this.weapons = new Set(); // ids of the weapons we own (SWORDS and STAFFS), besides the one each class starts with
+    this.combos = {}; // weapon id -> custom tap sequence
     this.equipped = {}; // class id -> the id of the weapon in use (see useWeapon)
     this.sword = null; // the weapon in the right hand: a sword, or a mage's staff
     this.equipWeapon();
@@ -248,7 +250,8 @@ export class Player extends Entity {
 
   /** The equipped weapon’s tap sequence, including the finisher. */
   get moves() {
-    return COMBOS[this.weapon.id];
+    const id = this.weapon.id;
+    return this.combos[id] ?? COMBOS[id];
   }
 
   /** A short cue while waiting to tap for the alternate move (also works with two-hit weapons). */
@@ -339,7 +342,9 @@ export class Player extends Entity {
         this.weapons.add(w.id);
         if (quiet || def !== this.classDef) continue;
         const key = keyName(game.input.bindings.weapons?.[0] ?? 'KeyB');
-        game.questLog?.toast(`You won the ${w.name}! Press ${key} to open your weapons bag and use it.`, { icon: w.icon, seconds: 7 });
+        const message = w.ultimate ? `Ultimate weapon unlocked! Find the ${w.name} in your bag.`
+          : `You won the ${w.name}! Press ${key} to open your weapons bag and use it.`;
+        game.questLog?.toast(message, { icon: w.icon, seconds: 7 });
       }
     }
   }
@@ -670,7 +675,7 @@ export class Player extends Entity {
     const knockback = Math.min(18, (this.move.finisher || counter ? MONSTERS.finisherKnockback : MONSTERS.swingKnockback) * (this.weapon.knockback ?? 1)); // a club or a hammer sends them flying
     return {
       id: this.swingId, kind: this.move.kind, element: magic, finisher: this.move.finisher,
-      damage: (this.attackDamage + bonus + (this.move.bonus ?? 0)) * crit, counter, knockback,
+      damage: Math.max(1, this.attackDamage + bonus + (this.move.bonus ?? 0)) * crit, counter, knockback,
     };
   }
 
@@ -846,9 +851,10 @@ export class Player extends Entity {
   // ---- Getting hurt ----
 
   /** Bounce the player away in direction (dx, dz). */
-  knockback(dx, dz, power = 9) {
-    this.velocity.set(dx * power, this.swimming ? 0 : 6, dz * power);
-    this.onGround = false;
+  knockback(dx, dz, power = MONSTERS.hurtKnockback) {
+    power *= MONSTERS.knockbackScale;
+    this.velocity.set(dx * power, this.swimming || !power ? 0 : 6, dz * power);
+    if (power) this.onGround = false;
     this.stunTimer = 0.4;
   }
 
@@ -1494,10 +1500,12 @@ export class Player extends Entity {
       const mp = target.object3d.position;
       facing = Math.atan2(mp.x - pos.x, mp.z - pos.z);
       // Step in if it's a little out of reach.
-      const gap = Math.hypot(mp.x - pos.x, mp.z - pos.z) - target.radius - reach;
+      // A shorter cut narrows the hit area, but shouldn't pull Bobert
+      // inside a monster's bite before the blade becomes active.
+      const gap = Math.hypot(mp.x - pos.x, mp.z - pos.z) - target.radius - Math.max(this.reach, reach);
       if (gap > 0.3 && this.onGround && !this.swimming) {
         const step = Math.min(gap, this.move.pounce ? 4.2 : 2.2) / LUNGE_TIME;
-        if (this.move.pounce && gap > 1.5) this.move.bonus = HEART;
+        if (this.move.pounce && gap > 1.5) this.move.bonus = (this.move.bonus ?? 0) + HEART;
         this.velocity.x = Math.sin(facing) * step;
         this.velocity.z = Math.cos(facing) * step;
         this.lungeTimer = LUNGE_TIME;
@@ -1513,19 +1521,51 @@ export class Player extends Entity {
     game.sound?.play(sound, { pitch: this.move.finisher ? 0.8 : 1 + this.comboStep * 0.12 });
   }
 
+  // The three notes come from the Bellhaven towers. Time them to a strike
+  // or the release of a spell so a cancelled swing never plays the chord.
+  playComboNote(game) {
+    const practicing = game.windmill.active;
+    game.windmill.beat(this);
+    if (!this.weapon.ultimate) return;
+    if (!practicing) game.sound.play('note', { pitch: game.frost.bells[this.comboStep].pitch, volume: .75 });
+    if (!this.move.aurora) return;
+    const at = this.object3d.position.clone();
+    const angle = this.model.root.rotation.y;
+    for (const side of [-1, 1]) {
+      for (let i = 1; i <= 7; i++) {
+        const x = i * .29 * side;
+        const z = -i * .17;
+        const pos = at.clone();
+        pos.x += Math.cos(angle) * x + Math.sin(angle) * z;
+        pos.y += 1.1 + i * .18 - .35 * Math.sin(i * .8);
+        pos.z += -Math.sin(angle) * x + Math.cos(angle) * z;
+        game.particles.burst(pos, { colors: AURORA, count: 2, size: .18, life: .45, gravity: -1, speed: .75 });
+      }
+    }
+  }
+
   /** Sparks trace a wide move's edge. The Sage and Dragon can reach beyond their fists. */
   releaseStrike(game) {
-    game.windmill.beat(this);
+    this.playComboNote(game);
     const { move } = this;
     const pos = this.object3d.position;
     if (move.arc === 180) {
       const radius = this.reach + 0.9 + (move.extend ?? 0);
-      const colors = ['#ffffff', this.subclassDef?.color ?? this.sword.userData.glow ?? '#fff3b0'];
+      const colors = move.aurora ? AURORA : ['#ffffff', this.subclassDef?.color ?? this.sword.userData.glow ?? '#fff3b0'];
       for (let i = 0; i < 24; i++) {
         const angle = i * Math.PI / 12;
         const at = pos.clone().add(new THREE.Vector3(Math.sin(angle) * radius, 0.6, Math.cos(angle) * radius));
         game.particles?.burst(at, { colors, count: 2, size: 0.14, life: 0.32, speed: 0.9, gravity: move.halo ? -8 : 4 });
       }
+    }
+    if (move.aurora && this.class === 'monk') {
+      const w = this.weapon;
+      const angle = this.model.root.rotation.y;
+      const start = pos.clone().setY(pos.y + 1.1);
+      const target = this.aimTarget(game, w.cometRange, angle, 12);
+      const aim = target?.object3d.position.clone().setY(target.object3d.position.y + target.radius);
+      game.add(new MagicBolt(start, MagicBolt.aim(start, aim, angle), w.cometDamage,
+        { colors: AURORA, element: 'ice', range: w.cometRange, pierce: true, freeze: w.cometFreeze }));
     }
     if (!move.wave) return;
     const fire = move.wave === 'fire';
@@ -1559,7 +1599,7 @@ export class Player extends Entity {
 
   /** The bolt leaves the staff, straight at the monster we aimed at (or straight ahead). */
   castBolt(game) {
-    game.windmill.beat(this);
+    this.playComboNote(game);
     const pos = this.object3d.position;
     let angle = this.model.root.rotation.y;
     const target = this.castTarget?.health > 0 && game.monsters.includes(this.castTarget) ? this.castTarget : null;
@@ -1580,7 +1620,7 @@ export class Player extends Entity {
     const hit = new Set(); // one direct hit per monster even if it catches every ray of a fan
     const affected = new Set(); // explosions and lightning share their exclusions across the fan too
     const school = element(this.weapon, this.subclass);
-    const turns = this.move.fan ? [0, -0.28, 0.28] : [0];
+    const turns = this.move.aurora ? [0, -.22, .22, -.44, .44] : this.move.fan ? [0, -0.28, 0.28] : [0];
     if (this.move.burst) magic.splash = Math.max(magic.splash ?? 0, big ? 3.2 : 2.4);
     if (big && this.onBeat && magic.bigSplash) magic.bigSplash *= 1.6;
     if (big && this.subclass === 'summoner' && target) {

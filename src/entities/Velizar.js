@@ -153,6 +153,10 @@ export class Velizar extends Monster {
     return this.state === 'rest' && 'Out of breath! Hit now!';
   }
 
+  get canRetreat() {
+    return this.awake && this.state === 'walk';
+  }
+
   get battleHint() {
     if (this.state === 'windup' || this.state === 'breathe') return 'Fire! Run to his side';
     if (this.state === 'bite') return 'Bite! Dodge!';
@@ -197,6 +201,7 @@ export class Velizar extends Monster {
         this.biteCooldown = attackTime(S.biteCooldown);
         this.state = 'walk';
         this.timer = attackTime(S.afterBite);
+        this.startRetreat();
       }
       return;
     }
@@ -240,6 +245,7 @@ export class Velizar extends Monster {
       if (this.timer <= 0) {
         this.state = 'walk';
         this.timer = attackTime(S.flameCooldown);
+        this.startRetreat();
       }
     }
   }

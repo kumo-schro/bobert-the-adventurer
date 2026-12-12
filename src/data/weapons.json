@@ -344,6 +344,27 @@
       }
     }
   },
+  "auroraBlade": {
+    "name": "Aurora Blade",
+    "area": "Warrior",
+    "stats": {
+      "damage": {
+        "value": 18
+      },
+      "reach": {
+        "value": 1.85
+      },
+      "speed": {
+        "value": 1.12
+      },
+      "knockback": {
+        "value": 0.8
+      },
+      "haloReach": {
+        "value": 2.4
+      }
+    }
+  },
   "apprentice": {
     "name": "Book of Sparks",
     "area": "Mage",
@@ -791,6 +812,30 @@
       }
     }
   },
+  "auroraStaff": {
+    "name": "Aurora Staff",
+    "area": "Mage",
+    "stats": {
+      "damage": {
+        "value": 17
+      },
+      "reach": {
+        "value": 1.6
+      },
+      "speed": {
+        "value": 1.16
+      },
+      "casts": {
+        "value": 12
+      },
+      "cooldown": {
+        "value": 3
+      },
+      "range": {
+        "value": 32
+      }
+    }
+  },
   "fists": {
     "name": "Open Hand",
     "area": "Monk",
@@ -1133,6 +1178,33 @@
       },
       "chain": {
         "value": 6
+      }
+    }
+  },
+  "auroraGauntlets": {
+    "name": "Aurora Gauntlets",
+    "area": "Monk",
+    "stats": {
+      "damage": {
+        "value": 16
+      },
+      "reach": {
+        "value": 1.55
+      },
+      "speed": {
+        "value": 1.24
+      },
+      "knockback": {
+        "value": 0.65
+      },
+      "cometDamage": {
+        "value": 9
+      },
+      "cometRange": {
+        "value": 14
+      },
+      "cometFreeze": {
+        "value": 1.4
       }
     }
   },

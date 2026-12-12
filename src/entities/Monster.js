@@ -149,6 +149,7 @@ export class Monster extends Entity {
     this.special = null;
     this.specialCooldown = 0;
     this.rest = 0;
+    this.backOffTime = 0;
     this.stageTwoMoves = 0;
     this.flashTimer = 0;
     this.flashing = false;
@@ -293,6 +294,9 @@ export class Monster extends Entity {
   /** Call during think() when a special move can replace pursuit. Aim once, never track. */
   tryMove(toPlayer, move) {
     const p = this.game.player;
+    // A splash is centered on the monster. Close the gap before winding
+    // up, or even a stationary target may already be outside the mark.
+    if (move.shape === 'burst' && toPlayer.dist > (move.radius ?? this.stats.specialRadius)) return false;
     if (this.specialCooldown > 0 || toPlayer.playerDown || p.boat || toPlayer.dist > this.stats.specialRange) return false;
     if (!this.flying && !this.aquatic && (!this.onGround || p.swimming)) return false;
     if (this.aquatic && !p.swimming) return false;
@@ -318,11 +322,43 @@ export class Monster extends Entity {
     }
     this.special = null;
     this.recover(move, completed);
+    if (completed) this.startRetreat();
   }
 
   recover(_move, completed) {
     this.specialCooldown = attackTime(this.stats.specialCooldown);
     if (completed) this.rest = attackTime(ALL.specialRest);
+  }
+
+  /** Back off once the opening ends. Rooted foes have no walking speed. */
+  startRetreat() {
+    if (this.stats && 'speed' in this.stats) this.backOffTime = attackTime(ALL.backOffTime);
+  }
+
+  // Steer after think() so charges, summons, hops and attack timers keep going.
+  // Only change horizontal movement. Normal flight, jumps, shorelines, terrain
+  // and arena collisions still apply.
+  backAway(dt, to) {
+    if (this.backOffTime <= 0) return false;
+    const player = this.game.player;
+    if (this.special || this.canRetreat === false || this.leaving || to.playerDown || player.boat || to.dist >= ALL.giveUpDistance ||
+        this.outsideArena || (!this.flying && this.aquatic !== player.swimming)) {
+      this.backOffTime = 0;
+      return false;
+    }
+    const stats = this.stats;
+    const speed = Math.min(stats.speed, ALL.backOffSpeed) * Math.min(1, this.backOffTime / dt);
+    this.backOffTime -= dt;
+    const limit = 'guardRadius' in stats ? stats.guardRadius : 'stayNear' in stats ? stats.stayNear : null;
+    if (limit != null) {
+      const pos = this.object3d.position;
+      const step = speed * dt * this.speedScale;
+      if (Math.hypot(pos.x - this.home.x - to.x * step, pos.z - this.home.z - to.z * step) > limit) return false;
+    }
+    this.velocity.x = -to.x * speed;
+    this.velocity.z = -to.z * speed;
+    this.moving = speed;
+    return true;
   }
 
   /** Downed foes stay in reach, then get a few seconds of steady footing. */
@@ -332,6 +368,7 @@ export class Monster extends Entity {
     this.downTimer = this.boss ? ALL.bossDownTime : ALL.downTime;
     this.steadyTimer = this.downTimer + ALL.standTime;
     this.rest = 0;
+    this.backOffTime = 0;
     this.velocity.set(0, 0, 0);
     this.game.sound?.play('thump');
   }
@@ -354,11 +391,13 @@ export class Monster extends Entity {
     // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
     if (dist > ALL.asleepDistance) {
       this.finishMove(false);
+      this.backOffTime = 0;
       this.provoked = this.aggro = false;
       this.whileFarAway?.(game); // (a boss can settle down while you're gone)
       return;
     }
     const toPlayer = { x: dx / dist, z: dz / dist, dist, playerDown: player.dead };
+    let steppedBack = false;
 
     this.stunTimer -= dt;
     if (this.steadyTimer > 0) this.steadyTimer -= dt;
@@ -375,8 +414,10 @@ export class Monster extends Entity {
     } else if (this.special) {
       // Freezing a normal monster freezes its wind-up too. Bosses stay committed.
       if (this.stunTimer <= 0 || this.boss) this.special.update(dt);
-    } else if (this.rest <= 0 && this.stunTimer <= 0) this.think(dt, game, toPlayer);
-    else if (this.rest > 0) {
+    } else if (this.rest <= 0 && this.stunTimer <= 0) {
+      this.think(dt, game, toPlayer);
+      steppedBack = this.backAway(dt, toPlayer);
+    } else if (this.rest > 0) {
       this.velocity.x = this.velocity.z = 0;
       if (this.flying || this.aquatic) this.velocity.y = 0;
     }
@@ -416,12 +457,15 @@ export class Monster extends Entity {
     if (this.flying) reachable = Math.abs(pos.y - (p.y + 1)) < this.radius + 1;
     else if (this.aquatic) reachable = player.swimming;
     else reachable = !player.swimming && pos.y - game.heightAt(pos.x, pos.z) < 1 && p.y - pos.y < 1.5 && pos.y - p.y < 1.5;
+    const backingAway = steppedBack || this.retreatTimer > 0;
     // (Not while it's reeling from a hit: hitting a monster stops it hurting you for a moment.)
-    if (this.touchDamage && !this.special && this.rest <= 0 && this.downTimer <= 0 && !player.dead && reachable && dist < this.radius + 0.6 && this.contactCooldown <= 0 && this.stunTimer <= 0) {
+    if (this.touchDamage && !backingAway && !this.special && this.rest <= 0 && this.downTimer <= 0 && !player.dead && reachable && dist < this.radius + 0.6 && this.contactCooldown <= 0 && this.stunTimer <= 0) {
       const result = player.takeDamage(game, this.power, pos.x, pos.z);
       this.contactCooldown = contactCooldown();
       if (result === 'blocked' && player.shieldTier >= 1) this.bounce(toPlayer); // the Iron Shield pushes back
-      else if (result === 'hurt') this.bitPlayer?.(toPlayer);
+      else if (this.bitPlayer) {
+        if (result === 'hurt') this.bitPlayer(toPlayer);
+      } else if (result !== 'ignored') this.startRetreat();
     }
 
     // Flash white when hit
@@ -429,9 +473,10 @@ export class Monster extends Entity {
     this.setFlash(this.flashTimer > 0);
 
     this.animate(dt, game);
-    // Let walkers turn toward their movement before stopping for the next
-    // decision. Keep the momentum of hops, falls and knockbacks.
-    if (!this.flying && !this.aquatic && this.onGround && this.stunTimer <= 0) this.velocity.x = this.velocity.z = 0;
+    // Let walkers turn before stopping. A retreat step lasts one frame even
+    // in midair. Keep the momentum of ordinary hops, flight and knockbacks.
+    const grounded = !this.flying && !this.aquatic && this.onGround;
+    if ((steppedBack || grounded) && this.stunTimer <= 0) this.velocity.x = this.velocity.z = 0;
     // Crouch before releasing a move. Fall sideways when the player knocks us over.
     if (!this.special && this.downTimer <= 0 && !this.pose.rotation.z && this.pose.scale.y === 1) return;
     const fall = this.downTimer > 0 ? 1 : 0;
@@ -490,7 +535,8 @@ export class Monster extends Entity {
 
   /** Knocked away by the Iron Shield. */
   bounce(toPlayer) {
-    this.velocity.set(-toPlayer.x * 9, this.aquatic ? 0 : 4, -toPlayer.z * 9);
+    const push = ALL.shieldKnockback * ALL.knockbackScale;
+    this.velocity.set(-toPlayer.x * push, this.aquatic || !push ? 0 : 4, -toPlayer.z * push);
     this.onGround = false;
     this.stunTimer = 0.8;
   }
@@ -534,16 +580,23 @@ export class Monster extends Entity {
     const topple = this.steadyTimer <= 0 && (how.counter || (heavy && (!this.boss || open)));
 
     // Bosses stand their ground: a hit only makes them flinch, so you can't keep them stuck.
-    const knockback = (how.knockback ?? ALL.otherKnockback) * (this.boss ? ALL.bossKnockback : 1);
+    const power = (how.knockback ?? ALL.otherKnockback) * (this.boss ? ALL.bossKnockback : 1);
+    // Hits arriving together (a Sage's spirit and ice comet, for example)
+    // should still do damage without shoving a frozen foe or thawing it.
+    const frozen = this.frozenUntil > game.elapsed;
+    const knockback = frozen ? 0 : power * ALL.knockbackScale;
     this.health -= damage;
     game.guide?.record(this, this.health <= 0);
     this.lastHitAt = game.elapsed;
     const cue = topple && this.health > 0 ? 'Down! ' : weak ? 'Weak spot! ' : open ? 'Open! ' : '';
     game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + healthText(damage), cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
-    this.flashTimer = 0.15;
-    this.stunTimer = this.boss ? ALL.bossStunTime : ALL.stunTime;
-    this.velocity.set(-toPlayer.x * knockback, this.aquatic ? 0 : this.flying ? 2 : knockback > 5 ? 5 : 2.5, -toPlayer.z * knockback); // knocked back
-    this.onGround = false;
+    if (!frozen) {
+      this.flashTimer = 0.15;
+      this.stunTimer = this.boss ? ALL.bossStunTime : ALL.stunTime;
+    }
+    const lift = this.aquatic || !knockback ? 0 : this.flying ? 2 : power > 5 ? 5 : 2.5;
+    this.velocity.set(-toPlayer.x * knockback, lift, -toPlayer.z * knockback);
+    if (lift) this.onGround = false;
     if (topple && this.health > 0) this.knockDown();
     if (this.downTimer > 0 || this.special || this.rest > 0) this.velocity.set(0, 0, 0);
 

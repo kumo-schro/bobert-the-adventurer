@@ -415,13 +415,33 @@ export const CHECKPOINTS = [
       game.frost.travel(game);
     },
   },
+  {
+    id: 'aurora',
+    label: 'Ultimate weapon · windmill practice',
+    practice: true,
+    setup(game) {
+      const p = game.player;
+      p.winTrophies(game, 'hush', { quiet: true });
+      p.useWeapon(p.classDef.weapons.find(w => w.ultimate).id);
+      p.castsLeft = p.maxCasts;
+    },
+    place(game) {
+      const pad = game.windmill.pad;
+      game.cameraRig.distance = game.cameraRig.zoom = 6;
+      go(game, pad.x, pad.z, { facing: -Math.PI / 2 });
+      game.cameraRig.yaw += 1.2; // see the weapon hand, with the windmill to the right
+    },
+  },
 ];
 
 /** Set the game up as it would be at checkpoint `id` (on a freshly loaded game). */
 export function applyCheckpoint(game, id) {
   const index = CHECKPOINTS.findIndex((c) => c.id === id);
   if (index === -1) return false;
-  for (let i = 0; i <= index; i++) CHECKPOINTS[i].setup(game);
+  // A practice shortcut tries gear on a fresh character. No skipped
+  // quests, rewards or late-game bosses should follow you into the ring.
+  const first = CHECKPOINTS[index].practice ? index : 0;
+  for (let i = first; i <= index; i++) CHECKPOINTS[i].setup(game);
   CHECKPOINTS[index].place(game);
   game.dayNight.time = 0.1; // start in the morning
   game.questLog.toast(`Debug: ${CHECKPOINTS[index].label}`);

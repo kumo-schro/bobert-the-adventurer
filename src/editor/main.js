@@ -2,7 +2,7 @@
 // dev server (scripts/gameDatabase.js). Saving writes the files, and a game running in another tab
 // picks the new values up straight away (src/data/db.js).
 
-import { COINS, LEVELING } from '../config.js';
+import { COINS, LEVELING, CLASSES } from '../config.js';
 import { h, put, growingText } from './dom.js';
 import { ideasView, startIdeas, waitingCount } from './ideas.js';
 
@@ -564,6 +564,10 @@ const WEAPON_FIELDS = {
   range: ['Range', 'How far a bolt or arrow flies in blocks.', 0.1],
   price: ['Price', 'Coins at the forge.', 0, 1],
   heal: ['Healing', 'Health back for beating a monster. 3 gives 1 health.', 0, 1],
+  haloReach: ['Ring reach', 'Extra blocks the Aurora Blade reaches on its last swing.', 0],
+  cometDamage: ['Comet damage', 'Damage to each enemy in the path of the ice comet. 3 takes 1 health.', 1, 1],
+  cometRange: ['Comet range', 'How many blocks the ice comet can fly.', 0.1],
+  cometFreeze: ['Comet freeze', 'Seconds an ordinary monster stays frozen after a comet hits.', 0],
   burnRadius: ['Fire radius', 'Other monsters within this many blocks also get burned.', 0],
   burnDamage: ['Fire damage', 'Damage to each of those monsters. 3 takes 1 health.', 0, 1],
   freeze: ['Freeze', 'Seconds an ordinary monster stays frozen.', 0],
@@ -582,6 +586,7 @@ function weaponField(key, m) {
 
 function weaponsView({ id }, side, content) {
   const { data, saved, committed } = db.weapons;
+  const ultimates = Object.values(CLASSES).map(def => def.weapons.find(w => w.ultimate));
   const groups = groupBy(Object.keys(data), (key) => data[key].area);
   put(side,
     h('div.side-title', null, 'Weapons'),
@@ -596,7 +601,9 @@ function weaponsView({ id }, side, content) {
   );
   if (data[id]) {
     const w = data[id];
-    put(content, h('div.page-head', null, h('div.eyebrow', null, w.area), h('h1', null, w.name),
+    const form = ultimates.find(u => u.id === id);
+    put(content, h('div.page-head', null, h('div.eyebrow', null, form ? 'Ultimate weapon · ' + w.area : w.area), h('h1', null, w.name),
+      form && h('p.lede', null, form.ultimate, ' ', h('a', { href: `/?checkpoint=aurora&class=${w.area.toLowerCase()}`, target: '_blank' }, 'Try at the windmill ↗')),
       h('p.lede', null, 'Save to change the weapon in the game, even when Bobert is already using it.')),
       statsPanel('weapons', id));
     return;
@@ -605,6 +612,8 @@ function weaponsView({ id }, side, content) {
   put(content,
     h('div.page-head', null, h('h1', null, 'Weapons at a glance'),
       h('p.lede', null, '3 damage takes 1 health. Speed multiplies your attack rate. Open a weapon for special effects, magic, bow upgrades and more.')),
+    h('div.aurora-links', null, h('b', null, 'Ultimate weapon'),
+      ultimates.map(w => h('a', { href: link('weapons', w.id) }, w.icon, ' ', w.name))),
     h('table.grid', null,
       h('thead', null, h('tr', null, h('th', null, 'Weapon'), keys.map((k) => h('th.num', { title: WEAPON_FIELDS[k][1] }, WEAPON_FIELDS[k][0])))),
       [...groups].map(([area, ids]) => h('tbody', null,

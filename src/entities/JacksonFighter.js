@@ -86,6 +86,10 @@ export class JacksonFighter extends Monster {
     return this.state === 'recover' && 'Spin now!';
   }
 
+  get canRetreat() {
+    return this.state === 'circle';
+  }
+
   think(dt, game, toPlayer) {
     if (this.stunTimer > 0) return; // mid-leap
     this.timer -= dt;
@@ -95,6 +99,7 @@ export class JacksonFighter extends Monster {
       return;
     }
     if (this.state === 'circle') {
+      if (this.backOffTime > 0) return; // finish stepping back before the next jab
       if (this.enraged && this.runNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Running thrust! Spin!' })) {
         this.runNext = false;
         return;
@@ -144,6 +149,7 @@ export class JacksonFighter extends Monster {
       if (this.timer <= 0) {
         this.state = 'circle';
         this.timer = attackTime(S.circleMin + Math.random() * (S.circleMax - S.circleMin));
+        this.startRetreat();
         if (Math.random() < 0.4) this.circleDir = -this.circleDir;
       }
     }

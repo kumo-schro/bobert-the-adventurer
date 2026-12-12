@@ -8,6 +8,7 @@
 // Saves from a different SAVES.version can't be loaded: bump it after big changes to the game
 // (or teach migrate() how to bring the older saves up to date).
 
+import { comboIds, setCombo } from './entities/combat.js';
 import { Chest } from './entities/Chest.js';
 import { Pickup } from './entities/Pickup.js';
 import { FORGE_SHOP } from './shops.js';
@@ -132,6 +133,7 @@ export function saveData(game) {
     subclass: p.subclass,
     weapons: [...p.weapons], // every weapon owned (both classes'), and the one in use for each class
     equipped: { ...p.equipped },
+    combos: Object.fromEntries(Object.entries(p.combos).map(([id, moves]) => [id, comboIds(moves)])),
     shieldTier: p.shieldTier,
     bowTier: p.bowTier,
     armor: p.armor,
@@ -213,6 +215,11 @@ function applyPlayer(game, saved) {
     p.useWeapon(p.weapon.id);
   } else if ((saved.weaponTier ?? saved.swordTier ?? 0) >= 1) {
     p.upgradeWeapon(); // saves from when there was only one better weapon (swordTier: its name in even older ones)
+  }
+  if (saved.combos) {
+    for (const def of Object.values(CLASSES)) {
+      for (const w of def.weapons) if (saved.combos[w.id]) setCombo(p, w, saved.combos[w.id]);
+    }
   }
   if (saved.bowTier >= 0) p.giveBow();
   if (saved.bowTier >= 1) p.upgradeBow();

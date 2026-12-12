@@ -79,6 +79,10 @@ export class Eel extends Monster {
     return this.retreatTimer > 0 && 'Hit its tail!';
   }
 
+  get canRetreat() {
+    return this.windTimer <= 0 && this.lungeTimer <= 0;
+  }
+
   interrupt() {
     this.touchDamage = false;
     this.lungeTimer = this.windTimer = 0;
@@ -91,7 +95,8 @@ export class Eel extends Monster {
     const hz = this.home.z - pos.z;
     const fromHome = Math.hypot(hx, hz);
     const player = game.player;
-    this.lungeTimer -= dt;
+    // Start to swim away even if the player dodged the zap.
+    if (this.lungeTimer > 0 && (this.lungeTimer -= dt) <= 0 && player.swimming) this.startRetreat();
     this.lungeCooldown -= dt;
     this.retreatTimer -= dt;
 

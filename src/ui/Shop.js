@@ -1,3 +1,5 @@
+import { bindMenuKeys } from './menuKeys.js';
+import { ComboEditor } from './ComboEditor.js';
 import { Entity } from '../core/Entity.js';
 
 const NUMBER_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9'];
@@ -40,9 +42,17 @@ export class Shop extends Entity {
     // A finger can start scrolling on a buy button. Wait for a completed tap.
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
-      if (button?.dataset.index) this.pendingBuy = Number(button.dataset.index);
-      if (button?.dataset.close) this.pendingClose = true;
+      if (!button || !this.isOpen) return;
+      if (this.editor) return this.editor.click(button);
+      if (button.dataset.editCombo) {
+        const weapon = this.game.player.ownedWeapons.find(w => w.id === button.dataset.editCombo);
+        if (weapon) this.editor = new ComboEditor(this, weapon);
+        return;
+      }
+      if (button.dataset.index) this.pendingBuy = Number(button.dataset.index);
+      if (button.dataset.close) this.pendingClose = true;
     });
+    if (config.key === 'weapons') bindMenuKeys(this);
   }
 
   onAdd(game) {
@@ -68,6 +78,7 @@ export class Shop extends Entity {
   }
 
   close() {
+    this.editor = null;
     this.isOpen = false;
     this.el.classList.add('hidden');
     this.game.sound?.play('close');
@@ -76,7 +87,7 @@ export class Shop extends Entity {
   buy(index) {
     const item = this.items()[index];
     const player = this.game.player;
-    if (!item) return;
+    if (!item || item.preview) return;
     if (item.owned) {
       // Something we own and can switch to (a weapon).
       if (!item.use || item.using) return;
@@ -118,6 +129,7 @@ export class Shop extends Entity {
   }
 
   render(opening = false) {
+    if (this.editor) return this.editor.render(); // live stat update during an edit
     const scroll = opening ? 0 : this.el.querySelector('.shop-items').scrollTop;
     const { coins } = this.game.player;
     const button = (item) => {
@@ -126,6 +138,15 @@ export class Shop extends Entity {
       if (item.locked) return item.locked;
       if (item.action) return item.buttonLabel ?? 'Go';
       return `<span class="coin"></span>${item.price}`;
+    };
+    const buyButton = (item, i) => {
+      if (item.preview) return '';
+      const action = item.action || (item.owned && item.use && !item.using);
+      const locked = !item.action && !item.owned && (coins < item.price || item.locked);
+      const disabled = item.owned && (!item.use || item.using);
+      return `<button data-index="${i}" class="buy${action ? ' action' : ''}${locked ? ' cant-afford' : ''}" ${disabled ? 'disabled' : ''}>
+        ${i < NUMBER_KEYS.length ? `<kbd>${i + 1}</kbd>` : ''}${button(item)}
+      </button>`;
     };
     const items = this.items();
     const anyPrices = items.some((item) => !item.action);
@@ -139,15 +160,14 @@ export class Shop extends Entity {
       ${items
         .map(
           (item, i) => `${item.section ? `<div class="shop-section">${item.section}</div>` : ''}
-        <div class="shop-item${item.owned && !item.use ? ' owned' : ''}${item.using ? ' using' : ''}${item.locked && !item.owned ? ' locked' : ''}">
+        <div class="shop-item${item.ultimate ? ' aurora' : ''}${item.owned && !item.use ? ' owned' : ''}${item.using ? ' using' : ''}${item.locked && !item.owned ? ' locked' : ''}">
           <div class="shop-icon">${item.icon}</div>
           <div class="shop-info">
-            <div class="shop-name">${item.name}</div>
+            <div class="shop-name">${item.ultimate ? '<small>Ultimate weapon</small>' : ''}${item.name}</div>
             <div class="shop-desc">${item.description}</div>
+            ${item.editCombo ? `<button class="edit-combo" data-edit-combo="${item.editCombo}">Edit combo</button>` : ''}
           </div>
-          <button data-index="${i}" class="buy${item.action || (item.owned && item.use && !item.using) ? ' action' : ''}${!item.action && !item.owned && (coins < item.price || item.locked) ? ' cant-afford' : ''}" ${item.owned && (!item.use || item.using) ? 'disabled' : ''}>
-            ${i < NUMBER_KEYS.length ? `<kbd>${i + 1}</kbd>` : ''}${button(item)}
-          </button>
+          ${buyButton(item, i)}
         </div>`,
         )
         .join('')}
@@ -161,6 +181,10 @@ export class Shop extends Entity {
     const hotKey = this.config.key && input.hit(this.config.key);
     if (!this.isOpen) {
       if (hotKey && !game.isUiOpen() && !game.player.dead && !document.body.classList.contains('title-open') && !document.body.classList.contains('in-cutscene')) this.open();
+      return;
+    }
+    if (this.editor) {
+      if (input.wasPressed('Escape') || input.hit('interact') || hotKey) this.editor.finish(false);
       return;
     }
     if (this.pendingBuy !== undefined) {

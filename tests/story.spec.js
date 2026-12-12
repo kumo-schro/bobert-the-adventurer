@@ -33,7 +33,8 @@ const ACTS = [
 ];
 
 // Checkpoints that aren't in an act: the intro (start.spec.js), and ones a chapter plays through.
-const LEFT_OUT = ['intro', 'merchant-quest', 'slime-fight', 'tower-top', 'charibdis-gate', 'charibdis'];
+// The Aurora practice shortcut has its own combat check in moves.spec.js.
+const LEFT_OUT = ['aurora', 'intro', 'merchant-quest', 'slime-fight', 'tower-top', 'charibdis-gate', 'charibdis'];
 
 ACTS.forEach((act, n) => {
   test(`act ${n + 1} (${act.cls}): ${act.checkpoints[0]} to ${act.checkpoints.at(-1)}`, async ({ page }) => {

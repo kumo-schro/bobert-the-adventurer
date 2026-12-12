@@ -3,6 +3,9 @@ import { test, expect, openGame, saveAndLoad } from './helpers.js';
 test('the Weapons tab lists each class and lets us change stats without losing them between pages', async ({ page }) => {
   await page.goto('/editor.html#/weapons');
   await expect(page.locator('.tab.active')).toHaveText('Weapons');
+  await page.locator('.aurora-links').getByText('Aurora Staff').click();
+  await expect(page.getByRole('link', { name: /Try at the windmill/ })).toHaveAttribute('href', /checkpoint=aurora&class=mage/);
+  await page.locator('.tab', { hasText: 'Weapons' }).click();
   for (const weapon of ['Book of Sparks', 'Open Hand', 'Bow', 'Wooden-Handled Sword']) {
     await page.locator('.grid td.name a', { hasText: weapon }).first().click();
     await expect(page.locator('.stats td.stat').first()).toBeVisible();
@@ -458,4 +461,132 @@ test('learn a combo on the cave path, come back for the late beat and earn one r
     return { resume, won, paid: paid > coins, replay, once, kick, needsCombo: yard.progress === 0 };
   });
   expect(end).toEqual({ resume: 1, won: true, paid: true, replay: true, once: true, kick: true, needsCombo: true });
+});
+
+test('arrange a combo in the bag, save it, and trade reach for damage on each swing', async ({ page }) => {
+  await openGame(page);
+  const bag = page.locator('.shop:not(.hidden)');
+  const press = action => page.evaluate(a => game.test.press(a), action);
+  const click = async selector => {
+    await bag.locator(selector).click();
+    await page.evaluate(() => game.test.frame());
+  };
+  await press('weapons');
+  await expect(bag.getByRole('button', { name: 'Edit combo' })).toBeVisible({ timeout: 3000 });
+  await click('[data-edit-combo]');
+  for (const [index, move] of ['thrust', 'sweep', 'slash'].entries()) {
+    await click(`[data-slot="${index}"]`);
+    await click(`[data-move="${move}"]`);
+  }
+  // The database can save new stats while this draft is open.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('gamedata', { detail: { changed: ['weapons'] } })));
+  await click('[data-combo-save]');
+  await expect(bag).toContainText('Thrust → Sweep → Slash');
+  await press('weapons');
+  await saveAndLoad(page);
+  const result = await page.evaluate(() => {
+    const p = game.player, t = game.test;
+    t.closeMenus();
+    t.teleport(-20, 30);
+    const strikes = p.moves.map(() => {
+      t.press('swing');
+      t.step(1, () => !!p.strike);
+      const pos = p.object3d.position;
+      const target = { radius: .5, object3d: { position: pos.clone() } };
+      // Check the actual edge of the hit area along the facing direction.
+      const heading = p.model.root.rotation.y;
+      let reach = 0;
+      while (reach < 30 && p.slashReaches(target)) {
+        reach += .05;
+        target.object3d.position.set(pos.x + reach * Math.sin(heading), pos.y, pos.z + reach * Math.cos(heading));
+      }
+      const hit = { name: p.move.name, damage: p.strike.damage, reach, finish: p.move.finisher };
+      t.step(2, () => !p.isAttacking);
+      return hit;
+    });
+    return { strikes, base: p.attackDamage };
+  });
+  const [long, normal, short] = result.strikes;
+  expect(result.strikes.map(m => m.name)).toEqual(['Thrust', 'Sweep', 'Slash']);
+  expect(long.reach).toBeGreaterThan(normal.reach);
+  expect(short.reach).toBeLessThan(normal.reach);
+  expect(long.damage).toBeLessThan(normal.damage);
+  expect(short.damage).toBeGreaterThan(normal.damage);
+  expect(normal.damage).toBe(result.base);
+  expect(short.finish).toBe(true);
+  await press('weapons');
+  await click('[data-edit-combo]');
+  await click('[data-combo-reset]');
+  await press('interact'); // leaving without saving discards the draft
+  await expect(bag).toContainText('Thrust → Sweep → Slash');
+  await click('[data-edit-combo]');
+  await click('[data-combo-reset]');
+  await click('[data-combo-save]');
+  await expect(bag).toContainText('Slash → Cut → Smash');
+});
+
+test('Aurora finishers work across classes and a last-tap counter still rings the blade', async ({ page }) => {
+  await openGame(page, { checkpoint: 'aurora' });
+  const run = await page.evaluate(async () => {
+    const { MagicBolt } = await import('/src/entities/MagicBolt.js');
+    const p = game.player, t = game.test;
+    t.closeMenus();
+    const finish = (cls, counter = false) => {
+      t.teleport(-20, 30);
+      p.setClass(cls);
+      if (counter) { p.giveShield(); p.setSubclass('knight'); }
+      const w = p.ownedWeapons.find(w => w.ultimate);
+      if (!w || !p.useWeapon(w.id)) return null;
+      t.step(5);
+      for (let i = 0; i < 2; i++) {
+        t.press('swing');
+        t.step(2, () => !p.isAttacking);
+      }
+      if (counter) {
+        t.hold('shield');
+        t.step(.08);
+        const pos = p.object3d.position;
+        const hit = p.takeDamage(game, 1, pos.x, pos.z + 1);
+        t.release('shield');
+        if (hit !== 'blocked') return { hit };
+        t.step(.55, () => p.stunTimer <= 0);
+      }
+      const earlier = new Set(game.entities);
+      t.press('swing');
+      const bolts = () => game.entities.filter(e => e instanceof MagicBolt && !earlier.has(e));
+      t.step(1, () => !!p.strike || bolts().length);
+      const rays = bolts();
+      const result = {
+        circle: p.move.arc === 180 && p.move.extend > 0,
+        counter: !!p.strike?.counter, rays: rays.length,
+        comet: rays.some(b => b.freeze > 0 && b.pierce), pierce: rays.every(b => b.pierce),
+        shared: new Set(rays.map(b => b.hit)).size === 1,
+      };
+      t.step(2);
+      return result;
+    };
+    const results = [finish('warrior'), finish('mage'), finish('monk'), finish('warrior', true)];
+    // The Sage's spirit bolt and comet arrive together. The other hit
+    // mustn't shorten the freeze to an ordinary flinch.
+    const { Slime } = await import('/src/entities/Slime.js');
+    p.setClass('monk');
+    p.setSubclass('sage');
+    t.teleport(-20, 30, { facing: 0 });
+    for (let i = 0; i < 2; i++) {
+      t.press('swing');
+      t.step(2, () => !p.isAttacking);
+    }
+    const foe = t.spawn(Slime, { distance: 6, health: 120 });
+    foe.chaseRange = 0;
+    t.press('swing');
+    t.step(1.1);
+    return [...results, foe.health < foe.maxHealth && foe.stunTimer > 0];
+  });
+  const [blade, staff, fists, counter, frozen] = run;
+  expect(blade?.circle).toBe(true);
+  expect(staff?.rays).toBeGreaterThan(3);
+  expect(staff?.pierce && staff.shared).toBe(true);
+  expect(fists?.comet).toBe(true);
+  expect.soft(counter).toMatchObject({ counter: true, circle: true });
+  expect(frozen, 'the spirit bolt left the ice intact').toBe(true);
 });

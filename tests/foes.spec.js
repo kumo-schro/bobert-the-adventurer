@@ -109,7 +109,8 @@ test('a slash hits a spider harder, and waiting for it to rest adds another bonu
       if (wait) {
         t.step(2, () => m.special && m.special.time < m.special.windup / 2);
         t.press('jump');
-        t.step(2, () => m.opportunity);
+        // Land first so the short slash can step into reach.
+        t.step(2, () => m.opportunity && game.player.onGround);
       }
       t.face(m.object3d.position.x, m.object3d.position.z);
       t.press('swing');
@@ -197,4 +198,136 @@ test('follow the warnings across a hill, dodge the panther’s tail and walk bet
   const last = encounters.pop();
   expect(encounters.filter(e => !e.warned || !e.learned || !e.rested || e.buried || !e.safe)).toEqual([]);
   expect(last.safe, 'stepping into the falling stones hurts').toBe(false);
+});
+
+test('monsters and bosses stay within reach while tired, back away, then attack again', async ({ page }) => {
+  await openGame(page);
+  const rounds = await page.evaluate(async () => {
+    const { Spider } = await import('/src/entities/Spider.js');
+    const { Slime } = await import('/src/entities/Slime.js');
+    const { test: t, player } = game;
+    t.teleport(-20, 30);
+    const p = player.object3d.position;
+    const fight = foe => {
+      player.godMode = true;
+      const pos = foe.object3d.position;
+      const range = () => Math.hypot(pos.x - p.x, pos.z - p.z);
+      if (!t.step(5, () => foe.rest > 0)) return { rested: false };
+      // Stand right against it. The first step away shouldn't count as a bite.
+      t.walkTo(pos.x, pos.z, { within: foe.radius + .45, seconds: .5 });
+      player.godMode = false;
+      const health = player.health;
+      const close = range();
+      const heldStill = foe.rest > 0 && t.step(4, () => foe.rest <= 0 || range() !== close) && foe.rest <= 0;
+      const fled = t.step(1, () => range() > close + .5);
+      const safe = player.health === health;
+      const attacked = t.step(8, () => foe.special);
+      game.remove(foe);
+      return { heldStill, fled, safe, attacked };
+    };
+    return [fight(t.spawn(Spider, { distance: 3 })), fight(game.add(Slime.boss({ x: p.x, z: p.z + 3 })))];
+  });
+  for (const round of rounds) expect.soft(round).toEqual({ heldStill: true, fled: true, safe: true, attacked: true });
+});
+
+test('a short retreat ends even during a hop or flight', async ({ page }) => {
+  await openGame(page);
+  const rounds = await page.evaluate(async () => {
+    const { SlimeKing } = await import('/src/entities/IsleBosses.js');
+    const { Wisp } = await import('/src/entities/Wisp.js');
+    const { DB } = await import('/src/data/db.js');
+    const { test: t, player } = game;
+    t.teleport(-20, 30);
+    player.godMode = true;
+    const p = player.object3d.position;
+    // End the retreat well before the slime touches down.
+    DB.monsters.all.stats.backOffTime.value = .25;
+    return [SlimeKing, Wisp].map(Kind => {
+      const foe = t.spawn(Kind, { at: { x: p.x, y: p.y + 1, z: p.z + 3 } });
+      const pos = foe.object3d.position;
+      const range = () => Math.hypot(pos.x - p.x, pos.z - p.z);
+      if (!t.step(4, () => foe.rest > 0)) throw new Error('No opening');
+      const start = range();
+      if (!t.step(4, () => foe.backOffTime <= 0)) throw new Error('Still retreating');
+      const end = range();
+      const inAir = foe.flying || !foe.onGround;
+      const drifted = t.step(.5, () => range() > end);
+      game.remove(foe);
+      return { retreated: end > start, inAir, drifted };
+    });
+  });
+  for (const round of rounds) expect.soft(round).toEqual({ retreated: true, inAir: true, drifted: false });
+});
+
+test('weaker knockback reduces both pushes and a zero-push sword leaves the foe in place', async ({ page }) => {
+  await openGame(page);
+  const result = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const { DB } = await import('/src/data/db.js');
+    const { test: t, player } = game;
+    const scale = DB.monsters.all.stats.knockbackScale;
+    const push = DB.weapons[player.weapon.id].stats.knockback;
+    const hit = (strength, weaponPush = 1) => {
+      scale.value = strength;
+      push.value = weaponPush;
+      t.teleport(-20, 30);
+      const foe = t.spawn(Slime, { distance: 2, health: 150 });
+      const start = foe.object3d.position.clone();
+      t.press('swing');
+      if (!t.step(1, () => foe.health < foe.maxHealth)) throw new Error('Missed the slime');
+      t.step(.15);
+      const travel = foe.object3d.position.distanceTo(start);
+      game.remove(foe);
+      t.step(1.5);
+      return travel;
+    };
+    const hurt = strength => {
+      scale.value = strength;
+      t.teleport(-20, 30);
+      const start = player.object3d.position.clone();
+      const hp = player.health;
+      const foe = t.spawn(Slime, { distance: 1 });
+      if (!t.step(1, () => player.health < hp)) throw new Error('Missed Bobert');
+      game.remove(foe);
+      t.step(2);
+      return player.object3d.position.distanceTo(start);
+    };
+    return { full: hit(1), light: hit(.5), none: hit(1, 0), hurt: hurt(1), lighter: hurt(.5) };
+  });
+  expect.soft(result.full).toBeGreaterThan(result.light);
+  expect.soft(result.light).toBeGreaterThan(0);
+  expect.soft(result.none).toBe(0);
+  expect.soft(result.hurt).toBeGreaterThan(result.lighter);
+  expect.soft(result.lighter).toBeGreaterThan(0);
+});
+
+test('Jackson and King Stuart leave room after both a regular attack and a rush', async ({ page }) => {
+  await openGame(page);
+  const rounds = await page.evaluate(async () => {
+    const { KingStuart } = await import('/src/entities/KingStuart.js');
+    const { DB } = await import('/src/data/db.js');
+    const { test: t, player } = game;
+    player.godMode = true;
+    DB.monsters.all.stats.phaseAt.value = 1; // start in stage two
+    const p = player.object3d.position;
+    return [at => game.quests.jacksonDuel.makeFighter(at), at => new KingStuart(at)].map(make => {
+      t.teleport(-20, 30);
+      const foe = game.add(make({ x: p.x, z: p.z + 3 }));
+      const pos = foe.object3d.position;
+      const range = () => Math.hypot(p.x - pos.x, p.z - pos.z);
+      t.step(5, () => foe.opening);
+      const regular = t.step(3, () => foe.backOffTime > 0 || foe.special) && foe.backOffTime > 0;
+      if (!t.step(5, () => foe.special) || !t.step(3, () => foe.rest > 0)) throw new Error('No rush');
+      // Catch up during the opening. Even at close range there should be
+      // room to breathe before he draws back his sword again.
+      t.walkTo(pos.x, pos.z, { within: foe.radius + .6, seconds: .6 });
+      const close = range();
+      t.step(3, () => foe.rest <= 0);
+      const rush = t.step(1, () => foe.state === 'windup' || range() > close + .5) && foe.state !== 'windup';
+      const next = t.step(5, () => foe.state === 'windup');
+      game.remove(foe);
+      return { regular, rush, next };
+    });
+  });
+  for (const round of rounds) expect.soft(round).toEqual({ regular: true, rush: true, next: true });
 });

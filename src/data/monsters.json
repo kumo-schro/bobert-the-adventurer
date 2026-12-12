@@ -27,6 +27,17 @@
         "help": "seconds. A monster that only hurts by touching you does its damage this often (this is also what its XP counts).",
         "timer": true
       },
+      "backOffTime": {
+        "label": "Back away after an attack for",
+        "value": 0.9,
+        "help": "Seconds. After resting, a moving monster backs away briefly before it comes after you again.",
+        "timer": true
+      },
+      "backOffSpeed": {
+        "label": "Top speed when backing away",
+        "value": 2.6,
+        "help": "Blocks per second. Slower monsters use their usual speed."
+      },
       "giveUpDistance": {
         "label": "Gives up chasing at",
         "value": 30,
@@ -51,6 +62,16 @@
         "label": "Bosses flinch from a hit for",
         "value": 0.1,
         "help": "seconds"
+      },
+      "knockbackScale": {
+        "label": "Knockback in both directions",
+        "value": 0.6,
+        "help": "Multiplies the sideways push from every hit and shield block, for you and for monsters. 1 gives the full push."
+      },
+      "shieldKnockback": {
+        "label": "Knockback from the Iron Shield",
+        "value": 9,
+        "help": "How hard the shield pushes a monster that hits it."
       },
       "bossKnockback": {
         "label": "Bosses get pushed back",

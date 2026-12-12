@@ -286,6 +286,10 @@ export class GiantCrab extends Monster {
     return this.state === 'stuck' && 'Claws stuck! Hit now!';
   }
 
+  get canRetreat() {
+    return this.awake && this.state === 'walk';
+  }
+
   get battleHint() {
     if (this.state === 'slamWind') return 'Claws up! Roll away';
     if (this.state === 'snapWind') return 'Snap! Get behind her';
@@ -320,7 +324,10 @@ export class GiantCrab extends Monster {
       case 'stuck':
       case 'snapWind':
         if (this.state === 'snapWind' && this.timer <= 0) this.snap(game, toPlayer);
-        else if (this.timer <= 0) this.state = 'walk';
+        else if (this.timer <= 0) {
+          this.state = 'walk';
+          this.startRetreat();
+        }
         return;
       default:
         break;
@@ -398,6 +405,7 @@ export class GiantCrab extends Monster {
 
   snap(game, toPlayer) {
     this.state = 'walk';
+    this.startRetreat();
     this.cooldown = attackTime(this.angry ? CLAWDIA.angrySnapCooldown : CLAWDIA.snapCooldown);
     game.sound?.play('swish', { volume: 0.9 });
     const player = game.player;

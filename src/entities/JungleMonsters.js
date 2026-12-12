@@ -578,6 +578,10 @@ export class OakFighter extends Monster {
     return this.charge < this.chargeTime / 2 && 'Charging! Hit now!';
   }
 
+  get canRetreat() {
+    return this.spinTimer <= 0;
+  }
+
   interrupt() {
     this.spinTimer = this.charge = 0;
   }
@@ -633,6 +637,7 @@ export class OakFighter extends Monster {
     if (this.spinTimer === 0) {
       this.wave = true;
       this.charge = 0;
+      this.startRetreat();
     } // start charging the next one
   }
 

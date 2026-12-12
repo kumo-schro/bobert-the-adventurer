@@ -3,17 +3,20 @@
 // the middle move, then tap again for the usual finisher.
 import { MOVES, STRIKES, CASTS, THRUST, LIFT, SIDE_KICK, PALM, FAN_CAST } from './swordMoves.js';
 
-const slash = { ...MOVES[0], name: 'Slash', kind: 'slash' };
-const back = { ...MOVES[1], name: 'Cut', kind: 'slash' };
+// Damage is measured in thirds of a health point. Sweep shares the slash
+// weakness and pose, but gets the weapon's unmodified reach and damage.
+const slash = { ...MOVES[0], name: 'Slash', kind: 'slash', bonus: 1, extend: -.45 };
+const back = { ...MOVES[1], name: 'Cut', kind: 'slash', bonus: 1, extend: -.45 };
 const chop = { ...MOVES[2], name: 'Smash', kind: 'smash', arc: 54 };
-const sweep = { ...slash, name: 'Sweep', arc: 128, duration: 0.55 };
-const wheel = { ...back, name: 'Whirl', kind: 'spin', arc: 180, turn: true, duration: 0.56 };
-const jab = { ...STRIKES[0], name: 'Jab', kind: 'thrust', arc: 52 };
+const sweep = { ...MOVES[0], name: 'Sweep', kind: 'slash', arc: 128, duration: 0.55 };
+const wheel = { ...MOVES[1], name: 'Whirl', kind: 'spin', arc: 180, turn: true, duration: 0.56 };
+const jab = { ...STRIKES[0], name: 'Jab', kind: 'thrust', arc: 52, extend: .5, bonus: -1 };
 const cross = { ...STRIKES[1], name: 'Cross', kind: 'smash', left: true };
 const kick = { ...STRIKES[2], name: 'Sweep kick', kind: 'kick', arc: 130 };
 const round = { ...kick, name: 'Roundhouse', arc: 180, turn: true };
-const stab = { ...THRUST, name: 'Jab', duration: 0.34, extend: 0.35 };
-const lance = { ...THRUST, name: 'Lunge', extend: 1.3, duration: 0.48 };
+const thrust = { ...THRUST, bonus: -1 };
+const stab = { ...thrust, name: 'Jab', duration: 0.34, extend: 0.35 };
+const lance = { ...thrust, name: 'Lunge', extend: 1.3, duration: 0.48 };
 const bolt = { ...CASTS[0], name: 'Bolt', kind: 'bolt' };
 const blast = { ...CASTS[2], name: 'Blast', kind: 'bolt' };
 const pierce = { ...bolt, name: 'Pierce', pierce: true };
@@ -27,21 +30,22 @@ const scatter = { ...spray, name: 'Flare', burst: true };
 
 export const COMBOS = {
   wooden: [slash, back, chop],
-  knight: [slash, THRUST, sweep],
+  knight: [slash, thrust, sweep],
   dagger: [stab, back, stab, lance],
   club: [LIFT, chop],
-  spear: [THRUST, sweep, lance],
+  spear: [thrust, sweep, lance],
   axe: [sweep, back, chop],
   katana: [back, slash, wheel],
   hammer: [chop, LIFT],
   thorn: [slash, LIFT, sweep],
   fang: [stab, slash, lance],
   dragon: [chop, back, wheel],
-  dream: [back, THRUST, wheel],
+  dream: [back, thrust, wheel],
   king: [sweep, LIFT, chop],
   sunblade: [slash, sweep, wheel],
-  frostbrand: [lance, THRUST, sweep],
+  frostbrand: [lance, thrust, sweep],
   stormhammer: [LIFT, sweep, chop],
+  auroraBlade: [thrust, sweep, slash],
 
   apprentice: [bolt, bolt, blast],
   wizard: [bolt, pierce, nova],
@@ -59,6 +63,7 @@ export const COMBOS = {
   sunfire: [fan, fan, beam],
   blizzard: [pierce, fan, wave],
   starfall: [pierce, pop, scatter],
+  auroraStaff: [fan, pop, beam],
 
   fists: [jab, cross, kick],
   tiger: [cross, jab, LIFT, SIDE_KICK],
@@ -76,17 +81,54 @@ export const COMBOS = {
   sunpalm: [cross, kick, PALM],
   frostkick: [kick, PALM, round],
   stormfist: [PALM, jab, LIFT],
+  auroraGauntlets: [PALM, SIDE_KICK, round],
 };
 
-function finisherFor(move, path) {
-  if (path === 'berserker') return wheel;
-  if (path === 'fire') return { ...move, ...spray };
-  return move;
+// The save stores stable keys, never translated labels, animation data or
+// damage values. Every weapon keeps its own length and signature moves.
+export const MOVE_BOOK = {
+  thrust, slash, sweep, back, chop, wheel, stab, lance, lift: LIFT,
+  jab, cross, kick, round, side: SIDE_KICK, palm: PALM,
+  bolt, blast, pierce, beam, fan, spray, wave, pop, nova, scatter,
+};
+const keys = new Map(Object.entries(MOVE_BOOK).map(([key, move]) => [move, key]));
+export const comboIds = moves => moves.map(m => keys.get(m));
+
+export function optionsFor(w) {
+  const basics = w.look.wrap ? [jab, cross, kick] : w.cover ? [bolt, pierce, fan] : [thrust, slash, sweep];
+  return [...new Set([...basics, ...COMBOS[w.id]])];
+}
+
+export function setCombo(player, w, ids) {
+  const defaults = COMBOS[w.id];
+  if (!Array.isArray(ids) || ids.length !== defaults.length || !player.ownsWeapon(w.id)) return;
+  const allowed = optionsFor(w);
+  const moves = ids.map(key => MOVE_BOOK[key]);
+  if (!moves.every(move => allowed.includes(move))) return;
+  if (moves.every((m, i) => m === defaults[i])) delete player.combos[w.id];
+  else player.combos[w.id] = moves;
+  if (player.weapon === w) player.resetCombat();
+}
+
+// This is also what the bag previews. The slot supplies the power, so
+// even a counter or a different closing move can ring the third bell.
+export function finisherFor(move, path, weapon) {
+  const finish = { ...move, finisher: true };
+  if (path === 'berserker') Object.assign(finish, { arc: 180, turn: true });
+  if (path === 'fire') finish.fan = true;
+  if (path === 'paladin') Object.assign(finish, { arc: 180, extend: (move.extend ?? 0) + 1.5, halo: true });
+  if (path === 'dragon') finish.wave = 'fire';
+  if (weapon.ultimate) {
+    finish.aurora = true;
+    if (weapon.id === 'auroraStaff') finish.pierce = true;
+    if (weapon.id === 'auroraBlade') Object.assign(finish, { arc: 180, turn: true, extend: (finish.extend ?? 0) + weapon.haloReach });
+  }
+  return finish;
 }
 
 export function weaponHint(w, player) {
-  const combo = COMBOS[w.id];
-  return combo.map((m, i) => (i === combo.length - 1 ? finisherFor(m, player?.subclass) : m).name).join(' → ');
+  const combo = player?.combos?.[w.id] ?? COMBOS[w.id];
+  return combo.map(m => m.name).join(' → ');
 }
 
 const HINTS = {
@@ -117,7 +159,7 @@ export function moveHint(player) {
 }
 
 const REACTIONS = {
-  knight: { ...lance, name: 'Riposte', kind: 'bash', pounce: true, counter: true },
+  knight: { ...lance, name: 'Riposte', kind: 'bash', bonus: 0, pounce: true, counter: true },
   turtle: { ...round, name: 'Shell kick', extend: 1, counter: true },
   rogue: { ...stab, name: 'Shadow strike', extend: 1.6, bonus: 2 },
   crane: { ...SIDE_KICK, name: 'Flying kick', pounce: true, finisher: true },
@@ -138,15 +180,14 @@ export function chooseMove(player, delayed, moving) {
   const path = player.subclass;
   const finisher = player.comboStep === player.moves.length - 1;
   const base = delayed ? alternate(player) : player.moves[player.comboStep];
-  const special = reaction(player);
-  if (special) return { finisher, ...special };
-  const move = { ...(finisher ? finisherFor(base, path) : base), finisher };
+  const selected = reaction(player) ?? base;
+  const move = finisher ? finisherFor(selected, path, player.weapon) : { finisher, ...selected };
   if (player.casts) {
+    // Moving a Blast to the first slot mustn't give three finishers.
+    move.big = finisher;
     if (path === 'frost') move.pierce = true;
     return move;
   }
-  if (path === 'paladin' && finisher) Object.assign(move, { arc: 180, extend: 1.5, halo: true });
-  if (path === 'dragon' && finisher) move.wave = 'fire';
   if (path === 'sage' && !moving) move.wave = 'spirit';
   if (path === 'tiger' && !player.comboStep) move.pounce = true;
   return move;
@@ -179,13 +220,13 @@ export function fieldAdvice(player, weak) {
   const moves = player.moves;
   const last = moves.length - 1;
   for (let i = 0; i <= last; i++) {
-    const move = i === last ? finisherFor(moves[i], player.subclass) : moves[i];
+    const move = i === last ? finisherFor(moves[i], player.subclass, player.weapon) : moves[i];
     if (weak.includes(move.kind)) {
       if (i === 0) return `Tap attack once. Your opening move, ${move.name}, hits a weak spot.`;
       return `Tap attack ${i + 1} times in a row to land ${move.name}.`;
     }
   }
-  const middle = last === 1 ? finisherFor(alternate(player), player.subclass) : alternate(player);
+  const middle = last === 1 ? finisherFor(alternate(player), player.subclass, player.weapon) : alternate(player);
   if (weak.includes(middle.kind)) return `Tap attack once. Wait for “${middle.name}”, then tap again.`;
   if (weak.includes('arrow') && player.hasBow) return 'Switch to your bow and shoot while the target is in front of you.';
   if (weak.includes('slam') && player.knowsSkyStrike) return 'Jump and tap attack in the air for a Sky Strike.';

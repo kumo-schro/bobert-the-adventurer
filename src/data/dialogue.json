@@ -3010,7 +3010,8 @@
     "when": "Returning to Tavi after beating The Hush.",
     "lines": [
       "Listen. The boats can hear us again. And up at the roost? One tiny snore.",
-      "The Hush left you a feather. Hold down jump as you fall and you'll float like she does."
+      "The Hush left you a feather. Hold down jump as you fall and you'll float like she does.",
+      "See those colors in the feather? That’s an aurora. I worked a little of its light into the gear in your bag. Try three quick taps. You’ll hear our bells!"
     ]
   },
   "quest.hush.complete": {
@@ -3019,7 +3020,8 @@
     "place": "Frostreach – Bellhaven",
     "when": "Speaking to Tavi after earning the feather.",
     "lines": [
-      "The bells are just loud enough now. Sometimes, after the last note, I hear a little hoot."
+      "The bells are just loud enough now. Sometimes, after the last note, I hear a little hoot.",
+      "Try a different class at the Hall. The same light makes a blade, a staff or a pair of gauntlets."
     ]
   },
   "chat.fenn": {

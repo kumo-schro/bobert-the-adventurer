@@ -1035,3 +1035,17 @@ button.danger:hover:not(:disabled) {
   border-color: var(--danger);
   color: var(--danger);
 }
+
+.aurora-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  background: linear-gradient(115deg, #30245d, #1c4a61);
+  color: #93ffe6;
+  border-radius: 14px;
+}
+.aurora-links a { color: white; font-weight: 800; }
+.aurora-links a:hover { text-decoration: underline; }

@@ -96,6 +96,10 @@ export class Kraken extends Monster {
     return this.slam?.landed && 'Arm down! Attack!';
   }
 
+  get canRetreat() {
+    return !this.slam;
+  }
+
   interrupt() {
     this.slam = null;
     this.slamCooldown = attackTime(S.slamCooldown);
@@ -181,6 +185,7 @@ export class Kraken extends Monster {
     if (s.timer < -0.5) {
       this.slam = null;
       this.slamCooldown = attackTime(S.slamCooldown);
+      this.startRetreat();
     }
   }
 

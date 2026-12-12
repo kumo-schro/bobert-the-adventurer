@@ -60,11 +60,17 @@ npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
 - **Mages** start with 3 health. Aim toward a foe to fire a bolt, then keep tapping for the book’s finishing spell. Watch the Magic button for the number of casts left before a rest. The Bookseller sells spell books and a ward for blocking. A mage who finds the conduit regenerates magic.
 - **Monks** start with 5 health. Chain punches and kicks, learn new techniques from the Mentor and block with the Iron Guard. A monk’s health comes back twice as fast.
 
-**Weapons and paths.** Each class has 16 weapons, books or techniques, with a distinct sequence of two to four attacks for each. Buy gear from the appropriate teacher, win trophies from bosses or visit the royal armory. The bag and the forge rack show each combo. Choose a path for free in Amberfall. Changing a path or class later costs 300 coins.
+**Weapons and paths.** Each class has 17 weapons, books or techniques, with a distinct sequence of two to four attacks for each. Buy gear from the appropriate teacher, win trophies from bosses or visit the royal armory. The bag and the forge rack show each combo. Choose a path for free in Amberfall. Changing a path or class later costs 300 coins.
 
 - A **warrior** can counter a block as a Knight, spin through a group as a Berserker, follow a blade hit with a volley as a Ranger, strike out of a roll as a Rogue or finish with a circle of light as a Paladin.
 - A **mage** can fan out flames, pierce a line of monsters with ice, direct two spirits, play a healing chord or chain lightning. Lightning gear gets stronger in rain and thunderstorms.
 - A **monk** can pounce as a Tiger, roll into a flying kick as a Crane, counter with a spinning kick as a Turtle, launch a Dragon fireball or send a spirit bolt by standing still as a Sage.
+
+**Make your own combo.** Press **B** or open **Pause → Weapons**. Choose **Edit combo**, pick a tap, then pick its move. You can repeat moves. **Save combo** keeps that order on this weapon in this adventure. **Reset** brings back the original order. Thrusts reach farther for ⅓ less damage. Slashes trade reach for ⅓ more damage. A sweep covers a wide arc at normal reach and damage. Wait a beat after the first tap to keep using your alternate attack.
+
+**Ultimate weapon.** Defeat The Hush in Frostreach and return to Tavi in Bellhaven. Open the bag to equip the Aurora gear. Three quick taps play the bell tune and unleash a different finisher for each class. The blade sweeps around you, the staff sends out five piercing rays and the gauntlets launch a freezing comet. Old adventures that finished Tavi’s quest already have all three.
+
+For a local practice run, try the [blade](http://localhost:5173/?checkpoint=aurora&class=warrior), [staff](http://localhost:5173/?checkpoint=aurora&class=mage) or [gauntlets](http://localhost:5173/?checkpoint=aurora&class=monk) at the windmill. The [Weapons database](http://localhost:5173/editor.html#/weapons) has shortcuts to all three forms.
 
 Weapon numbers live in `src/data/weapons.json`. Looks and availability are in `src/config.js`. Attacks and follow-ups are in `src/entities/combat.js`, with poses in `src/entities/swordMoves.js`. The local debug menu can grant every weapon. To jump to the Hall as a mage, open `?checkpoint=isle&class=mage`. Use `?checkpoint=fair` or `?checkpoint=frost` to test the later adventures.
 

@@ -99,6 +99,10 @@ export class KingStuart extends Monster {
     return this.state === 'rest' && 'Shield down! Hit now!';
   }
 
+  get canRetreat() {
+    return this.state === 'walk';
+  }
+
   get battleHint() {
     if (this.state === 'walk') return 'Spin or get behind his shield';
     return 'Sweep! Dodge behind him';
@@ -116,6 +120,7 @@ export class KingStuart extends Monster {
     this.timer -= dt;
     this.moving = 0;
     if (this.state === 'walk') {
+      if (this.backOffTime > 0) return; // a charge can end within sweep range
       if (this.enraged && this.chargeNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Shield charge! Step aside' })) {
         this.chargeNext = false;
         return;
@@ -158,6 +163,7 @@ export class KingStuart extends Monster {
       if (this.timer <= 0) {
         this.state = 'walk';
         this.timer = attackTime(S.sweepCooldown);
+        this.startRetreat();
       }
     }
   }

@@ -120,7 +120,7 @@ test('saving at a crystal, then Continue on the title screen, with a new sword i
     return { id: sword.id, name: sword.name };
   });
   // Take it out of the bag.
-  await page.locator('.shop:not(.hidden) .shop-item', { hasText: sword.name }).locator('button').click();
+  await page.locator('.shop:not(.hidden) .shop-item', { hasText: sword.name }).getByRole('button', { name: /Use$/ }).click();
   sword.inHand = await page.evaluate(() => {
     game.test.step(0.2);
     game.test.closeMenus();

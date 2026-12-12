@@ -31,6 +31,30 @@
       "added": "2026-12-11",
       "note": "Storm damage went from no weather change to 0 → −1 in dry weather or snow, 0 → +3 in rain and 0 → +5 in lightning. Rain now has a 1 in 4 chance each day and lightning has a 1 in 8 chance. Saving keeps the weather.",
       "done": "2026-12-11"
+    },
+    {
+      "id": 5,
+      "text": "make  it so you can choose the order of your combo thrusts do 1 less damage but reach farther slashes do 1 more but dont have good reach sweeps are normal",
+      "status": "done",
+      "added": "2026-12-12",
+      "note": "Editable combos went from 0 → 51. Open the bag, choose Edit combo and pick a move for each tap. Thrusts reach farther for −1 damage, slashes hit closer for +1 and sweeps stay at 0 extra. Each weapon remembers its order.",
+      "done": "2026-12-12"
+    },
+    {
+      "id": 6,
+      "text": "make monsters and bosses run away when they aren't attacking",
+      "status": "done",
+      "added": "2026-12-12",
+      "note": "After giving you a chance to hit them while they rest, moving monsters and bosses back away for 0 → 0.72 seconds at the current attack speed, then come back. A retreating monster can’t hurt you by bumping into you.",
+      "done": "2026-12-12"
+    },
+    {
+      "id": 7,
+      "text": "decrease knockback",
+      "status": "done",
+      "added": "2026-12-12",
+      "note": "Sideways knockback went from 100% → 60% for Bobert and enemies, including shield blocks. Set Push to 0 to keep a target in place without bouncing it.",
+      "done": "2026-12-12"
     }
   ]
 }

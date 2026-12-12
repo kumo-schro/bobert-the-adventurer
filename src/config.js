@@ -206,6 +206,11 @@ export const SWORDS = [
     id: 'stormhammer', icon: '⚡', royal: true,
     look: { kind: 'hammer', length: 1.0, wood: '#2f3f8f', metal: '#c9d3dd', glow: '#ffe14a' },
   },
+  {
+    id: 'auroraBlade', trophy: 'hush', from: 'Beat The Hush', icon: '🪽',
+    ultimate: 'Your last strike sweeps a full circle of northern lights.',
+    look: { aurora: true, kind: 'sword', length: 1.3, glow: '#63ffda' },
+  },
 ].map(weapon);
 
 // A mage's spell books: the same idea as SWORDS. A mage always carries a staff; the book they read
@@ -290,6 +295,12 @@ export const STAFFS = [
     colors: ['#fff3b0', '#9ad8ff', '#ffffff'],
     look: { top: 1.25, wood: '#1d1d4f', gem: '#fff3b0', size: 0.28, claw: true, goldGrip: true, ring: '#9ad8ff' },
   },
+  {
+    id: 'auroraStaff', trophy: 'hush', from: 'Beat The Hush', icon: '🌌', cover: '#38286e',
+    ultimate: 'Your last cast sends five piercing rays through the crowd.',
+    colors: ['#63ffda', '#bc97ff', '#ffcf63'],
+    look: { aurora: true, top: 1.1, wood: '#38286e', gem: '#63ffda', size: 0.2 },
+  },
 ].map(weapon);
 
 // A monk's techniques, taught by the Mentor: the same idea as SWORDS, but for fists and kicks.
@@ -321,6 +332,11 @@ export const TECHNIQUES = [
   { id: 'sunpalm', icon: '🌞', royal: true, look: { wrap: '#ffe9a8', band: '#ff8a1f', glow: '#ffb300', spikes: '#ff5a14' } },
   { id: 'frostkick', icon: '❄️', royal: true, look: { wrap: '#e8fbff', band: '#2f4f6b', glow: '#7ad8ff' } },
   { id: 'stormfist', icon: '⚡', royal: true, look: { wrap: '#2f3f8f', band: '#ffe14a', glow: '#ffe14a', spikes: '#ffffff' } },
+  {
+    id: 'auroraGauntlets', trophy: 'hush', from: 'Beat The Hush', icon: '🌠',
+    ultimate: 'Your last hit launches an ice comet. It freezes every ordinary foe in its path.',
+    look: { aurora: true, wrap: '#38286e', band: '#ffcf63', glow: '#63ffda' },
+  },
 ].map(weapon);
 
 // A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
