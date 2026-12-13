@@ -28,6 +28,7 @@ export class Particles extends Entity {
     this.mesh.count = 0;
     this.object3d.add(this.mesh);
     this.list = [];
+    this.free = []; // reused between showers, bounded by MAX
   }
 
   onAdd(game) {
@@ -42,28 +43,32 @@ export class Particles extends Entity {
     for (let i = 0; i < count && this.list.length < MAX; i++) {
       const angle = Math.random() * Math.PI * 2;
       const spread = speed * (0.4 + Math.random() * 0.6);
-      this.list.push({
-        pos: new THREE.Vector3().copy(position),
-        vel: new THREE.Vector3(
-          Math.cos(angle) * spread,
-          (0.5 + Math.random()) * speed * up,
-          Math.sin(angle) * spread,
-        ),
-        spin: new THREE.Euler(Math.random() * 3, Math.random() * 3, 0),
-        size: size * (0.7 + Math.random() * 0.6),
-        life: life * (0.7 + Math.random() * 0.6),
-        maxLife: life,
-        color: new THREE.Color(colors[Math.floor(Math.random() * colors.length)]),
-        gravity, floor,
-      });
+      const p = this.free.pop() ?? {
+        pos: new THREE.Vector3(), vel: new THREE.Vector3(), spin: new THREE.Euler(), color: new THREE.Color(),
+      };
+      p.pos.copy(position);
+      p.vel.set(Math.cos(angle) * spread, (0.5 + Math.random()) * speed * up, Math.sin(angle) * spread);
+      p.spin.set(Math.random() * 3, Math.random() * 3, 0);
+      p.size = size * (0.7 + Math.random() * 0.6);
+      p.life = life * (0.7 + Math.random() * 0.6);
+      p.color.set(colors[Math.floor(Math.random() * colors.length)]);
+      p.gravity = gravity;
+      p.floor = floor;
+      this.list.push(p);
     }
   }
 
   update(dt) {
     if (!this.list.length) return;
+    // Colors stay put until a new spark arrives or a gap needs filling.
+    let colorsChanged = this.list.length !== this.mesh.count;
     let n = 0;
     for (const p of this.list) {
-      if ((p.life -= dt) <= 0) continue;
+      if ((p.life -= dt) <= 0) {
+        this.free.push(p);
+        colorsChanged = true;
+        continue;
+      }
       this.list[n] = p;
       p.vel.y -= p.gravity * dt;
       p.pos.addScaledVector(p.vel, dt);
@@ -79,16 +84,19 @@ export class Particles extends Entity {
       const s = p.size * Math.min(1, p.life / 0.3); // shrink away at the end
       _matrix.compose(p.pos, _quat.setFromEuler(p.spin), _scale.set(s, s, s));
       this.mesh.setMatrixAt(n, _matrix);
-      this.mesh.setColorAt(n, p.color);
+      if (colorsChanged) this.mesh.setColorAt(n, p.color);
       n++;
     }
     this.list.length = this.mesh.count = n;
     this.mesh.visible = n > 0;
     if (!n) return;
-    for (const buffer of [this.mesh.instanceMatrix, this.mesh.instanceColor]) {
-      buffer.clearUpdateRanges();
-      buffer.addUpdateRange(0, n * buffer.itemSize);
-      buffer.needsUpdate = true;
-    }
+    upload(this.mesh.instanceMatrix, n);
+    if (colorsChanged) upload(this.mesh.instanceColor, n);
   }
+}
+
+function upload(buffer, n) {
+  buffer.clearUpdateRanges();
+  buffer.addUpdateRange(0, n * buffer.itemSize);
+  buffer.needsUpdate = true;
 }

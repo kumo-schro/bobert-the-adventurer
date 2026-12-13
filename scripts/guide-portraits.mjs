@@ -41,14 +41,14 @@ async function render() {
   const { FIELD_GUIDE } = await import('/src/data/fieldGuide.js');
   const { createCharacter } = await import('/src/models/character.js');
   const { LOOKS } = await import('/src/models/people.js');
-  const { reliefReady, reliefUniforms } = await import('/src/core/relief/ReliefMaterial.js');
+  const { initializeRelief, reliefUniforms } = await import('/src/core/relief/ReliefMaterial.js');
   const modules = [
     'Charibdis', 'DeepMonsters', 'DungeonMonsters', 'Eel', 'FireMonsters', 'FrostMonsters',
     'Gargoyle', 'IsleBosses', 'JacksonFighter', 'JungleMonsters', 'KingStuart', 'Kraken',
     'SeasonBoss', 'LavaMonster', 'NightBat', 'Shark', 'Slime', 'Spider', 'Thomage', 'Velizar', 'Wisp',
   ];
   const models = Object.assign({}, ...await Promise.all(modules.map(name => import('/src/entities/' + name + '.js'))));
-  await reliefReady;
+  await initializeRelief();
   reliefUniforms.uWaterY.value = -100; // No shoreline foam on models in the studio.
   const origin = { x: 0, y: 0, z: 0 };
   function master(look) {

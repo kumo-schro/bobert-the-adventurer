@@ -9,6 +9,35 @@ export function saveDisplay(key, value) {
   catch { /* still works for this session */ }
 }
 
+export const QUALITY = ['Auto', 'Smooth', 'Full'];
+
+export function displayQuality() {
+  const choice = new URLSearchParams(location.search).get('quality') ?? readDisplay('graphics', 'Auto');
+  return QUALITY.includes(choice) ? choice : 'Auto';
+}
+
+// Browser hints only choose a starting point. Auto measures real frame times from there.
+export function initialLevel(quality, lowPower) {
+  if (quality === 'Full') return 0;
+  if (quality === 'Smooth') return 2;
+  const relief = new URLSearchParams(location.search).get('relief');
+  if (lowPower || relief === 'low') return 3;
+  if (relief === 'high') return 0;
+  const { deviceMemory, hardwareConcurrency } = navigator;
+  return deviceMemory <= 4 || hardwareConcurrency <= 4 ? 2 : 0;
+}
+
+export function pixelRatio(quality, level) {
+  const maxPixels = quality === 'Full' ? 6e6 : [2.4e6, 1.65e6, 1.05e6, 720000, 480000][level];
+  return Math.min(devicePixelRatio, [1.5, 1.2, 1, 0.8, 0.65][level], Math.sqrt(maxPixels / Math.max(1, innerWidth * innerHeight)));
+}
+
+// Size the first drawing buffer to match Graphics, before the first resize or draw.
+export function initialPixelRatio(lowPower = false) {
+  const quality = displayQuality();
+  return pixelRatio(quality, initialLevel(quality, lowPower));
+}
+
 export class ScreenEffects {
   constructor(game) {
     this.game = game;

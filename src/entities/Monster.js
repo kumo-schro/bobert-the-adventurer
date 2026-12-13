@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { pushOut } from '../core/collision.js';
+import { ActorCollider, pushOut } from '../core/collision.js';
 import { part, mergeParts, disposeModel } from '../models/character.js';
 import { SEA, BUFFS, CRYSTALS, DROPS, LEVELING, COINS, HEART, healthText } from '../config.js';
 import { monsterId, monsterStats } from '../data/db.js';
@@ -157,7 +157,8 @@ export class Monster extends Entity {
     this.lastSwing = -1;
     this.aggro = false;
     this.provoked = false;
-    this.collider = { x, z, radius, isMonster: true };
+    this.collider = new ActorCollider(x, z, radius);
+    this.collider.isMonster = true;
 
     this.body = new THREE.Group();
     // Keep the topple separate from a monster's own posing and from its health bar.
@@ -382,24 +383,27 @@ export class Monster extends Entity {
   animate(_dt, _game) {}
 
   update(dt, game) {
-    this.healthBar.quaternion.copy(game.camera.quaternion);
-    if (game.isUiOpen()) return; // monsters wait politely while you read
+    if (this.healthBar.visible) this.healthBar.quaternion.copy(game.camera.quaternion);
 
     const pos = this.object3d.position;
     const player = game.player;
     const p = player.object3d.position;
     const dx = p.x - pos.x;
     const dz = p.z - pos.z;
-    const dist = Math.hypot(dx, dz) || 0.001;
-    this.object3d.visible = dist < ALL.drawDistance || !!this.boss; // (too far to see anyway: skip drawing it)
-    // Far away (another island, the Deep, the dream...)? Nothing to do until Bobert comes back.
-    if (dist > ALL.asleepDistance) {
+    const d2 = dx * dx + dz * dz;
+    this.object3d.visible = d2 < ALL.drawDistance ** 2 || !!this.boss;
+    const far = d2 > ALL.asleepDistance ** 2;
+    // Sleeping monsters on other islands need no menu checks or combat updates.
+    if (far && !this.special && !this.backOffTime && !this.provoked && !this.aggro && !this.whileFarAway) return;
+    if (game.isUiOpen()) return; // monsters wait politely while you read
+    if (far) {
       this.finishMove(false);
       this.backOffTime = 0;
       this.provoked = this.aggro = false;
       this.whileFarAway?.(game); // (a boss can settle down while you're gone)
       return;
     }
+    const dist = Math.sqrt(d2) || 0.001;
     const toPlayer = { x: dx / dist, z: dz / dist, dist, playerDown: player.dead };
     let steppedBack = false;
 
@@ -437,8 +441,7 @@ export class Monster extends Entity {
     // A collision or arena boundary can move us onto a different step.
     if (!this.flying && !this.aquatic) this.settleOnGround(game);
     this.special?.align();
-    this.collider.x = pos.x;
-    this.collider.z = pos.z;
+    this.collider.move(pos.x, pos.z, this.flying ? null : game.colliders);
 
     // Sword slashes (each swing counts once, and one swing can hit lots of monsters)
     const strike = player.strike;
@@ -497,7 +500,7 @@ export class Monster extends Entity {
     const nx = pos.x + this.velocity.x * dt * this.speedScale;
     const nz = pos.z + this.velocity.z * dt * this.speedScale;
     // Hills: a half-block step up is fine, a cliff isn't (just like for Bobert).
-    if (game.isWalkable(nx, nz, this.radius) && game.heightAt(nx, nz) <= pos.y + MONSTER_STEP_UP) {
+    if ((nx !== pos.x || nz !== pos.z) && game.isWalkable(nx, nz, this.radius) && game.heightAt(nx, nz) <= pos.y + MONSTER_STEP_UP) {
       pos.x = nx;
       pos.z = nz;
     }

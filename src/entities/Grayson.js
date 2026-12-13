@@ -42,9 +42,7 @@ export class Grayson extends Npc {
   swimAway(game) {
     this.state = 'idle';
     game.particles?.burst(this.object3d.position.clone().setY(this.object3d.position.y + 1), { count: 20, colors: ['#e8fbff', '#bfe6ff', '#ffffff'], speed: 3, size: 0.14, gravity: -4 });
-    this.object3d.visible = false;
-    this.hidden = true;
-    this.collider.x = this.collider.z = 1e6;
+    this.setHidden(true);
     this.away = GRAYSON.awaySeconds;
     // Next time he's somewhere else.
     if (this.spots.length > 1) this.spot = (this.spot + 1 + Math.floor(Math.random() * (this.spots.length - 1))) % this.spots.length;
@@ -55,10 +53,7 @@ export class Grayson extends Npc {
       const s = this.spots[this.spot];
       this.object3d.position.set(s.x, DEPTH, s.z);
       this.post = { x: s.x, z: s.z, facing: 0 };
-      this.collider.x = s.x;
-      this.collider.z = s.z;
-      this.object3d.visible = true;
-      this.hidden = false;
+      this.setHidden(false);
     }
     if (!this.hidden) super.update(dt, game);
   }

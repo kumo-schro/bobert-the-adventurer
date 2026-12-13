@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { pushOut } from '../core/collision.js';
+import { ActorCollider, pushOut } from '../core/collision.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { createCharacter, poseWalk, turnToward, mergeParts } from '../models/character.js';
 import { RENDER } from '../config.js';
@@ -95,11 +95,14 @@ export class Npc extends Entity {
     this.target = null;
     this.walkPhase = 0;
     this.stuckTimer = 0;
-    this.collider = { moving: true, x: position.x, z: position.z, radius: RADIUS, sound: false };
+    this.collider = new ActorCollider(position.x, position.z, RADIUS);
+    this.collider.moving = true;
+    this.collider.sound = false;
   }
 
   /** The quest this person is on right now (the first one not finished yet), or null. */
   get quest() {
+    if (this.quests.length < 2) return this.quests[0] ?? null;
     // (A quest waiting to be handed in comes first: an old save can have a later one ready before an earlier one is done.)
     return this.quests.find((q) => q.stage === 'turnIn') ?? this.quests.find((q) => q.stage !== 'complete') ?? this.quests.at(-1) ?? null;
   }
@@ -120,8 +123,7 @@ export class Npc extends Entity {
     this.hidden = hidden;
     this.object3d.visible = !hidden;
     const pos = this.object3d.position;
-    this.collider.x = hidden ? 1e6 : pos.x;
-    this.collider.z = hidden ? 1e6 : pos.z;
+    this.collider.move(hidden ? 1e6 : pos.x, hidden ? 1e6 : pos.z, this.game?.colliders);
   }
 
   talk(game) {
@@ -159,14 +161,13 @@ export class Npc extends Entity {
     const { x, z } = this.home;
     this.object3d.position.set(x, this.game.heightAt(x, z), z);
     this.object3d.visible = false;
-    this.collider.x = this.collider.z = 1e6; // out of the way
+    this.collider.move(1e6, 1e6, this.game.colliders); // out of the way
   }
 
   wakeUp() {
     this.asleep = false;
     this.object3d.visible = true;
-    this.collider.x = this.home.x;
-    this.collider.z = this.home.z;
+    this.collider.move(this.home.x, this.home.z, this.game.colliders);
     this.target = null;
     this.pauseTimer = 1 + Math.random() * 2;
   }
@@ -200,7 +201,7 @@ export class Npc extends Entity {
     const dz = tz - pos.z;
     const dist = Math.hypot(dx, dz);
     if (dist < 0.05) return dist;
-    const before = pos.clone();
+    const x = pos.x, y = pos.y, z = pos.z;
     const nx = pos.x + (dx / dist) * speed * dt;
     const nz = pos.z + (dz / dist) * speed * dt;
     // Up a gentle slope, but not up a cliff.
@@ -212,7 +213,8 @@ export class Npc extends Entity {
     pos.y = game.heightAt(pos.x, pos.z);
     turnToward(this.model, Math.atan2(dx, dz), dt);
     // Bumped into a house? Give up on this spot after a moment.
-    this.stuckTimer = pos.distanceTo(before) < speed * dt * 0.3 ? this.stuckTimer + dt : 0;
+    const movedSq = (pos.x - x) ** 2 + (pos.y - y) ** 2 + (pos.z - z) ** 2;
+    this.stuckTimer = movedSq < (speed * dt * 0.3) ** 2 ? this.stuckTimer + dt : 0;
     this.moving = speed;
     return dist;
   }
@@ -241,10 +243,7 @@ export class Npc extends Entity {
     if (distant && this.state !== 'talking' && !this.errand && (!this.post || Math.hypot(this.post.x - pos.x, this.post.z - pos.z) < 0.3)) {
       if (bedtime) this.goToSleep();
       this.pauseTimer = Math.max(0, this.pauseTimer - dt);
-      if (this.model.root.visible) {
-        this.model.root.visible = false;
-        for (const marker of Object.values(this.markers)) marker.visible = false;
-      }
+      this.object3d.visible = false;
       return;
     }
 
@@ -294,19 +293,13 @@ export class Npc extends Entity {
       }
     }
 
-    if (!this.asleep) {
-      this.collider.x = pos.x;
-      this.collider.z = pos.z;
-    }
+    if (!this.asleep) this.collider.move(pos.x, pos.z, game.colliders);
 
     // Far from the camera: skip drawing and posing them (each person is lots of little parts).
     const cam = game.camera.position;
     const far = cam.distanceToSquared(pos) > RENDER.npcDrawDistance ** 2;
-    this.model.root.visible = !far;
-    if (far) {
-      for (const marker of Object.values(this.markers)) marker.visible = false;
-      return;
-    }
+    this.object3d.visible = !far && !this.asleep && !this.hidden;
+    if (!this.object3d.visible) return;
 
     this.walkPhase += this.moving * dt * 1.6;
     poseWalk(this.model, this.walkPhase, this.moving > 0 ? 0.7 : 0);
@@ -315,8 +308,10 @@ export class Npc extends Entity {
 
     // Quest marker bobs and spins above their head.
     const symbol = this.state === 'talking' ? null : this.quest?.marker;
-    for (const [key, marker] of Object.entries(this.markers)) {
+    for (const key in this.markers) {
+      const marker = this.markers[key];
       marker.visible = key === symbol;
+      if (!marker.visible) continue;
       marker.position.y = 2.75 + Math.sin(game.elapsed * 3) * 0.12;
       marker.rotation.y += dt * 2;
     }

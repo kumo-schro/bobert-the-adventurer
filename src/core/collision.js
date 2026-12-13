@@ -1,7 +1,38 @@
 // Cache a coarse neighbourhood per patch of ground, in the original collision order.
-// Moving colliders stay in every list, so a walk or a sliding puzzle block needs no reindex.
 const TILE = 32;
 export const COLLISION_PADDING = 12;
+const REACH = TILE / 2 + COLLISION_PADDING;
+const DRIFT = 8;
+
+// Give an actor room to walk around an anchor before refreshing tile membership.
+// Sliding puzzle blocks move independently, so keep those few in every tile.
+export class ActorCollider {
+  constructor(x, z, radius) {
+    this.x = this.anchorX = x;
+    this.z = this.anchorZ = z;
+    this.radius = radius;
+  }
+
+  covers(tile, x = this.anchorX, z = this.anchorZ) {
+    const reach = REACH + this.radius + DRIFT;
+    return Math.abs(tile.x - x) <= reach && Math.abs(tile.z - z) <= reach;
+  }
+
+  move(x, z, colliders) {
+    this.x = x;
+    this.z = z;
+    if (Math.abs(x - this.anchorX) <= DRIFT && Math.abs(z - this.anchorZ) <= DRIFT) return;
+    if (colliders?.tiles) {
+      for (const [key, tile] of colliders.tiles) {
+        // Rebuild in insertion order on the next query, even if this was a teleport.
+        if (this.covers(tile) !== this.covers(tile, x, z)) colliders.tiles.delete(key);
+      }
+    }
+    this.anchorX = x;
+    this.anchorZ = z;
+  }
+}
+
 export class Colliders extends Array {
   static get [Symbol.species]() { return Array; }
 
@@ -21,24 +52,26 @@ export class Colliders extends Array {
     const ix = Math.floor(x / TILE);
     const iz = Math.floor(z / TILE);
     const key = ix * 100003 + iz;
-    let nearby = this.tiles.get(key);
-    if (!nearby) {
+    let tile = this.tiles.get(key);
+    if (!tile) {
       const cx = (ix + 0.5) * TILE;
       const cz = (iz + 0.5) * TILE;
-      const reach = TILE / 2 + COLLISION_PADDING;
-      nearby = [];
+      const nearby = [];
+      tile = { x: cx, z: cz, nearby };
       for (const c of this) {
-        if (c.isMonster || c.moving) nearby.push(c);
+        if (c instanceof ActorCollider) {
+          if (c.covers(tile)) nearby.push(c);
+        } else if (c.isMonster || c.moving) nearby.push(c);
         else {
           const at = c.isSolid ? c.center : c;
           const rx = c.gridReach ?? c.halfX ?? c.radius;
           const rz = c.gridReach ?? c.halfZ ?? c.radius;
-          if (!at || rx === undefined || Math.abs(at.x - cx) <= reach + rx && Math.abs(at.z - cz) <= reach + rz) nearby.push(c);
+          if (!at || rx === undefined || Math.abs(at.x - cx) <= REACH + rx && Math.abs(at.z - cz) <= REACH + rz) nearby.push(c);
         }
       }
-      this.tiles.set(key, nearby);
+      this.tiles.set(key, tile);
     }
-    return nearby;
+    return tile.nearby;
   }
 }
 
@@ -51,12 +84,12 @@ export class Colliders extends Array {
  * pushOut() moves a circle at `pos` (radius `radius`) so it no longer overlaps any of them.
  */
 export function pushOut(pos, radius, colliders, ignore = null) {
-  const skip = typeof ignore === 'function' ? ignore : (c) => c === ignore;
+  const skip = typeof ignore === 'function' ? ignore : null;
   const x = pos.x, z = pos.z;
   let list = radius < COLLISION_PADDING ? colliders.near?.(x, z) ?? colliders : colliders;
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
-    if (skip(c)) continue;
+    if (c === ignore || skip?.(c)) continue;
     if (c.isSolid) pushOutOfGrid(pos, radius, c);
     else if (c.halfX !== undefined) pushOutOfBox(pos, radius, c);
     else pushOutOfCircle(pos, radius, c);
@@ -125,7 +158,7 @@ export function colliderAt(x, z, colliders, skip = null) {
       if (c.isSolid(Math.floor(x), Math.floor(z))) return c;
     } else if (c.halfX !== undefined) {
       if (Math.abs(x - c.x) < c.halfX && Math.abs(z - c.z) < c.halfZ) return c;
-    } else if (Math.hypot(x - c.x, z - c.z) < c.radius) {
+    } else if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.radius ** 2) {
       return c;
     }
   }

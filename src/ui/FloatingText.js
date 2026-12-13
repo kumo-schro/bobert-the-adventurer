@@ -3,6 +3,7 @@ import { Entity } from '../core/Entity.js';
 
 const LIFE = { damage: 0.8, big: 1, perfect: 1.1, alert: 0.9, xp: 1.2, level: 1.8 };
 const _v = new THREE.Vector3();
+const size = new THREE.Vector2();
 
 /**
  * Little numbers and words that pop out of things in the world and float up: the damage a hit
@@ -29,22 +30,24 @@ export class FloatingText extends Entity {
     this.layer.append(el);
     // A little sideways scatter, so several hits in a row don't stack exactly.
     const drift = (Math.random() - 0.5) * 0.8;
-    this.items.push({ el, pos: position.clone().add(new THREE.Vector3(drift, 0, drift)), age: 0, life: LIFE[kind] ?? 0.8 });
-    if (this.items.length > 24) this.remove(this.items[0]);
-  }
-
-  remove(item) {
-    item.el.remove();
-    this.items = this.items.filter((i) => i !== item);
+    const pos = position.clone();
+    pos.x += drift;
+    pos.z += drift;
+    this.items.push({ el, pos, age: 0, life: LIFE[kind] ?? 0.8 });
+    if (this.items.length > 24) this.items.shift().el.remove();
   }
 
   update(dt, game) {
-    const w = this.layer.clientWidth;
-    const h = this.layer.clientHeight;
-    for (const item of [...this.items]) {
+    if (!this.items.length) return;
+    // The renderer already knows its CSS size, even when mobile browser bars
+    // shrink the canvas. Avoid a layout read after the HUD changed.
+    game.renderer.getSize(size);
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const item = this.items[i];
       item.age += dt;
       if (item.age >= item.life) {
-        this.remove(item);
+        item.el.remove();
+        this.items.splice(i, 1);
         continue;
       }
       const t = item.age / item.life;
@@ -54,7 +57,7 @@ export class FloatingText extends Entity {
       item.el.style.display = visible ? '' : 'none';
       if (!visible) continue;
       const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.6 : 1.2 - Math.min(0.2, (t - 0.15) * 0.5);
-      item.el.style.transform = `translate(${((_v.x + 1) / 2) * w}px, ${((1 - _v.y) / 2) * h}px) translate(-50%, -50%) scale(${pop})`;
+      item.el.style.transform = `translate(${(_v.x + 1) * size.x / 2}px, ${(1 - _v.y) * size.y / 2}px) translate(-50%, -50%) scale(${pop})`;
       item.el.style.opacity = t > 0.7 ? String(1 - (t - 0.7) / 0.3) : '1';
     }
   }

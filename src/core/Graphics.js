@@ -3,9 +3,9 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { RELIEF, reliefUniforms } from './relief/ReliefMaterial.js';
+import { RELIEF, reliefUniforms, ensureFullRelief } from './relief/ReliefMaterial.js';
 import { SKY } from '../config.js';
-import { readDisplay, saveDisplay } from './displaySettings.js';
+import { QUALITY, displayQuality, initialLevel, pixelRatio, saveDisplay } from './displaySettings.js';
 import { DreamInk } from './DreamInk.js';
 
 // How the world is drawn: the relief blocks' shared uniforms, the sky's light (an environment map
@@ -69,7 +69,6 @@ const FINAL = {
 
 // How much the sky's light (its reflections and soft light from every side) shows, by place.
 const ENV_INTENSITY = { normal: 0.5, dream: 0.5, under: 0.25, deep: 0.2, dungeon: 0.06, cave: 0.12, grotto: 0.18 };
-const QUALITY = ['Auto', 'Smooth', 'Full'];
 const LIGHT_POOL = 3; // how many of the world's little lights are on at once (the nearest)
 const HIDDEN_LAYER = 7; // where the world's own lights go (the camera only sees layer 0)
 const _p = new THREE.Vector3();
@@ -95,28 +94,27 @@ export class Graphics {
     reliefUniforms.uSunDirW.value.copy(SKY.sunDirection);
 
     this.halfFloat = !!renderer.extensions.has('EXT_color_buffer_float');
-    this.noEnv = !this.halfFloat || params.get('env') === '0';
-    this.setUpEnvironment();
+    this.noEnv = !this.halfFloat || params.get('env') === '0' || (game.lowPower && params.get('env') !== '1');
+    if (!this.noEnv) this.setUpEnvironment();
     // Bloom and the color grade: only with ?post=1 (they cost more than they add, on a laptop).
     if (this.halfFloat && !this.low && params.get('post') === '1') this.setUpPost();
     this.setUpLights();
     this.allowAdapt = !params.has('test') && params.get('relief') !== 'high';
-    const quality = params.get('quality') ?? readDisplay('graphics', 'Auto');
-    this.qualityLabel = QUALITY.includes(quality) ? quality : 'Auto';
-    this.setLevel(this.qualityLabel === 'Smooth' || (this.low && this.qualityLabel === 'Auto') ? 2 : 0);
+    this.qualityLabel = displayQuality();
+    this.setLevel(initialLevel(this.qualityLabel, this.low));
   }
 
   cycleQuality() {
     this.qualityLabel = QUALITY[(QUALITY.indexOf(this.qualityLabel) + 1) % QUALITY.length];
-    this.setLevel(this.qualityLabel === 'Smooth' ? 2 : this.low && this.qualityLabel === 'Auto' ? 2 : 0);
+    if (this.qualityLabel === 'Full') ensureFullRelief();
+    this.setLevel(initialLevel(this.qualityLabel, this.low));
     saveDisplay('graphics', this.qualityLabel);
   }
 
   updateResolution() {
     const renderer = this.game.renderer;
     // Budget actual pixels. A tablet with a huge pixel ratio can be slower than a desktop.
-    const maxPixels = this.qualityLabel === 'Full' ? 6e6 : [2.4e6, 1.65e6, 1.05e6, 720000][this.level];
-    const ratio = Math.min(devicePixelRatio, [1.5, 1.2, 1, 0.8][this.level], Math.sqrt(maxPixels / Math.max(1, innerWidth * innerHeight)));
+    const ratio = pixelRatio(this.qualityLabel, this.level);
     if (Math.abs(renderer.getPixelRatio() - ratio) > 0.01) {
       renderer.setPixelRatio(ratio);
       this.composer?.setPixelRatio(ratio);
@@ -127,31 +125,34 @@ export class Graphics {
 
   setLevel(level) {
     this.level = level;
-    this.watch = { wait: 2, elapsed: 0, frames: 0, fast: 0 };
+    this.watch = { wait: 0.75, elapsed: 0, frames: 0, fast: 0 };
     this.updateResolution();
+    this.game.lighting?.setShadowDetail(level);
     // These are uniforms. A change mid-fight doesn't compile a fresh set of shaders.
-    reliefUniforms.uPomFar.value = [RELIEF.pomFar, 15, 9, 0.1][level];
-    if (this.game.foliage) this.game.foliage.detail = [1, 0.88, 0.7, 0.55][level];
+    reliefUniforms.uPomFar.value = [RELIEF.pomFar, 15, 9, 0.1, 0.1][level];
+    if (this.game.foliage) this.game.foliage.detail = [1, 0.88, 0.68, 0.5, 0.4][level];
     this.skipPost = level >= 2;
   }
 
   /** Respond to sustained load, never to an isolated travel hitch or a background tab. */
   watchSpeed(dt) {
-    if (!this.allowAdapt || this.qualityLabel !== 'Auto' || dt <= 0 || dt > 0.25 ||
+    if (!this.allowAdapt || this.qualityLabel !== 'Auto' || dt <= 0 ||
         document.hidden || this.game.pauseMenu?.isOpen) return;
     const w = this.watch;
     if ((w.wait -= dt) > 0) return;
     w.frames++;
-    w.elapsed += dt;
-    if (w.elapsed < 2) return;
+    // A single long hitch barely changes the average. Repeated very slow frames
+    // still count, even when the machine can't manage four frames a second.
+    w.elapsed += Math.min(dt, 0.1);
+    if (w.elapsed < 1.25) return;
     const fps = w.frames / w.elapsed;
     w.frames = w.elapsed = 0;
-    if (fps < 48 && this.level < 3) {
-      this.setLevel(this.level + 1);
+    if ((fps < 48 && this.level < 3) || (fps < 30 && this.level === 3)) {
+      this.setLevel(this.level + (fps < 24 && this.level < 2 ? 2 : 1));
       return;
     }
     w.fast = fps > 57 ? w.fast + 1 : 0;
-    if (w.fast >= 7 && this.level > (this.low ? 2 : 0)) this.setLevel(this.level - 1);
+    if (w.fast >= 11 && this.level > (this.low ? 2 : 0)) this.setLevel(this.level - 1);
   }
 
   /**
@@ -266,13 +267,14 @@ export class Graphics {
   }
 
   updateEnvironment(dt) {
+    if (this.noEnv) return;
     const { sky, scene, underwater, cellar } = this.game;
     // Less of the sky's light down below (under the sea, in the cellar, down a dungeon).
     const cam = this.game.camera.position;
     const mode = cellar?.isInside(cam.x, cam.z, 4) ? 'dungeon' : underwater?.mode;
     scene.environmentIntensity = ENV_INTENSITY[mode] ?? ENV_INTENSITY.normal;
     this.envAge += dt;
-    if (!sky || this.envAge < 1.5 || this.noEnv) return;
+    if (!sky || this.envAge < 1.5) return;
     this.envAge = 0;
     const u = this.envUniforms;
     u.topColor.value.copy(sky.uniforms.topColor.value);
@@ -280,7 +282,7 @@ export class Graphics {
     u.horizonColor.value.copy(sky.uniforms.horizonColor.value);
     u.sunColor.value.copy(sky.uniforms.sunColor.value);
     u.groundColor.value.set('#4f6a45').multiplyScalar(0.25 + 0.75 * (this.game.dayNight?.daylight ?? 1));
-    const key = [u.topColor.value, u.horizonColor.value].map((c) => c.getHexString()).join() + (underwater?.mode ?? '');
+    const key = [u.topColor.value, u.horizonColor.value].map((c) => c.getHexString()).join();
     if (key === this.envKey) return;
     this.envKey = key;
     const old = this.envTarget;
@@ -341,6 +343,10 @@ export class Graphics {
         renderer.setRenderTarget(target);
         renderer.compileAsync(dream.object3d, camera, scene);
         renderer.compileAsync(player.object3d, camera, scene);
+        // The songbird and wisps at the portal use two more material variants.
+        const wisp = this.game.monsters.find(m => dream.contains(m.home.x, m.home.y, m.home.z));
+        if (wisp) renderer.compileAsync(wisp.object3d, camera, scene);
+        if (this.game.trail) renderer.compileAsync(this.game.trail.object3d, camera, scene);
       } finally {
         renderer.setRenderTarget(previous);
         target.dispose();
@@ -363,12 +369,16 @@ export class Graphics {
     reliefUniforms.uUnderwater.value = game.underwater?.under ? 1 : 0;
     this.updateEnvironment(dt);
     this.updateLights();
-    if (this.canWarmDream && game.player.visitedJungle && game.jungle.isInside(game.player.object3d.position.x, game.player.object3d.position.z, -3)) this.warmDream();
+    if (this.canWarmDream && (game.dreamPortal?.opened || game.player.visitedJungle &&
+        game.jungle.isInside(game.player.object3d.position.x, game.player.object3d.position.z, -3))) this.warmDream();
     if (game.underwater?.mode === 'dream') {
       // Up in the dream, the world is drawn a little like a comic book (core/DreamInk.js).
       this.dreamInk ??= new DreamInk(renderer);
       this.dreamInk.render(scene, camera);
-    } else if (this.composer && !this.skipPost) this.composer.render(dt);
+      return;
+    }
+    this.dreamInk?.releaseTarget();
+    if (this.composer && !this.skipPost) this.composer.render(dt);
     else renderer.render(scene, camera);
   }
 }

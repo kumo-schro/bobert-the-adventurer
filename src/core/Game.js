@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Colliders } from './collision.js';
 import { surfaces } from '../world/lush/surfaces.js';
 import { FrameMeter } from './FrameMeter.js';
-import { ScreenEffects } from './displaySettings.js';
+import { TerrainStream } from '../world/TerrainStream.js';
+import { ScreenEffects, initialPixelRatio } from './displaySettings.js';
 import { Input } from './Input.js';
 import { Graphics } from './Graphics.js';
 import { FOG } from '../config.js';
@@ -21,8 +22,6 @@ function nearLand(land, x, z, extra = 2) {
 export class Game {
   constructor(container) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -31,6 +30,9 @@ export class Game {
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     this.lowPower = /swiftshader|llvmpipe|software/i.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '');
 
+    this.renderer.setPixelRatio(initialPixelRatio(this.lowPower));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.terrainStream = new TerrainStream();
     surfaces.enabled = !this.lowPower;
     this.effects = new ScreenEffects(this);
     this.meter = new FrameMeter(this.renderer);
@@ -199,6 +201,7 @@ export class Game {
   render() {
     if (this.inn?.isOpen) return this.inn.draw(this.renderer);
     this.graphics ??= new Graphics(this);
+    this.terrainStream.prepare(this);
     this.foliage?.prepare(this);
     if (this.customizer?.isOpen) this.customizer.drawPortrait(this.graphics);
     else this.graphics.render();

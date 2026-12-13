@@ -100,6 +100,7 @@ export class DreamInk {
   constructor(renderer) {
     this.renderer = renderer;
     this.target = null;
+    this.size = new THREE.Vector2();
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         tColor: { value: null },
@@ -124,7 +125,7 @@ export class DreamInk {
 
   /** The picture the scene is drawn into (made the first time, and again when the window changes size). */
   ensureTarget() {
-    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const size = this.renderer.getDrawingBufferSize(this.size);
     if (this.target && this.target.width === size.x && this.target.height === size.y) return;
     this.target?.dispose();
     this.target = new THREE.WebGLRenderTarget(size.x, size.y, {
@@ -151,8 +152,19 @@ export class DreamInk {
     renderer.render(this.quadScene, this.quadCamera);
   }
 
+  // Keep the shader for another trip, but return the full-screen color and
+  // depth buffers to WebGL as soon as the player wakes up.
+  releaseTarget() {
+    if (!this.target) return;
+    this.target.dispose();
+    this.target = null;
+    this.material.uniforms.tColor.value = null;
+    this.material.uniforms.tDepth.value = null;
+  }
+
   dispose() {
-    this.target?.dispose();
+    this.releaseTarget();
+    this.quad.geometry.dispose();
     this.material.dispose();
   }
 }

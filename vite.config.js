@@ -46,7 +46,15 @@ function localRecommendations() {
 
 // Local saves go through gameDatabase. The built editor uses the protected Vercel API.
 export default defineConfig({
-  plugins: [localRecommendations(), gameDatabase(), playerDatabase()],
+  plugins: [localRecommendations(), gameDatabase(), playerDatabase(), {
+    // Fetch the live game settings alongside the JS, before db.js needs them.
+    name: 'preload-game-settings',
+    apply: 'build',
+    transformIndexHtml(_html, ctx) {
+      if (ctx.path !== '/index.html') return;
+      return [{ tag: 'link', attrs: { rel: 'preload', as: 'fetch', href: '/api/editor?view=game', crossorigin: 'anonymous' }, injectTo: 'head-prepend' }];
+    },
+  }],
   build: {
     chunkSizeWarningLimit: 950,
     rolldownOptions: {

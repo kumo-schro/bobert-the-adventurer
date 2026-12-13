@@ -370,9 +370,7 @@ class DuelQuest extends Quest {
     const { game } = this;
     const master = this.giver;
     this.fighter = game.add(this.makeFighter(master.object3d.position));
-    master.object3d.visible = false;
-    master.collider.x = master.collider.z = 1e6;
-    master.hidden = true;
+    master.setHidden(true);
     this.fighter.onDefeated = () => {
       this.endDuel();
       this.readyToTurnIn(this.duel.won);
@@ -383,9 +381,8 @@ class DuelQuest extends Quest {
 
   endDuel() {
     const master = this.giver;
-    master.hidden = false;
-    master.object3d.visible = true;
     if (this.fighter) master.object3d.position.copy(this.fighter.object3d.position);
+    master.setHidden(false);
   }
 
   /** Knocked out? The duel's off; talk to the master to try again. */

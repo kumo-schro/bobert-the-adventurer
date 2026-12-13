@@ -10,6 +10,7 @@ export const lush = {
   // xyz + radius of everyone standing in the grass (Bobert, monsters, people, chests, pickups)
   push: { value: Array.from({ length: PUSHERS }, () => new THREE.Vector4(0, -9999, 0, 0)) },
   grassFar: { value: 42 }, // grass fades out by this distance from the camera
+  grassDensity: { value: 1 }, // fraction of the ranked blades to keep up close
   leafFar: { value: 70 }, // ...and leaves by this one
   daylight: { value: 1 },
   waterLevel: { value: -0.4 },

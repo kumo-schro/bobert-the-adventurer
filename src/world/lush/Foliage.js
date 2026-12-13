@@ -200,7 +200,7 @@ export class Foliage extends Entity {
       for (let cx = c0x; cx <= c1x; cx++) {
         for (let cz = c0z; cz <= c1z; cz++) {
           const ch = surfaces.chunk(cx, cz);
-          if (!ch?.faces.length) continue;
+          if (!ch?.hasFaces) continue;
           const d = this.cellDistance(cx, cz, cam, true);
           if (d > far + 2) continue;
           const key = surfaces.key(cx, cz);
@@ -225,7 +225,7 @@ export class Foliage extends Entity {
       }
       for (const [key, cell] of this.cells) {
         const distance = this.cellDistance(cell.cx, cell.cz, cam, true);
-        if (distance > far + 14) this.dispose(key);
+        if (distance > far + 14 || !surfaces.chunk(cell.cx, cell.cz)?.hasFaces) this.dispose(key);
         else cell.group.visible = distance <= far + 2;
       }
     }
@@ -236,10 +236,11 @@ export class Foliage extends Entity {
     }
     // Draw only as many blades as can be seen from here (they're in rank order).
     const gf = lush.grassFar.value;
+    lush.grassDensity.value = this.detail;
     for (const cell of this.cells.values()) {
       if (!cell.grass) continue;
       const d = this.cellDistance(cell.cx, cell.cz, cam, false);
-      const f = Math.min(1, grassFraction(d, gf) + 0.065);
+      const f = Math.min(1, grassFraction(d, gf) * this.detail + 0.065);
       cell.grass.visible = d < gf;
       cell.grass.geometry.instanceCount = Math.ceil(cell.grass.userData.total * f);
     }
@@ -298,8 +299,11 @@ export class Foliage extends Entity {
     const r = rng(cx * 73856093 ^ cz * 19349663);
     const rb = rng(cx * 83492791 ^ cz * 2654435761); // (the blades' own, so the rest grows the same with or without them)
     const q = 0.88;
-    const faces = [ch.faces.a.subarray(0, ch.faces.length)];
-    const boxes = [ch.boxes.a.subarray(0, ch.boxes.length)];
+    const faces = [], boxes = [];
+    for (const layer of ch.layers.values()) {
+      faces.push(layer.faces.a.subarray(0, layer.faces.length));
+      boxes.push(layer.boxes.a.subarray(0, layer.boxes.length));
+    }
     const group = new THREE.Group();
     const cell = { cx, cz, group, sig, grassy, grass: null, top: -Infinity };
     this.cells.set(key, cell);
@@ -367,9 +371,11 @@ export class Foliage extends Entity {
       const rank = rb();
       const b = blades[Math.min(15, Math.floor(rank * 16))];
       b.pos.push(x, y, z);
-      b.shape.push(rb() * Math.PI * 2, h, w, rank);
-      b.lean.push(lx, lz, bend);
-      b.color.push(col.r, col.g, col.b);
+      // Keep exact world positions, pack bounded local values into normalized
+      // integers. The shader unpacks yaw, height and lean (26 bytes vs 52).
+      b.shape.push(Math.round(rb() * 65535), Math.round(h * 32767.5), Math.round(w * 65535), Math.round(rank * 65535));
+      b.lean.push(Math.round(lx * 63.5), Math.round(lz * 63.5), Math.round(bend * 127));
+      b.color.push(Math.round(Math.min(1, col.r) * 255), Math.round(Math.min(1, col.g) * 255), Math.round(Math.min(1, col.b) * 255));
     };
     const flower = (x, y, z, h, color, big = 1) => {
       const tx = x + (r() - 0.5) * 0.08;
@@ -527,9 +533,9 @@ export class Foliage extends Entity {
     for (const b of blades) total += b.pos.length / 3;
     if (total > 0) {
       const pos = new Float32Array(total * 3);
-      const shape = new Float32Array(total * 4);
-      const lean = new Float32Array(total * 3);
-      const color = new Float32Array(total * 3);
+      const shape = new Uint16Array(total * 4);
+      const lean = new Int8Array(total * 3);
+      const color = new Uint8Array(total * 3);
       let o = 0;
       let lo = Infinity, hi = -Infinity;
       for (const b of blades) {

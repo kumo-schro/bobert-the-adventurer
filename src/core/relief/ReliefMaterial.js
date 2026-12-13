@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LAYERS, L, N } from './layers.js';
+import { displayQuality, initialLevel } from '../displaySettings.js';
 import { lush } from '../../world/lush/uniforms.js';
 
 // "Relief blocks": every block keeps its size and its color, but its faces become real surfaces.
@@ -54,29 +55,35 @@ export const reliefUniforms = {
 
 // ---- the bake (in a worker, while the world is built) ----------------------------------------
 let readyResolve;
-export const reliefReady = new Promise((r) => (readyResolve = r));
+const reliefReady = new Promise((r) => (readyResolve = r));
 
-function useBake({ A, B, ref }) {
+let requestedSize = 0;
+function useBake({ A, B, ref, size }) {
+  if (size !== requestedSize) return;
   const make = (data, srgb) => {
-    const t = new THREE.DataArrayTexture(data, N, N, LAYER_COUNT);
+    const t = new THREE.DataArrayTexture(data, size, size, LAYER_COUNT);
     t.format = THREE.RGBAFormat;
     t.type = THREE.UnsignedByteType;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = 8;
+    t.anisotropy = size < N ? 2 : 8;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.needsUpdate = true;
     return t;
   };
+  reliefUniforms.tReliefA.value.dispose();
+  reliefUniforms.tReliefB.value.dispose();
   reliefUniforms.tReliefA.value = make(A, false);
   reliefUniforms.tReliefB.value = make(B, true);
   reliefUniforms.uReliefRef.value.forEach((v, i) => v.set(ref[i * 4], ref[i * 4 + 1], ref[i * 4 + 2], ref[i * 4 + 3]));
   readyResolve();
 }
 
-function startBake() {
+function startBake(size) {
+  requestedSize = size;
+  const fallback = () => import('./bake.js').then(({ bakeLayers }) => useBake(bakeLayers(size)));
   if (typeof Worker !== 'undefined') {
     try {
       const worker = new Worker(new URL('./bakeWorker.js', import.meta.url), { type: 'module' });
@@ -84,15 +91,31 @@ function startBake() {
         useBake(e.data);
         worker.terminate();
       };
-      worker.onerror = () => import('./bake.js').then(({ bakeLayers }) => useBake(bakeLayers()));
+      worker.onerror = () => {
+        worker.terminate();
+        fallback();
+      };
+      worker.postMessage(size);
       return;
     } catch {
       // no module workers: bake here instead
     }
   }
-  import('./bake.js').then(({ bakeLayers }) => useBake(bakeLayers()));
+  fallback();
 }
-startBake();
+
+// Wait until the renderer knows whether WebGL is running in software. Importing
+// the model library alone (for instance, in the editor) needn't start a worker.
+export function initializeRelief(lowPower = false) {
+  if (!requestedSize) startBake(initialLevel(displayQuality(), lowPower) >= 2 ? N / 2 : N);
+  return reliefReady;
+}
+
+// Full can be selected mid-adventure. Keep drawing the smaller textures while the
+// worker prepares the larger ones, then swap without a shader recompile.
+export function ensureFullRelief() {
+  if (requestedSize < N) startBake(N);
+}
 
 // ---- shader ----------------------------------------------------------------------------------
 
@@ -278,7 +301,8 @@ const FRAGMENT_MAIN = /* glsl */ `
   if (abs(rL - ${L.grassSide}.0) < 0.5) rUv.y = min(vRFace.y - vRHalf.y, -0.004) + 1.0;
   rUv0 = rUv;
   vec2 rDx = dFdx(rUv * rLI.x), rDy = dFdy(rUv * rLI.x);
-  rLod = 0.5 * log2(max(max(dot(rDx, rDx), dot(rDy, rDy)) * ${N * N}.0, 1e-8));
+  float rSize = float(textureSize(tReliefA, 0).x);
+  rLod = 0.5 * log2(max(max(dot(rDx, rDx), dot(rDy, rDy)) * rSize * rSize, 1e-8));
 
   float rDepth = rLI.y;
   vec2 rP = rUv;

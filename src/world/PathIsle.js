@@ -117,7 +117,8 @@ export class PathIsle extends Entity {
     this.center = { x, z };
     this.radius = radius;
     this.noise = createNoise2D(SEED + 171);
-    this.rng = createRng(SEED + 171);
+    // Original post-terrain RNG state. Streaming must never move trees or treasure in older saves.
+    this.rng = createRng(2211595766);
     // Long headlands (none to the south, where you land).
     this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
       { angle: 0.35, width: 0.3, length: 26 },
@@ -297,7 +298,8 @@ export class PathIsle extends Entity {
   onAdd(game) {
     game.lands.push(this);
     game.pathIsle = this;
-    this.buildGround();
+    game.terrainStream.add(this, SEED + 171,
+      (x, z, depth) => depth < 5 ? SAND : this.roadDistance(x, z) < PATH ? COBBLE[0] : GRASS[0]);
     this.buildHall(game);
     this.buildShrines(game);
     for (const v of this.villages) game.add(v);
@@ -397,16 +399,15 @@ export class PathIsle extends Entity {
     this.updateQuest(game);
   }
 
-  buildGround() {
-    const { rng } = this;
+  buildGround(group, tile, rng) {
+    const { x: x0, z: z0, size } = tile;
     const grass = new VoxelBuilder();
     const sand = new VoxelBuilder();
     const stone = new VoxelBuilder();
     const slopes = { top: grass, ...slopeBuilders() };
     const { x: X, z: Z } = this.center;
-    const reach = this.radius + 46;
-    for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
-      for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
+    for (let ix = x0 - 1; ix <= x0 + size; ix++) {
+      for (let iz = z0 - 1; iz <= z0 + size; iz++) {
         const x = ix + 0.5;
         const z = iz + 0.5;
         const d = Math.hypot(x - X, z - Z);
@@ -425,11 +426,11 @@ export class PathIsle extends Entity {
         }
       }
     }
-    this.object3d.add(
-      grass.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: grassMaterial }),
-      sand.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: sandMaterial }),
-      stone.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: stoneMaterial }),
-      ...slopeMeshes(slopes),
+    group.add(
+      grass.build({ merge: true, cullBottom: true, tile, chunk: size, castShadow: false, material: grassMaterial }),
+      sand.build({ merge: true, cullBottom: true, tile, chunk: size, castShadow: false, material: sandMaterial }),
+      stone.build({ merge: true, cullBottom: true, tile, chunk: size, castShadow: false, material: stoneMaterial }),
+      ...slopeMeshes(slopes, tile),
     );
   }
 

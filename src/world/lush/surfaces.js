@@ -35,16 +35,36 @@ class Floats {
     }
     for (let i = 0; i < v.length; i++) this.a[this.length++] = v[i];
   }
+  trim() {
+    if (this.a.length > 256 && this.length < this.a.length * 0.75) this.a = this.a.slice(0, this.length);
+  }
 }
 
 class Chunk {
   constructor(cx, cz) {
     this.cx = cx;
     this.cz = cz;
-    this.boxes = new Floats(); // x0 y0 z0 x1 y1 z1
-    this.faces = new Floats(); // kind, face (0..5), x y z (box center), sx sy sz, r g b  (11 each)
-    this.surf = new Float32Array(CHUNK * CHUNK).fill(-Infinity); // highest ground-ish top face per cell
+    this.layers = new Map(); // static scenery and each streamed terrain tile can be released separately
     this.version = 0;
+  }
+
+  layer(tile) {
+    let data = this.layers.get(tile);
+    if (!data) {
+      data = {
+        boxes: new Floats(), // x0 y0 z0 x1 y1 z1
+        faces: new Floats(), // kind, face (0..5), x y z, sx sy sz, r g b
+        surf: null, // highest ground-ish top per cell, only for layers that have ground
+      };
+      this.layers.set(tile, data);
+      tile?.add(this);
+    }
+    return data;
+  }
+
+  get hasFaces() {
+    for (const layer of this.layers.values()) if (layer.faces.length) return true;
+    return false;
   }
 }
 
@@ -59,8 +79,30 @@ class Surfaces {
   constructor() {
     this.chunks = new Map();
     this.pending = [];
+    this.registered = new WeakSet();
+    this.tile = null;
     this.version = 0; // goes up whenever anything new lands (the foliage rebuilds what changed)
     this.enabled = true;
+  }
+
+  // The terrain builder groups synchronous mesh registrations into one disposable tile.
+  // Meshes may join the scene later, or be evicted before their first frame.
+  beginTile() {
+    this.tile = new Set();
+  }
+
+  endTile() {
+    const tile = this.tile;
+    this.tile = null;
+    return () => {
+      if (this.pending.length) this.pending = this.pending.filter(p => p.tile !== tile);
+      for (const c of tile) {
+        c.layers.delete(tile);
+        if (!c.layers.size) this.chunks.delete(this.key(c.cx, c.cz));
+      }
+      this.invalidate(tile, tile);
+      tile.clear();
+    };
   }
 
   key(cx, cz) {
@@ -79,10 +121,11 @@ class Surfaces {
    * into this mesh), `visible(i, face)`, and the foliage kind of its material.
    */
   addMerged(mesh, items, list, visible, kind) {
-    if (!this.enabled) return;
+    if (!this.enabled || this.registered.has(mesh)) return;
+    this.registered.add(mesh);
     const boxes = new Float32Array(list.length * 6);
     let nb = 0;
-    const faces = [];
+    const faces = new Floats(GROUNDISH.has(kind) ? list.length * 11 : 64);
     for (const i of list) {
       const v = items[i];
       if (v.rotation) continue;
@@ -102,18 +145,30 @@ class Surfaces {
         faces.push(kind, f, v.x, v.y, v.z, v.sx, v.sy, v.sz, _c.r, _c.g, _c.b);
       }
     }
-    this.pending.push({ mesh, boxes: boxes.subarray(0, nb), faces: new Float32Array(faces) });
+    this.pending.push({ mesh, tile: this.tile, boxes: boxes.subarray(0, nb), faces: faces.a.subarray(0, faces.length) });
   }
 
-  touch(c) {
-    c.version++;
-    this.version++;
+  invalidate(touched, changedGround) {
+    if (!touched.size) return;
+    // Grass leans over ledges, and ferns can land across a patch boundary.
+    // Recheck existing neighbours when a late tile fills or uncovers those cells.
+    const version = ++this.version;
+    for (const c of touched) c.version = version;
+    for (const c of changedGround) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          const near = this.chunk(c.cx + dx, c.cz + dz);
+          if (near) near.version = version;
+        }
+      }
+    }
   }
 
   /** Put every pending mesh that's now in the scene into the chunks (in world coordinates). */
   resolve(scene) {
     if (!this.pending.length) return;
     const still = [];
+    const touched = new Set(), changedGround = new Set();
     for (const p of this.pending) {
       let o = p.mesh;
       while (o.parent) o = o.parent;
@@ -122,16 +177,22 @@ class Surfaces {
         continue;
       }
       p.mesh.updateWorldMatrix(true, false);
-      this.place(p, p.mesh.matrixWorld);
+      this.place(p, p.mesh.matrixWorld, touched, changedGround);
     }
     this.pending = still;
+    for (const c of touched) {
+      for (const layer of c.layers.values()) {
+        layer.boxes.trim();
+        layer.faces.trim();
+      }
+    }
+    this.invalidate(touched, changedGround);
   }
 
-  place({ boxes, faces }, matrix) {
+  place({ boxes, faces, tile }, matrix, touched, changedGround) {
     const identity = isIdentity(matrix);
     _m.copy(matrix);
     if (!identity) _rotation.extractRotation(matrix);
-    const touched = new Set();
     const b = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < boxes.length; i += 6) {
       for (let k = 0; k < 6; k++) b[k] = boxes[i + k];
@@ -144,7 +205,7 @@ class Surfaces {
       for (let cx = cx0; cx <= cx1; cx++) {
         for (let cz = cz0; cz <= cz1; cz++) {
           const c = this.chunk(cx, cz, true);
-          c.boxes.push(b[0], b[1], b[2], b[3], b[4], b[5]);
+          c.layer(tile).boxes.push(b[0], b[1], b[2], b[3], b[4], b[5]);
           touched.add(c);
         }
       }
@@ -167,7 +228,7 @@ class Surfaces {
         sz = Math.abs(s.z);
       }
       const c = this.chunk(Math.floor(_v.x / CHUNK), Math.floor(_v.z / CHUNK), true);
-      if (kind === KIND.LEAVES || kind === KIND.BARK || kind === KIND.GRASS || kind === KIND.SAND || kind === KIND.ASH) c.faces.push(kind, f, _v.x, _v.y, _v.z, sx, sy, sz, faces[i + 8], faces[i + 9], faces[i + 10]);
+      if (kind === KIND.LEAVES || kind === KIND.BARK || kind === KIND.GRASS || kind === KIND.SAND || kind === KIND.ASH) c.layer(tile).faces.push(kind, f, _v.x, _v.y, _v.z, sx, sy, sz, faces[i + 8], faces[i + 9], faces[i + 10]);
       touched.add(c);
       if (f === 2 && GROUNDISH.has(kind)) {
         // The top of the ground in each cell it covers.
@@ -176,13 +237,17 @@ class Surfaces {
           for (let z = Math.floor(_v.z - sz / 2 + 0.01); z < _v.z + sz / 2 - 0.01; z++) {
             const cc = this.chunk(Math.floor(x / CHUNK), Math.floor(z / CHUNK), true);
             const k = (x - cc.cx * CHUNK) + (z - cc.cz * CHUNK) * CHUNK;
-            if (top > cc.surf[k]) cc.surf[k] = top;
+            const layer = cc.layer(tile);
+            const surf = layer.surf ??= new Float32Array(CHUNK * CHUNK).fill(-Infinity);
+            if (top > surf[k]) {
+              surf[k] = top;
+              changedGround.add(cc);
+            }
             touched.add(cc);
           }
         }
       }
     }
-    for (const c of touched) this.touch(c);
   }
 
   /** Top of the ground in the cell at (x, z) (-Infinity if nothing's there). */
@@ -191,7 +256,10 @@ class Surfaces {
     const iz = Math.floor(z);
     const c = this.chunk(Math.floor(ix / CHUNK), Math.floor(iz / CHUNK));
     if (!c) return -Infinity;
-    return c.surf[(ix - c.cx * CHUNK) + (iz - c.cz * CHUNK) * CHUNK];
+    const k = ix - c.cx * CHUNK + (iz - c.cz * CHUNK) * CHUNK;
+    let top = -Infinity;
+    for (const layer of c.layers.values()) if (layer.surf) top = Math.max(top, layer.surf[k]);
+    return top;
   }
 }
 

@@ -25,6 +25,7 @@ export const grassMaterial = (() => {
     sh.uniforms.uWindStrength = lush.windStrength;
     sh.uniforms.uPush = lush.push;
     sh.uniforms.uFar = lush.grassFar;
+    sh.uniforms.uDensity = lush.grassDensity;
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
@@ -32,6 +33,7 @@ export const grassMaterial = (() => {
 ${WIND_GLSL}
 uniform vec4 uPush[${PUSHERS}];
 uniform float uFar;
+uniform float uDensity;
 attribute vec3 iPos;
 attribute vec4 iShape; // yaw, height, width, rank
 attribute vec3 iLean;  // lean x, z, and how much it can bend (1 grass, 0.3 stiff tufts)
@@ -44,18 +46,18 @@ varying vec3 vBladeColor;`,
         `
   float t = position.y;
   vec3 root = iPos;
-  float h = iShape.y;
+  float h = iShape.y * 2.0;
   float w = iShape.z;
   // Fewer (but wider) blades further away, then none.
   float dist = distance(cameraPosition, root);
   float nearD = uFar * 0.3;
   float frac = dist < nearD ? 1.0 : pow(nearD / dist, 1.6);
-  frac *= clamp((uFar - dist) / (uFar * 0.2), 0.0, 1.0);
+  frac *= uDensity * clamp((uFar - dist) / (uFar * 0.2), 0.0, 1.0);
   float show = clamp((frac - iShape.w) / 0.12, 0.0, 1.0);
   h *= show;
   w *= mix(1.0, 2.4, 1.0 - frac) * step(0.001, show);
   // Lean: its own, plus the wind, plus anyone standing nearby pushing it aside.
-  vec2 lean = iLean.xy;
+  vec2 lean = iLean.xy * 2.0;
   float gust = lushGust(root.xz);
   float flick = sin(uTime * 3.3 + iShape.w * 61.0 + root.x * 1.3) * 0.5 + 0.5;
   lean += uWindDir * (0.12 + 0.42 * gust + 0.1 * flick * gust) * uWindStrength * iLean.z;
@@ -70,7 +72,8 @@ varying vec3 vBladeColor;`,
     h *= 1.0 - 0.55 * k;
   }
   float l2 = min(dot(lean, lean), 1.6);
-  vec2 fy = vec2(cos(iShape.x), sin(iShape.x));
+  float yaw = iShape.x * 6.2831853;
+  vec2 fy = vec2(cos(yaw), sin(yaw));
   vec3 across = vec3(-fy.y, 0.0, fy.x);
   vec3 leanV = vec3(lean.x, 0.0, lean.y);
   vec3 bladeP = root + across * position.x * w + vec3(0.0, t * h * (1.0 - 0.42 * l2 * t), 0.0) + leanV * h * t * t;
@@ -115,9 +118,9 @@ export function grassMesh({ pos, shape, lean, color }, bounds) {
   g.setAttribute('position', blade.getAttribute('position').clone());
   g.setAttribute('normal', blade.getAttribute('normal').clone());
   g.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 3));
-  g.setAttribute('iShape', new THREE.InstancedBufferAttribute(shape, 4));
-  g.setAttribute('iLean', new THREE.InstancedBufferAttribute(lean, 3));
-  g.setAttribute('iColor', new THREE.InstancedBufferAttribute(color, 3));
+  g.setAttribute('iShape', new THREE.InstancedBufferAttribute(shape, 4, true));
+  g.setAttribute('iLean', new THREE.InstancedBufferAttribute(lean, 3, true));
+  g.setAttribute('iColor', new THREE.InstancedBufferAttribute(color, 3, true));
   g.instanceCount = pos.length / 3;
   g.boundingBox = bounds.clone();
   g.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());

@@ -15,6 +15,9 @@ doesn't require changing the test.
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Bellwing down and track The Hush's attack patterns through all three stages. |
 | `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Snakes face their prey and follow hills after collision handling. Flyers clear hills and round the tower stairs without getting stuck or passing through stone. Zooming out in the Deep keeps the wreck and cliff transparent, shrines fade out of the way and treasure lands on slopes. |
 | `coast.spec.js` | Check the guards stay apart, paving has one surface, swimmers wade ashore and eels turn away. |
+| `streaming.spec.js` | Travel between distant islands, verify landing height and repeatable scenery, and check that old geometry, the dream screen and muted music are released. |
+| `rendering.spec.js` | Exercise adaptive graphics, the smaller texture bake and foliage changes when tiles load or leave. |
+| `simulation.spec.js` | Check collision cache boundaries, particle reuse and combat labels on a small canvas. |
 | `seasons.spec.js` | Sail the seasonal route, reload the puzzles, fight both guardians, hear each class’s prophecy, reforge the Aurora, lose and retry Ward’s fight, then check the credits and saved victory. |
 | `story.spec.js` | Four acts cover the story checkpoints, major quests, fights, travel and directions to the next objective. The first boss fight runs with normal player damage. Bram offers the Amber Colossus quest first. |
 | `amberfall.spec.js` | Wait until dusk, find a sleeping elder and keep a tracked quest through Night Watch and Continue. Check the wind race prize, crystal travel, respawn, fair lamps and Lantern Charm at dawn. Win a rematch, swim back after a shove and reload at the drum. Check a walk-out and a real loss with wild bats, summons, a parked boat, a Paladin and a Summoner. |
@@ -66,7 +69,7 @@ To add a new one (after a big change to what's saved): add it to `MAKE` in `save
 
 Run `npm run profile` to tour the village, jungle, Amberfall and dream in a fresh Chromium profile.
 The script starts its own local Vite server, orbits the camera once per stop and prints timings.
-For a longer trip try `npm run profile -- --places=village,road,jungle,amberfall,frost,tulane,fire,dream,deep,mine --frames=300 --out=/tmp/bobert.json`.
+For a longer trip try `npm run profile -- --places=village,road,jungle,amberfall,frost,spring,summer,tulane,fire,dream,deep,mine --frames=300 --out=/tmp/bobert.json`.
 The `road` stop runs up the beach road on Amberfall to exercise streaming. Add `fight` for the
 Viniac in its jungle clearing or `roost` for The Hush. Each fights back as Bobert fires the bow.
 Check `healthLost` to confirm that hits landed during the timed frames. Use `--shots=/tmp/bobert`
@@ -74,6 +77,11 @@ to keep a picture at each stop. `--cpu` records a DevTools CPU profile of loadin
 The `hitches` list splits any frame over 50 ms into update and draw submission time and shows
 how many shader programs were added. It lets you match a spike to the frame in the CPU profile.
 Profiling itself adds overhead, so leave it off when comparing timings.
+
+To approximate a slower CPU, add `--throttle=4 --scale=1 --query=quality=Smooth`. The GPU and
+network are still those of the host. With `--memory`, the script requests garbage collection
+outside the timed intervals, then reports the JavaScript heap and array backing storage in MB.
+GPU allocations, decoded audio and the rest of the browser can use additional memory.
 
 To compare a change against a local copy of the previous version, point `--root` at
 that copy with its dependencies installed. Use a scene both versions support. This

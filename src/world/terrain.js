@@ -33,10 +33,11 @@ export function slopeBuilders() {
 }
 
 /** Meshes for slopeBuilders(), to add to the island. */
-export function slopeMeshes({ side, cliff }) {
+export function slopeMeshes({ side, cliff }, tile = null) {
+  const chunk = tile?.size ?? 48;
   return [
-    side.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false, material: dirtMaterial }),
-    cliff.build({ merge: true, cullBottom: true, chunk: 48, material: rockMaterial }),
+    side.build({ merge: true, cullBottom: true, tile, chunk, castShadow: false, material: dirtMaterial }),
+    cliff.build({ merge: true, cullBottom: true, tile, chunk, material: rockMaterial }),
   ];
 }
 

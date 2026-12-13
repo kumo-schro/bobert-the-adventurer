@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Game } from './core/Game.js';
-import { reliefReady, reliefUniforms } from './core/relief/ReliefMaterial.js';
+import { initializeRelief, reliefUniforms } from './core/relief/ReliefMaterial.js';
 import { Sky } from './world/Sky.js';
 import { Lighting } from './world/Lighting.js';
 import { Mountains } from './world/Mountains.js';
@@ -115,6 +115,7 @@ import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE, DUN
 import { monsterStats } from './data/db.js';
 
 const game = new Game(document.getElementById('app'));
+const reliefReady = initializeRelief(game.lowPower);
 
 // Let the browser present progress and start the relief worker. A single long
 // task here can leave that worker waiting to start until the entire world exists.
@@ -164,9 +165,9 @@ cellar.trapdoor = trapdoor;
 const cave = game.add(new Cave());
 const stoneCircle = game.add(new StoneCircle());
 ground.shape(game); // hills, now the flat places (village, roads, dock, cave...) are known
-game.add(new Flowers());
+const flowers = game.add(new Flowers());
 game.add(new Gathering()); // boulders (before the forest, so trees grow around them)
-game.add(new Forest());
+const forest = game.add(new Forest());
 
 // Grass and leaves over the blocks (only drawn near the camera). Not without a graphics card
 // (software drawing), where every frame already counts.
@@ -191,6 +192,12 @@ const spring = game.add(new SeasonIsland('spring'));
 const summer = game.add(new SeasonIsland('summer'));
 await loadingStep(57, 'Laying the roads to Amberfall…');
 const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after Sunspire, to choose a subclass and help its three villages
+// Only visual roots owned by one island. Global systems, actors and quest
+// objects still update independently, even across the sea.
+game.terrainStream.track(ground, village, hamlet, road, forest, flowers);
+game.terrainStream.track(tulane, ...tulane.towns);
+game.terrainStream.track(pathIsle, ...pathIsle.villages);
+for (const island of [jungle, fireIsland, spring, summer, frost]) game.terrainStream.track(island);
 game.add(new WindRoad(pathIsle));
 game.add(new EchoArena(pathIsle));
 // Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).

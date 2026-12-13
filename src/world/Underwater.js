@@ -103,6 +103,9 @@ export class Underwater extends Entity {
     const look = LOOKS[mode];
     if (mode !== this.mode) {
       this.mode = mode;
+      // The seabed spans much of the map. Its bounds can overlap the dream
+      // camera even though it is completely hidden by the purple sky.
+      this.object3d.visible = mode !== 'dream';
       document.body.classList.toggle('underwater', mode === 'under' || mode === 'deep');
       // Hide the faraway things you couldn't see from down there (or up there) anyway.
       for (const name of ['Sky', 'Mountains', 'Clouds']) {

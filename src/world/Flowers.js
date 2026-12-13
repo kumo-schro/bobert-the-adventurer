@@ -17,7 +17,9 @@ export class Flowers extends Entity {
 
   onAdd(game) {
     const rng = createRng(SEED + 2);
-    const b = new VoxelBuilder();
+    // These tiny, separate stems and petals share one cube. Baking every
+    // face would use more memory and hide almost no internal faces.
+    const patches = new Map();
     const r = game.terrain.radius;
 
     let placed = 0;
@@ -26,6 +28,10 @@ export class Flowers extends Entity {
       const z = rng.range(-r, r);
       if (!game.terrain.isGrass(x, z, 1) || game.isReserved(x, z)) continue;
       placed++;
+      const cx = Math.floor(x / 24), cz = Math.floor(z / 24);
+      const key = cx * 100003 + cz;
+      if (!patches.has(key)) patches.set(key, new VoxelBuilder());
+      const b = patches.get(key);
       const y = game.heightAt(x, z);
 
       if (rng.chance(0.55)) {
@@ -43,6 +49,13 @@ export class Flowers extends Entity {
       }
     }
 
-    this.object3d.add(b.build({ merge: true, cullBottom: true, chunk: 48, castShadow: false }));
+    for (const b of patches.values()) this.object3d.add(b.build({ castShadow: false }));
+  }
+
+  update(_dt, game) {
+    const camera = game.camera.position;
+    for (const patch of this.object3d.children) {
+      patch.visible = camera.distanceToSquared(patch.boundingSphere.center) < (72 + patch.boundingSphere.radius) ** 2;
+    }
   }
 }

@@ -28,7 +28,6 @@ export class FrostReach extends Entity {
     super();
     this.center = { x, z };
     this.radius = radius;
-    this.rng = createRng(SEED + 404);
     const noise = createNoise2D(SEED + 403);
     this.edgeRadius = withLobes((dx, dz) => {
       const a = Math.atan2(dz, dx);
@@ -127,18 +126,20 @@ export class FrostReach extends Entity {
   onAdd(game) {
     game.frost = this;
     game.lands.push(this);
-    this.buildGround();
+    game.terrainStream.add(this, SEED + 404,
+      (x, z) => this.onIce(x, z) ? '#70bfe5' : DRIFTS.top[0]);
     frostHarbor(this, game);
     iceArch(this, game);
     iceForest(this, game);
     this.stockWilds(game);
   }
 
-  buildGround() {
-    const f = this.field, rng = this.rng;
+  buildGround(group, tile, rng) {
+    const { x: x0, z: z0, size } = tile;
+    const f = this.field;
     const top = new VoxelBuilder(), ice = new VoxelBuilder();
     const slopes = { top, side: ice, cliff: ice };
-    for (let ix = f.x0; ix < f.x0 + f.size; ix++) for (let iz = f.z0; iz < f.z0 + f.size; iz++) {
+    for (let ix = x0 - 1; ix <= x0 + size; ix++) for (let iz = z0 - 1; iz <= z0 + size; iz++) {
       const x = ix + .5, z = iz + .5;
       const dx = x - f.cx, dz = z - f.cz;
       const depth = this.edgeRadius(dx, dz) - Math.hypot(dx, dz);
@@ -154,8 +155,8 @@ export class FrostReach extends Entity {
         f.build(x, z, slopes, DRIFTS, rng, vary(color, rng, .027));
       }
     }
-    const ground = { merge: true, cullBottom: true, castShadow: false, chunk: 36 };
-    this.object3d.add(top.build({ ...ground, material: POWDER }), ice.build({ ...ground, material: GLACIER }));
+    const ground = { merge: true, cullBottom: true, castShadow: false, tile, chunk: size };
+    group.add(top.build({ ...ground, material: POWDER }), ice.build({ ...ground, material: GLACIER }));
   }
 
   // Called after all older treasure has registered. Old saves keep the same chest indices.

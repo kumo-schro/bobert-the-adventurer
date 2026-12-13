@@ -628,7 +628,8 @@ export class TestDriver {
     };
     const p = this.player;
     if (!p.boat && !p.swimming && p.onGround) check('player', p);
-    for (const npc of this.npcs()) if (npc.object3d.visible !== false && !npc.hidden && !npc.seated) check(`npc ${npc.name}`, npc, { land: !npc.swims, above: !npc.swims });
+    // Include people on distant islands even when the camera has culled their models.
+    for (const npc of this.npcs()) if (!npc.asleep && !npc.hidden && !npc.seated) check(`npc ${npc.name}`, npc, { land: !npc.swims, above: !npc.swims });
     for (const m of game.monsters) {
       // Flyers, swimmers, and monsters that hop or are knocked into the air only mustn't be under the ground.
       const free = m.flying || m.aquatic || !m.onGround;

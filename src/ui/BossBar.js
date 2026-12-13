@@ -71,24 +71,24 @@ export class BossBar extends Entity {
       this.lastSeen = meeting;
     } else if (!meeting) this.lastSeen = null;
     if (!best && near && !game.isUiOpen()) this.showWeakness(game, near);
-    else this.tip.classList.add('hidden');
+    else this.tip.classList.toggle('hidden', true);
     return best;
   }
 
   /** One cue over the nearest foe keeps a swarm from filling the screen. */
   showWeakness(game, monster) {
+    const warning = monster.special?.hint;
+    const counter = monster.knowsWeakness ? FIELD_GUIDE[monster.species].counter : '';
+    if (!monster.opportunity && !warning && !counter) {
+      this.tip.classList.toggle('hidden', true);
+      if (this.tip.textContent) this.tip.textContent = '';
+      return;
+    }
     const v = this.screen.copy(monster.object3d.position);
     v.y += monster.healthBar.position.y + 0.3;
     v.project(game.camera);
     this.tip.classList.toggle('hidden', v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1);
-    const warning = monster.special?.hint;
-    const counter = monster.knowsWeakness ? FIELD_GUIDE[monster.species].counter : '';
-    if (!monster.opportunity && !warning && !counter) {
-      this.tip.classList.add('hidden');
-      this.tip.textContent = '';
-      return;
-    }
-    const hint = monster.opportunity || [warning, counter].filter(Boolean).join('\n');
+    const hint = monster.opportunity || (warning && counter ? `${warning}\n${counter}` : warning || counter);
     this.tip.classList.toggle('warning', !!warning);
     if (this.tip.textContent !== hint) this.tip.textContent = hint;
     this.tip.classList.toggle('opening', !!monster.opportunity);
@@ -102,7 +102,7 @@ export class BossBar extends Entity {
   }
 
   update(dt, game) {
-    if (game.player.dead) this.tip.classList.add('hidden');
+    if (game.player.dead) this.tip.classList.toggle('hidden', true);
     const boss = game.player.dead ? null : this.findBoss(game);
     if (boss !== this.boss) {
       this.boss = boss;

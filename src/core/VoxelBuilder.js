@@ -49,8 +49,8 @@ export class VoxelBuilder {
     return this.items.length;
   }
 
-  build({ castShadow = true, receiveShadow = true, material = voxelMaterial, merge = false, cullBottom = false, chunk = 0, register = true } = {}) {
-    if (merge) return this.buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register });
+  build({ castShadow = true, receiveShadow = true, material = voxelMaterial, merge = false, cullBottom = false, chunk = 0, register = true, tile = null } = {}) {
+    if (merge) return this.buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register, tile });
     const mesh = new THREE.InstancedMesh(unitBox, material, this.items.length);
     this.items.forEach((v, i) => {
       _matrix.compose(_pos.set(v.x, v.y, v.z), v.rotation ?? _quat, _scale.set(v.sx, v.sy, v.sz));
@@ -65,7 +65,7 @@ export class VoxelBuilder {
     return mesh;
   }
 
-  buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register }) {
+  buildMerged({ castShadow, receiveShadow, material, cullBottom, chunk, register, tile }) {
     const grid = columnGrid(this.items);
     const hidden = grid?.masks ?? hiddenFaces(this.items);
     const relief = material.isReliefMaterial ? {
@@ -73,6 +73,17 @@ export class VoxelBuilder {
     } : null;
     const groups = new Map(); // chunk key -> list of item indices
     this.items.forEach((v, i) => {
+      if (tile) {
+        // Streamed ground includes a one-column border solely for bevels
+        // and ambient occlusion. Keep the perimeter walls in case the next
+        // patch is still showing its coarser, lower hillside.
+        const x = v.x - tile.x, z = v.z - tile.z;
+        if (x < 0 || z < 0 || x >= tile.size || z >= tile.size) return;
+        if (x === 0.5) hidden[i] &= ~2;
+        if (x === tile.size - 0.5) hidden[i] &= ~1;
+        if (z === 0.5) hidden[i] &= ~32;
+        if (z === tile.size - 0.5) hidden[i] &= ~16;
+      }
       const key = chunk > 0 ? Math.floor(v.x / chunk) * 100003 + Math.floor(v.z / chunk) : 0;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(i);
@@ -202,6 +213,14 @@ function columnGrid(items) {
   return { masks, shade };
 }
 
+// Pack two signed cell coordinates and one of six face directions into the
+// low 25 bits. Stay within JS's exact integer range even for faraway islands.
+function faceKey(axis, side, plane, u, v) {
+  if (Math.abs(plane) >= 2 ** 27 || u < -1024 || u >= 1024 || v < -1024 || v >= 1024)
+    return `${axis},${side},${plane},${u},${v}`;
+  return ((plane * 8 + axis * 2 + (side > 0 ? 1 : 0)) * 2048 + u + 1024) * 2048 + v + 1024;
+}
+
 /**
  * Works out which faces of the (unrotated) boxes are pressed flat against a face of another
  * box, so they can never be seen. Returns a Uint8Array with a bit per face (6 per box).
@@ -234,7 +253,7 @@ function hiddenFaces(items) {
       if ((u1 - u0 + 1) * (v1 - v0 + 1) > 256) continue; // too big to index (at worst a few hidden faces still get drawn)
       for (let cu = u0; cu <= u1; cu++) {
         for (let cv = v0; cv <= v1; cv++) {
-          const key = `${f.axis}${f.side},${plane},${cu},${cv}`;
+          const key = faceKey(f.axis, f.side, plane, cu, cv);
           let list = index.get(key);
           if (!list) index.set(key, (list = []));
           list.push(i);
@@ -256,7 +275,7 @@ function hiddenFaces(items) {
       const plane = q(f.side > 0 ? myHi[f.axis] : myLo[f.axis]);
       const cu = Math.floor((myLo[a] + myHi[a]) / 2 / CELL);
       const cv = Math.floor((myLo[b] + myHi[b]) / 2 / CELL);
-      const list = index.get(`${f.axis}${-f.side},${plane},${cu},${cv}`);
+      const list = index.get(faceKey(f.axis, -f.side, plane, cu, cv));
       if (!list) return;
       for (const j of list) {
         if (j === i) continue;
@@ -270,6 +289,11 @@ function hiddenFaces(items) {
   });
   return hidden;
 }
+
+// Half floats represent all 2048 packed relief codes exactly. Only tiny local
+// offsets lose precision, never world positions, colors or material indices.
+const half = THREE.DataUtils.toHalfFloat;
+const reliefCodes = Uint16Array.from({ length: 2048 }, (_, i) => half(i));
 
 /**
  * One BufferGeometry (positions, normals, vertex colors) with the visible faces of `list`. For a
@@ -289,7 +313,8 @@ function mergedGeometry(items, list, hidden, cullBottom, relief) {
   const normals = new Int8Array(faceCount * 12);
   const colors = new Uint16Array(faceCount * 12);
   const indices = faceCount * 4 > 65535 ? new Uint32Array(faceCount * 6) : new Uint16Array(faceCount * 6);
-  const reliefData = relief ? new Float32Array(faceCount * 16) : null;
+  const attribute = relief ? new THREE.Float16BufferAttribute(faceCount * 16, 4) : null;
+  const reliefData = attribute?.array;
   const ao = [0, 0, 0, 0];
   const corner = [0, 0, 0];
   const size = [0, 0, 0];
@@ -326,10 +351,10 @@ function mergedGeometry(items, list, hidden, cullBottom, relief) {
         if (v.rotation) _v.applyQuaternion(v.rotation);
         if (relief) {
           const r = n * 16 + c * 4;
-          reliefData[r] = _v.x;
-          reliefData[r + 1] = _v.y;
-          reliefData[r + 2] = _v.z;
-          reliefData[r + 3] = packed + 512 * ao[c];
+          reliefData[r] = half(_v.x);
+          reliefData[r + 1] = half(_v.y);
+          reliefData[r + 2] = half(_v.z);
+          reliefData[r + 3] = reliefCodes[packed + 512 * ao[c]];
         }
         const o = n * 12 + c * 3;
         positions[o] = _v.x + v.x;
@@ -358,7 +383,7 @@ function mergedGeometry(items, list, hidden, cullBottom, relief) {
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3, true));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
-  if (relief) geometry.setAttribute('aRelief', new THREE.BufferAttribute(reliefData, 4));
+  if (relief) geometry.setAttribute('aRelief', attribute);
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();

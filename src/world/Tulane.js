@@ -72,7 +72,8 @@ export class Tulane extends Entity {
     this.center = { x, z };
     this.radius = radius;
     this.noise = createNoise2D(SEED + 151);
-    this.rng = createRng(SEED + 151);
+    // Original post-terrain RNG state. Streaming must never move trees or treasure in older saves.
+    this.rng = createRng(2674170719);
     // Green headlands round the kingdom (none to the south, where the pier is).
     this.edgeWithLobes = withLobes((dx, dz) => this.baseEdge(dx, dz), [
       { angle: 0.9, width: 0.35, length: 20 },
@@ -137,7 +138,8 @@ export class Tulane extends Entity {
   onAdd(game) {
     game.lands.push(this);
     game.tulane = this;
-    this.buildGround();
+    game.terrainStream.add(this, SEED + 151,
+      (x, z, depth) => depth < 4 ? '#ecd38f' : Math.abs(x - this.center.x) < ROAD || (Math.abs(x - this.courtyard.x) < HALF && Math.abs(z - this.courtyard.z) < HALF) ? COBBLE[0] : GRASS[0]);
     this.buildCastle(game);
     this.buildCage(game);
     for (const town of this.towns) {
@@ -275,17 +277,16 @@ export class Tulane extends Entity {
     if (game.questLog?.entries.has('tulane')) game.questLog.set('tulane', { title: 'The King of Tulane', objective: 'Face King Stuart on his throne', target: game.kingNpc });
   }
 
-  buildGround() {
-    const { rng } = this;
+  buildGround(group, tile, rng) {
+    const { x: x0, z: z0, size } = tile;
     const grass = new VoxelBuilder();
     const sand = new VoxelBuilder();
     const cobble = new VoxelBuilder();
     const slopes = { top: grass, ...slopeBuilders() };
     const { x: X, z: Z } = this.center;
-    const reach = this.radius + 36;
     const { x: CX, z: CZ } = this.courtyard;
-    for (let ix = Math.floor(X - reach); ix < X + reach; ix++) {
-      for (let iz = Math.floor(Z - reach); iz < Z + reach; iz++) {
+    for (let ix = x0 - 1; ix <= x0 + size; ix++) {
+      for (let iz = z0 - 1; iz <= z0 + size; iz++) {
         const x = ix + 0.5;
         const z = iz + 0.5;
         const d = Math.hypot(x - X, z - Z);
@@ -305,11 +306,11 @@ export class Tulane extends Entity {
         }
       }
     }
-    this.object3d.add(
-      grass.build({ merge: true, cullBottom: true, chunk: 40, castShadow: false, material: grassMaterial }),
-      sand.build({ merge: true, cullBottom: true, chunk: 56, castShadow: false, material: sandMaterial }),
-      cobble.build({ merge: true, cullBottom: true, chunk: 72, castShadow: false, material: stoneMaterial }),
-      ...slopeMeshes(slopes),
+    group.add(
+      grass.build({ merge: true, cullBottom: true, tile, chunk: size, castShadow: false, material: grassMaterial }),
+      sand.build({ merge: true, cullBottom: true, tile, chunk: size, castShadow: false, material: sandMaterial }),
+      cobble.build({ merge: true, cullBottom: true, tile, chunk: size, castShadow: false, material: stoneMaterial }),
+      ...slopeMeshes(slopes, tile),
     );
   }
 

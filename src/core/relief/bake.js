@@ -6,13 +6,13 @@
 //   B: RGB = color (sRGB), A = tint (how much the voxel's own color applies)
 // and per layer: info (scale, depth, bevel, roughness) and ref (the average tinted color, linear,
 // and metalness): the shader multiplies tinted texels by voxelColor / ref.
-import { LAYERS, N } from './layers.js';
+import { LAYERS, N as FULL_SIZE } from './layers.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
-function blurWrap(src, r, tmp, out) {
+function blurWrap(src, r, tmp, out, N) {
   const k = 1 / (2 * r + 1);
   for (let y = 0; y < N; y++) {
     const row = y * N;
@@ -34,7 +34,7 @@ function blurWrap(src, r, tmp, out) {
   return out;
 }
 
-export function bakeLayers() {
+export function bakeLayers(N = FULL_SIZE) {
   const n = LAYERS.length;
   const A = new Uint8Array(N * N * 4 * n);
   const B = new Uint8Array(N * N * 4 * n);
@@ -42,6 +42,9 @@ export function bakeLayers() {
   const ref = new Float32Array(4 * n);
   const H = new Float32Array(N * N);
   const tmp = new Float32Array(N * N), b1 = new Float32Array(N * N), b2 = new Float32Array(N * N), t2 = new Float32Array(N * N);
+  // Keep the occlusion width in world units when baking smaller tiles.
+  const short = Math.max(1, Math.round(3 * N / FULL_SIZE));
+  const long = Math.max(1, Math.round(10 * N / FULL_SIZE));
   LAYERS.forEach((layer, li) => {
     info.set([layer.scale ?? 1, layer.depth, layer.bevel, layer.rough], li * 4);
     const off = li * N * N * 4;
@@ -66,8 +69,8 @@ export function bakeLayers() {
     sw = Math.max(sw, 1);
     ref.set([Math.max(sr / sw, 0.01), Math.max(sg / sw, 0.01), Math.max(sb / sw, 0.01), layer.metal ?? 0], li * 4);
     // Ambient occlusion: how far a texel sits below its surroundings (at two sizes).
-    blurWrap(blurWrap(H, 3, tmp, t2), 3, tmp, b1);
-    blurWrap(blurWrap(H, 10, tmp, t2), 10, tmp, b2);
+    blurWrap(blurWrap(H, short, tmp, t2, N), short, tmp, b1, N);
+    blurWrap(blurWrap(H, long, tmp, t2, N), long, tmp, b2, N);
     // The slope in world units: dh/du = dh/dtexel * N * scale (heights are 0..1 of `depth`).
     const k = (layer.depth * N * (layer.scale ?? 1)) / 2;
     const h = (xx, yy) => H[mod(yy, N) * N + mod(xx, N)];

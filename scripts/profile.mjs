@@ -10,8 +10,11 @@ const { values: options } = parseArgs({ options: {
   frames: { type: 'string', default: '120' },
   out: { type: 'string' }, root: { type: 'string', default: process.cwd() },
   software: { type: 'boolean' }, details: { type: 'boolean' }, cpu: { type: 'boolean' }, shots: { type: 'string' },
+  throttle: { type: 'string', default: '1' }, memory: { type: 'boolean' },
   scale: { type: 'string', default: '1.5' }, query: { type: 'string', default: '' },
 } });
+const throttle = Number(options.throttle);
+if (!Number.isFinite(throttle) || throttle < 1) throw new Error('--throttle must be >= 1');
 const frames = Number(options.frames);
 if (!Number.isInteger(frames) || frames < 2) throw new Error('--frames must be an integer >= 2');
 const server = await createServer({
@@ -29,6 +32,14 @@ try {
   page.on('pageerror', e => { console.error(e); errors.push(e.message); });
   page.on('console', m => { if (m.type() === 'error') { console.error(m.text()); errors.push(m.text()); } });
   const session = await page.context().newCDPSession(page);
+  if (throttle > 1) await session.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+  // Collect outside the timed samples. Backing storage includes typed arrays,
+  // not all browser or GPU memory.
+  async function memory() {
+    await session.send('HeapProfiler.collectGarbage');
+    const { usedSize, backingStorageSize } = await session.send('Runtime.getHeapUsage');
+    return { heapMB: Math.round(usedSize / 1e6), backingMB: Math.round(backingStorageSize / 1e6) };
+  }
   if (options.cpu) {
     await session.send('Profiler.enable');
     await session.send('Profiler.start');
@@ -61,12 +72,14 @@ try {
       entities: game.entities.length, colliders: game.colliders.length,
     };
   });
-  console.log(system);
+  system.throttle = throttle;
   if (!options.software && !system.foliage) console.warn('Foliage inactive. Verify the renderer above before comparing runs.');
   if (options.cpu) {
     const { profile } = await session.send('Profiler.stop');
     await writeFile((options.out ?? 'load') + '.cpuprofile', JSON.stringify(profile));
   }
+  if (options.memory) Object.assign(system, await memory());
+  console.log(system);
   const scenes = [];
   for (const place of options.places.split(',')) {
     if (options.cpu) await session.send('Profiler.start');
@@ -88,6 +101,8 @@ try {
         village: () => test.teleport(0, 0),
         jungle: () => game.jungle.travel(game),
         frost: () => game.frost.travel(game),
+        spring: () => game.spring.travel(game),
+        summer: () => game.summer.travel(game),
         amberfall: () => test.teleport(game.pathIsle.hall.x, game.pathIsle.hall.z - 6),
         road: () => game.pathIsle.travel(game),
         dream: () => game.dreamPortal.enter(game),
@@ -194,6 +209,7 @@ try {
       const { profile } = await session.send('Profiler.stop');
       await writeFile((options.out ?? 'tour') + '.' + place + '.cpuprofile', JSON.stringify(profile));
     }
+    if (options.memory) Object.assign(stats, await memory());
     scenes.push(stats);
     console.log(stats);
     if (options.shots) await page.screenshot({ path: options.shots + '/' + place + '.png', scale: 'css' });

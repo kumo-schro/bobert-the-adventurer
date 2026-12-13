@@ -3,7 +3,7 @@ import { SOUND, PLACES } from '../config.js';
 import { MUSIC_TRACKS } from './musicTracks.js';
 
 const STORAGE_KEY = 'bobert-music';
-const DECODED_KEEP = 3; // decoded tracks kept in memory (about 35 MB each), most recent first
+const DECODED_BUDGET = 64 * 1024 * 1024; // total cache, except the playing track always fits
 const RESUME_WITHIN = 60; // come back to a track within this many seconds and it carries on where it was
 
 // How long the new place must stay the same before the music changes (so wading in and out of the
@@ -119,6 +119,7 @@ export class Music extends Entity {
       // Stop decoding/playing while off; it picks up again when turned back on.
       if (this.voice) this.stopVoice(ctx, 0.5);
       this.track = this.wanted = null;
+      this.buffers.clear();
       return;
     }
 
@@ -164,14 +165,20 @@ export class Music extends Entity {
         if (!r.ok) throw new Error(`${r.status} ${url}`);
         return r.arrayBuffer();
       })
-      .then((data) => ctx.decodeAudioData(data))
+      // A player may have sailed away or muted the music during the fetch.
+      .then((data) => this.track === name ? ctx.decodeAudioData(data) : null)
       .then((buffer) => {
+        if (!buffer || this.track !== name) return null;
         this.buffers.delete(name);
         this.buffers.set(name, buffer);
-        // Keep memory in check: forget the least recently used tracks (not the one playing).
-        for (const key of this.buffers.keys()) {
-          if (this.buffers.size <= DECODED_KEEP) break;
-          if (key !== this.voice?.name && key !== name) this.buffers.delete(key);
+        // Sources keep their own buffer alive through the crossfade. Cache just
+        // the current track on small devices, and use actual decoded bytes elsewhere.
+        const small = this.game.lowPower || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
+        let remaining = small ? 0 : DECODED_BUDGET;
+        for (const [key, track] of [...this.buffers].reverse()) {
+          const bytes = track.length * track.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+          if (key !== name && bytes > remaining) this.buffers.delete(key);
+          else remaining -= bytes;
         }
         return buffer;
       })
