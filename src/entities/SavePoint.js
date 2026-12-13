@@ -1,3 +1,4 @@
+import { worldPiece } from '../models/worldArt.js';
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { part } from '../models/character.js';
@@ -19,8 +20,10 @@ export class SavePoint extends Entity {
     this.stop = stop;
     this.object3d.position.set(x, y, z);
     this.armed = true;
-    part(this.object3d, [1.0, 0.5, 1.0], '#7d8088', [0, 0.25, 0]);
-    part(this.object3d, [0.7, 0.5, 0.7], '#9a9ca3', [0, 0.7, 0]);
+    if (!worldPiece(this.object3d, 'Waystone')) {
+      part(this.object3d, [1.0, 0.5, 1.0], '#7d8088', [0, 0.25, 0]);
+      part(this.object3d, [0.7, 0.5, 0.7], '#9a9ca3', [0, 0.7, 0]);
+    }
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(1.1, 1.35, 32),
       new THREE.MeshBasicMaterial({ color: '#7af0ff', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
@@ -31,7 +34,8 @@ export class SavePoint extends Entity {
     this.crystal = new THREE.Group();
     this.crystal.position.y = 1.7;
     this.object3d.add(this.crystal);
-    const c = part(this.crystal, [0.4, 0.7, 0.4], '#7af0ff', [0, 0, 0], { emissive: '#3fd0ff' });
+    const c = worldPiece(this.crystal, 'Crystal', { emissive: '#3fd0ff' }) ??
+      part(this.crystal, [0.4, 0.7, 0.4], '#7af0ff', [0, 0, 0], { emissive: '#3fd0ff' });
     c.material.emissiveIntensity = 0.9;
     c.rotation.set(0.3, 0, 0.3);
     this.collider = { x, z, radius: 0.55, sound: 'stone' };

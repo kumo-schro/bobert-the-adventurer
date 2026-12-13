@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 // The regular eel and its huge cousin, the sea serpent. Their numbers are in src/data/monsters.json
@@ -43,6 +43,7 @@ export class Eel extends Monster {
     this.rear = 1.5;
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) the lunge. */

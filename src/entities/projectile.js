@@ -76,17 +76,7 @@ export function fly(shot, game, dt, speed, range, reach) {
   const pos = shot.object3d.position;
   const distance = Math.min(speed * dt, Math.max(0, range - shot.travelled));
   const step = shot.velocity.clone().multiplyScalar(distance / speed);
-  const grids = [];
-  let stop = Infinity;
-  // Normal shots stay inside the padding of the collision grid.
-  const nearby = distance < COLLISION_PADDING ? game.colliders.near?.(pos.x, pos.z) : null;
-  for (const c of nearby ?? game.colliders) {
-    if (c === game.player.collider || c.isMonster) continue;
-    if (c.isSolid) grids.push(c);
-    else stop = Math.min(stop, c.halfX !== undefined ? box(pos, step, c) : cylinder(pos, step, c, c.radius));
-  }
-  stop = Math.min(stop, terrain(game, grids, pos, step));
-
+  const stop = obstacle(game, pos, step, distance);
   const contacts = [];
   for (const monster of game.monsters) {
     if (monster.health <= 0 || monster.hidden || shot.hit.has(monster)) continue;
@@ -108,4 +98,18 @@ export function fly(shot, game, dt, speed, range, reach) {
   shot.travelled += distance * rest;
   if (stop <= 1) return 'blocked';
   if (shot.travelled >= range) return 'range';
+}
+
+// Shared by shots, target acquisition and area attacks.
+export function obstacle(game, pos, step, distance = step.length()) {
+  const grids = [];
+  let stop = Infinity;
+  // Normal shots stay inside the padding of the collision grid.
+  const nearby = distance < COLLISION_PADDING ? game.colliders.near?.(pos.x, pos.z) : null;
+  for (const c of nearby ?? game.colliders) {
+    if (c === game.player.collider || c.isMonster) continue;
+    if (c.isSolid) grids.push(c);
+    else stop = Math.min(stop, c.halfX !== undefined ? box(pos, step, c) : cylinder(pos, step, c, c.radius));
+  }
+  return Math.min(stop, terrain(game, grids, pos, step));
 }

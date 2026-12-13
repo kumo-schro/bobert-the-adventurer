@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const FUR = '#3b2f4a';

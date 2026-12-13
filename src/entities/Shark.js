@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('shark'); // its numbers: src/data/monsters.json
@@ -24,6 +24,7 @@ export class Shark extends Monster {
     this.patrolRadius = 6 + Math.random() * 3;
     this.retreatTimer = 0;
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) a bite, then it swims off. */

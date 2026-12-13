@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part, mergeParts } from '../models/character.js';
+import { mergeParts } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 // The jungle's monsters: giant Venus fly traps, snakes, gorillas, frogs and panthers, the Viniac,

@@ -14,7 +14,7 @@ export function openCredits(game, saved) {
       <button type="button">Explore the islands</button>
       ${saved ? '<button type="button" class="credits-title">Title screen</button>' : ''}
     </section>`;
-  const menu = { isOpen: true };
+  const menu = { isOpen: true, el: credits, cancel: () => credits.close() };
   game.ui.push(menu);
   document.body.append(credits);
   credits.querySelector('button').onclick = () => credits.close();

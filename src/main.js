@@ -1,3 +1,5 @@
+import { loadWorldArt } from './models/worldArt.js';
+import { loadCharacterArt } from './models/characterArt.js';
 import * as THREE from 'three';
 import { Game } from './core/Game.js';
 import { initializeRelief, reliefUniforms } from './core/relief/ReliefMaterial.js';
@@ -76,7 +78,6 @@ import { FloatingText } from './ui/FloatingText.js';
 import { FieldGuide } from './ui/FieldGuide.js';
 import { BossBar } from './ui/BossBar.js';
 import { MapScreen } from './ui/MapScreen.js';
-import { Tips } from './ui/Tips.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { Customizer, storedLook } from './ui/Customizer.js';
 import { ClassPicker } from './ui/ClassPicker.js';
@@ -115,6 +116,8 @@ import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE, DUN
 import { monsterStats } from './data/db.js';
 
 const game = new Game(document.getElementById('app'));
+const worldArt = loadWorldArt();
+const characterArt = loadCharacterArt();
 const reliefReady = initializeRelief(game.lowPower);
 
 // Let the browser present progress and start the relief worker. A single long
@@ -165,6 +168,7 @@ cellar.trapdoor = trapdoor;
 const cave = game.add(new Cave());
 const stoneCircle = game.add(new StoneCircle());
 ground.shape(game); // hills, now the flat places (village, roads, dock, cave...) are known
+await Promise.all([worldArt, characterArt]);
 const flowers = game.add(new Flowers());
 game.add(new Gathering()); // boulders (before the forest, so trees grow around them)
 const forest = game.add(new Forest());
@@ -874,7 +878,6 @@ game.add(new QuestLog());
 game.add(new StatusBar());
 game.guide = new FieldGuide(game);
 game.add(new BossBar()); // a big health bar while you fight a boss
-game.add(new Tips()); // how-to-play tips, each once, when they're useful
 game.add(new TouchControls()); // a stick and buttons on phones and tablets
 game.add(new ControlsMenu());
 const debugMenu = CHEATS ? game.add(new DebugMenu()) : null; // `: cheats and story checkpoints (only when running locally)

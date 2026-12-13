@@ -1,3 +1,4 @@
+import { jellyModel } from '../models/worldArt.js';
 import * as THREE from 'three';
 import { Monster } from './Monster.js';
 import { part } from '../models/character.js';
@@ -48,6 +49,15 @@ export class Slime extends Monster {
     this.shape.scale.setScalar(this.size);
     this.body.add(this.shape);
 
+    if (!jellyModel(this.shape, color, glow)) this.classicModel(color, glow);
+    if (hasArtifact) {
+      this.artifact = createArtifact(); // visible through the jelly
+      this.artifact.position.set(0, 0.55, 0);
+      this.shape.add(this.artifact);
+    }
+  }
+
+  classicModel(color, glow) {
     const jelly = new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.6, emissive: glow, emissiveIntensity: 0.35 });
     const jellyBox = (size, pos) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), jelly);
@@ -83,12 +93,6 @@ export class Slime extends Monster {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), bubble);
       mesh.position.set(x, y, z);
       this.shape.add(mesh);
-    }
-
-    if (hasArtifact) {
-      this.artifact = createArtifact(); // visible through the jelly
-      this.artifact.position.set(0, 0.55, 0);
-      this.shape.add(this.artifact);
     }
   }
 

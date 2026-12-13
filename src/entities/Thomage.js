@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part as effectPart } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('thomage'); // his numbers (spells, how high he floats...): src/data/monsters.json
@@ -126,6 +127,9 @@ export class Thomage extends Monster {
     this.spot = new THREE.Vector3(x, y + S.hover, z);
     this.object3d.position.set(x, y + S.hover, z);
     this.buildModel();
+    this.armL.removeFromParent();
+    this.batchBody();
+    this.body.add(this.armL);
   }
 
   get angry() {
@@ -147,7 +151,7 @@ export class Thomage extends Monster {
     part(b, [0.14, 1.2, 0.05], TRIM, [0, 1.0, 0.49]);
     // Head, beard, glowing eyes
     part(b, [0.6, 0.6, 0.6], SKIN, [0, 2.0, 0]);
-    part(b, [0.5, 0.45, 0.2], BEARD, [0, 1.65, 0.28]);
+    part(b, [0.5, 0.45, 0.2], BEARD, [0, 1.65, 0.28], { profile: 'Beard' });
     for (const s of [-1, 1]) part(b, [0.12, 0.08, 0.04], '#ff5ec4', [s * 0.14, 2.05, 0.31], { emissive: '#ff5ec4' }).material.emissiveIntensity = 1.5;
     // Pointy hat with stars
     part(b, [0.95, 0.12, 0.95], ROBE_DARK, [0, 2.32, 0]);
@@ -162,10 +166,10 @@ export class Thomage extends Monster {
     b.add(this.staffArm);
     part(this.staffArm, [0.28, 0.75, 0.28], ROBE, [0, -0.3, 0]);
     part(this.staffArm, [0.12, 2.6, 0.12], '#5a3a22', [0.08, 0.1, 0.25]);
-    this.orb = part(this.staffArm, [0.4, 0.4, 0.4], ORB, [0.08, 1.45, 0.25], { emissive: ORB });
+    this.orb = effectPart(this.staffArm, [0.4, 0.4, 0.4], ORB, [0.08, 1.45, 0.25], { emissive: ORB });
     this.orb.material.emissiveIntensity = 0.6;
     // A wispy trail under the robe (he floats)
-    this.trail = part(b, [0.7, 0.5, 0.6], '#7b4dff', [0, -0.25, 0], { emissive: '#7b4dff' });
+    this.trail = effectPart(b, [0.7, 0.5, 0.6], '#7b4dff', [0, -0.25, 0], { emissive: '#7b4dff' });
     this.trail.material.transparent = true;
     this.trail.material.opacity = 0.5;
   }

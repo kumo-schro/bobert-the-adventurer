@@ -155,7 +155,6 @@ export class PushBlocks extends Puzzle {
   push(game, block, dx, dz) {
     if (!this.canPush(block, dx, dz)) {
       game.sound?.play('deny');
-      game.questLog?.toast('Try another side, or pull the red lever by the entrance.');
       return;
     }
     block.from = { x: block.mesh.position.x, z: block.mesh.position.z };

@@ -3,7 +3,7 @@ import { attackTime } from './Monster.js';
 import { Spider } from './Spider.js';
 import { Panther } from './JungleMonsters.js';
 import { amberSlime } from './IsleBosses.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 // The monsters down in Amberfall's dungeons (see world/Dungeon.js). Their numbers are in
@@ -102,8 +102,9 @@ export class QueenSkitter extends Spider {
     this.healthBar.position.y *= stats.size;
     this.colors = ['#5b3a8c', '#c0c8d8', '#ff4d6d'];
     const silver = '#c0c8d8';
-    part(this.body, [0.44, 0.08, 0.36], silver, [0, 0.64, 0.42]);
-    for (const x of [-0.16, 0, 0.16]) part(this.body, [0.08, 0.14, 0.08], silver, [x, 0.74, 0.42]);
+    const crownY = this.body.getObjectByName('Webling') ? .7 : .64;
+    part(this.body, [0.44, 0.08, 0.36], silver, [0, crownY, 0.42], { profile: 'Band' });
+    for (const x of [-0.16, 0, 0.16]) part(this.body, [0.08, 0.14, 0.08], silver, [x, crownY + .1, 0.42]);
   }
 }
 

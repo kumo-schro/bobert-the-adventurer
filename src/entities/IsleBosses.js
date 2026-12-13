@@ -2,7 +2,7 @@ import { attackTime } from './Monster.js';
 import { Slime } from './Slime.js';
 import { NightBat } from './NightBat.js';
 import { ObsidianGolem } from './FireMonsters.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 import { ISLE, TULANE } from '../config.js';
 
@@ -49,7 +49,7 @@ export class SlimeKing extends Slime {
     this.minions = [];
     // A gold crown (in the slime's own scale, so it sits on its head).
     const gold = '#ffcf3f';
-    part(this.shape, [1.5, 0.3, 1.5], gold, [0, 2.5, 0]);
+    part(this.shape, [1.5, 0.3, 1.5], gold, [0, 2.5, 0], { profile: 'Trim' });
     for (const [x, z] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6], [0, 0.65]]) part(this.shape, [0.3, 0.45, 0.3], gold, [x, 2.85, z]);
     part(this.shape, [0.25, 0.25, 0.1], '#ff4d6d', [0, 2.55, 0.78], { emissive: '#ff4d6d' }); // a ruby
   }

@@ -1,9 +1,10 @@
 import { Entity } from '../core/Entity.js';
 import { PLACES, SEA } from '../config.js';
 import { Shop } from '../ui/Shop.js';
-import { bindMenuKeys } from '../ui/menuKeys.js';
 import { guidePortrait } from '../ui/FieldGuide.js';
 import { DB } from '../data/db.js';
+import { empowerEcho } from '../quest/forgeTrials.js';
+import { SeasonBoss } from '../entities/SeasonBoss.js';
 import { Slime } from '../entities/Slime.js';
 import { Kraken } from '../entities/Kraken.js';
 import { Eel } from '../entities/Eel.js';
@@ -59,7 +60,6 @@ export class EchoArena extends Entity {
       greeting: p => `${p.className} · Fight at full health. Step outside the ring to stop. You’ll get your food and magic back.`,
       items: p => this.choices(p),
     });
-    bindMenuKeys(this.menu);
   }
 
   onAdd(game) {
@@ -73,7 +73,7 @@ export class EchoArena extends Entity {
 
   choices(p) {
     const { stars } = this.game.guide.pages();
-    return Object.keys(rivals).filter(id => stars.has(id) ||
+    const practice = Object.keys(rivals).filter(id => stars.has(id) ||
       // Only one of these two ever needed to drop a key. Both can still be challenged.
       (stars.has('charibdis') && atSea(id))).map(id => {
       const record = this.records[p.subclass ?? p.class]?.[id];
@@ -84,31 +84,35 @@ export class EchoArena extends Entity {
         action: true, price: 0, buttonLabel: 'Fight', buy: () => this.start(id),
       };
     });
+    return this.game.seasons.trials.choices().concat(practice);
   }
 
-  start(id) {
-    if (this.round) return;
+  start(id, trial = false) {
+    if (this.round || (trial && !this.game.seasons.trials.ready)) return;
     const { game } = this;
     const p = game.player;
     const sea = atSea(id);
     const { x, z } = sea ? PLACES.echoBay : this.center;
-    const boss = rivals[id]({ x, y: game.heightAt(x, z), z }, game);
+    const spot = { x, y: game.heightAt(x, z), z };
+    const boss = rivals[id] ? rivals[id](spot, game) : new SeasonBoss(id, spot);
     // The player's real supplies never enter the arena. Keep them for a loss, a
     // walk-out, a win, or a save in the middle of the round.
-    const supplies = { health: p.health, food: [...p.food], magic: p.magic,
+    const supplies = { bookUse: p.bookUse, ultimateCharge: p.ultimateCharge, health: p.health, food: [...p.food], magic: p.magic,
       smiteReady: p.smiteReady, smiteKills: p.smiteKills };
     const round = this.round = {
-      id, boss, sea, x, z, supplies, path: p.subclass ?? p.class, elapsed: 0, flawless: true,
+      id, boss, trial, sea, x, z, supplies, path: p.subclass ?? p.class, elapsed: 0, flawless: true,
     };
     this.art.sea.visible = sea;
     p.health = p.maxHealth;
-    p.castsLeft = p.maxCasts;
+    p.bookUse = {};
+    p.ultimateCharge = 0;
     p.stunTimer = p.invulnerable = 0;
     game.teleport(x, z - 8, { y: sea ? SEA.level - SEA.swimDepth : null, facing: 0 });
     p.swimming = sea;
     boss.echo = round;
     boss.aggro = true;
-    boss.setMaxHealth(boss.stats.health);
+    if (trial) empowerEcho(boss);
+    else boss.setMaxHealth(boss.stats.health);
     boss.onDefeated = () => { round.won = true; };
     game.add(boss);
     game.sound.play('thump');
@@ -186,9 +190,10 @@ export class EchoArena extends Entity {
     p.endStarShield();
     game.teleport(this.gate.x, this.gate.z, { facing: 0 });
     if (!r.won || r.lost || r.left) {
-      game.questLog.toast(r.left ? 'You left the ring.' : 'Good try! Tap the drum for another round.', { icon: '🥁' });
+      game.questLog.toast(r.left ? 'You left the ring.' : 'Good try!', { icon: '🥁' });
       return;
     }
+    if (r.trial) return game.seasons.trials.win(r.id);
     const path = this.records[r.path] ??= {};
     const prev = path[r.id];
     const best = !prev || r.elapsed < prev.best;

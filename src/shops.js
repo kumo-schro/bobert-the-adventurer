@@ -150,7 +150,7 @@ export function describeWeapon(w, staff, player) {
   const damage = player ? player.damageWith(w) : w.damage;
   const stats = [`${healthText(damage)} damage`, `×${w.speed} speed`];
   if (staff) {
-    stats.push(`${w.range} range`, `${w.casts} casts`, `${w.cooldown}s rest`);
+    stats.push(`${w.range} range`, `${w.casts} ${w.casts <= 2 ? 'combo' : 'cast'}${w.casts === 1 ? '' : 's'} per day`);
   } else {
     stats.push(`${w.reach} reach`);
     if (w.knockback !== 1) stats.push(`×${w.knockback} push`);

@@ -10,7 +10,6 @@ import { PushBlocks, Braziers, LightBeams } from './DungeonPuzzles.js';
 import { DUNGEON_LAYOUTS } from './dungeonLayouts.js';
 import { DUNGEONS, SEED } from '../config.js';
 import { DUNGEON_TEXT } from '../story.js';
-import { keyName } from '../controls.js';
 
 const WALL = 4; // how tall the walls are
 const CORRIDOR = 2; // half the width of the corridors between the rooms
@@ -105,16 +104,6 @@ class Room {
   restore() {
     this.cleared = true;
   }
-
-  /** A hint, the first time you walk into a room that needs one. */
-  hint(game) {
-    if (this.hinted || this.isDone()) return;
-    if (!this.contains(game.player.object3d.position, 1)) return;
-    this.hinted = true;
-    const text = DUNGEON_TEXT.hints[this.kind];
-    const use = game.touchControls?.enabled ? 'Use' : keyName(game.input.bindings.interact[0]);
-    if (text) game.questLog?.toast(text.replace(/(press )T\b/gi, `$1${use}`), { seconds: 7, icon: '🧩' });
-  }
 }
 
 /** Where you come down: the stairs back up to Amberfall. */
@@ -202,7 +191,6 @@ class FightRoom extends Room {
   spawn(game) {
     const names = this.def.monsters ?? [];
     this.spots(names.length).forEach((spot, i) => this.add(game, DUNGEON_MONSTERS[names[i]](spot)));
-    game.questLog?.toast(DUNGEON_TEXT.hints.fight, { icon: '⚔️' });
   }
 
   add(game, monster) {
@@ -285,10 +273,6 @@ class PuzzleRoom extends Room {
     const Kind = { blocks: PushBlocks, braziers: Braziers, beams: LightBeams }[this.kind];
     const def = { burn: DUNGEONS.burn, ...this.def };
     this.puzzle = game.add(new Kind(this, def, this.dungeon.style));
-  }
-
-  update(dt, game) {
-    this.hint(game);
   }
 
   target(game) {
@@ -653,6 +637,15 @@ export class DungeonDoor extends Entity {
     if (player.dead) return;
     const p = player.object3d.position;
     const d = Math.hypot(p.x - this.front.x, p.z - this.front.z);
-    if (d < 3) game.dialog.offerInteraction(this.dungeon.text.door, d, () => this.dungeon.enter(game));
+    if (d >= 3) return;
+    const contract = this.dungeon.expedition;
+    if (contract && !contract.unlocked) {
+      const clue = contract.stage === 'active'
+        ? `Find the key near ${contract.village} · ${contract.found.length}/3`
+        : 'Ask Ida at the Hall of Paths about the key';
+      game.dialog.offerInteraction(`🔒 ${clue}`, d, () => game.questLog.toast(clue));
+      return;
+    }
+    game.dialog.offerInteraction(this.dungeon.text.door, d, () => this.dungeon.enter(game));
   }
 }

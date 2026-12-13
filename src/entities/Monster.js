@@ -244,12 +244,12 @@ export class Monster extends Entity {
 
   /** How much health this monster's attacks take (more at night). */
   get power() {
-    return this.damage + (this.game?.dayNight?.isNight ? ALL.nightDamage : 0);
+    return this.damage + (this.game?.weather?.bloodMoon ? ALL.bloodMoonDamage : 0) + (this.game?.dayNight?.isNight ? ALL.nightDamage : 0);
   }
 
   /** Movement speed multiplier (faster at night). */
   get speedScale() {
-    return this.game?.dayNight?.isNight ? ALL.nightSpeed : 1;
+    return this.game?.dayNight?.isNight ? ALL.nightSpeed * (this.game.weather?.bloodMoon ? ALL.bloodMoonSpeed : 1) : 1;
   }
 
   /**
@@ -593,9 +593,10 @@ export class Monster extends Entity {
     const frozen = this.frozenUntil > game.elapsed;
     const knockback = frozen ? 0 : power * ALL.knockbackScale;
     this.health -= damage;
+    if (!how.ultimate) game.player.combat.gain(how.finisher || how.counter ? 15 : 8);
     game.guide?.record(this, this.health <= 0);
     this.lastHitAt = game.elapsed;
-    const cue = topple && this.health > 0 ? 'Down! ' : weak && this.knowsWeakness ? 'Weak spot! ' : open ? 'Open! ' : '';
+    const cue = topple && this.health > 0 ? 'Down! ' : '';
     game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + healthText(damage), cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
     if (!frozen) {
       this.flashTimer = 0.15;

@@ -175,8 +175,7 @@ export class CavePath extends Entity {
     const key = game.touchControls ? p.classDef.attackLabel : keyName(game.input.bindings.swing[0]);
     const follow = this.stage === 1 && this.step === 1 && p.followUp === alternate(p).name;
     const lap = this.stage === 0 ? 'Combo' : 'Late beat';
-    const cue = p.casts && !p.castsLeft ? 'Let your magic recharge'
-      : this.stage === 0 ? `Tap ${key} ${p.moves.length} times · ${game.elapsed - this.last < 1.25 ? this.step : 0}/${p.moves.length}`
+    const cue = this.stage === 0 ? `Tap ${key} ${p.moves.length} times · ${game.elapsed - this.last < 1.25 ? this.step : 0}/${p.moves.length}`
       : follow ? `${key} now! · ${alternate(p).name}`
       : this.step && game.elapsed - this.last < .5 ? 'Wait for gold…'
       : `Tap ${key} once, then wait for gold`;

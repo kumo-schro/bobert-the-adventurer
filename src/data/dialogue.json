@@ -2650,6 +2650,7 @@
     "when": "Talking to Ida at the Hall of Paths after you have chosen a path at the Stone of Paths.",
     "lines": [
       "I'm Ida! I explore the old places under Amberfall. See this book? It's full of maps, and I've still got pages to fill.",
+      "The key’s in three pieces! I marked the road into Maplewood, the lanterns and the clearing past the houses. Look for amber lights. The pieces snap together.",
       "Head west past Maplewood to the Old Amber Mine. Years ago, something big scared the miners away. They left in quite a hurry.",
       "Find the treasure they left at the bottom. Remember, push, fight, think! I'll stay here and take notes."
     ]
@@ -2660,7 +2661,8 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida while you have not yet found the treasure in the Old Amber Mine.",
     "lines": [
-      "Go west past Maplewood. Look for a stone doorway in the rocks. That's the Old Amber Mine."
+      "Go west past Maplewood. Look for a stone doorway in the rocks. That's the Old Amber Mine.",
+      "Missing a piece of the key? Check the village road, the lanterns and the clearing."
     ]
   },
   "dungeon.mine.quest.turnIn": {
@@ -2716,6 +2718,7 @@
     "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Old Amber Mine.",
     "lines": [
       "Next stop, the Echo Caves! Head north past Hollowmere. Shout your name in there and the caves shout it right back.",
+      "The key’s in three pieces! I marked the road into Hollowmere, the bells and the clearing past the houses. Look for blue lights. The pieces snap together.",
       "A spider queen guards the treasure at the bottom. Spiders do love shiny things.",
       "Light those braziers as fast as you can. You need them all burning at once!"
     ]
@@ -2726,7 +2729,8 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida while you have not yet found the treasure in the Echo Caves.",
     "lines": [
-      "Go north past Hollowmere to find the Echo Caves. Keep an eye out for a stone doorway."
+      "Go north past Hollowmere to find the Echo Caves. Keep an eye out for a stone doorway.",
+      "Missing a piece of the key? Check the village road, the bells and the clearing."
     ]
   },
   "dungeon.caves.quest.turnIn": {
@@ -2782,6 +2786,7 @@
     "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Echo Caves.",
     "lines": [
       "One last place for my book! The Sunstone Vault, east of Emberbrook. It's the oldest place on Amberfall.",
+      "The key’s in three pieces! I marked the road into Emberbrook, the chime stones and the clearing past the houses. Look for golden lights. The pieces snap together.",
       "Amberfall's first settlers kept their sunstones there. Turn the mirrors to shine light on a sunstone and the doors will open.",
       "A great golden panther guards the treasure at the bottom. Watch out for those paws!"
     ]
@@ -2792,7 +2797,8 @@
     "place": "Amberfall – the Hall of Paths",
     "when": "Talking to Ida while you have not yet found the treasure in the Sunstone Vault.",
     "lines": [
-      "Head east past Emberbrook. The stone doorway leads down to the Sunstone Vault."
+      "Head east past Emberbrook. The stone doorway leads down to the Sunstone Vault.",
+      "Missing a piece of the key? Check the village road, the chime stones and the clearing."
     ]
   },
   "dungeon.vault.quest.turnIn": {
@@ -3257,7 +3263,9 @@
       "One strike sealed Geef away. Ages went by. The heroes fell. Geef poured his soul into a second blade and gave it to his most powerful minions.",
       "On the Day of Banishment, while everyone danced, his army struck. They stole the Aurora, broke it apart and fled into the shadows. Geef was free.",
       "The prophecy says both weapons need living vessels to fight through. Unless new heroes rise soon, all will be lost.",
-      "Will you be the Aurora’s vessel? Make allies of Briar and Sol. Bring me their shards and together we’ll reforge what was broken."
+      "Will you be the Aurora’s vessel? Make allies of Briar and Sol. Bring me their shards and together we’ll reforge what was broken.",
+      "The shards will show us twelve sparks of Yore, three in each season. Gather them all and the old guardians will answer the drum at Amberfall’s Echo Arena.",
+      "Beat all four in their strongest forms. Their bounties will buy the last ingredient, a bar of Starsteel. Ten thousand gold. I’ll keep it here for you."
     ]
   },
   "aurora.briar": {
@@ -3291,9 +3299,9 @@
     "speaker": "Master Cinder",
     "kind": "speech",
     "place": "Sunspire",
-    "when": "Bringing both allies’ shards to the forge.",
+    "when": "Returning with both shards after gathering all twelve sparks, winning the four trials of Yore and buying Starsteel.",
     "lines": [
-      "Green for spring. Gold for summer. Hold steady. Now!",
+      "Green for spring. Gold for summer. The sparks are sinking into the Starsteel. Hold steady. Now!",
       "Hear that? One clear note. Your {weapon} is whole again.",
       "Ward is in the round clearing. The blade of pure evil has chosen him. One hit could end this. Free your friend!"
     ]
@@ -3326,5 +3334,37 @@
       "My hand! I can open it! And look at that. The black blade’s gone to sawdust.",
       "You brought all four seasons home, friend. Come on. I owe you a fire and the biggest breakfast in Crestview."
     ]
+  },
+  "aurora.sparks": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Visiting the forge with both shards while still gathering sparks of Yore.",
+    "lines": [
+      "Look by the buds on Bloomwake, the beacons on Sunspire, the village puzzles on Amberfall and the bells on Frostreach. Three sparks in each season."
+    ]
+  },
+  "aurora.trials": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Visiting the forge with all the sparks before beating all four guardians of Yore.",
+    "lines": [
+      "Beat the drum at the Echo Arena on Amberfall. Choose the trials of Yore. Win all four and their bounties will cover the Starsteel."
+    ]
+  },
+  "aurora.steel": {
+    "speaker": "Master Cinder",
+    "kind": "shop",
+    "place": "Sunspire",
+    "when": "Opening the Starsteel shop after the fourth trial.",
+    "text": "One bar of Starsteel left. If you’re short of gold, the drum will call those guardians back for another bounty."
+  },
+  "aurora.paid": {
+    "speaker": "Master Cinder",
+    "kind": "shop",
+    "place": "Sunspire",
+    "when": "Buying the Starsteel for 10,000 gold.",
+    "text": "The steel is yours. Speak to me again when you’re ready for the heat!"
   }
 }

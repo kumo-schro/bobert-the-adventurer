@@ -7,6 +7,7 @@ import { SeasonBoss } from '../entities/SeasonBoss.js';
 import { fill, lines, monsterStats } from '../data/db.js';
 import { quest } from '../story.js';
 import { Quest } from './Quest.js';
+import { ForgeTrials } from './forgeTrials.js';
 import { IsleBossQuest } from './isleQuests.js';
 import { saveGame } from '../saves.js';
 import { openCredits } from '../ui/Credits.js';
@@ -78,7 +79,7 @@ class SeasonQuest extends Quest {
     if (!this.spring && s.index !== this.lit.length) {
       this.lit = [];
       game.sound.play('wood');
-      game.questLog.toast('The sparks went out! Try Sunrise, Noon, Sunset.');
+      game.questLog.toast('The sparks went out!');
     } else {
       this.lit.push(s.index);
       game.sound.play('note', { pitch: 1 + this.lit.length * .2 });
@@ -119,6 +120,7 @@ export class Seasons extends Entity {
     super();
     this.game = game;
     this.homeWard = ward;
+    this.trials = new ForgeTrials(game);
     addIslandQuests(game, game.spring, 'Briar', LOOKS.gardener, 'buds', 'thornhart');
     addIslandQuests(game, game.summer, 'Sol', LOOKS.sailor, 'beacons', 'sunscale');
     this.master = game.add(new Npc({ name: 'Master Cinder', look: LOOKS.ember, position: game.summer.forge,
@@ -156,6 +158,8 @@ export class Seasons extends Entity {
     });
     if (p.reforged) return this.master.say(g, this.pages('ready'));
     if (!p.briarAlly || !p.solAlly) return this.master.say(g, this.pages('reminder'));
+    if (!this.trials.won) return this.master.say(g, this.pages(this.trials.ready ? 'trials' : 'sparks'));
+    if (!this.trials.state.paid) return this.trials.openShop();
     this.master.say(g, this.pages('reforge'), () => {
       p.reforged = true;
       p.useWeapon(this.aurora.id);
@@ -180,6 +184,7 @@ export class Seasons extends Entity {
 
   update(dt, game) {
     const p = game.player;
+    this.trials.checkWallet();
     if (this.boss && (p.dead || !game.summer.contains(p.object3d.position.x, p.object3d.position.z))) {
       game.remove(this.boss);
       this.boss = null;
@@ -220,7 +225,7 @@ export class Seasons extends Entity {
       }
       if (!p.visitedIsle) return step('Sail with Winston to Amberfall', g.pathIsle.hallStone);
     }
-    if (p.heardProphecy && !p.reforged) return step('Reforge the Aurora with Master Cinder on Sunspire', this.master);
+    if (p.heardProphecy && !p.reforged) return this.trials.next(this.master);
     if (duel) return this.boss ? step('Dodge the black blade and free Ward', this.boss) : step('Face Ward in the Sunspire clearing', this.ward);
   }
 }

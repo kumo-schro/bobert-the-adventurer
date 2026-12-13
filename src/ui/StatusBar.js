@@ -249,11 +249,11 @@ export class StatusBar extends Entity {
     const keys = game.input.bindings;
     const volley = this.shownFollow === 'Volley';
     this.roll.update(keys, 'roll', p.hasDreamDash ? 'Dash' : 'Roll', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
-    const attack = p.classDef.attackLabel;
-    const resting = p.casts && p.castsLeft <= 0;
+    const attack = p.casts && p.sparkOnly ? 'Spark' : p.classDef.attackLabel;
+    const resting = p.casts && p.sparkOnly;
     this.attack.update(keys, p.classDef.weaponIcon, p.knowsSpin ? `${attack} · hold` : attack, {
       hot: p.counterTimer > 0 || (this.shownFollow && !volley),
-      off: resting,
+      off: false,
       badge: p.casts && !resting ? p.castsLeft : '',
       cooldown: resting ? p.castCooldown / p.castRestTime : 0,
     });

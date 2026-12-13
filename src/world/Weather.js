@@ -112,6 +112,7 @@ export class Weather extends Entity {
   }
 
   onAdd(game) {
+    this.game = game;
     game.weather = this;
     this.hud = document.createElement('span');
     this.hud.className = 'pill small weather';
@@ -128,7 +129,15 @@ export class Weather extends Entity {
     this.thunderIn = 6;
   }
 
+  get bloodMoon() {
+    return this.outside && this.game.dayNight.isNight && (this.day - 1) % 10 >= 7;
+  }
+
   newDay() {
+    if (this.game?.player) this.game.player.bookUse = {};
+    // Real supplies are banked during an arena round, even for a mid-fight save.
+    const round = this.game?.arena?.round;
+    if (round) round.supplies.bookUse = {};
     this.day++;
     this.set(this.forecast());
   }
@@ -165,8 +174,9 @@ export class Weather extends Entity {
     const surface = game.underwater.mode === 'normal';
     const amber = region === 'isle', frost = region === 'frost', jungle = region === 'jungle', fire = region === 'fire';
     this.kind = !outside || player.swimming ? 'clear' : frost ? 'snow' : this.today;
+    this.outside = outside && surface;
     const night = dayNight.isNight;
-    const label = !outside || player.swimming ? '' :
+    const label = !outside || player.swimming ? '' : this.bloodMoon ? `🔴 Blood Moon ${this.day}` :
       `${this.kind === 'clear' && night ? '☾' : ICON[this.kind]} ${night ? 'Night' : 'Day'} ${this.day}`;
     if (label !== this.label) {
       this.hud.textContent = this.label = label;
@@ -234,6 +244,13 @@ export class Weather extends Entity {
         lighting.hemi.intensity += .38 * pulse;
         u.horizonColor.value.lerp(shade.set('#c3dbff'), .21 * pulse);
       }
+    }
+    if (this.bloodMoon) {
+      u.sunColor.value.set('#ff3825');
+      u.horizonColor.value.lerp(shade.set('#902b49'), .55);
+      u.middleColor.value.lerp(shade.set('#66164b'), .45);
+      lighting.sun.color.lerp(shade.set('#ff4835'), .72);
+      lighting.hemi.groundColor.lerp(shade.set('#ad3346'), .42);
     }
     scene.fog.color.copy(u.horizonColor.value);
   }

@@ -3,7 +3,7 @@ import { Entity } from '../core/Entity.js';
 import { SKY, FOG } from '../config.js';
 
 /**
- * Gradient sky dome with a chunky square "voxel" sun (it turns into a pale moon at night) and
+ * Gradient sky dome with a warm sun (it turns into a pale moon at night) and
  * stars that come out after dark. Also sets up scene fog. Lives at game.sky; DayNight changes
  * its colors through `uniforms` and `stars`.
  */
@@ -52,15 +52,15 @@ export class Sky extends Entity {
           // Below the horizon just keep the horizon color (hidden by water anyway).
           col = mix(horizonColor, col, step(0.0, h));
 
-          // Square sun: project onto a plane facing the sun and use the max-norm.
+          // Soft edge and halo on a disk facing the camera.
           vec3 sd = normalize(sunDirection);
           vec3 right = normalize(cross(sd, vec3(0.0, 1.0, 0.0)));
           vec3 up = cross(right, sd);
           float facing = dot(dir, sd);
           vec2 p = vec2(dot(dir, right), dot(dir, up)) / max(facing, 0.0001);
-          float box = max(abs(p.x), abs(p.y));
-          float sun = step(0.0, facing) * (1.0 - step(0.06, box));
-          float halo = step(0.0, facing) * (1.0 - step(0.09, box)) * 0.35;
+          float radius = length(p);
+          float sun = step(0.0, facing) * (1.0 - smoothstep(.059, .061, radius));
+          float halo = step(0.0, facing) * (1.0 - smoothstep(.06, .115, radius)) * 0.35;
           float glow = pow(max(facing, 0.0), 12.0) * 0.35;
 
           col += sunColor * glow * (1. - overcast);

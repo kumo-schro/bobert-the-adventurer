@@ -449,7 +449,7 @@ export const CHECKPOINTS = [
       const p = game.player;
       p.winTrophies(game, 'hush', { quiet: true });
       p.useWeapon(p.classDef.weapons.find(w => w.ultimate).id);
-      p.castsLeft = p.maxCasts;
+      p.bookUse = {};
     },
     place(game) {
       const pad = game.windmill.pad;

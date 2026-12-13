@@ -1,0 +1,41 @@
+/* Reserve the same spot for each shortcut as equipment and targets change. */
+.touch-tools {
+  --size: 46px;
+  position: absolute;
+  left: 23px;
+  bottom: 182px;
+  display: grid;
+  grid-template-columns: repeat(3, var(--size));
+  gap: 6px;
+}
+
+.touch-controls .touch-tools button {
+  position: static;
+  width: var(--size);
+  height: var(--size);
+  font-size: 12px;
+}
+
+.touch-tools button:disabled { visibility: hidden }
+
+.touch-tools [aria-pressed="true"] {
+  outline: 2px solid var(--gold);
+}
+
+.touch-controls .touch-tools [data-action="ultimate"] {
+  background: radial-gradient(closest-side, #40335c 85%, transparent 87%),
+    conic-gradient(var(--gold) var(--charged, 0%), var(--glass) 0);
+}
+
+@media (max-width: 930px), (max-height: 520px) {
+  .touch-tools {
+    --size: 40px;
+    left: 8px;
+    bottom: 138px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 530px) {
+  body.touch .prompt, body.touch .follow-up { bottom: 232px }
+}

@@ -1,6 +1,5 @@
 import './BossBar.css';
 import { Vector3 } from 'three';
-import { FIELD_GUIDE } from '../data/fieldGuide.js';
 import { monsterStats } from '../data/db.js';
 import { Entity } from '../core/Entity.js';
 
@@ -70,16 +69,15 @@ export class BossBar extends Entity {
       game.guide.record(meeting);
       this.lastSeen = meeting;
     } else if (!meeting) this.lastSeen = null;
-    if (!best && near && !game.isUiOpen()) this.showWeakness(game, near);
+    if (!best && near && !game.isUiOpen()) this.showTiming(game, near);
     else this.tip.classList.toggle('hidden', true);
     return best;
   }
 
   /** One cue over the nearest foe keeps a swarm from filling the screen. */
-  showWeakness(game, monster) {
+  showTiming(game, monster) {
     const warning = monster.special?.hint;
-    const counter = monster.knowsWeakness ? FIELD_GUIDE[monster.species].counter : '';
-    if (!monster.opportunity && !warning && !counter) {
+    if (!monster.opportunity && !warning) {
       this.tip.classList.toggle('hidden', true);
       if (this.tip.textContent) this.tip.textContent = '';
       return;
@@ -88,7 +86,7 @@ export class BossBar extends Entity {
     v.y += monster.healthBar.position.y + 0.3;
     v.project(game.camera);
     this.tip.classList.toggle('hidden', v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1);
-    const hint = monster.opportunity || (warning && counter ? `${warning}\n${counter}` : warning || counter);
+    const hint = warning ? '!' : '…';
     this.tip.classList.toggle('warning', !!warning);
     if (this.tip.textContent !== hint) this.tip.textContent = hint;
     this.tip.classList.toggle('opening', !!monster.opportunity);
@@ -119,7 +117,7 @@ export class BossBar extends Entity {
     if (!boss) return;
     const number = boss.stage ?? (boss.enraged ? 2 : 1);
     const stage = `Stage ${number}` + (boss.echo ? ` · ${boss.echo.elapsed.toFixed(1)} s` : '');
-    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || (boss.knowsWeakness && FIELD_GUIDE[boss.species]?.counter) || '';
+    const hint = boss.special ? '!' : boss.opportunity ? '…' : '';
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
       this.el.classList.toggle('enraged', number > 1);

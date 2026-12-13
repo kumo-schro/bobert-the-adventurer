@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('lavaMonster'); // its numbers (and how often they climb out): src/data/monsters.json
@@ -17,6 +17,7 @@ export class LavaMonster extends Monster {
     this.rising = this.riseTime = S.riseTime;
     this.walkPhase = 0;
     this.buildModel();
+    this.batchBody();
     this.body.position.y = -1.8; // starts down in the lava
   }
 

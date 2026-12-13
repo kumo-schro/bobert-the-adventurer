@@ -55,7 +55,7 @@ test('a spider aims at the old spot, leaves time to escape, then rests', async (
     t.step(2, () => spider.special);
     t.step();
     return document.querySelector('.foe-tip').textContent;
-  })).toContain('slash');
+  })).not.toContain('slash');
 });
 
 test('boss warnings change with the stage and clear on defeat or knockout', async ({ page }) => {
@@ -73,7 +73,7 @@ test('boss warnings change with the stage and clear on defeat or knockout', asyn
     if (!t.step(4, () => boss.special)) return { warning: false };
     t.step();
     const first = boss.special.shape;
-    const warning = document.querySelector('.boss-hint')?.textContent === boss.special.hint;
+    const warning = document.querySelector('.boss-hint')?.textContent === '!';
     for (let i = 0; i < 12 && !boss.enraged && boss.health > 0; i++) {
       const m = boss.object3d.position;
       t.walkTo(m.x, m.z, { within: boss.radius + 1.6 });
@@ -163,7 +163,7 @@ test('follow the warnings across a hill, dodge the panther’s tail and walk bet
       const start = t.step(3, () => m.special);
       t.step(); // The HUD reads the new attack on its next frame.
       const tip = document.querySelector('.foe-tip');
-      const warned = start && tip.getBoundingClientRect().width > 0 && tip.textContent.includes(m.special.hint);
+      const warned = start && tip.getBoundingClientRect().width > 0 && tip.textContent === '!';
       // A steep half-step used to cover parts of the warning. Sample the
       // actual drawn triangles, including the part crossing the hillside.
       let buried = false;
@@ -198,7 +198,7 @@ test('follow the warnings across a hill, dodge the panther’s tail and walk bet
       t.step(2, () => m.special !== first);
       t.step();
       const hint = document.querySelector('.foe-tip');
-      if (!m.special || !hint.getBoundingClientRect().width || !hint.textContent.includes(m.special.hint)) return false;
+      if (!m.special || !hint.getBoundingClientRect().width || hint.textContent !== '!') return false;
       if (first.group.parent || m.opportunity || !marked(1.65, 0)) return false;
       return walk(4.5, 0).arrived;
     });

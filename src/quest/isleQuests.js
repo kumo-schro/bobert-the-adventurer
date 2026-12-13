@@ -1,4 +1,5 @@
 import { Quest } from './Quest.js';
+import { fragmentNear } from './fragments.js';
 import { Collectible } from '../entities/Collectible.js';
 import { part } from '../models/character.js';
 import { createRng } from '../utils/random.js';
@@ -220,7 +221,7 @@ export class IsleBossQuest extends Quest {
 
 /**
  * Explore one of Amberfall's dungeons (world/Dungeon.js) and open the treasure chest at the
- * bottom. The arrow points at its door, then at each room you have to get through. Already found
+ * bottom. Follow the trail of key pieces to its door, then clear the rooms one by one. Already found
  * its treasure before Ida asked? Then it's done straight away.
  */
 export class DungeonQuest extends Quest {
@@ -228,13 +229,58 @@ export class DungeonQuest extends Quest {
     super(game, { title: story.title, text: story.text, ...rest });
     this.objective = story.objective;
     this.dungeon = dungeon;
+    dungeon.expedition = this;
+    this.found = [];
+    this.fragments = [];
     dungeon.onCleared = () => {
       if (this.stage === 'active') this.readyToTurnIn();
     };
   }
 
+  get unlocked() {
+    // Older saves may already have explored rooms without a contract from Ida.
+    return this.stage === 'complete' || this.stage === 'turnIn' || this.found.length === 3 ||
+      this.dungeon.cleared || this.dungeon.saveState().length > 0;
+  }
+
   onStart() {
-    if (this.dungeon.cleared) this.readyToTurnIn();
-    else this.setObjective(this.objective, () => this.dungeon.nextTarget(this.game));
+    if (this.dungeon.cleared) return this.readyToTurnIn();
+    if (this.unlocked) {
+      this.found = [0, 1, 2]; // A returning explorer already knows the way in.
+      return this.pointAhead();
+    }
+    const { game, dungeon } = this;
+    const index = game.dungeons.indexOf(dungeon);
+    const v = game.pathIsle.villages[index];
+    this.village = v.def.name;
+    const road = { x: v.center.x + v.toHall.x * 14, z: v.center.z + v.toHall.z * 14 };
+    const color = ['#ffaf25', '#8ee6ff', '#ffe868'][index];
+    this.fragments = [road, v.puzzleSpot, v.bossSpot].map((spot, i) =>
+      fragmentNear(game, spot, color, () => {
+        this.found.push(i);
+        this.fragments[i] = null;
+        this.pointAhead();
+        if (this.unlocked) game.questLog.toast(`${dungeon.name} key complete!`, { icon: '🔑' });
+      }));
+    this.pointAhead();
+  }
+
+  pointAhead() {
+    if (this.unlocked) this.setObjective(this.objective, () => this.dungeon.nextTarget(this.game));
+    else this.setObjective(`Gather key pieces near ${this.village} · ${this.found.length}/3`,
+      () => this.fragments.find(Boolean));
+  }
+
+  saveProgress() {
+    return { key: [...this.found] };
+  }
+
+  loadProgress({ key }) {
+    this.found = [...key];
+    for (const i of this.found) {
+      this.game.remove(this.fragments[i]);
+      this.fragments[i] = null;
+    }
+    this.pointAhead();
   }
 }

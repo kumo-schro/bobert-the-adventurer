@@ -161,11 +161,15 @@ export class QuestLog extends Entity {
   }
 
   /** A big "Quest complete!" banner in the middle of the screen, with what you got. */
-  celebrate(title, rewards = []) {
-    this.bannerEl.innerHTML = `<div class="banner-kicker">Quest complete</div><div class="banner-title"></div><div class="banner-rewards">${rewards
-      .map((r) => `<span class="pill">${r}</span>`)
-      .join('')}</div>`;
+  celebrate(title, { coins = 0, item } = {}) {
+    this.bannerEl.innerHTML = `<div class="banner-kicker">Quest complete</div><div class="banner-title"></div>
+      <div class="banner-rewards">
+        ${item ? '<span class="pill item"></span>' : ''}
+        ${coins ? '<span class="pill"><span class="coin"></span><span class="amount"></span></span>' : ''}
+      </div>`;
     this.bannerEl.querySelector('.banner-title').textContent = title;
+    if (item) this.bannerEl.querySelector('.item').textContent = `${item.icon} ${item.name}`;
+    if (coins) this.bannerEl.querySelector('.amount').textContent = '+' + coins;
     this.bannerEl.classList.remove('hidden');
     this.bannerEl.classList.add('show');
     this.bannerTimer = 3;

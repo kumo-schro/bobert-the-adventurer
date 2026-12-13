@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { icon } from './icons.js';
+import './TouchControls.css';
 
 const DEAD_ZONE = 0.3;
 
@@ -29,7 +30,14 @@ export class TouchControls extends Entity {
         <button data-action="power" aria-label="Star Burst" class="gear burst">${icon('burst')}</button>
         <button data-action="eat" aria-label="Eat" class="gear food">${icon('apple')}</button>
       </div>
-      <button class="touch-pause" data-key="Escape" aria-label="Pause">❚❚</button>`;
+      <div class="touch-tools">
+        <button data-action="quickPrev" aria-label="Previous gear">‹ Gear</button>
+        <button data-action="quickNext" aria-label="Next gear">Gear ›</button>
+        <button data-action="ultimate" aria-label="Ultimate move">Ult</button>
+        <button class="touch-pause" data-key="Escape" aria-label="Pause">❚❚</button>
+        <button data-action="lock" aria-label="Lock on" aria-pressed="false">Lock</button>
+        <button data-action="cycleTarget" aria-label="Next target">Next</button>
+      </div>`;
     document.body.append(this.el);
     this.stick = this.el.querySelector('.stick');
     this.knob = this.el.querySelector('.stick-knob');
@@ -110,12 +118,12 @@ export class TouchControls extends Entity {
 
   press(code) {
     const input = this.game.input;
-    if (!input.keys.has(code)) input.pressed.add(code);
-    input.keys.add(code);
+    if (!input.isDown(code)) input.pressed.add(code);
+    input.touchKeys.add(code);
   }
 
   release(code) {
-    this.game.input.keys.delete(code);
+    this.game.input.touchKeys.delete(code);
   }
 
   moveStick(e) {
@@ -152,15 +160,34 @@ export class TouchControls extends Entity {
     const hidden = game.isUiOpen() || document.body.classList.contains('title-open');
     if (hidden) return this.suspend();
     this.el.classList.toggle('hidden', false);
-    const { swing, shield, bow, power, eat, interact } = this.buttons;
+    const { swing, shield, bow, power, eat, interact, lock, cycleTarget, ultimate, quickPrev, quickNext } = this.buttons;
+    const locked = !!p.combat?.target;
+    if (this.locked !== locked) {
+      this.locked = locked;
+      lock.setAttribute('aria-pressed', String(locked));
+      lock.textContent = locked ? 'Free' : 'Lock';
+      cycleTarget.disabled = !locked;
+    }
+    // Avoid rebuilding the class's equipment list on every frame.
+    if (this.classId !== p.class || this.weaponCount !== p.weapons.size) {
+      this.classId = p.class;
+      this.weaponCount = p.weapons.size;
+      quickPrev.disabled = quickNext.disabled = p.ownedWeapons.length < 2;
+    }
+    const charge = Math.floor(p.ultimateCharge ?? 0);
+    if (charge !== this.charge) {
+      this.charge = charge;
+      ultimate.style.setProperty('--charged', charge + '%');
+      ultimate.classList.toggle('ready', charge >= 100);
+    }
     if (p.classDef.weaponIcon !== this.attackIcon) {
       this.attackIcon = p.classDef.weaponIcon;
       swing.innerHTML = `${icon(this.attackIcon)}<span class="touch-count hidden"></span>`;
       this.count = swing.querySelector('.touch-count');
+      this.countText = null;
     }
-    swing.classList.toggle('resting', p.casts && p.castsLeft <= 0);
-    // A mage's bolts left (or, while the magic rests, the seconds until it's back).
-    const text = !p.casts ? '' : p.castsLeft > 0 ? `${p.castsLeft}` : `${Math.ceil(p.castCooldown)}s`;
+    // Running out of charges leaves Spark available.
+    const text = !p.casts ? '' : p.sparkOnly ? 'Spark' : String(p.castsLeft);
     this.count.classList.toggle('hidden', !text);
     if (this.countText !== text) {
       this.countText = text;

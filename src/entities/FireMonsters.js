@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { MonsterMove, clearPath } from './MonsterMove.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 // The fire island's monsters. Their numbers are in src/data/monsters.json.

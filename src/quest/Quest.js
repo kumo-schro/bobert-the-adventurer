@@ -1,6 +1,32 @@
 import { QUEST_LOCKED, COME_BACK_LATER } from '../story.js';
 import { DREAM_ABILITIES, COINS } from '../config.js';
 
+// A quest can be handed in only once, so the matching loot goes into all three
+// bags. Leave the player's current weapon and any stronger shield equipped.
+const equipment = {
+  gems: ['dagger', 'wand', 'palm'],
+  hunt: 'shield',
+  shells: ['knight', 'wizard', 'tiger'],
+  lanterns: ['katana', 'gale', 'whirlwind'],
+  bells: 'ironShield',
+  'dungeon-mine': ['sunblade', 'sunfire', 'sunpalm'],
+  'dungeon-caves': ['frostbrand', 'blizzard', 'frostkick'],
+  'dungeon-vault': ['stormhammer', 'starfall', 'stormfist'],
+};
+
+function awardGear(player, loot) {
+  if (Array.isArray(loot)) {
+    const item = player.classDef.weapons.find(w => loot.includes(w.id));
+    const owned = player.ownsWeapon(item.id);
+    for (const id of loot) player.giveWeapon(id, { use: false });
+    return owned ? null : item;
+  }
+  if (player.shieldTier >= (loot === 'shield' ? 0 : 1)) return null;
+  if (loot === 'shield') player.giveShield();
+  else player.upgradeShield();
+  return player.classDef.shop[loot];
+}
+
 /**
  * Base class for quests. A quest belongs to an Npc (its `giver`) and moves through stages:
  *
@@ -104,11 +130,12 @@ export class Quest {
     this.stage = 'complete';
     this.completedAt = game.elapsed;
     game.sound?.play('quest');
-    const rewards = [];
-    if (this.reward) rewards.push(`<span class="coin"></span>+${this.reward}`);
-    game.questLog.celebrate(this.title, rewards);
-    if (this.reward) {
-      game.player.addCoins(this.reward);
+    const loot = equipment[this.id];
+    const item = loot && awardGear(game.player, loot);
+    const coins = loot && !item ? this.reward * 2 : this.reward;
+    game.questLog.celebrate(this.title, { coins, item });
+    if (coins) {
+      game.player.addCoins(coins);
       game.particles?.burst(game.player.object3d.position.clone().setY(game.player.object3d.position.y + 2), {
         count: 50,
         colors: ['#ffc93c', '#ffe08a', '#f0a500'],
@@ -119,7 +146,7 @@ export class Quest {
     }
     for (const id of this.abilities) {
       const a = DREAM_ABILITIES[id];
-      game.questLog.toast(`You learned ${a.name}: ${a.how}!`, { seconds: 6, icon: a.icon });
+      game.questLog.toast(`You learned ${a.name}!`, { seconds: 6, icon: a.icon });
     }
     game.questLog.complete(this.id);
     game.player.winTrophies(game, this.id); // beating some bosses wins a weapon (see SWORDS and STAFFS)

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
@@ -48,6 +48,7 @@ export class Kraken extends Monster {
     this.slam = null; // { x, z, timer } while a slam is coming
     this.slamCooldown = attackTime(S.firstSlamDelay);
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) the tentacle slam. */

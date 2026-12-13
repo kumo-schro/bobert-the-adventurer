@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, afterSeconds, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('wisp'); // its numbers: src/data/monsters.json
@@ -21,6 +21,7 @@ export class Wisp extends Monster {
     part(this.body, [0.5, 0.3, 0.5], '#c8a8ff', [0, 0, 0], { emissive: '#b47dff' }).material.emissiveIntensity = 0.6; // wispy tail
     for (const s of [-1, 1]) part(this.body, [0.14, 0.18, 0.04], '#2a1a4a', [s * 0.15, 0.6, 0.36]); // eyes
     part(this.body, [0.2, 0.08, 0.04], '#2a1a4a', [0, 0.38, 0.36]); // mouth
+    this.batchBody();
   }
 
   get strongestAttack() {

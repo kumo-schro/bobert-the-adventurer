@@ -126,6 +126,15 @@ export class Npc extends Entity {
     this.collider.move(hidden ? 1e6 : pos.x, hidden ? 1e6 : pos.z, this.game?.colliders);
   }
 
+  offerTalk(game, distance) {
+    // A passer-by shouldn't steal a conversation as the player stops at
+    // their quest marker. Walking right up to someone else still works.
+    const log = game.questLog;
+    const tracked = log?.entries.get(log.tracked)?.target === this;
+    const score = tracked ? distance * .45 : distance;
+    game.dialog.offerInteraction(this.interactText, score, () => this.talk(game));
+  }
+
   talk(game) {
     this.onTalk?.(game);
     if (this.onInteract && this.onInteract(game) !== false) return;
@@ -261,7 +270,7 @@ export class Npc extends Entity {
         // Off to bed (you can still say goodnight on the way).
         const left = this.walkToward(this.home.x, this.home.z, WALK_SPEED * 1.3, dt, game);
         if (left < 0.4 || this.stuckTimer > 1.5) this.goToSleep();
-        else if (dist < NEAR_DISTANCE) game.dialog.offerInteraction(this.interactText, dist, () => this.talk(game));
+        else if (dist < NEAR_DISTANCE) this.offerTalk(game, dist);
       } else if (this.errand) {
         // On the way to a new post (moveTo): keep walking, whoever is near.
         const left = this.walkToward(this.post.x, this.post.z, WALK_SPEED, dt, game);
@@ -273,7 +282,7 @@ export class Npc extends Entity {
         }
       } else if (dist < NEAR_DISTANCE) {
         turnToward(this.model, Math.atan2(dx, dz), dt, 5);
-        game.dialog.offerInteraction(this.interactText, dist, () => this.talk(game));
+        this.offerTalk(game, dist);
       } else if (this.post && Math.hypot(this.post.x - pos.x, this.post.z - pos.z) > 0.3) {
         this.walkToward(this.post.x, this.post.z, WALK_SPEED, dt, game); // back to work!
         this.returnTimer = (this.returnTimer ?? 0) + dt;

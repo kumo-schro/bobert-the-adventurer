@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { keyName } from '../controls.js';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { texturedVoxelMaterial } from '../core/textures.js';
@@ -196,18 +195,13 @@ export class FrostReach extends Entity {
         count: 2, speed: .55, colors: ['#d0d9ed', '#afb8d7'], life: 2.4, gravity: -1, size: .35,
       });
     }
-    if (!this.told && this.onIce(p.x, p.z)) {
-      this.told = true;
-      const run = game.touchControls ? 'the roll button' : keyName(game.input.bindings.dodge[0]);
-      game.questLog.toast(`Hold ${run} to skate. Let go to slow down or turn.`, { icon: '⛸️', seconds: 5 });
-    }
   }
 
   travel(game) {
     game.player.boat = null;
     game.player.visitedFrost = true;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
-    game.questLog.toast(game.quests.puffins.stage === 'offer' ? 'Bellhaven · Look for Mira in the orange coat.' : 'Bellhaven · Frostreach', { icon: '❄️', seconds: 6 });
+    game.questLog.toast('Bellhaven · Frostreach', { icon: '❄️', seconds: 6 });
     game.onStoryStep?.();
   }
 }

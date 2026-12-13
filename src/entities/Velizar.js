@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 import { HEART } from '../config.js';
 
@@ -41,6 +41,7 @@ export class Velizar extends Monster {
     this.facing = Math.PI;
     this.walkPhase = 0;
     this.buildModel();
+    this.batchBody();
     this.buildFlames();
   }
 

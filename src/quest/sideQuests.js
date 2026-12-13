@@ -15,7 +15,6 @@ import { createMysteryCrystal, createKey } from '../models/gear.js';
 import { RAINBOW } from '../world/StoneCircle.js';
 import { createRng } from '../utils/random.js';
 import { SEED, PLACES, JACKSON, SKY_STRIKE, VELIZAR, THOMAGE, DEEP } from '../config.js';
-import { keyName } from '../controls.js';
 import { SIDE_QUESTS } from '../story.js';
 
 /**
@@ -416,7 +415,7 @@ export class OakDuelQuest extends DuelQuest {
 
   onFinish() {
     this.game.player.knowsSpin = true;
-    this.game.questLog.toast('You learned the SPIN ATTACK! Hold the attack button, then let go.', { seconds: 6, icon: '🌀' });
+    this.game.questLog.toast('You learned the SPIN ATTACK!', { seconds: 6, icon: '🌀' });
   }
 }
 
@@ -439,7 +438,7 @@ export class JacksonDuelQuest extends DuelQuest {
 
   onFinish() {
     this.game.player.knowsPerfectDodge = true;
-    this.game.questLog.toast(`You learned the PERFECT DODGE! Roll (${keyName(this.game.input.bindings.dodge[0] ?? 'ShiftLeft')}) through an attack just as it hits, then strike back.`, { seconds: 6, icon: '🌀' });
+    this.game.questLog.toast(`You learned the PERFECT DODGE!`, { seconds: 6, icon: '🌀' });
   }
 }
 
@@ -629,7 +628,7 @@ export class SkyStrikeQuest extends Quest {
   onStart() {
     const { game } = this;
     game.player.knowsSkyStrike = true;
-    game.questLog.toast('You learned the SKY STRIKE! Jump, then swing in the air.', { seconds: 6, icon: '⚡' });
+    game.questLog.toast('You learned the SKY STRIKE!', { seconds: 6, icon: '⚡' });
     this.posts = [];
     for (let i = 0; i < SKY_STRIKE.posts; i++) {
       const a = Math.PI * 0.75 + (i - 1) * 1.2;

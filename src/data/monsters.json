@@ -168,6 +168,31 @@
         "label": "Echo Arena minimum boss health",
         "value": 135,
         "help": "A rematch gives early bosses at least this much health, so late-game gear still gives you time to see both stages. Set to 0 to keep their original health."
+      },
+      "bloodMoonDamage": {
+        "label": "Blood Moon damage bonus",
+        "value": 2,
+        "help": "Extra damage on top of the usual night bonus."
+      },
+      "bloodMoonSpeed": {
+        "label": "Blood Moon speed",
+        "value": 1.2,
+        "help": "Multiplies the usual night speed outdoors."
+      },
+      "forgeHealth": {
+        "label": "Trials of Yore · health multiplier",
+        "value": 2,
+        "help": "Multiplies the health of the four empowered Echo Arena rematches for the Aurora."
+      },
+      "forgeDamage": {
+        "label": "Trials of Yore · damage multiplier",
+        "value": 1.5,
+        "help": "Multiplies base damage during an Aurora trial, before night bonuses."
+      },
+      "forgeTempo": {
+        "label": "Trials of Yore · pace",
+        "value": 1.35,
+        "help": "Multiplies movement speed and divides attack cooldowns in Aurora trials. Warnings keep their normal length."
       }
     }
   },

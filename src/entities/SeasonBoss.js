@@ -1,6 +1,7 @@
 import { Monster, attackTime } from './Monster.js';
 import { DB, monsterStats } from '../data/db.js';
-import { createCharacter, part, poseWalk } from '../models/character.js';
+import { createCharacter, poseWalk } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { LOOKS } from '../models/people.js';
 
 const attacks = {
@@ -32,7 +33,10 @@ export class SeasonBoss extends Monster {
     if (stag) this.stag();
     else if (id === 'shadowWard') this.woodcutter();
     else this.scorpion();
-    if (this.model) this.batchBody();
+    // The feet swing independently. Batch only the fixed body and armor.
+    for (const leg of this.legs) leg.removeFromParent();
+    this.batchBody();
+    for (const leg of this.legs) this.body.add(leg);
   }
 
   get strongestAttack() {

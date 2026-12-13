@@ -143,6 +143,7 @@ export class Game {
   /** Move the player somewhere else instantly (down a trapdoor...), with a quick fade. */
   teleport(x, z, { y = null, facing } = {}) {
     const player = this.player;
+    player.combat.clear();
     player.resetCombat();
     if (this.windRoad?.taken) this.windRoad.reset();
     player.object3d.position.set(x, y ?? (this.isWalkable(x, z) ? this.heightAt(x, z) : 0), z);
@@ -209,7 +210,10 @@ export class Game {
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
   advance(dt) {
-    this.uiWasOpen = this.isUiOpen(); // so the Esc that closes one menu doesn't open another
+    // A menu selection belongs to the menu for the entire frame, even
+    // if its handler closes it before the player processes the same key.
+    this.uiWasOpen = this.isUiOpen();
+    this.input.beginFrame(this);
     const pause = this.pauseMenu;
     if (this.inn?.isOpen) {
       this.inn.update(dt, this);

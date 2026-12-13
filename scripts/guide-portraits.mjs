@@ -39,6 +39,10 @@ async function render() {
   const { RoomEnvironment } = await import('/node_modules/three/examples/jsm/environments/RoomEnvironment.js');
   const { DB, monsterStats } = await import('/src/data/db.js');
   const { FIELD_GUIDE } = await import('/src/data/fieldGuide.js');
+  const { loadCharacterArt } = await import('/src/models/characterArt.js');
+  const { loadWorldArt, treeBatches } = await import('/src/models/worldArt.js');
+  const [characters] = await Promise.all([loadCharacterArt(), loadWorldArt()]);
+  if (!characters || !treeBatches()) throw new Error('Rebuild the Blender models before generating the guide.');
   const { createCharacter } = await import('/src/models/character.js');
   const { LOOKS } = await import('/src/models/people.js');
   const { initializeRelief, reliefUniforms } = await import('/src/core/relief/ReliefMaterial.js');
