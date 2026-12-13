@@ -138,8 +138,14 @@ export class BatQueen extends NightBat {
  */
 export class AmberColossus extends ObsidianGolem {
   get quake() {
-    if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'cross', hint: 'Cracks! Move diagonally' };
+    if (this.enraged && this.stageTwoMoves % 2 === 0) return { shape: 'cross', chain: 'aftershock', hint: 'Cracks! Move diagonally' };
     return { shape: 'target', hint: 'Crystal! Leave the spot' };
+  }
+
+  followUp(move) {
+    if (move.chain !== 'aftershock') return;
+    const dir = move.dir.clone().applyAxisAngle(this.object3d.up, Math.PI / 4);
+    return { shape: 'cross', aim: move.zones[0].center, dir, hint: 'Aftershock! Step onto an old crack', windup: this.stats.aftershockWindup };
   }
 
   constructor(spot) {

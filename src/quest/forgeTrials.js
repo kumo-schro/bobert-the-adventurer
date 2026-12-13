@@ -78,7 +78,7 @@ export class ForgeTrials {
       [g.summer.name, '#ffd430', g.summer.stations],
       // Keep away from the key pieces if Ida's quest is also active.
       ['Amberfall', '#ff7950', g.pathIsle.villages.map(v => ({ x: v.puzzleSpot.x, z: v.puzzleSpot.z - 7 }))],
-      ['Frostreach', '#8deaff', g.frost.bells],
+      ['Frostreach', '#8deaff', g.frost.trails],
     ];
     this.sparks = [];
     for (const [island, color, spots] of trails) {

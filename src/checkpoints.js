@@ -422,7 +422,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'frost',
-    label: '32. Frostreach · Bellhaven',
+    label: '32. Frostreach · Starhaven',
     setup(game) {
       skipQuest(game, game.fair);
       game.player.visitedIsle = true;

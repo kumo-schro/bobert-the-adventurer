@@ -29,7 +29,7 @@ function buffer(xyz) {
 // A straight triangle between two steps sinks into the taller block. Cut the
 // warning on the same grid as the ground instead. Build it only when aiming,
 // with one mesh and one outline per zone, regardless of the number of steps.
-export function attackSurface(move, pieces) {
+export function attackSurface(move, pieces, sweepAt) {
   const { owner, origin, swimming } = move;
   const { game } = owner;
   const fill = [], lines = [];
@@ -102,5 +102,43 @@ export function attackSurface(move, pieces) {
     if (height === null) place(piece);
     else draw(piece, height);
   }
-  move.group.add(new THREE.Mesh(buffer(fill), move.fill), new THREE.LineSegments(buffer(lines), move.edge));
+  const geometry = buffer(fill);
+  const sweep = new Float32Array(fill.length);
+  for (let i = 0; i < fill.length; i += 3) {
+    sweepAt(sweep, i, fill[i] + origin.x, fill[i + 2] + origin.z);
+  }
+  geometry.setAttribute('sweep', new THREE.BufferAttribute(sweep, 3));
+  move.group.add(new THREE.Mesh(geometry, move.fill), new THREE.LineSegments(buffer(lines), move.edge));
+}
+
+// Keep the whole hazard visible from the first frame. A single advancing
+// front shows time remaining, even with the sound off. The same shader
+// follows rings, lines and hills without another draw or a per-frame rebuild.
+export function warningFill() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    uniforms: { progress: { value: 0 }, flash: { value: 0 } },
+    vertexShader: /* glsl */ `
+      attribute vec3 sweep;
+      varying vec3 cursor;
+      void main() {
+        cursor = sweep;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float progress, flash;
+      varying vec3 cursor;
+      void main() {
+        float d = length(cursor.xy) - cursor.z;
+        float front = 1. - smoothstep(.008, .043, abs(progress - d));
+        float lit = 1. - smoothstep(progress, progress + .025, d);
+        vec3 danger = mix(vec3(.75, .025, .04), vec3(1., .115, .015), lit);
+        gl_FragColor = vec4(mix(danger, vec3(1., .86, .34), front), .38 + .26 * lit + .32 * front);
+        if (flash > 0.) gl_FragColor = vec4(1., .94, .73, flash * .64);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
 }

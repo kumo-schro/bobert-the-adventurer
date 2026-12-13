@@ -69,6 +69,7 @@ async function render() {
   const variants = {
     ...Object.fromEntries(['thornhart', 'sunscale', 'shadowWard'].map(id => [id, () => new models.SeasonBoss(id, origin)])),
     gelationusSlime: () => models.Slime.boss(origin),
+    bellwing: () => new models.Frostkite(origin),
     blueSlime: () => models.Slime.blue(origin),
     seaSerpent: () => new models.Eel(origin, { kind: 'serpent' }),
     gorilla: () => new Gorilla(origin),

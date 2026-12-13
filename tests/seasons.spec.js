@@ -110,7 +110,7 @@ for (const [cls, craft, form] of [['warrior', 'blacksmith', 'Blade'], ['monk', '
     const before = await page.evaluate(() => game.player.damageWith(game.seasons.aurora));
     await talk(page, 'seasons.master');
     expect(await page.evaluate(() => game.player.attackDamage)).toBeGreaterThan(before);
-    await talk(page, 'seasons.ward');
+    const challenge = await talk(page, 'seasons.ward');
     const lost = await page.evaluate(() => {
       const t = game.test;
       const warned = t.step(4, () => game.seasons.boss?.special);
@@ -120,7 +120,8 @@ for (const [cls, craft, form] of [['warrior', 'blacksmith', 'Blade'], ['monk', '
       return { warned, down, retry: !game.seasons.boss && !game.seasons.ward.hidden };
     });
     expect(lost).toEqual({ warned: true, down: true, retry: true });
-    await talk(page, 'seasons.ward');
+    const retry = await talk(page, 'seasons.ward');
+    expect(retry.length).toBeLessThan(challenge.length);
     await page.evaluate(() => {
       const t = game.test;
       game.player.godMode = true;

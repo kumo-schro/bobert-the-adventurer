@@ -119,7 +119,7 @@ test('the flock sings in discovery order and its trophy stays on display at the 
     const { inn, test: t } = game;
     await inn.ready;
     // Give everyone a chance to go to bed, including the nearby villagers.
-    t.step(12, () => t.find('Elda').asleep);
+    t.step(12, () => t.find('Clara').asleep);
     const visible = inn.display?.visible;
     t.press('interact');
     t.render();
@@ -130,7 +130,7 @@ test('the flock sings in discovery order and its trophy stays on display at the 
   expect(await page.evaluate(() => {
     const t = game.test;
     t.step(.3);
-    if (game.inn.isOpen || game.dayNight.isNight || t.find('Elda').asleep) return false;
+    if (game.inn.isOpen || game.dayNight.isNight || t.find('Clara').asleep) return false;
     const { x, z } = game.inn.door;
     const walk = t.walkTo(x, z, { within: .2, seconds: 1 });
     t.press('interact');

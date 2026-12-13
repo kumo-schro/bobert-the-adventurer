@@ -136,6 +136,26 @@ export class Slime extends Monster {
     this.hopTimer = chasing ? this.stats.hopEvery : 2.4;
   }
 
+  walk(dt, game) {
+    const move = this.special;
+    if (!this.artifact || move?.shape !== 'target') return super.walk(dt, game);
+    // Compress, spring towards the original mark, then flatten on impact.
+    // Keep the normal shoreline and obstacle checks throughout the flight.
+    const flight = Math.max(0, 1 - move.time / (move.windup * .68));
+    if (!flight || dt <= 0) return super.walk(dt, game);
+    const t = Math.min(1, flight);
+    const dest = move.zones[0].center, pos = this.object3d.position;
+    const slide = t * t * (3 - 2 * t);
+    const step = 1 / (dt * this.speedScale);
+    this.velocity.x = (THREE.MathUtils.lerp(move.origin.x, dest.x, slide) - pos.x) * step;
+    this.velocity.z = (THREE.MathUtils.lerp(move.origin.z, dest.z, slide) - pos.z) * step;
+    super.walk(dt, game);
+    const arc = 4 * t * (1 - t) * this.stats.flopHeight;
+    pos.y = Math.max(game.heightAt(pos.x, pos.z), THREE.MathUtils.lerp(move.origin.y, dest.y, slide) + arc);
+    this.velocity.y = 0;
+    if (t === 1) game.cameraRig?.shake(.13);
+  }
+
   landed() {
     this.squash = 0.35; // splat!
   }
@@ -149,11 +169,12 @@ export class Slime extends Monster {
   animate(dt, game) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
-    const turn = Math.atan2(p.x - pos.x, p.z - pos.z) - this.body.rotation.y;
+    const aim = this.special?.dir;
+    const turn = (aim ? Math.atan2(aim.x, aim.z) : Math.atan2(p.x - pos.x, p.z - pos.z)) - this.body.rotation.y;
     this.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-6 * dt));
 
     this.squash *= Math.exp(-6 * dt);
-    const sy = this.onGround ? 1 - this.squash + Math.sin(game.elapsed * 4) * 0.04 : 1.12;
+    const sy = this.onGround ? 1 - this.squash + Math.sin(game.elapsed * 4) * 0.04 : 1.12 + .22 * (this.special?.progress ?? 0);
     const sxz = 1 / Math.sqrt(sy);
     this.body.scale.set(sxz, sy, sxz);
     if (this.artifact) this.artifact.rotation.y += dt;

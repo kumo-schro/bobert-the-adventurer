@@ -282,7 +282,10 @@ export class Player extends Entity {
     this.lastSwingEnd = this.lastShieldTap = -99;
     this.castTarget = null;
     this.cancelDraw();
-    if (this.trail) this.trail.points.length = 0;
+    if (this.trail) {
+      this.trail.points.length = 0;
+      this.trail.mesh.visible = false;
+    }
     for (const spirit of this.familiars) spirit.target = null;
   }
 
@@ -504,7 +507,7 @@ export class Player extends Entity {
    */
   useSmite(game, monster, attack = this.swingId) {
     const smite = this.smite;
-    if (!smite || monster.outsideArena) return 0;
+    if (!smite || monster.outsideArena || monster.sealBound) return 0;
     // (From level 5: each attack that lands counts once, however many monsters it hits; the 10th smites.)
     if (smite.byHits && this.smiteCountedSwing !== attack) {
       this.smiteCountedSwing = attack;
@@ -1536,13 +1539,12 @@ export class Player extends Entity {
     game.sound?.play(sound, { pitch: this.move.finisher ? 0.8 : 1 + this.comboStep * 0.12 });
   }
 
-  // The three notes come from the Bellhaven towers. Time them to a strike
-  // or the release of a spell so a cancelled swing never plays the chord.
-  playComboNote(game) {
+  // Time the gust to impact so a cancelled swing never stirs the feather.
+  comboEffects(game) {
     const practicing = game.windmill.active;
     game.windmill.beat(this);
     if (!this.weapon.ultimate) return;
-    if (!practicing) game.sound.play('note', { pitch: game.frost.bells[this.comboStep].pitch, volume: .75 });
+    if (!practicing) game.sound.play('dash', { pitch: .78 + this.comboStep * .23, volume: .48 });
     if (!this.move.aurora) return;
     const at = this.object3d.position.clone();
     const angle = this.model.root.rotation.y;
@@ -1561,7 +1563,7 @@ export class Player extends Entity {
 
   /** Sparks trace a wide move's edge. The Sage and Dragon can reach beyond their fists. */
   releaseStrike(game) {
-    this.playComboNote(game);
+    this.comboEffects(game);
     const { move } = this;
     const pos = this.object3d.position;
     if (move.arc === 180) {
@@ -1620,7 +1622,7 @@ export class Player extends Entity {
     // The practice ring plays the tune without firing a real shot or
     // spending a charge. The final note can end practice immediately.
     const practicing = game.windmill.active;
-    this.playComboNote(game);
+    this.comboEffects(game);
     if (practicing) return;
     const pos = this.object3d.position;
     let angle = this.model.root.rotation.y;
@@ -1810,6 +1812,7 @@ export class Player extends Entity {
 
   /** Called by a monster when our sword connects: sparks, a tiny pause and a shake. */
   swordHit(game, monster) {
+    if (monster.sealBound && !monster.opportunity) return; // Ward has his own deflection effect
     const m = monster.object3d.position;
     const finisher = this.move.finisher && !this.spinning;
     game.particles?.burst(new THREE.Vector3(m.x, m.y + Math.max(0.6, monster.radius), m.z), {
@@ -2078,7 +2081,7 @@ export class Player extends Entity {
       turnToward(this.model, Math.atan2(this.velocity.x, this.velocity.z), dt, 14);
     }
 
-    armL.rotation.z = 0;
+    armL.rotation.y = armL.rotation.z = 0;
     armR.rotation.z = 0;
     this.model.head.rotation.y = 0;
 
@@ -2198,7 +2201,7 @@ export class Player extends Entity {
       const t = this.swingProgress;
       const p = poseAt(this.move, t, _pose);
       // Blend in at the very start and back out at the end, so the walk animation flows into it.
-      const w = Math.min(1, t / 0.06) * (t > 0.8 ? 1 - THREE.MathUtils.smoothstep(t, 0.8, 1) : 1);
+      const w = THREE.MathUtils.smoothstep(t, 0, .1) * (t > 0.8 ? 1 - THREE.MathUtils.smoothstep(t, 0.8, 1) : 1);
       const mix = (from, to) => from + (to - from) * w;
       armR.rotation.x = mix(armR.rotation.x, p.armRx);
       armR.rotation.y = mix(armR.rotation.y, p.armRy);
@@ -2212,17 +2215,45 @@ export class Player extends Entity {
       this.sword.rotation.x = this.weaponRest + (Math.PI - 0.15 - this.weaponRest) * p.blade * w;
     } else {
       armL.rotation.y = 0;
-      if (this.running && this.onGround) pose.rotation.x = 0.18; // lean into a run
+      if (this.onGround && !this.swimming && !this.skating && !this.rolling) {
+        // Let the feet set the rhythm. Start and stop the lean with actual
+        // speed, and turn the leading shoulder into a locked-on sidestep.
+        const stride = THREE.MathUtils.smoothstep(horizontal, .2, RUN_SPEED);
+        const side = (this.velocity.x * Math.cos(facing) - this.velocity.z * Math.sin(facing)) / RUN_SPEED;
+        pose.rotation.x = .18 * stride;
+        pose.rotation.z = -.13 * THREE.MathUtils.clamp(side, -1, 1) + .028 * stride * Math.sin(this.walkPhase);
+        pose.position.y = .055 * stride * Math.sin(this.walkPhase) ** 2;
+        if (!this.usingBow && !this.shielding) {
+          const breath = Math.sin(game.elapsed * 2.8) * (1 - stride);
+          pose.position.y += .014 * breath;
+          armR.rotation.x += .038 * breath;
+          armL.rotation.x += .028 * breath;
+        }
+      }
     }
     if (this.rolling) {
       // A forward roll: tuck in and flip head over heels around the middle of the body.
       const t = 1 - this.dodgeTimer / this.dodgeLength;
-      const a = (this.hasDreamDash ? 0.25 : 1) * THREE.MathUtils.smoothstep(t, 0, 1) * Math.PI * 2;
-      const c = 0.55; // height of the middle of the body
-      pose.rotation.set(a, 0, 0);
-      pose.position.set(0, c - c * Math.cos(a) - 0.15 * Math.sin(t * Math.PI), -c * Math.sin(a));
-      armL.rotation.x = armR.rotation.x = -1.2;
-      legL.rotation.x = legR.rotation.x = -1.3;
+      // Ease the limbs back to their moving pose before steering returns.
+      // A dash leans into flight and settles instead of ending a quarter-turn
+      // face down and snapping upright on the next frame.
+      const tuck = THREE.MathUtils.smoothstep(t, 0, .23) * (1 - THREE.MathUtils.smoothstep(t, .65, 1));
+      if (this.hasDreamDash) {
+        pose.rotation.set(.74 * tuck, 0, 0);
+        pose.position.set(0, .08 * tuck, -.32 * tuck);
+        armL.rotation.x = THREE.MathUtils.lerp(armL.rotation.x, .93, tuck);
+        armR.rotation.x = THREE.MathUtils.lerp(armR.rotation.x, -1.82, tuck);
+        legL.rotation.x = THREE.MathUtils.lerp(legL.rotation.x, -.62, tuck);
+        legR.rotation.x = THREE.MathUtils.lerp(legR.rotation.x, .64, tuck);
+      } else {
+        const a = THREE.MathUtils.smoothstep(t, 0, 1) * Math.PI * 2;
+        const c = .72;
+        pose.rotation.set(a, 0, 0);
+        pose.position.set(0, c - c * Math.cos(a) + .08 * tuck, -c * Math.sin(a));
+        for (const limb of [armL, armR, legL, legR]) {
+          limb.rotation.x = THREE.MathUtils.lerp(limb.rotation.x, -1.28, tuck);
+        }
+      }
     }
     // A little squash when landing from a jump.
     this.landTimer = Math.max(0, this.landTimer - dt);

@@ -24,13 +24,15 @@ The default **Laptop** layout works entirely from the keyboard. Open **Pause →
 
 **The mountain cave** has two lanterns and a green slime sign above the entrance. Follow the green drops to the slime pool or explore the side passages. The map tracks which of the three chests you’ve opened.
 
-**Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. Watch for **!** before an attack and **…** when the enemy rests. Weaknesses are in the Field Guide. Bosses change moves as their health drops.
+**Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. The bright line shows how close a hit is. Jump over low ground effects or step out of a stripe. Ordinary enemies show **!** before a strike and **…** while resting. The boss bar names the move and shows when to counter. Weaknesses are in the Field Guide. Bosses change moves as their health drops.
 
 Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait to learn how to dodge, which attacks work and what your current gear can do. A star marks a victory. Pick a question mark for a clue about where to look next.
 
+**Beyond Crestview.** After helping the merchant, follow the colored flags to four friends. Look for Pip by the dock, Jonah at the cabbage patch, Elda near the rainbow stones and Julian on the Willowby lane. Check on the copper flower when it rains. On other islands, watch for a trail of starlight and check the map for a local clue. Catch a star at the top of its arc with **T** or tap its prompt.
+
 **Crestview Inn** has a purple roof by the village well. Press **T** to go inside. Rest until morning or dusk, tap a trophy to hear it play or check an empty spot for a clue. You can put a favorite on the stand outside. Resting keeps your last save crystal as your return point.
 
-**After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. A songbird by the well in Crestview starts a separate hunt across the islands.
+**After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. Then skate through the glowing arches to free the northern lights. A songbird by the well in Crestview starts a separate hunt across the islands.
 
 **Dungeon keys and quest gear.** Eight quests now give equipment. If you already have the reward, you earn double coins. Each of Ida’s dungeon contracts includes a hunt for three key fragments. The quest arrow points to the next piece.
 
@@ -82,7 +84,7 @@ npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
 
 **Make your own combo.** Press **B** or open **Pause → Weapons**. Choose **Edit combo**, pick a tap, then pick its move. You can repeat moves. **Save combo** keeps that order on this weapon in this adventure. **Reset** brings back the original order. Thrusts reach farther for ⅓ less damage. Slashes trade reach for ⅓ more damage. A sweep covers a wide arc at normal reach and damage. Wait a beat after the first tap to keep using your alternate attack.
 
-**Ultimate weapon.** Defeat The Hush in Frostreach and return to Tavi in Bellhaven. Open the bag to equip the Aurora gear. Three quick taps play the bell tune and unleash a different finisher for each class. The blade sweeps around you, the staff sends out five piercing rays and the gauntlets launch a freezing comet. Old adventures that finished Tavi’s quest already have all three.
+**Ultimate weapon.** Defeat The Hush in Frostreach and return to Tavi in Starhaven. Open the bag to equip the Aurora gear. Three quick taps unfurl the owl’s wings and unleash a different finisher for each class. The blade sweeps around you, the staff sends out five piercing rays and the gauntlets launch a freezing comet. Old adventures that finished Tavi’s quest already have all three.
 
 To reforge the Aurora, collect 12 sparks of Yore and defeat four empowered guardians at the Echo Arena. Each first victory pays 2,500 gold. Buy Starsteel for 10,000 gold from Master Cinder. If you spend some of the money, repeat a trial for 1,000 gold.
 
@@ -145,7 +147,8 @@ src/
                        (Keegan's room under the trapdoor), DayNight (lighting cycle),
                        Gathering (boulders), Jungle (the jungle island), FireIsland (volcano, lava, Velizar's lair), Tulane (the castle: intro and last boss, and Winston's cage),
                        PathIsle (Amberfall: the Hall of Paths, the shrines, the villages, and choosing a subclass),
-                       FrostReach (ice lake, Bellhaven and the roost), Weather, WindRoad, EchoArena, CavePath, Trail,
+                       FrostReach (ice lake, Starhaven and the roost), Weather, WindRoad, EchoArena, CavePath, Trail,
+                       TrailCamps, LostConstellation, StormCache,
                        terrain (hills and cliffs for every island: Heightfield, withLobes),
                        Underwater (seabed + underwater/dream look), Dream (dream dimension + portal)
   entities/            Player, Npc (townsfolk), Monster (base) -> Slime, Spider, Shark, Eel (and

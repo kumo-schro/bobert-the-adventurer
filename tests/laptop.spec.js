@@ -194,13 +194,17 @@ test('Tab and Enter select shop items beyond the number keys', async ({ page }) 
 
 test('a nearby villager cannot steal the tracked merchant prompt as Bobert approaches', async ({ page }) => {
   await openGame(page);
-  expect(await page.evaluate(() => {
+  expect(await page.evaluate(async () => {
     const t = game.test;
     const merchant = game.quests.main.giver;
     const spot = merchant.object3d.position;
-    // Elda stands just off the path from spawn. Walk toward the stall,
-    // release the keys while both are in reach, then use the prompt.
     t.walkTo(spot.x, spot.z, { within: 2.7 });
+    // Put a passer-by closer than the tracked merchant even though the
+    // side quest givers have moved out of the village.
+    const { Npc } = await import('/src/entities/Npc.js');
+    const { LOOKS } = await import('/src/models/people.js');
+    const p = game.player.object3d.position;
+    game.add(new Npc({ name: 'Neighbor', look: LOOKS.villager, position: { x: p.x + 1.8, z: p.z } }));
     t.step(.2);
     const shown = game.dialog.promptLabel.textContent;
     t.press('interact');

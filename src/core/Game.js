@@ -140,6 +140,15 @@ export class Game {
     this.slowMoScale = scale;
   }
 
+  // Only trips chosen from a travel menu have a departure. Teleport stays
+  // synchronous for cutscenes, loading saves, arena transitions and rescues.
+  sail(destination, go) {
+    if (this.crossing) return;
+    const duration = this.effects.reduced ? .08 : .22;
+    this.crossing = { duration, go };
+    this.statusBar.depart(destination, duration);
+  }
+
   /** Move the player somewhere else instantly (down a trapdoor...), with a quick fade. */
   teleport(x, z, { y = null, facing } = {}) {
     const player = this.player;
@@ -150,8 +159,12 @@ export class Game {
     // Spirits may already have a new target on the first frame after a trip.
     for (const spirit of player.familiars) spirit.object3d.position.set(x, player.object3d.position.y + 2, z);
     player.velocity.set(0, 0, 0);
-    player.swimming = false;
+    player.swimming = player.gliding = player.skating = player.running = false;
+    player.prone = player.landTimer = player.jumpBuffer = player.coyote = player.stunTimer = 0;
+    player.onGround = player.object3d.position.y <= this.heightAt(x, z) + .01;
+    this.slowMoTimer = this.hitStopTimer = 0;
     if (facing !== undefined) player.model.root.rotation.y = facing;
+    player.animate(0, false, this);
     this.cameraRig?.snap();
     this.statusBar?.fade();
   }
@@ -215,7 +228,20 @@ export class Game {
     this.uiWasOpen = this.isUiOpen();
     this.input.beginFrame(this);
     const pause = this.pauseMenu;
-    if (this.inn?.isOpen) {
+    if (this.crossing) {
+      this.crossing.duration -= dt;
+      if (this.crossing.duration <= 0) {
+        const { go } = this.crossing;
+        this.crossing = null;
+        try {
+          go();
+        } catch (error) {
+          this.statusBar.fade();
+          this.questLog.toast('The crossing was interrupted. Try again at the dock.');
+          console.warn('Interrupted crossing', error);
+        }
+      }
+    } else if (this.inn?.isOpen) {
       this.inn.update(dt, this);
       this.sound.update(dt, this);
       this.music.update(dt, this);

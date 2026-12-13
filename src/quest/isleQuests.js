@@ -179,24 +179,23 @@ export class IslePuzzleQuest extends Quest {
 
   // Saved after solving it, but before opening the chest? The chest is waiting when the game loads.
   saveProgress() {
-    return this.puzzle.solved ? 'solved' : undefined;
+    return this.puzzle.solved ? 'solved' : this.puzzle.saveProgress?.();
   }
 
   loadProgress(saved) {
     if (saved === 'solved') this.puzzle.finish(this.game, { quiet: true });
+    else this.puzzle.loadProgress?.(saved);
   }
 }
 
 /**
- * Beat a boss (made by `make()`, in its clearing past the village). Knocked out? It goes away
- * until you ask the elder again. Saved in the middle of the fight? It starts again.
+ * Knockouts and loading an active hunt both restore the boss in its clearing.
  */
 export class IsleBossQuest extends Quest {
   constructor(game, { story, make, objective, ...rest }) {
     super(game, { title: story.title, text: story.text, ...rest });
     this.make = make;
     this.objective = objective;
-    this.restartsWhenLoaded = true;
   }
 
   onStart() {
@@ -210,12 +209,14 @@ export class IsleBossQuest extends Quest {
 
   update() {
     const { game } = this;
-    if (this.stage !== 'active' || !game.player.dead || !this.boss) return;
+    if (this.stage !== 'active') return;
+    if (!this.boss) {
+      if (!game.player.dead) this.onStart();
+      return;
+    }
+    if (!game.player.dead) return;
     for (const m of [this.boss, ...(this.boss.minions ?? [])]) if (game.monsters.includes(m)) game.remove(m);
     this.boss = null;
-    this.stage = 'offer';
-    game.questLog.remove(this.id);
-    game.onStoryStep?.();
   }
 }
 

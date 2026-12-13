@@ -233,7 +233,7 @@ export const WEAPON_BAG = {
     if (!player.ownsWeapon(ultimate.id)) {
       items.push({
         name: ultimate.name, icon: '🔒', ultimate: true, preview: true,
-        description: 'Beat The Hush in Frostreach, then return to Tavi in Bellhaven.',
+        description: 'Beat The Hush in Frostreach, then return to Tavi in Starhaven.',
       });
     }
     return items;
@@ -498,7 +498,7 @@ export const FINN_TRIPS = {
     const game = this.game;
     const fireOpen = game.quests.vine.stage === 'complete';
     const heraldCame = game.quests.deep?.stage === 'complete'; // the Star of Tulane is found: Tulane has heard of you
-    const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
+    const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: () => game.sail(name.replace(/^To /, ''), go) });
     const list = this.here === 'home' ? [] : [
       trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
         game.teleport(game.dock.keeperSpot.x - 1.5, game.dock.keeperSpot.z, { facing: -Math.PI / 2 });
@@ -530,7 +530,7 @@ export const WINSTON_TRIPS = {
   here: null,
   items() {
     const game = this.game;
-    const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
+    const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: () => game.sail(name.replace(/^To /, ''), go) });
     const choices = [];
     const { player: p, quests: q } = game;
     if (this.here !== 'spring') choices.push(trip('To Bloomwake', '🌸', 'Spring · Wake the orchard.', () => game.spring.travel(game)));

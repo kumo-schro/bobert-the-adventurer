@@ -111,7 +111,7 @@ export function setCombo(player, w, ids) {
 }
 
 // This is also what the bag previews. The slot supplies the power, so
-// even a counter or a different closing move can ring the third bell.
+// even a counter or a different closing move can release the aurora.
 export function finisherFor(move, path, weapon) {
   const finish = { ...move, finisher: true };
   if (path === 'berserker') Object.assign(finish, { arc: 180, turn: true });

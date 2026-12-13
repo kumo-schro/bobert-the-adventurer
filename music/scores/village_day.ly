@@ -8,7 +8,7 @@
 
 % Crestview by Day. F major, 104 bpm, 40 bars (92 s). Stardew warmth: a fingerpicked guitar, pizzicato,
 % a folk tune on flute, then clarinet, a lyrical string B section, and a fuller return.
-%   1-4    Intro: guitar and pizzicato, glockenspiel bells.
+%   1-4    Intro: guitar and pizzicato, a marimba answers in short pairs.
 %   5-12   A: the tune on flute; the clarinet answers at the ends of phrases.
 %   13-20  A2: clarinet takes the tune an octave down, flute answers the clarinet’s breaths, strings enter.
 %   21-28  B: Dm - Bb - F - C, violins sing, horn and cellos underneath.
@@ -71,7 +71,7 @@ hornM = {
   R1*4 |
 }
 
-glockM = {
+marimbaM = {
   r2 c'''4\mf a'' | d'''2 r2 | r2 c'''4 a'' | g''2 r2 |
   R1*24 |
   c''''4\mf r r2 | R1*3 |
@@ -161,7 +161,7 @@ music = <<
     \new Staff \with \bassoon { \global \bassoonM }
     \new Staff \with \horns { \global \hornM }
   >>
-  \new Staff \with \glockenspiel { \global \glockM }
+  \new Staff \with \marimba { \global \transpose c' c \marimbaM }
   \new DrumStaff \with \percussion { \percM }
   \new Staff \with \guitar { \global \guitarM }
   \new StaffGroup <<

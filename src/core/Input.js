@@ -125,15 +125,16 @@ export class Input {
         return;
       }
       if (this.drag.active) return;
-      const held = performance.now() - this.downAt > HOLD_MS;
-      if (twoFingerTap && !held && this.touchCamera) {
+      // A stationary pair only means recenter. Time limits for a held
+      // attack must not drop this gesture when the browser is busy.
+      if (twoFingerTap && this.touchCamera) {
         this.drag.dx = this.drag.dy = 0;
         this.pressed.add(this.bindings.camBehind[0]);
       }
       // Only a left click counts as a click (it swings the sword); other buttons just look around.
       if (!this.holdBroken && this.drag.button === 0) {
         this.clicked = true;
-        this.clickHeld = held; // a long press (it can let go of a spin attack)
+        this.clickHeld = performance.now() - this.downAt > HOLD_MS; // a long press (it can let go of a spin attack)
         this.clickX = e.clientX; // where on the screen (for picking things to suggest changes to)
         this.clickY = e.clientY;
       }

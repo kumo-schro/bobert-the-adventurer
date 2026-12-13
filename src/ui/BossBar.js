@@ -117,7 +117,7 @@ export class BossBar extends Entity {
     if (!boss) return;
     const number = boss.stage ?? (boss.enraged ? 2 : 1);
     const stage = `Stage ${number}` + (boss.echo ? ` · ${boss.echo.elapsed.toFixed(1)} s` : '');
-    const hint = boss.special ? '!' : boss.opportunity ? '…' : '';
+    const hint = boss.special?.hint || boss.opportunity || '';
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
       this.el.classList.toggle('enraged', number > 1);

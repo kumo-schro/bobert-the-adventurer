@@ -1,4 +1,4 @@
-%% @title  Bells Across the Ice
+%% @title  Sky Under Ice
 %% @room   hall
 %% @wet    0.31
 %% @lufs   -18
@@ -6,14 +6,14 @@
 %% @humanize 0.85
 \version "2.24.0"
 \include "../lib/orchestra.ily"
-\header { title = "Bells Across the Ice" subtitle = "Bobert the Adventurer · Frostreach" }
+\header { title = "Sky Under Ice" subtitle = "Bobert the Adventurer · Frostreach" }
 
-% Three pushes to the bar. The third bell hangs in the air over the last push.
-%  1–8   The harbor. Celesta asks, clarinet answers among the trees.
+% Three pushes to the bar. The third note hangs in the air over the last push.
+%  1–8   The harbor. Piano asks, clarinet answers among the trees.
 %  9–16  Out on the lake. Flute skates over the offbeat plucks.
 % 17–24  Beneath the branches. A fifth in the cello, a shadow in G minor.
 % 25–32  Northern lights. Strings sail up over wide ripples in the harp.
-% 33–40  Homeward. The bells ring in pairs, then dwindle to one.
+% 33–40  Homeward. The stars shine in pairs, then dwindle to one.
 
 iceTime = { \key d \major \time 9/8 }
 
@@ -143,7 +143,7 @@ mist = \fixed c' {
 iceMusic = <<
   \new Staff \with \flute { \tempo 4 = 120 \iceTime \skates }
   \new Staff \with \clarinet { \iceTime \pines }
-  \new Staff \with \celesta \with { midiMaximumVolume = #0.83 } { \iceTime \snow }
+  \new Staff \with \piano \with { midiMaximumVolume = #0.83 } { \iceTime \snow }
   \new Staff \with \harp \with { midiMaximumVolume = #0.65 } { \iceTime \iceHarp }
   \new StaffGroup <<
     \new Staff \with \violinsI \with { midiMaximumVolume = #0.94 } { \iceTime \glow }

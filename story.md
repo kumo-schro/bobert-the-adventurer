@@ -52,7 +52,8 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - **Combos.** Each of the 51 weapons, spell books and techniques has a chain of two to four taps. Wait a beat after the first strike for a different attack. Watch for the follow-up near Bobert. A miss on a big melee finish leaves him open for the next half second. Arrows deal ⅔ damage. Charge the Power Bow for up to 2⅔ damage and a chance to knock a monster over. The Weapons page in the editor changes the stats of all 51 and the bow while you play.
 - **Edit combo.** In the weapons bag, pick any tap and choose a move. Each weapon keeps its own sequence in the save. Moves can repeat. The last tap always gets the finishing power, even after you rearrange the attacks. A thrust trades ⅓ damage for extra reach. A slash hits for ⅓ more up close. A sweep covers a wide arc with normal reach and damage.
 - **Paths.** Knights counter a block with a rush. Berserkers run into a spinning finish. Rangers switch from a blade to a volley. Rogues turn a roll into a shadow strike. Paladins finish with a circle of light. Fire mages spread a fan, frost mages pierce a line, summoners direct their spirits, musicians delay a note for a wider chord and storm mages chain their last bolt. Tiger monks pounce, cranes roll into flying kicks, turtles counter with a shell kick, dragons send a fireball through a crowd and sages cast a spirit bolt by standing still.
-- **Reading a fight.** Watch the ground markings. An exclamation point signals an incoming attack and three dots mark a pause. Meet a monster to unlock its Field Guide page. Weaknesses stay in the guide. Automatic coaching messages are off. Ward teaches Bobert about spiders. Match a weakness for extra damage. Use a finisher or a counter to knock it down, then hit while it’s open. A monster gets a chance to stand before it can fall again.
+- **Reading a fight.** Watch the border fill and listen for the last beat. A brief white flash marks impact. Low splashes and rings can be jumped. Get out of a charge lane, stripe or sweep, or roll through the hit. The boss bar names the move and shows when to strike. Ordinary enemies use an exclamation point and three dots. Meeting a monster unlocks its Field Guide page. Ward teaches Bobert about spiders. Matching a weakness deals extra damage. A finisher or counter can knock a monster down, with time to get back up before it can fall again.
+- **Another round.** On the seasonal islands, a lost guardian fight keeps its quest and restores the boss in its clearing. Reopening an active hunt from a save also starts the fight fresh. Ward waits for Bobert to speak to him again.
 - **Between attacks.** After their vulnerable pause, mobile monsters and bosses briefly back away. A retreating foe can’t hurt Bobert by brushing past him. Follow with a thrust or wait for the next charge. Rooted foes stay put. Hits and blocks push Bobert and his opponents 40% less far sideways.
 - At half health bosses change their tactics. The Slime rushes, the Sea Serpent sparks a ring, the Kraken sweeps a cross and Charibdis spits a fan. Oak weaves rings between spins and the Viniac crosses its roots. Jackson charges, Velizar splits its fireballs, Clawdia draws a sand ring and Stuart calls guards and rushes behind his shield. Thomage reverses his spells and teleports. In Amberfall, Gloopus and the Colossus cross their attacks, Duskwing dives between echoes, Old Rumble sends out a shock wave, Queen Skitter doubles her webs and Goldfang swipes in a wide arc.
 - A boss gets a big health bar at the top of the screen. The marks show when the next stage starts. The bar also shows the attack and rest symbols.
@@ -99,16 +100,18 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - At the windmill, stand in the ring and press T to try your weapon’s combo. Try the first attack again, wait for the gold cue, then attack once more. The mill remembers the first lesson and awards a ribbon and 15 coins once per class. Both lessons can be replayed.
 - Two lanterns and a green slime sign mark the mouth of the mountain cave. Glowing mushrooms and crystals grow along the tunnels. The green trail continues to the slime pool.
 - Three chests sit in side rooms guarded by cave spiders. The cave map shows which chests you’ve opened. The arrow takes you around the corners on the way to the slime, the dropped artifact and the way back outside.
-- At the end lives the Gelationus Slime (hit it while it rests for extra damage), with the artifact stuck inside it.
+- The Gelationus Slime leaps for the spot it marked. Dodge the landing and hit it while it rests. Watch for a rush as it gets weaker. The stolen artifact is still inside.
 - Bobert slays it, grabs the artifact and brings it back to the merchant for 100 coins.
 
 ## Chapter 3: Helping the village
 *Checkpoints: `merchant-done`, `geared-up`*
-- Now the villagers ask for help, and come up with new jobs over time:
-  - Pip: find 6 lost gems, then 5 seashells on the beaches.
-  - Jonah: defeat 5 blue slimes in his meadow, then find the 5 red fence planks the wind blew away.
-  - Elda: step on the rainbow stones in order, then backwards.
-  - Julian: find 5 blue stones that rolled away from the old well.
+- Look beyond Crestview for four flags. The four camp givers stay by their flags at night. The villagers share directions, including one rumor about a flower that never opens in sunshine.
+  - Pip’s sea glass camp is just north of the dock. Find six gems in the grass, then five shells along the shore. After seeing the mystery crystal he moves to the plaza and keeps offering his jobs there.
+  - Jonah’s red flag marks a cabbage patch beside the slime meadow. Clear five blue slimes and retrieve five windblown fence planks from nearby fields.
+  - Elda waits beside the rainbow stones with her riddle book. Step on the stones in order, then backwards.
+  - Julian needs five blue stones from the hills near the spring on the Willowby lane.
+- **Rain Lily.** Far south of the rainbow stones, rain or thunder opens a copper flower on a hill. Take its seed for 180 coins and five minutes of Quick Feet, once per adventure.
+- **Lost constellations.** Look for starlight in the jungle, on Fire Island, in Tulane, and on Bloomwake, Sunspire and Frostreach. The map offers a local clue. Catch each star at the top of its arc to draw a picture and recall a moment with the prince. Revisit a picture to replay the memory. All six together add 1 maximum health and bring back Bobert’s juggling act when he stands still.
 - **Quest gear.** Pip gives Bobert a Quick Dagger for the gems and a Knight’s Sword for the shells. Jonah gives him a Shield for clearing the meadow. A mage gets books and a monk gets techniques and guards. Each weapon goes into all three bags in its matching form. Bobert keeps what he was holding. If he already has the reward for his current class, he gets double the quest coins.
 - The blacksmith sells a shield and a bow (it never runs out of arrows).
 - **A mage doesn't shop with the blacksmith.** The **Bookseller** stands at the forge instead and sells spell books: books of spells for the staff (see below), the **Book of Warding** (a glowing magic ward to block with, like a shield) and, once the library is bigger, the **Book of Strong Warding** and the **Book of Stoneskin** (2 more health). No bow.
@@ -127,7 +130,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
     - **Charibdis**: Charibdis's Fang (3⅓ damage), the Book of Tides or the Tide Palm (2 damage each). They briefly freeze ordinary monsters.
     - **Velizar**: the Dragon Blade (2⅔ damage), the Dragonfire Tome or the Dragon Fist (3 damage each). They burn nearby monsters for 1 damage.
     - **Thomage**: the Dream Blade (2⅔ damage), the Nightmare Tome or the Dream Step (3 damage each). Lightning jumps to a second monster.
-    - **The Hush** brings the light of the aurora to Bellhaven. Turn in Tavi’s quest to earn all three forms of the ultimate weapon.
+    - **The Hush** brings the light of the aurora to Starhaven. Turn in Tavi’s quest to earn all three forms of the ultimate weapon.
     - **King Stuart**: the King's Greatsword (5⅓ damage, very long reach), the Royal Spellbook (4 damage, 12 bolts) or the King's Strike (4 damage, long reach)
   - **Royal weapons**, once King Stuart is beaten (they're on the rack from the start, locked, so you know they're coming):
     - **Warrior, from the royal armory:** the Sunforged Blade (220: 4 damage, fast, long reach, burns every monster nearby), the Frostbrand Halberd (240: 2⅔ damage, very slow, very long reach, freezes monsters for 2½ seconds) and the Storm Hammer (300: 5 damage, slow, sends monsters flying, lightning jumps to a second monster).
@@ -259,8 +262,8 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 *Checkpoints include `winston` at the cage, `spring` on Bloomwake, `summer` on Sunspire and `isle` on Amberfall.*
 
 - Open Winston’s cage after beating King Stuart. Talk to him again to sail to **Bloomwake**. Winston charts the crossings in seasonal order. Captain Finn can take you back to places you’ve visited.
-- **Spring on Bloomwake.** Help Briar wake three sleeping buds in any order. Return to Briar, then free **Thornhart** of a shard caught in his antlers. Watch for a circle of roots underfoot, then a pair with a safe gap. Briar keeps the green shard and Winston finds the summer wind.
-- **Summer on Sunspire.** Sol needs the lights lit in order, from Sunrise through Noon to Sunset. A mistake puts them out. Report back, then dodge **Sunscale** as the giant scorpion charges across the clearing and sweeps its stinger. Sol keeps the gold shard. Winston opens the autumn crossing.
+- **Spring on Bloomwake.** Help Briar wake three sleeping buds in any order. Return to Briar, then free **Thornhart** of a shard caught in his antlers. While the roots rise, put a blossom behind you. Thornhart locks onto that path when the roots burst. Step aside so his antlers catch in the petals. Two root circles appear in his second stage. Briar keeps the green shard and Winston finds the summer wind.
+- **Summer on Sunspire.** Sol needs the lights lit in order, from Sunrise through Noon to Sunset. A mistake puts them out. Report back, then dodge **Sunscale** as the giant scorpion charges across the clearing. In the second stage the stinger sweeps back down the same lane. Sol keeps the gold shard. Winston opens the autumn crossing.
 
 ## Autumn on Amberfall
 
@@ -299,16 +302,16 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
     - Neighbours: **Fern** and **Tobin**.
   - **Hollowmere** (north, purple and blue roofs). Elder **Willa**:
     1. *Night Watch*: defeat 5 night bats. The crystal lets you skip to dusk and Willa stays awake on watch.
-    2. *The Old Bells*: four bells of different sizes on a wooden frame. Ring them "from the deepest voice to the smallest squeak" (biggest to smallest). A wrong bell starts it again. Then open the chest.
+    2. *The Moon Moth*. Follow the moth across the meadow and wake the flower under it each time it lands. A mistaken touch leaves the open flowers alone. The moth remembers where it stopped if you save. Open the treasure at the center.
     3. *Duskwing the Bat Queen*: a giant bat with a silver crown (105 health, 4 damage) past the village. While she's after you, she calls two night bats every 5 seconds.
     - Neighbours: **Nell** and **Otis**.
   - **Emberbrook** (east, green and orange roofs). Elder **Bram**:
-    1. *The Amber Colossus*: Bram asks for this one straight away (the ground is shaking!). A giant stone golem with amber crystals (140 health, 6 damage) past the village. Its pound covers a big red circle: get out of it!
+    1. *The Amber Colossus*: Bram asks for this one straight away (the ground is shaking!). A giant stone golem with amber crystals (140 health, 6 damage) past the village. Dodge the pound and watch for a second set of cracks that turns across the first.
     2. *Golden Acorns*: find 6 golden acorns in the grass round the village.
-    3. *The Chime Stones*: four colored stones round a pillar. Touch the pillar and the stones play a five-note tune; step on them in the same order. A wrong stone? Touch the pillar to watch again. Then open the chest.
+    3. *The Ember Stones*. Touch the pillar and follow the order of the four stones as they flare. Step on them in the same sequence. Touch the pillar again for a reminder. Open the chest.
     - Neighbours: **Poppy** and **Hugo**.
   - **Amberfall’s monsters** are tougher than their cousins back home. Even the little slimes and bats the bosses call can take several hits. Use the field guide to find a weakness and strike while they rest.
-  - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150. The lantern puzzle also earns a Wind Katana, Book of Gales or Whirlwind Feet. The bells earn an Iron Shield, Book of Strong Warding or Stone Guard.
+  - Each job and puzzle gives coins (60 and 40, plus 60 in each puzzle's chest), and each boss gives 150. The lantern puzzle also earns a Wind Katana, Book of Gales or Whirlwind Feet. The moonflowers earn an Iron Shield, Book of Strong Warding or Stone Guard.
 - **Underground maps.** Open the map in any dungeon to see the rooms, puzzles, blocked gates, clear rooms and treasure. On the surface, Amberfall’s map shows the roads, each village and dungeon and the shrines for Bobert’s class.
 - **Amberfall’s dungeons.** Choose a path and talk to Ida the explorer at the Hall of Paths. She sends Bobert on three expeditions in order. Each time, gather three pieces of a key near the village road, the puzzle and the clearing in any order. The pieces snap together and the arrow leads to the stone doorway past the village. Inside, each room opens the iron gate to the next one.
   - Return to Ida after each expedition. She pays 120, 150 and 180 coins and awards a Sunforged Blade, Frostbrand Halberd and Storm Hammer in order. Their magic and martial forms go into the other bags too. The same double coins rule applies to gear Bobert already owns.
@@ -340,14 +343,14 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - Pella gives you the **Lantern Charm**. Once each day it catches you when you’d be knocked out, leaving you with 1 health. It comes back at sunrise. You can check it in the pause menu.
 
 ## Frostreach and the missing music
-*Checkpoint `frost` starts at the pier in Bellhaven.*
+*Checkpoint `frost` starts at the pier in Starhaven.*
 
 - Bring back any village flame or finish one of Ida’s expeditions. Winston can now take you from Amberfall’s south beach to Frostreach. You can finish the fair whenever you like. Once you’ve made the crossing, Captain Finn knows the way too.
 - Snow squalls sweep across a frozen lake. At night the northern lights dance over the firs. Hold the run button on blue ice to skate, then let go to turn or walk up to a friend. Look for four hidden chests, a crystal in the harbor and another below the owl roost. Lumi sells food and Fenn has a tip for skaters.
-- **Mira’s little fleet.** Without the harbor bells to guide them, Pea, Bean and Sprout are stuck on the snowbanks. Whistle to each puffin. They’ll waddle along in your tracks all the way back to Mira.
-- **Bells Across the Ice.** Find Tavi at the purple cottage. Ring the Pine, Tide and Crown Bells in any order. When the weight swings into the gold, tap Use. The bells need one, two and three notes. Each miss makes the target a little wider. The crystal remembers every note you’ve played. The three bells play the opening call of Frostreach’s music.
-- **The Hush.** Trip a skating Rimehare with a thrust and interrupt a Bellwing in flight. At the northern roost an antlered owl has been collecting the sounds of the bells. If you save near the roost, the owl will be waiting at full health when you return. Step inside the ring, dodge the crossing paths, then watch for both together. When she bows, strike back. Return to Tavi for the owl’s feather. Hold jump on the way down to glide, even when you’re back home.
-- **The ultimate weapon.** Tavi weaves the feather’s light into Bobert’s gear. Three taps play the notes of the Pine, Tide and Crown bells. A warrior’s **Aurora Blade** sweeps a glowing circle. A mage’s **Aurora Staff** sends five rays through the crowd, hitting each monster once with the fan. A monk’s **Aurora Gauntlets** launch an icy comet that freezes ordinary monsters in a line. All three go into the bag together, ready when Bobert changes class. The local `aurora` practice shortcut starts at the windmill.
+- **Mira’s little fleet.** Without the northern lights to guide them, Pea, Bean and Sprout are stuck on the snowbanks. Whistle to each puffin. They’ll waddle along in your tracks all the way back to Mira.
+- **Sky Under Ice.** Tavi brightened his mirrors to guide ships in the fog. The glare woke an owl chick and its mother hid the aurora in the ice. Help Tavi by crossing the starred arches on Pine Run, Tide Run and Crown Run. Follow one, two and three gates respectively, with progress saved at each gate. A ribbon of light rises over each finished trail.
+- **The Hush.** Trip a skating Rimehare with a thrust and interrupt a Frostkite in flight. At the northern roost an antlered owl guards the last frozen star. Her chick watches the fight and falls asleep when the star comes free. If you save near the roost, the owl will be waiting at full health when you return. Step inside the ring, dodge the crossing paths, then watch for both together. When she bows, strike back. Return to Tavi for the owl’s feather. Hold jump on the way down to glide, even when you’re back home.
+- **The ultimate weapon.** Tavi weaves the feather’s light into Bobert’s gear. Three taps raise a gust and unfurl two wings of light. A warrior’s **Aurora Blade** sweeps a glowing circle. A mage’s **Aurora Staff** sends five rays through the crowd, hitting each monster once with the fan. A monk’s **Aurora Gauntlets** launch an icy comet that freezes ordinary monsters in a line. All three go into the bag together, ready when Bobert changes class. The local `aurora` practice shortcut starts at the windmill.
 
 ## The prophecy and the blade of Geef
 
@@ -355,8 +358,8 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 
 - Show Winston the Aurora. He points out two gaps in its light and sends Bobert to **Master Cinder** on Sunspire. Cinder is a blacksmith for a warrior, a wandmaker for a mage and a martial artist for a monk.
 - The heroes and smiths of Yore fought Geef for years. Only the Aurora could seal him away. After the heroes fell, Geef placed his soul in another blade. On the Day of Banishment his minions stole and broke the Aurora, freeing him. Both weapons need living vessels.
-- Recruit Briar and Sol in either order. Their shards reveal twelve **sparks of Yore**. Look near Bloomwake’s buds, Sunspire’s beacons, the three village puzzles on Amberfall and the bells on Frostreach. Collect the sparks in any order.
+- Recruit Briar and Sol in either order. Their shards reveal twelve **sparks of Yore**. Look near Bloomwake’s buds, Sunspire’s beacons, the three village puzzles on Amberfall and the ice trails on Frostreach. Collect the sparks in any order.
 - At the Echo Arena drum, choose the **trials of Yore**. Fight Thornhart, Sunscale, the Amber Colossus and The Hush with twice their usual arena health, 50% more base damage and 35% faster movement and attack cycles. Warnings last as long as usual. A first win against each earns 2,500 gold. Until Bobert buys Starsteel, each repeat win pays another 1,000 gold. Practice records stay separate.
 - Buy **Starsteel** from Cinder for 10,000 gold and speak to the smith again. Reforging equips the current Aurora and gives every Aurora form 2 more damage. The shards, sparks, victories, purchase and reforging carry across saves and changes of class.
-- **Ward** has found the weapon of pure evil. Its strike does 10000000000000000000000000000000000 damage. In the Sunspire clearing, dodge the stripe, then the crossing marks. If Bobert falls, talk to Ward to try again.
+- **Ward** has found the weapon of pure evil. Its strike does 10000000000000000000000000000000000 damage. Ward pulls away across the Sunspire clearing. The blade has three seals. Dodge a stripe, then a cross, then a stripe followed by a turning cross. After each sequence the blade sticks in the ground. A hit breaks one seal. If Bobert falls, talk to Ward to try again.
 - Winning frees Ward and breaks the blade. Ward thanks Bobert and the credits name all 18 friends. A named adventure saves the victory. After the credits Bobert can keep exploring, with Ward back on the road to the mountain cave.

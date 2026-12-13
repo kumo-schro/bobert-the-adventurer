@@ -1,5 +1,6 @@
 import { Group } from 'three';
-import { mergeParts, part } from './character.js';
+import { mergeParts } from './character.js';
+import { part } from '../entities/creaturePart.js';
 
 const snow = '#f3ffff';
 const blue = '#91d4fa';
@@ -47,16 +48,7 @@ export function rimehare(root) {
   return { root, ears, skates };
 }
 
-// A brass bell with a flared lip and a visible clapper.
-function bell(parent) {
-  part(parent, [0.13, 0.29, 0.13], ink, [0, -0.1, 0]);
-  part(parent, [0.33, 0.31, 0.33], gold, [0, -0.3, 0]);
-  part(parent, [0.41, 0.09, 0.41], '#f48028', [0, -0.43, 0]);
-  part(parent, [0.49, 0.1, 0.49], '#fff17a', [0, -0.51, 0]);
-  part(parent, [0.16, 0.15, 0.16], ink, [0, -0.62, 0]);
-}
-
-export function bellwing(root) {
+export function frostkite(root) {
   const plum = '#632679';
   part(root, [0.8, 0.65, 1], plum, [0, 0.55, 0]);
   part(root, [0.7, 0.53, 0.7], '#ff6e58', [0, 0.48, 0.23]);
@@ -66,7 +58,12 @@ export function bellwing(root) {
   part(root, [0.25, 0.19, 0.36], gold, [0, 0.88, 0.81]);
   part(root, [0.45, 0.12, 0.92], '#cb3680', [0, 0.75, -0.81]).rotation.x = 0.24;
   const tail = pivot(root, 0, 0.85, -1.2);
-  bell(tail);
+  // Two long, forked streamers tipped with ice.
+  for (const s of [-1, 1]) {
+    part(tail, [.22, .13, .95], pink, [s * .2, 0, -.39]).rotation.y = -s * .35;
+    part(tail, [.26, .15, .51], mint, [s * .41, -.01, -.91]).rotation.y = -s * .35;
+    part(tail, [.15, .09, .35], snow, [s * .52, .01, -1.18]).rotation.y = -s * .35;
+  }
   const wings = [-1, 1].map((s) => {
     part(root, [0.18, 0.21, 0.08], snow, [s * 0.22, 1.02, 0.74]);
     part(root, [0.09, 0.14, 0.05], ink, [s * 0.19, 1, 0.8]);
@@ -89,9 +86,14 @@ export function hush(root) {
   part(root, [2.4, 2.8, 1.9], ink, [0, 1.87, -0.05]);
   part(root, [1.93, 2.16, 0.5], blue, [0, 1.69, 0.88]);
   part(root, [1.52, 1.95, 0.4], snow, [0, 1.76, 1.01]);
-  const chest = pivot(root, 0, 2.73, 1.26);
-  chest.scale.setScalar(1.7);
-  bell(chest);
+  // The last shard of sky, cupped in the feathers under her beak.
+  const chest = pivot(root, 0, 1.95, 1.31);
+  for (let i = 0; i < 3; i++) {
+    part(chest, [.18, 1.33, .16], dusk, [0, 0, 0]).rotation.z = i * Math.PI / 3;
+    part(chest, [.09, 1.2, .08], mint, [0, 0, .1]).rotation.z = i * Math.PI / 3;
+  }
+  part(chest, [.56, .56, .16], '#497fff', [0, 0, .15]).rotation.z = Math.PI / 4;
+  part(chest, [.38, .38, .17], snow, [0, 0, .2]).rotation.z = Math.PI / 4;
   const head = pivot(root, 0, 2.76, 0.06);
   part(head, [3.2, 1.78, 2.23], dusk, [0, 0.92, 0]);
   part(head, [2.63, 0.28, 1.9], ink, [0, 1.84, -0.09]);

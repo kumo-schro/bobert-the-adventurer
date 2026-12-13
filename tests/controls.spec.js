@@ -542,3 +542,28 @@ test('on a phone: one active quest after loading, pause releases the stick, and 
   await frame();
   expect(await page.evaluate(() => game.isUiOpen())).toBe(false);
 });
+
+test('a stationary two-finger press still centers the camera on a slow frame', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openGame(page, { query: '&touch' });
+  const before = await page.evaluate(() => {
+    game.test.closeMenus();
+    game.test.hold('camLeft');
+    game.test.step(.5);
+    game.test.releaseAll();
+    return game.player.swingId;
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart', touchPoints: [{ x: 130, y: 390, id: 0 }, { x: 230, y: 390, id: 1 }],
+  });
+  // Deliberately exceed the single-finger hold threshold without moving either finger.
+  await page.waitForTimeout(350);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const after = await page.evaluate(() => {
+    game.test.step(1);
+    return { behind: Math.cos(game.cameraRig.yaw - game.player.model.root.rotation.y - Math.PI), swing: game.player.swingId };
+  });
+  expect(after.behind).toBeCloseTo(1);
+  expect(after.swing).toBe(before);
+});

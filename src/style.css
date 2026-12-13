@@ -2228,6 +2228,11 @@ body.paused .boss-bar {
 }
 
 .fade {
+  display: grid;
+  place-items: center;
+  font: bold clamp(20px, 4vw, 42px) Georgia, serif;
+  letter-spacing: .04em;
+  color: #fff0bd;
   position: fixed;
   inset: 0;
   z-index: 50;

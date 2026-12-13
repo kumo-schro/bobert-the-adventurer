@@ -109,7 +109,7 @@ export function applyPendingLoad(game) {
 // ---- What goes into a save ----
 
 const PLAYER_FIELDS = [
-  'bookUse', 'ultimateCharge', 'auroraTrials',
+  'bookUse', 'ultimateCharge', 'auroraTrials', 'starMemories', 'stormCache',
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'visitedFrost', 'subclassBow',
@@ -237,6 +237,7 @@ function applyPlayer(game, saved) {
   if (saved.armor) p.giveArmor();
   p.maxHealth += (saved.heartCrystals ?? 0) * CRYSTALS.heart.health; // Pip's heart crystals
   for (const f of PLAYER_FIELDS) if (saved[f] !== undefined) p[f] = saved[f];
+  if (game.constellation.complete) p.maxHealth += HEART;
   const health = p.health;
   p.refreshLevelStats(); // the health, speed and so on that the levels give (adds to maxHealth)
   p.health = Math.min(health, p.maxHealth);

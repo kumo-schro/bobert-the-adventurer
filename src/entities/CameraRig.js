@@ -47,6 +47,9 @@ export class CameraRig extends Entity {
 
   /** Jump straight to the target (after a teleport), looking from behind it. */
   snap() {
+    this.shakeAmount = 0;
+    this.manualUntil = 0;
+    this.recenter = false;
     this.yaw = this.target.model.root.rotation.y + Math.PI;
     this.focus.copy(this.target.object3d.position);
     this.hillDistance = null;

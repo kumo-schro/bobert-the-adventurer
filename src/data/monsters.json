@@ -162,7 +162,7 @@
       "jumpClearance": {
         "label": "Jump over ground attacks",
         "value": 0.85,
-        "help": "Height above ground to clear a marked special move."
+        "help": "Height above ground to clear circles and rings. Step out of stripes and fans."
       },
       "echoHealth": {
         "label": "Echo Arena minimum boss health",
@@ -253,6 +253,10 @@
         "value": 3.4,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "flopHeight": {
+        "label": "Belly flop jump height",
+        "value": 2.6
       }
     }
   },
@@ -2924,7 +2928,7 @@
   "amberColossus": {
     "name": "The Amber Colossus",
     "area": "Amberfall",
-    "about": "Emberbrook's boss: an ancient golem with amber crystals, almost twice as big as an obsidian golem. It walks and pounds just like one, but its pound covers a much bigger circle. He alternates pounds and falling crystals. In stage two he cracks the ground in a cross.",
+    "about": "Emberbrook's boss: an ancient golem with amber crystals, almost twice as big as an obsidian golem. It walks and pounds just like one, but its pound covers a much bigger circle. He alternates pounds and falling crystals. In stage two he cracks the ground in a cross, then splits the ground between the first cracks.",
     "code": "src/entities/IsleBosses.js (AmberColossus), src/entities/FireMonsters.js",
     "boss": true,
     "attack": {
@@ -3000,6 +3004,12 @@
         "label": "Wait before the first pound",
         "value": 1.25,
         "help": "seconds",
+        "timer": true
+      },
+      "aftershockWindup": {
+        "label": "Aftershock warning",
+        "value": 1.5,
+        "help": "Seconds to get clear of the second warning.",
         "timer": true
       }
     }
@@ -3596,9 +3606,9 @@
     }
   },
   "bellwing": {
-    "name": "Bellwing",
+    "name": "Frostkite",
     "area": "Frostreach",
-    "about": "A bell-tailed bird marks the snow under your feet. Leave the circle before the chime, then hit it when it lands. An arrow can bring it down early.",
+    "about": "A fork-tailed bird raises its icy streamers and calls a gust of frost. Leave the circle, then hit it when it lands. An arrow can bring it down early.",
     "code": "src/entities/FrostMonsters.js",
     "wild": true,
     "attack": {
@@ -3656,7 +3666,7 @@
       "hover": {
         "label": "Flying height",
         "value": 3.6,
-        "help": "Blocks above the snow between chimes."
+        "help": "Blocks above the snow between gusts."
       },
       "landingSpeed": {
         "label": "Landing speed",
@@ -3668,7 +3678,7 @@
   "theHush": {
     "name": "The Hush",
     "area": "Frostreach",
-    "about": "An antlered owl guards the stolen sound of the harbor bells. Slip inside the ring, dodge the crossing paths, then watch for both at once. When the owl bows, hit back!",
+    "about": "An antlered owl guards the last frozen star. Slip inside the ring, dodge the crossing paths, then watch for both at once. When the owl bows, hit back!",
     "code": "src/entities/FrostMonsters.js",
     "boss": true,
     "attack": {
@@ -3676,7 +3686,7 @@
       "cooldown": "specialCooldown",
       "windup": "specialWindup"
     },
-    "notes": "Personality: collects sounds like shiny things, especially the peal of a bell.",
+    "notes": "Personality: keeps her chick safe from the bright lights of the harbor.",
     "stats": {
       "health": {
         "label": "Health",
@@ -3744,7 +3754,7 @@
   "thornhart": {
     "name": "Thornhart",
     "area": "Bloomwake",
-    "about": "A stag with an orchard in his antlers. His roots spring up where you stand.",
+    "about": "A stag with an orchard in his antlers. Roots spring up before he charges. Lead his charge into a blossom to tangle his antlers.",
     "code": "src/entities/SeasonBoss.js",
     "boss": true,
     "attack": {
@@ -3801,13 +3811,31 @@
       "guardRadius": {
         "label": "Guard distance",
         "value": 18
+      },
+      "chargeWindup": {
+        "label": "Antler charge warning",
+        "value": 1.4,
+        "help": "Seconds to get clear of the second warning.",
+        "timer": true
+      },
+      "chargeWidth": {
+        "label": "Antler charge half-width",
+        "value": 1.35
+      },
+      "budDistance": {
+        "label": "Bloom distance from clearing center",
+        "value": 7
+      },
+      "budRadius": {
+        "label": "Bloom snag radius",
+        "value": 0.72
       }
     }
   },
   "sunscale": {
     "name": "Sunscale",
     "area": "Sunspire",
-    "about": "A scorpion in a shell of sunstone. Dodge the charge and the sweep of the stinger.",
+    "about": "A scorpion in a shell of sunstone. In stage two the stinger sweeps back along the path of his charge.",
     "code": "src/entities/SeasonBoss.js",
     "boss": true,
     "attack": {
@@ -3864,13 +3892,23 @@
       "guardRadius": {
         "label": "Guard distance",
         "value": 18
+      },
+      "tailWindup": {
+        "label": "Returning stinger warning",
+        "value": 1.35,
+        "help": "Seconds to get clear of the second warning.",
+        "timer": true
+      },
+      "tailWidth": {
+        "label": "Returning stinger fan half-width",
+        "value": 5.4
       }
     }
   },
   "shadowWard": {
     "name": "Ward · Blade of Geef",
     "area": "Sunspire",
-    "about": "The woodcutter struggles to hold back the blade of pure evil. Dodge every mark and free him.",
+    "about": "Three seals bind Ward to the blade. One cracks each time you strike it while stuck. The last attack cuts twice.",
     "code": "src/entities/SeasonBoss.js",
     "boss": true,
     "attack": {
@@ -3883,7 +3921,7 @@
       "health": {
         "label": "Health",
         "value": 390,
-        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+        "help": "The three seals each hold one third of this health."
       },
       "damage": {
         "label": "Damage",
@@ -3931,6 +3969,18 @@
       "evilDamage": {
         "label": "Blade of pure evil · damage",
         "value": 1e+34
+      },
+      "stuckTime": {
+        "label": "Blade stuck in the ground",
+        "value": 3.8,
+        "help": "Seconds to break one seal after dodging the last cut.",
+        "timer": true
+      },
+      "returnWindup": {
+        "label": "Second cut warning",
+        "value": 2.25,
+        "help": "Seconds to react to the final cross.",
+        "timer": true
       }
     },
     "duel": true

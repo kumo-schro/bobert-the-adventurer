@@ -86,7 +86,8 @@
     "when": "Talking to the merchant with the precious artifact (after slaying the Gelationus Slime). You get 100 coins when the dialog closes.",
     "lines": [
       "You found it! The artifact's a little sticky, but Crestview is safe.",
-      "Now, what did I promise you? A handsome reward! Here you go, hero. All 100 gold coins."
+      "Now, what did I promise you? A handsome reward! Here you go, hero. All 100 gold coins.",
+      "See those flags beyond the houses? Jonah’s got a red one by the cabbages. I think his field’s hopping again."
     ]
   },
   "quest.main.complete": {
@@ -264,7 +265,7 @@
     "when": "Talking to Pip once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
     "lines": [
       "Oh no, oh no! I tried juggling six gems. I got the throwing part right...",
-      "I missed the catching part. They're ALL OVER the island! Can you find them? They glow in the light."
+      "I missed the catching part. They went bouncing through the grass near the dock! Can you find all six?"
     ]
   },
   "quest.gems.active": {
@@ -308,7 +309,7 @@
     "when": "Talking to Pip about a minute after you found his gems (a ! over his head).",
     "lines": [
       "Guess what I'm collecting now? Seashells! Only, every time I reach for one, a wave snatches it back.",
-      "Will you find me five pretty shells? Look right where the waves wash up on the sand."
+      "Will you find me five pretty shells? Try the wet sand on both sides of the dock."
     ]
   },
   "quest.shells.active": {
@@ -477,7 +478,7 @@
     "place": "Crestview Village",
     "when": "Talking to Jonah about a minute after the slime quest (a ! over his head).",
     "lines": [
-      "Those slimes flattened my fence. Then along came a gust of wind and blew the planks all over the island!",
+      "Those slimes flattened my fence. A gust carried the planks right over the cabbage patch!",
       "Could you round up all five? Look out in the meadows. Good thing I painted 'em bright red."
     ]
   },
@@ -611,8 +612,8 @@
     "place": "Crestview Village",
     "when": "Talking to Julian once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
     "lines": [
-      "Lovely day! I'd offer you a drink from the well, but it's leaning a bit.",
-      "Five of its blue stones came loose and rolled down the hills. Could you find them for me?",
+      "Lovely day! This spring feeds the old well in Crestview. I’d offer you a drink, only the well’s leaning a bit.",
+      "Five of the blue stones I cut for it rolled away. Could you search the hills around Willowby?",
       "If you lose track of a job, press Tab to see your quests. Esc opens the menu."
     ]
   },
@@ -622,7 +623,7 @@
     "place": "Crestview Village",
     "when": "Talking to Julian while you are still finding well stones.",
     "lines": [
-      "The five blue stones rolled off across the island. Look for a little glow, just like the water in the well."
+      "Check the hills around Willowby. The stones have a little blue glow, just like the spring."
     ]
   },
   "quest.stone.turnIn": {
@@ -662,7 +663,8 @@
     "when": "Talking to Clara the gardener, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
       "Oh, hello! I was just saying good morning to the daisies. I grow the flowers all over the island.",
-      "A little chat every morning works wonders. So does keeping the slimes out of the flower beds!"
+      "A little chat every morning works wonders. So does keeping the slimes out of the flower beds!",
+      "There’s a flower made of copper on a hill south of the rainbow stones. I’ve only seen it open in the rain."
     ]
   },
   "chat.emi": {
@@ -672,7 +674,8 @@
     "when": "Talking to Emi, who wants to be a fisherman, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
       "One day I'll be the most famous fisherman on the whole island!",
-      "Captain Finn says I'll be fine if I keep swimming. Has he seen the size of those sharks?"
+      "Captain Finn says I'll be fine if I keep swimming. Has he seen the size of those sharks?",
+      "Pip used to dig for sea glass just north of the dock. I bet there’s still some in his shoes."
     ]
   },
   "chat.hatty": {
@@ -682,7 +685,8 @@
     "when": "Talking to Hatty the grandma, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
       "Back in my day we had one stick between us instead of fancy iron shields. And we liked it!",
-      "Now go get yourself a slice of Hana's berry pie. Best on the island. Tell her Hatty sent you."
+      "Now go get yourself a slice of Hana's berry pie. Best on the island. Tell her Hatty sent you.",
+      "Elda takes her book out to the rainbow stones. Look for her purple flag, dear."
     ]
   },
   "chat.eve": {
@@ -692,7 +696,8 @@
     "when": "Talking to Eve the guard, who lives in one of the outer houses of Crestview Village and strolls round the village (any time, except at night when everyone is in bed).",
     "lines": [
       "I keep watch over Crestview day and night. Well... mostly day.",
-      "Monsters get stronger after dark. Keep your eyes open if you're out late."
+      "Monsters get stronger after dark. Keep your eyes open if you're out late.",
+      "Julian’s checking the blue spring on the lane to Willowby. If you see him, tell him I’m still waiting for that drink."
     ]
   },
   "chat.evie": {
@@ -726,7 +731,8 @@
       "Ward's the name. I cut firewood for every hearth in Crestview.",
       "See that mountain to the southeast? I heard skittering in the cave. Spiders. Big enough to hear over my axe.",
       "Heading in? Get something to block with at the forge first.",
-      "My axe taught me one thing about those spiders. A slash or a little fire sends them scrambling. Mark that in your field guide."
+      "My axe taught me one thing about those spiders. A slash or a little fire sends them scrambling. Mark that in your field guide.",
+      "If you hear me calling from the trees, give a shout back. Split a log yesterday and something in there said my name."
     ]
   },
   "chat.mabel": {
@@ -824,7 +830,7 @@
     "when": "Talking to Captain Finn with the mystery crystal. He lets you keep it.",
     "lines": [
       "Shiver me timbers! All that light from one little crystal!",
-      "Now, where have I seen a lock that shape? Hmm. Try Pip in the village. That kid knows crystals.",
+      "Now, where have I seen a lock that shape? Hmm. Try Pip at the sea glass camp just north of the dock. That kid knows crystals.",
       "Keep it, matey. And here's a little something for the climb."
     ]
   },
@@ -2288,8 +2294,8 @@
     "speaker": "Willa",
     "kind": "title",
     "place": "Amberfall – Hollowmere",
-    "when": "The name of Willa's second quest (ring the old bells in order), in the quest log.",
-    "text": "The Old Bells"
+    "when": "Name of Willa’s second quest in the quest log.",
+    "text": "The Moon Moth"
   },
   "quest.bells.offer": {
     "speaker": "Willa",
@@ -2297,27 +2303,27 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Willa right after the night bats quest.",
     "lines": [
-      "When I was a girl, four bells called us home every evening. They're still out in the meadow on their wooden frame.",
-      "We learned the order by saying, \"From the deepest voice to the smallest squeak.\" One wrong note and you have to start again.",
-      "Will you ring them for me, dear? I'd love to hear that sound again."
+      "I got lost once, dear. A little golden moth led me home. Wherever she landed, a moonflower opened.",
+      "Her meadow’s gone dark since the bats came. Follow her and touch the four flowers where she lands.",
+      "Do tell me if she remembers the way."
     ]
   },
   "quest.bells.active": {
     "speaker": "Willa",
     "kind": "speech",
     "place": "Amberfall – Hollowmere",
-    "when": "Talking to Willa before you have rung the bells and opened the chest.",
+    "when": "Talking to Willa before opening the chest in the moonflower meadow.",
     "lines": [
-      "\"From the deepest voice to the smallest squeak.\" The biggest bell has the deepest voice, dear."
+      "Look for gold between the petals, dear. She’ll wait for you."
     ]
   },
   "quest.bells.turnIn": {
     "speaker": "Willa",
     "kind": "speech",
     "place": "Amberfall – Hollowmere",
-    "when": "Talking to Willa after opening the chest at the bells.",
+    "when": "Returning to Willa after opening the moonflower chest.",
     "lines": [
-      "I heard every note! For a moment I was running home to supper again. Thank you, dear."
+      "I could see them from my window! And there she was on the sill, waiting to walk me home."
     ]
   },
   "quest.bells.complete": {
@@ -2326,7 +2332,7 @@
     "place": "Amberfall – Hollowmere",
     "when": "Not shown at the moment: as soon as this quest is done, Willa goes straight on to the next one.",
     "lines": [
-      "There's nothing quite like the sound of those bells at dusk. I'm glad you got to hear them."
+      "She still visits me at dusk. I always leave the window open a crack."
     ]
   },
   "quest.batQueen.title": {
@@ -2340,7 +2346,7 @@
     "speaker": "Willa",
     "kind": "speech",
     "place": "Amberfall – Hollowmere",
-    "when": "Talking to Willa right after the bells quest (and again if Duskwing knocked you out).",
+    "when": "Willa offers the hunt for Duskwing after the moonflower quest.",
     "lines": [
       "Have you heard of Duskwing, the Bat Queen? She wears a silver crown, and her wings stretch wider than a cart.",
       "She roosts in the meadow beyond the houses. When she's angry, she calls the other bats to her side.",
@@ -2390,8 +2396,8 @@
     "place": "Amberfall – Hollowmere",
     "when": "Talking to Otis, who strolls round the square in Hollowmere. Any time, except at night.",
     "lines": [
-      "Grandpa and I used to sit out here and listen to the bells every evening.",
-      "\"Low to high,\" he'd whisper, just before the first one rang. \"Low to high.\""
+      "Grandpa and I used to count the moonflowers here.",
+      "I’d always get an extra one. Took me ages to work out I was counting the moth!"
     ]
   },
   "quest.goldenAcorns.title": {
@@ -2443,8 +2449,8 @@
     "speaker": "Bram",
     "kind": "title",
     "place": "Amberfall – Emberbrook",
-    "when": "The name of Bram's last quest (play the tune on the chime stones), in the quest log.",
-    "text": "The Chime Stones"
+    "when": "Name of Bram’s last quest in the quest log.",
+    "text": "The Ember Stones"
   },
   "quest.chimes.offer": {
     "speaker": "Bram",
@@ -2452,9 +2458,9 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram right after the golden acorns quest.",
     "lines": [
-      "Hear that tune I'm humming? I learned it from four colored stones around an old pillar in the meadow.",
-      "Touch the pillar. The stones light up and play a tune. Then step on them in the same order to play it back.",
-      "I get two notes in and start making up the rest. Think you can get the whole tune?"
+      "That old pillar stores fire from the mountain. The trick is coaxing it out.",
+      "Touch the pillar and watch the stones flare up. Step on them in the same order.",
+      "I get two steps in and forget which foot comes next. Give it a go!"
     ]
   },
   "quest.chimes.active": {
@@ -2470,9 +2476,9 @@
     "speaker": "Bram",
     "kind": "speech",
     "place": "Amberfall – Emberbrook",
-    "when": "Talking to Bram after opening the chest at the chime stones.",
+    "when": "Talking to Bram after opening the chest at the ember stones.",
     "lines": [
-      "That's the tune! I could hear every note from here. I'll get our green flame up to Pella. It's high time we had a fair."
+      "I felt the heat all the way over here! I’ll get our green flame up to Pella. It’s high time we had a fair."
     ]
   },
   "quest.chimes.complete": {
@@ -2481,7 +2487,7 @@
     "place": "Amberfall – Emberbrook",
     "when": "Talking to Bram after all three of Emberbrook's quests, for good.",
     "lines": [
-      "I've been humming that tune all day. The neighbors are starting to request a different one."
+      "My boots are still warm. I could get used to this."
     ]
   },
   "quest.colossus.title": {
@@ -2718,7 +2724,7 @@
     "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Old Amber Mine.",
     "lines": [
       "Next stop, the Echo Caves! Head north past Hollowmere. Shout your name in there and the caves shout it right back.",
-      "The key’s in three pieces! I marked the road into Hollowmere, the bells and the clearing past the houses. Look for blue lights. The pieces snap together.",
+      "The key’s in three pieces! I marked the road into Hollowmere, the moonflowers and the clearing past the houses. Look for blue lights. The pieces snap together.",
       "A spider queen guards the treasure at the bottom. Spiders do love shiny things.",
       "Light those braziers as fast as you can. You need them all burning at once!"
     ]
@@ -2730,7 +2736,7 @@
     "when": "Talking to Ida while you have not yet found the treasure in the Echo Caves.",
     "lines": [
       "Go north past Hollowmere to find the Echo Caves. Keep an eye out for a stone doorway.",
-      "Missing a piece of the key? Check the village road, the bells and the clearing."
+      "Missing a piece of the key? Check the village road, the moonflowers and the clearing."
     ]
   },
   "dungeon.caves.quest.turnIn": {
@@ -2786,7 +2792,7 @@
     "when": "Talking to Ida at the Hall of Paths after you have handed in the treasure from the Echo Caves.",
     "lines": [
       "One last place for my book! The Sunstone Vault, east of Emberbrook. It's the oldest place on Amberfall.",
-      "The key’s in three pieces! I marked the road into Emberbrook, the chime stones and the clearing past the houses. Look for golden lights. The pieces snap together.",
+      "The key’s in three pieces! I marked the road into Emberbrook, the ember stones and the clearing past the houses. Look for golden lights. The pieces snap together.",
       "Amberfall's first settlers kept their sunstones there. Turn the mirrors to shine light on a sunstone and the doors will open.",
       "A great golden panther guards the treasure at the bottom. Watch out for those paws!"
     ]
@@ -2798,7 +2804,7 @@
     "when": "Talking to Ida while you have not yet found the treasure in the Sunstone Vault.",
     "lines": [
       "Head east past Emberbrook. The stone doorway leads down to the Sunstone Vault.",
-      "Missing a piece of the key? Check the village road, the chime stones and the clearing."
+      "Missing a piece of the key? Check the village road, the ember stones and the clearing."
     ]
   },
   "dungeon.vault.quest.turnIn": {
@@ -2886,25 +2892,25 @@
   "quest.puffins.title": {
     "speaker": "Mira",
     "kind": "title",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Name of the The Little Fleet quest in the quest log.",
     "text": "The Little Fleet"
   },
   "quest.puffins.offer": {
     "speaker": "Mira",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "First conversation with Mira at the harbor, before gathering the three puffins.",
     "lines": [
       "Oh, good. A pair of boots. I was hoping for wings, but boots will do.",
-      "My three puffins went skating on the lake. Then the bells went quiet, and now the little fools can't find their way home.",
+      "My three puffins went skating on the lake. Then the northern lights went out, and now the little fools can't find their way home.",
       "They're on the snowbanks out on the blue ice. Give each one a whistle and they'll follow you back. I'll have a bucket of sprats ready."
     ]
   },
   "quest.puffins.active": {
     "speaker": "Mira",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Speaking to Mira with puffins still missing.",
     "lines": [
       "Look for bright scarves on the ice. I knitted all three. Bean ate half of his."
@@ -2913,17 +2919,17 @@
   "quest.puffins.turnIn": {
     "speaker": "Mira",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Returning to Mira with the whole flock.",
     "lines": [
       "Pea! Sprout! Bean, where's the OTHER half of your scarf?",
-      "Thank you, Bobert. Could you check on Tavi? He's by the purple cottage. He hasn't put his hammer down since the bells went quiet."
+      "Thank you, Bobert. Could you check on Tavi by the purple cottage? He's been polishing the same bit of glass since the sky went dark."
     ]
   },
   "quest.puffins.complete": {
     "speaker": "Mira",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Returning after Mira has the puffins back.",
     "lines": [
       "Hear those tiny feet on the boards? That's how I know I'm about to lose my lunch."
@@ -2932,79 +2938,79 @@
   "quest.frostBells.title": {
     "speaker": "Tavi",
     "kind": "title",
-    "place": "Frostreach – Bellhaven",
-    "when": "Name of the Bells Across the Ice quest in the quest log.",
-    "text": "Bells Across the Ice"
+    "place": "Frostreach – Starhaven",
+    "when": "Name of the aurora skating quest in the quest log.",
+    "text": "Sky Under Ice"
   },
   "quest.frostBells.locked": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Talking to Tavi while Mira is still waiting for her puffins.",
     "lines": [
-      "I can fix a bell. I can't catch a puffin. Would you give Mira a hand down at the harbor?"
+      "I can catch a beam of light. I can't catch a puffin. Would you give Mira a hand down at the harbor?"
     ]
   },
   "quest.frostBells.offer": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Speaking to Tavi once Mira has her flock back.",
     "lines": [
-      "The fog rolled in last week. I made the bells louder so the fishing boats could find us. They rang once. Then a huge white owl flew over, and the sound went with her.",
-      "I've fitted new clappers. Watch the little weight swing under each bell. Give the rope a tug when the weight lines up with the gold mark.",
-      "Try all three. If they answer, we might find out where she went."
+      "I made mirrors to shine the northern lights through the fog. One flash and a great owl swept down. She tucked the whole sky under the ice.",
+      "Look down when you cross the lake. See those stars? Skate through a starred arch and follow the light to the next one.",
+      "Free all three trails. You can take it slow. Stars are patient."
     ]
   },
   "quest.frostBells.active": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
-    "when": "Talking to Tavi before all three bells have sounded.",
+    "place": "Frostreach – Starhaven",
+    "when": "Talking to Tavi before all three trails have been freed.",
     "lines": [
-      "Watch for the weight to turn gold. Pull the rope then. Take as many tries as you like. Even I miss sometimes."
+      "Look for a pale gold star inside an arch. Just go through. The light remembers how far you got."
     ]
   },
   "quest.frostBells.turnIn": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
-    "when": "Returning to Tavi after all three bell towers answer.",
+    "place": "Frostreach – Starhaven",
+    "when": "Returning to Tavi after freeing all three trails.",
     "lines": [
-      "There! That last note came back from the north. That's where the owl nests.",
-      "Oh. I turned the bells up loud just as she was settling her chick to sleep. No wonder she took the sound."
+      "Look where the trails meet. Right over the owl’s nest! And listen. Do you hear that tiny, cross little peep?",
+      "Oh, you poor thing. I shone three mirrors straight into your nursery."
     ]
   },
   "quest.frostBells.complete": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
-    "when": "Tavi's reply when the bells are restored, before his next quest.",
+    "place": "Frostreach – Starhaven",
+    "when": "Tavi's reply after the three trails have risen, before his next quest.",
     "lines": [
-      "I think I can make the bells a little softer."
+      "I think I can tilt the mirrors down a little."
     ]
   },
   "quest.hush.title": {
     "speaker": "Tavi",
     "kind": "title",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Name of the The Hush quest in the quest log.",
     "text": "The Hush"
   },
   "quest.hush.offer": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Speaking to Tavi after finding the owl, or trying again after a knockout at the roost.",
     "lines": [
-      "I've lined the bells with felt. Now we need to bring their voices back. Will you go up to the roost?",
-      "We call her the Hush. She keeps the sound in her antlers. Dodge the echoes and strike when she bows. That should shake the notes loose."
+      "There. The light falls on the water now. But the owl’s still flapping. Look at her chest. There’s a frozen star stuck in her feathers.",
+      "We call her the Hush. Follow the lights north to her roost. Dodge the frost and strike when she bows. That should shake the star loose."
     ]
   },
   "quest.hush.active": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Speaking to Tavi while The Hush guards the roost.",
     "lines": [
       "Stay inside the ring. Step between the crossed lines. When you see both at once, jump just as the ice lights up."
@@ -3013,22 +3019,22 @@
   "quest.hush.turnIn": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Returning to Tavi after beating The Hush.",
     "lines": [
-      "Listen. The boats can hear us again. And up at the roost? One tiny snore.",
+      "The boats can see us again! And up at the roost? One tiny snore.",
       "The Hush left you a feather. Hold down jump as you fall and you'll float like she does.",
-      "See those colors in the feather? That’s an aurora. I worked a little of its light into the gear in your bag. Try three quick taps. You’ll hear our bells!",
+      "I worked some of that starlight into the gear in your bag. Try three quick attacks and watch the colors fly.",
       "Show Winston what you found. He’s seen those colors before."
     ]
   },
   "quest.hush.complete": {
     "speaker": "Tavi",
     "kind": "speech",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Speaking to Tavi after earning the feather.",
     "lines": [
-      "The bells are just loud enough now. Sometimes, after the last note, I hear a little hoot.",
+      "Sometimes I catch a tiny pair of eyes in the glass. I think someone’s staying up past bedtime.",
       "Try a different class at the Hall. The same light makes a blade, a staff or a pair of gauntlets."
     ]
   },
@@ -3045,14 +3051,14 @@
   "shop.lumi.greeting": {
     "speaker": "Lumi",
     "kind": "shop",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Opening the food stall beside the red cottage.",
     "text": "Cold fingers? Wrap them around something fresh from the oven."
   },
   "shop.lumi.bought": {
     "speaker": "Lumi",
     "kind": "shop",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "when": "Buying food from Lumi.",
     "text": "There you go. Keep it away from that puffin in the yellow scarf."
   },
@@ -3114,7 +3120,8 @@
     "when": "Offering Thornhart.",
     "lines": [
       "My little fawn grew a whole orchard on his head! Something sharp is caught in the branches.",
-      "Find Thornhart in the round clearing. Knock it loose before his roots tear the island apart."
+      "Find Thornhart in the round clearing. Knock it loose before his roots tear the island apart.",
+      "When the roots rise, put a blossom behind you. The moment he lowers his antlers, slip aside!"
     ]
   },
   "quest.thornhart.active": {
@@ -3240,7 +3247,7 @@
     "when": "Showing Winston the Aurora for the first time after returning to Tavi.",
     "lines": [
       "The {weapon}! Hold it up. See those two dark gaps in the light?",
-      "I know a master {craft} on Sunspire. Cinder could hear a crack in a ship’s bell from three islands away. Go show the master!"
+      "I know a master {craft} on Sunspire. Cinder could spot a cracked anchor through a fathom of salt water. Go show the master!"
     ]
   },
   "aurora.wait": {
@@ -3322,7 +3329,8 @@
     "when": "Facing Ward in the clearing after reforging the Aurora.",
     "lines": [
       "Found it in a split log. Thought it was an old saw. Now my hand won’t let it go.",
-      "Geef’s blade does {damage} damage. Get clear of every mark, then hit back. Quick, before it swings!"
+      "Geef’s blade does {damage} damage. Get out of the way! When it sticks in the ground, hit the blade. Break the three seals and I’m free!",
+      "If it swings twice, wait for the second cut. Promise me you’ll wait."
     ]
   },
   "aurora.rescued": {
@@ -3341,7 +3349,7 @@
     "place": "Sunspire",
     "when": "Visiting the forge with both shards while still gathering sparks of Yore.",
     "lines": [
-      "Look by the buds on Bloomwake, the beacons on Sunspire, the village puzzles on Amberfall and the bells on Frostreach. Three sparks in each season."
+      "Look by the buds on Bloomwake, the beacons on Sunspire, the village puzzles on Amberfall and the ends of the ice trails on Frostreach. Three sparks in each season."
     ]
   },
   "aurora.trials": {
@@ -3366,5 +3374,14 @@
     "place": "Sunspire",
     "when": "Buying the Starsteel for 10,000 gold.",
     "text": "The steel is yours. Speak to me again when you’re ready for the heat!"
+  },
+  "aurora.retry": {
+    "speaker": "Ward",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Facing Ward again after an interrupted duel or a knockout during the same play session.",
+    "lines": [
+      "Here it comes again! Wait till it sticks, Bobert. Break all three seals!"
+    ]
   }
 }

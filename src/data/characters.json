@@ -97,7 +97,7 @@
   },
   "Pip": {
     "role": "A kid who loses things and collects crystals; later runs the crystal shop",
-    "place": "Crestview Village",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
     "look": "kid",
     "personality": "Excitable, talks in bursts, says \"Oh no, oh no!\" and \"Guess what?\" Loves crystals and shiny things, and gets a bit carried away with them. Uses CAPS for excitement.",
     "backstory": "Pip is a village kid who collects shiny things: gems, seashells and, most of all, crystals. He knows the grown-ups' rumours about Old Man Keegan under the trapdoor. Once he sees the mystery crystal he opens his own crystal shop at a stall on the plaza.",
@@ -105,15 +105,15 @@
   },
   "Jonah": {
     "role": "A farmer with a slime problem and a broken fence",
-    "place": "Crestview Village",
+    "place": "Cabbage patch by the slime meadow",
     "look": "farmer",
     "personality": "Friendly country farmer: \"Howdy!\", drops his g's (\"squishin'\", \"somethin'\"), calls Bobert \"partner\". Easygoing and grateful.",
-    "backstory": "Jonah grows cabbages at the edge of the village. Blue slimes keep squishing his crops and flattened his fence, and the wind blew his red fence planks all over the island.",
+    "backstory": "Jonah grows cabbages by the slime meadow. Blue slimes keep squishing his crops and flattened his fence, and the wind blew his red fence planks over the fields.",
     "notes": ""
   },
   "Elda": {
     "role": "An old lady who knows the riddles of the rainbow stones",
-    "place": "Crestview Village",
+    "place": "At the edge of the rainbow stones",
     "look": "elder",
     "personality": "Gentle, grandmotherly storyteller. Calls Bobert \"dearie\" and recites old rhymes to help with riddles.",
     "backstory": "Elda has an old book of riddles about the ring of rainbow standing stones past the trees. She remembers when the stones last glowed, a hundred years ago (or so she says).",
@@ -121,7 +121,7 @@
   },
   "Julian": {
     "role": "A friendly villager who gives handy tips",
-    "place": "Crestview Village",
+    "place": "Blue spring on the Willowby lane",
     "look": "villager",
     "personality": "Cheerful and helpful, starts with \"Lovely day!\". Slips game tips into chat (camera keys, Tab for quests).",
     "backstory": "Julian looks after the old well in the village, whose blue stones glow a little like the well water. He likes walks and passes on news, like an old sailor looking for a brave swimmer.",
@@ -588,7 +588,7 @@
     "place": "Amberfall – Hollowmere",
     "look": "elder",
     "personality": "Gentle and very old, calls Bobert \"dear\". Remembers when she was a girl.",
-    "backstory": "Willa is the oldest person in Hollowmere, probably on the whole island. She remembers when the old bells rang every evening.",
+    "backstory": "Willa is the oldest person in Hollowmere. As a child she followed golden moths home through the moonflowers.",
     "notes": ""
   },
   "Nell": {
@@ -604,7 +604,7 @@
     "place": "Amberfall – Hollowmere",
     "look": "fisher",
     "personality": "Quiet and nostalgic, repeats his grandpa's sayings.",
-    "backstory": "Otis misses the old bells ringing. His grandpa used to say \"Low to high.\"",
+    "backstory": "Otis and his grandpa used to watch the moon moths together.",
     "notes": ""
   },
   "Corwin": {
@@ -620,7 +620,7 @@
     "place": "Amberfall – Emberbrook",
     "look": "villager",
     "personality": "Hearty and punny (\"Bram is the name, acorns are the game.\"). Loves his golden acorns and hums all day.",
-    "backstory": "Bram is the elder of Emberbrook, where golden acorns fall from the old trees. The Amber Colossus has woken up past the village and the ground shakes, so he asks Bobert to stop it first. Once it is beaten he gets back to his acorns, then to the chime stones.",
+    "backstory": "Bram is the elder of Emberbrook, where golden acorns fall from the old trees. The Amber Colossus has woken up past the village and the ground shakes, so he asks Bobert to stop it first. Once it is beaten he gets back to his acorns, then to the ember stones.",
     "notes": ""
   },
   "Poppy": {
@@ -697,23 +697,23 @@
   },
   "Mira": {
     "role": "Keeps the harbor light and raises puffins",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "look": "keeper",
     "personality": "Practical and quick with a joke. She knows every bird by its walk and can never quite manage to stay cross with one.",
     "backstory": "Mira came north to count seabirds one summer. Three orphaned puffins mistook her orange coat for a very large beak. The lake froze and she stayed.",
     "notes": ""
   },
   "Tavi": {
-    "role": "Bell maker and keeper of the clappers",
-    "place": "Frostreach – Bellhaven",
+    "role": "Grinds mirrors for the fishing fleet",
+    "place": "Frostreach – Starhaven",
     "look": "bellmaker",
     "personality": "Quiet, attentive to sounds. Tries out little rhythms on his coat buttons while he thinks. Has a soft spot for the owl.",
-    "backstory": "His grandfather cast three bells for ships in the fog. Tavi recently made them louder, waking the owl in the northern roost. He has been working on felt hoods to soften the sound.",
+    "backstory": "He polished three mirrors to reflect the northern lights through thick fog. The glare woke an owl chick. Its mother hid the lights in the lake.",
     "notes": ""
   },
   "Lumi": {
     "role": "Sells food beside the red cottage",
-    "place": "Frostreach – Bellhaven",
+    "place": "Frostreach – Starhaven",
     "look": "cook",
     "personality": "Big laugh, bigger portions. Always finding a second use for yesterday’s leftovers.",
     "backstory": "Lumi cooks for the night fishing boats. She and Mira once had to share one pie with a hundred hungry puffins.",
@@ -724,15 +724,15 @@
     "place": "Frostreach – south shore of the lake",
     "look": "angler",
     "personality": "Earnest, curious, full of theories. Whispers at the lake so the fish will come back.",
-    "backstory": "Fenn learned to fish from Tavi and measures time in bites. He can already skate faster than anyone in Bellhaven.",
+    "backstory": "Fenn learned to fish from Tavi and measures time in bites. He can already skate faster than anyone in Starhaven.",
     "notes": ""
   },
   "The Hush": {
-    "role": "The owl guarding the voices of the three bells",
+    "role": "The owl guarding the last frozen star",
     "place": "Frostreach – the owl roost",
     "look": "hush",
     "personality": "Silent and protective. Fans out her wings to warn intruders, then bows when she needs to catch her breath.",
-    "backstory": "When the new bells woke her chick she caught the sound in her antlers. It follows her across the ice in rings and crossing paths.",
+    "backstory": "When the harbor mirrors woke her chick she pinned the northern lights under the lake. One star caught in her feathers and will not come loose.",
     "notes": ""
   },
   "Briar": {
@@ -765,6 +765,14 @@
     "look": "",
     "personality": "Patient, hungry for power.",
     "backstory": "Sealed away by the Aurora. Hid his soul inside a second blade, which needs a living bearer.",
+    "notes": ""
+  },
+  "The Owlet": {
+    "role": "The Hush’s sleepy chick",
+    "place": "Frostreach – the owl roost",
+    "look": "owlet",
+    "personality": "Loves watching skaters. Tries hard to stay awake.",
+    "backstory": "Its first night of sleep was cut short by a bright flash from the harbor. Now it watches from a twig nest until the last star comes free.",
     "notes": ""
   }
 }

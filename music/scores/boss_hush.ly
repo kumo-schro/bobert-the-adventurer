@@ -9,10 +9,10 @@
 \header { title = "The Hush" subtitle = "Bobert the Adventurer · Frostreach" }
 
 % Four beats against a wingbeat in 3+3+2. The owl's C natural keeps
-% catching on B, even as the harbor bells try to ring out in D.
-%  1–16  The watch. Horns seize the three bell notes, low brass interrupts.
+% catching on B, even as the harbor answers in D.
+%  1–16  The watch. Horns seize the three rising notes, low brass interrupts.
 % 17–32  The dive. The call turns upside down in the voices. A single
-%        celesta answers before the bows break into running sixteenths.
+%        piano answers before the bows break into running sixteenths.
 % 33–48  The thaw. The whole harbor tune escapes in D over the old
 %        wingbeat. Bobert answers. The owl draws the music back to B.
 
@@ -87,7 +87,7 @@ watch = \fixed c' {
   R1*8 |
   r2 fis2\pp( | e4 cis a,2) | r2 d2\pp( | cis4 ais, fis,2) |
   g,4.\p\<( b,8 e2 | g4 c' b g) | ais2->\f fis4 cis | ais,8-. r8 r2. |
-  % D–F sharp–A and the tumbling reply from Bells Across the Ice.
+  % D–F sharp–A and the tumbling reply from Sky Under Ice.
   d4.\ff fis4 a8~ a4 | e'4( d'8 b4. a4) |
   g8( a b d'4 a8 fis4) | e2.\> d4\mf |
   R1*2 | r2 b,4\p( e) | ais,2\< cis2\mf |
@@ -160,7 +160,7 @@ echo = \fixed c' {
   R1*4 |
 }
 
-lostBells = \fixed c'' {
+lostStars = \fixed c'' {
   R1*8 |
   r4. b8\p g4 e | r4. g8 e4 g, |
   r4. a8 fis4 d | r4. ais8 e4 cis |
@@ -215,8 +215,8 @@ owlMusic = <<
   \new Staff \with \trombones { \owlTime \talons }
   \new Staff \with \timpani \with { midiMaximumVolume = #0.65 } { \owlTime \thunder }
   \new DrumStaff \with \percussion \with { midiMinimumVolume = #0.14 midiMaximumVolume = #0.63 } { \time 4/4 \feathers }
-  \new Staff \with \celesta \with { midiMaximumVolume = #0.92 } { \owlTime \lostBells }
-  \new Staff \with \bells \with { midiMaximumVolume = #0.95 } { \owlTime \harbor }
+  \new Staff \with \piano \with { midiMaximumVolume = #0.92 } { \owlTime \lostStars }
+  \new Staff \with \oboe \with { midiMaximumVolume = #0.72 } { \owlTime \harbor }
   \new Staff \with \choir { \owlTime \echo }
   \new StaffGroup <<
     \new Staff \with \violinsI \with { midiMaximumVolume = #0.95 } { \owlTime \flight }

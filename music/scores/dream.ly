@@ -134,7 +134,7 @@ sparkLine = \fixed c''' {
 }
 music = <<
   \new Staff \with \celesta { \set Staff.midiMaximumVolume = #0.92 \sky \tempo "In one, weightlessly" 2. = 80 \keysLine }
-  \new Staff \with \glockenspiel { \sky \sparkLine }
+  \new Staff \with \flute { \sky \transpose c' c \sparkLine }
   \new Staff \with \choir { \sky \voicesLine }
   \new Staff \with \stringsSoft { \sky \veilLine }
   \new Staff \with \soloCello { \sky \clef bass \celloLine }

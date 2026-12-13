@@ -172,8 +172,21 @@ export class Seasons extends Entity {
   challenge() {
     const g = this.game;
     const damage = monsterStats('shadowWard').evilDamage.toLocaleString('en-US', { useGrouping: false });
-    this.ward.say(g, fill(lines('aurora.challenge'), { damage }), () => {
-      this.boss = g.add(new SeasonBoss('shadowWard', g.summer.arena));
+    const speech = this.challenged ? lines('aurora.retry') : fill(lines('aurora.challenge'), { damage });
+    this.ward.say(g, speech, () => {
+      this.challenged = true;
+      const arena = g.summer.arena;
+      const boss = new SeasonBoss('shadowWard', arena);
+      // Keep the guard circle centered on the clearing. Leave room for
+      // Bobert to read the first strike whichever way he approached Ward.
+      const p = g.player.object3d.position;
+      const a = Math.atan2(arena.x - p.x, arena.z - p.z);
+      const d = Math.min(boss.stats.specialRange * .55, boss.arenaRadius * .45);
+      const x = arena.x + Math.sin(a) * d, z = arena.z + Math.cos(a) * d;
+      boss.object3d.position.set(x, g.heightAt(x, z), z);
+      boss.collider.move(x, z);
+      boss.body.rotation.y = a + Math.PI;
+      this.boss = g.add(boss);
       this.boss.onDefeated = () => {
         this.boss = null;
         this.victory = true;
@@ -226,6 +239,6 @@ export class Seasons extends Entity {
       if (!p.visitedIsle) return step('Sail with Winston to Amberfall', g.pathIsle.hallStone);
     }
     if (p.heardProphecy && !p.reforged) return this.trials.next(this.master);
-    if (duel) return this.boss ? step('Dodge the black blade and free Ward', this.boss) : step('Face Ward in the Sunspire clearing', this.ward);
+    if (duel) return this.boss ? step('Dodge, then break the three seals on Ward’s blade', this.boss) : step('Face Ward in the Sunspire clearing', this.ward);
   }
 }

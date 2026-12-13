@@ -1,7 +1,7 @@
 import { Monster, attackTime } from './Monster.js';
 import { monsterStats } from '../data/db.js';
 import { turnToward } from '../models/character.js';
-import { rimehare, bellwing, hush } from '../models/FrostMonsters.js';
+import { rimehare, frostkite, hush } from '../models/FrostMonsters.js';
 
 // All three use the same marked ground and interruption rules as the rest of
 // the islands. Only the marked attack hurts, so running past them is safe.
@@ -69,19 +69,19 @@ export class Rimehare extends FrostMonster {
   }
 }
 
-export class Bellwing extends FrostMonster {
+export class Frostkite extends FrostMonster {
   constructor(spot) {
     const stats = monsterStats('bellwing');
     super(spot, { stats, y: stats.hover, radius: 0.63, barHeight: 1.9, flying: true, colors: ['#ff6792', '#ffe767', '#fff6d6'] });
     this.overGround = true;
-    this.model = bellwing(this.body);
+    this.model = frostkite(this.body);
     this.interruptWith = 'arrow';
   }
 
   think(dt, game, to) {
     const hunting = this.chasing(to, this.stats.notice, !game.player.boat && !game.player.swimming);
-    if (hunting && this.tryMove(to, { shape: 'target', hint: 'Chime! Leave the circle' })) {
-      game.sound?.play('note', { pitch: 2 });
+    if (hunting && this.tryMove(to, { shape: 'target', hint: 'Frost gust! Leave the circle' })) {
+      game.sound?.play('swish', { pitch: 1.45 });
       return;
     }
     this.approach(dt, hunting ? game.player.object3d.position : this.home);
@@ -103,17 +103,20 @@ export class Bellwing extends FrostMonster {
     const t = game.elapsed;
     const aiming = this.special;
     if (aiming) this.face(dt, aiming.dir);
-    this.model.tail.rotation.x = 0.2 + Math.sin(t * (aiming ? 19 : 5)) * (aiming ? 1.05 : 0.24);
-    this.body.position.y = this.opportunity ? 0 : Math.sin(t * 6) * 0.12;
-    const flap = this.opportunity ? -0.34 : aiming ? 0.95 : Math.sin(t * 12) * 0.75;
-    for (const { wing, s } of this.model.wings) wing.rotation.z = s * flap;
+    const ease = 1 - Math.exp(-15 * dt);
+    const lift = aiming ? .5 + .42 * (1 - aiming.time / aiming.windup) : .14 * Math.sin(t * 5);
+    this.model.tail.rotation.x += (lift - this.model.tail.rotation.x) * ease;
+    const bob = this.opportunity ? 0 : Math.sin(t * 6) * .12;
+    this.body.position.y += (bob - this.body.position.y) * ease;
+    const flap = this.opportunity ? -.34 : aiming ? .95 : Math.sin(t * 12) * .88;
+    for (const { wing, s } of this.model.wings) wing.rotation.z += (s * flap - wing.rotation.z) * ease;
   }
 }
 
-const songs = [
-  [{ shape: 'ring', hint: 'Bell ring! Get close' }, { shape: 'target', hint: 'Snowfall! Leave the spot' }],
-  [{ shape: 'cross', hint: 'Ice paths! Go diagonally' }, { shape: 'twins', hint: 'Two bells! Stay between' }],
-  [{ shape: 'cross', hint: 'Jump as the marks fill' }, { shape: 'twins', hint: 'Move in between bells' }],
+const patterns = [
+  [{ shape: 'ring', hint: 'Frost ring! Get close' }, { shape: 'target', hint: 'Snowfall! Leave the spot' }],
+  [{ shape: 'cross', hint: 'Ice paths! Go diagonally' }, { shape: 'twins', hint: 'Twin gusts! Stay between' }],
+  [{ shape: 'cross', hint: 'Slip between the crossing paths' }, { shape: 'twins', hint: 'Slip between the gusts' }],
 ];
 
 export class TheHush extends FrostMonster {
@@ -121,7 +124,7 @@ export class TheHush extends FrostMonster {
     super(spot, { stats: monsterStats('theHush'), radius: 1.65, barHeight: 7, colors: ['#60ffdf', '#779bff', '#ff9af7', '#ffffff'] });
     this.boss = 'The Hush';
     this.model = hush(this.body);
-    this.songStage = 0;
+    this.patternStage = 0;
     this.beat = 0;
   }
 
@@ -147,7 +150,7 @@ export class TheHush extends FrostMonster {
   }
 
   get opening() {
-    if (this.special?.shape === 'twins') return 'Hit between the bells!';
+    if (this.special?.shape === 'twins') return 'Hit between the gusts!';
   }
 
   think(dt, game, to) {
@@ -157,17 +160,17 @@ export class TheHush extends FrostMonster {
       return;
     }
     const stage = this.stage;
-    const song = songs[stage - 1];
-    const beat = stage === this.songStage ? this.beat : 0;
-    if (this.tryMove(to, song[beat])) {
-      this.songStage = stage;
-      this.beat = (beat + 1) % song.length;
+    const pattern = patterns[stage - 1];
+    const beat = stage === this.patternStage ? this.beat : 0;
+    if (this.tryMove(to, pattern[beat])) {
+      this.patternStage = stage;
+      this.beat = (beat + 1) % pattern.length;
       // One warning and one hit, even where two markings overlap.
       if (stage === 3) {
         const { origin, range, contactReach } = this.special;
         this.special.circle(origin, range, Math.max(0, range - contactReach));
       }
-      game.sound?.play('note', { pitch: [0.5, 0.75, 1][stage - 1] });
+      game.sound?.play('storm', { pitch: [.65, .85, 1.1][stage - 1], volume: .7 });
     } else if (to.dist > this.stats.specialRange) {
       const target = p.clone().sub(this.home);
       target.y = 0;
@@ -177,7 +180,7 @@ export class TheHush extends FrostMonster {
   }
 
   finishMove(completed = true) {
-    const finale = this.special && completed && this.songStage === 3;
+    const finale = this.special && completed && this.patternStage === 3;
     super.finishMove(completed);
     if (finale) this.rest = attackTime(this.stats.finalRest);
   }
@@ -191,11 +194,12 @@ export class TheHush extends FrostMonster {
     const spread = move ? 1 - move.time / move.windup : 0;
     const tilt = bow ? 0.55 : -0.15 * spread + 0.05 * Math.sin(t * 2);
     head.rotation.x += (tilt - head.rotation.x) * (1 - Math.exp(-9 * dt));
-    head.rotation.z = bow ? 0.18 : Math.sin(t * 1.8) * 0.07;
-    chest.rotation.z = Math.sin(t * 10) * spread * 0.62;
+    head.rotation.z += ((bow ? .18 : Math.sin(t * 1.8) * .07) - head.rotation.z) * (1 - Math.exp(-8 * dt));
+    chest.rotation.z += dt * (.35 + spread * spread * 4);
+    chest.scale.setScalar(1 + .18 * spread ** 2);
     const wingAngle = bow ? -1 : -0.69 + 1.7 * spread + Math.sin(t * 3) * 0.11;
     for (const { wing, s } of wings) wing.rotation.z += (s * wingAngle - wing.rotation.z) * (1 - Math.exp(-11 * dt));
-    // The crown changes color with the melody. Flashing after a hit takes priority.
+    // The crown changes color with the attack pattern. Flashing after a hit takes priority.
     if (!this.flashing) {
       const light = antlers.children[0].material;
       light.emissive.set(['#22ffe2', '#ac60ff', '#ff4d9b'][this.stage - 1]);

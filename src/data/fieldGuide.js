@@ -19,7 +19,7 @@ const jelly = ['thrust', 'ice'];
 const stone = ['smash', 'slam', 'ice'];
 
 export const FIELD_GUIDE = {
-  gelationusSlime: entry(coast, jelly, 'A circle under your boots means a belly flop is coming. Step out and strike as soon as the circle disappears.',
+  gelationusSlime: entry(coast, jelly, 'Wait for the jelly to squash down. Step out of the circle and strike where it lands.',
     'Watch for a long stripe between flops. Dodge sideways to miss the rush.'),
   spider: entry(coast, ['slash', 'fire'], 'The web lands right where you stood when the circle appeared. Walk out of it, then close in before the spider can scuttle away.'),
   blueSlime: entry(coast, jelly, 'Watch the little hops. Back up when it squashes down, then rush in after the splash.'),
@@ -75,7 +75,7 @@ export const FIELD_GUIDE = {
   batQueen: entry(fall, ['arrow', 'fire'], 'Duskwing calls a flock to the meadow. Move past the narrow end of her screech and keep aiming at the silver crown.',
     'Sidestep the dive, then get close before the echo ring strikes.'),
   amberColossus: entry(fall, stone, 'Leave the crystal mark as soon as it appears. Watch the fists too. That ground pound reaches well past its toes.',
-    'Cracks spread out in a cross. Slip between them on the diagonal.'),
+    'Slip between the cracks on the diagonal. When the cross turns, step onto an old crack.'),
 
   dungeonGolem: entry(below, stone, 'Two hot cracks split the floor. Run up the path between them to get close, then jump when the fists come down.'),
   amberSpider: entry(below, ['slash', 'fire'], 'A red spider strings a web across the passage. Cross it before it snaps tight, or take two steps back and wait.'),
@@ -91,10 +91,10 @@ export const FIELD_GUIDE = {
     'The spells come faster. Turn the camera to find him again after he vanishes.'),
 
   rimehare: entry(snow, ['thrust', 'fire'], 'Watch the ears dip. Step off the ice track, or stop the charge with a well-timed thrust.'),
-  bellwing: entry(snow, ['arrow', 'spirit'], 'When the chime starts, leave the marked spot. An arrow can bring the bird down to the snow.'),
-  theHush: entry(snow, ['fire', 'spirit'], 'First, slip inside the ring and dodge the falling snow. Next, dodge the cross and strike from the gap between the bells.',
-    'The last song adds a ring to every beat. Stay close and jump as the marks fill.'),
-  thornhart: entry('Bloomwake', ['slash', 'fire'], 'Leave the circle under your feet before the roots rise.', 'Stand between the twin roots and strike while the antlers bow.'),
-  sunscale: entry('Sunspire', ['smash', 'ice'], 'Dodge across the charge and turn to follow the tail.', 'The stinger sweeps in a fan. Roll past a claw.'),
-  shadowWard: entry('Sunspire', ['spirit', 'thrust'], 'A single strike can knock you out. Cross the stripe while the blade is raised.', 'Run diagonally to escape both arms of the cross.'),
+  bellwing: entry(snow, ['arrow', 'spirit'], 'When the bird raises its tail, leave the marked spot. An arrow can bring the bird down to the snow.'),
+  theHush: entry(snow, ['fire', 'spirit'], 'First, slip inside the ring and dodge the falling snow. Next, dodge the cross and strike from the gap between the gusts.',
+    'The final stage adds a ring to every attack. Stay inside the ring and step diagonally off the crossing paths.'),
+  thornhart: entry('Bloomwake', ['slash', 'fire'], 'Dodge the roots and put a blossom behind you. Step aside when his charge lane appears.', 'Stand between the twin roots, then step sideways as he lowers his antlers.'),
+  sunscale: entry('Sunspire', ['smash', 'ice'], 'Dodge across the charge and turn to follow the tail.', 'His stinger sweeps back down the charge lane. Stay off to one side until the tail lands.'),
+  shadowWard: entry('Sunspire', ['spirit', 'thrust'], 'Step out of the stripe. Strike the stuck blade to break a seal.', 'Move diagonally through the cross. Watch for two cuts before breaking the last seal.'),
 };
