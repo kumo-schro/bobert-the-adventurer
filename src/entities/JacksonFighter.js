@@ -59,7 +59,7 @@ export class JacksonFighter extends Monster {
     game.particles?.burst(new THREE.Vector3(pos.x, pos.y + 0.3, pos.z), { count: 10, colors: ['#ffffff', '#c9a46b'], speed: 2.5, size: 0.14, life: 0.35 });
     game.sound?.play('dodge');
     this.dodged++;
-    if (this.dodged === 1 || this.dodged % 6 === 0) game.questLog?.toast('Master Jackson dodged it! Nothing gets past him... except maybe a spin?');
+    if (this.dodged === 1 || this.dodged % 6 === 0) game.questLog?.toast(this.knowsWeakness ? 'Master Jackson dodged it! Try a spin.' : 'Master Jackson dodged it! Check the Field Guide.');
   }
 
   /** Arrows and Sky Strikes are dodged too. Spins land, but he doesn't flinch. */
@@ -78,12 +78,12 @@ export class JacksonFighter extends Monster {
   }
 
   get battleHint() {
-    if (this.state === 'windup' || this.state === 'jab') return 'Jab! Release your spin';
-    return 'Hold attack for a spin';
+    if (this.state === 'windup' || this.state === 'jab') return this.knowsWeakness ? 'Jab! Release your spin' : 'Jab! Dodge!';
+    return (this.knowsWeakness && 'Hold attack for a spin');
   }
 
   get opening() {
-    return this.state === 'recover' && 'Spin now!';
+    return this.state === 'recover' && (this.knowsWeakness ? 'Spin now!' : 'He’s resting!');
   }
 
   get canRetreat() {
@@ -100,7 +100,7 @@ export class JacksonFighter extends Monster {
     }
     if (this.state === 'circle') {
       if (this.backOffTime > 0) return; // finish stepping back before the next jab
-      if (this.enraged && this.runNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Running thrust! Spin!' })) {
+      if (this.enraged && this.runNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: this.knowsWeakness ? 'Running thrust! Spin!' : 'Running thrust! Step aside!' })) {
         this.runNext = false;
         return;
       }

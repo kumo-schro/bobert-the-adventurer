@@ -86,6 +86,7 @@ export function healthText(amount) {
 }
 
 export const PLAYER = {
+  reforgeDamage: 6, // added to every Aurora form once both shards are back
   maxHealth: 15, // health is counted in thirds of a heart: 3 = one heart, 1 = one third. Hits you can take before you're knocked out (a warrior has 1 more, a mage 2 less: see CLASSES)
   regenDelay: 6, // seconds without getting hit before health starts coming back
   regenInterval: 4 / 3, // seconds per point (a third of a heart) of health while regenerating
@@ -990,6 +991,8 @@ export const PLACES = {
   fireIsland: { x: 0, z: 1000, radius: 70 }, // the volcano island, far across the sea (after the Viniac)
   tulane: { x: -900, z: 900, radius: 105 }, // Tulane Kingdom, where Bobert comes from (the intro starts here): the castle, and a town on each side of the road up to it
   pathIsle: { x: 900, z: -900, radius: 250 }, // Amberfall (once the Isle of Paths): a huge island with the Hall of Paths, where you choose a subclass, and three villages (Winston takes you, after King Stuart)
+  spring: { x: -1700, z: 600, radius: 58 },
+  summer: { x: -1700, z: -550, radius: 60 },
   frost: { x: 900, z: 900, radius: 88 }, // Frostreach, across the ice shelf with Winston
   deep: { x: -900, z: -900, radius: 54 }, // the Deep: the bottom of a sea trench, where a Tulane treasure ship sank (built far away)
   deepDive: { x: -72, z: -360 }, // where you dive down to the Deep, out at sea south of the island

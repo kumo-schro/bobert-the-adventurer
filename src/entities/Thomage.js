@@ -189,7 +189,7 @@ export class Thomage extends Monster {
 
   get battleHint() {
     if (this.state === 'cast') return this.spell === 'bolts' ? 'Star fan! Roll through' : 'Runes! Leave the circles';
-    return this.state === 'descend' ? 'He’s landing! Get close' : 'Use arrows or wait for him to land';
+    return this.state === 'descend' ? 'He’s landing! Get close' : (this.knowsWeakness && 'Use arrows or wait for him to land');
   }
 
   interrupt() {

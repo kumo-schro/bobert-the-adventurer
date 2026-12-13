@@ -163,3 +163,11 @@ New requests go in [theme.md](theme.md). Once they're built, they're copied here
 - make  it so you can choose the order of your combo thrusts do 1 less damage but reach farther slashes do 1 more but dont have good reach sweeps are normal
 - make monsters and bosses run away when they aren't attacking
 - decrease knockback
+- the intro scene the guards skip forward / jumpy
+you can swim into the land and the water to land transition is weird
+soldiers on top of each other during intro
+patch of stone over dirt flickers
+weaknesses shouldn't show on the monsters until you get a book or a villager tells you
+the eel looks glitchy like it is trying to swim onto land
+- once you beat the game you find out that Ward has a weapon of pure evil that does 10000000000000000000000000000000000 damage you must fight him and then the game is over cue credits that lists the names I told you to keep/ add
+- Add a bunch more storyline two more islands after frostreach (spring and summer) then and reorder the season islands so spring is first, make different bosses for each season, once you get the aurora blade/ you show it to winston who tells you about a master blacksmith/martial artist/wandmaker who tells you that even at its current power it is still not as good as it use to be then they segway into summarizing a prophecy. The prophecy is as follows "Long ago heroes defeated an ancient evil known as Geef. The war lasted years and the finest heroes and blacksmiths made weapons of Yore and power and used them to fight back against this horrible evil No weapon though could defeat Geef except for the Aurora (insert weapon here)   They sealed it away with one powerful strike. When the heroes fell ages ago Geef embued its its soul in another blade, entrusted to its most powerful minions. When everyone was celebrating the Day of banishment. Geef's army struck. They stole the blade broke it into different parts, freeing Geef and then ran away to hide in the shadows But the weapons need vessels to fight through directly. All shall be lost if heroes don't rise up soon." The master _______ tells you to make allies and reforge the broken blade.

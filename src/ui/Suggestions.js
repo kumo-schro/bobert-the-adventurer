@@ -187,6 +187,8 @@ export class Suggestions extends Entity {
     const dungeon = game.dungeons?.find((d) => d.contains(x, z));
     if (dungeon) return dungeon.name;
     if (game.jungle?.isInside(x, z, -6)) return 'the jungle island';
+    if (game.spring?.contains(x, z)) return game.spring.name;
+    if (game.summer?.contains(x, z)) return game.summer.name;
     if (game.frost?.contains(x, z)) return 'Frostreach';
     if (game.pathIsle?.contains(x, z)) return game.pathIsle.villages.find((v) => v.contains(x, z))?.name ?? 'Amberfall';
     if (game.fireIsland?.contains(x, z)) return 'the fire island';

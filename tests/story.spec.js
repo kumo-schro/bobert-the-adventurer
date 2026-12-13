@@ -29,12 +29,12 @@ const ACTS = [
   { cls: 'warrior', checkpoints: ['start', 'merchant-done', 'geared-up', 'crystal-quest', 'crystal-done', 'keegan', 'kraken', 'charibdis-done'] },
   { cls: 'mage', checkpoints: ['jungle', 'boat', 'oak', 'sky-strike', 'vine', 'dream', 'dream-powers', 'thomage'] },
   { cls: 'monk', checkpoints: ['jackson', 'fire-island', 'velizar', 'deep', 'tulane', 'winston'] },
-  { cls: 'warrior', checkpoints: ['isle', 'dungeons', 'fair', 'frost'] },
+  { cls: 'warrior', checkpoints: ['spring', 'summer', 'isle', 'dungeons', 'fair', 'frost'] },
 ];
 
 // Checkpoints that aren't in an act: the intro (start.spec.js), and ones a chapter plays through.
 // The Aurora practice shortcut has its own combat check in moves.spec.js.
-const LEFT_OUT = ['aurora', 'intro', 'merchant-quest', 'slime-fight', 'tower-top', 'charibdis-gate', 'charibdis'];
+const LEFT_OUT = ['prophecy', 'aurora', 'intro', 'merchant-quest', 'slime-fight', 'tower-top', 'charibdis-gate', 'charibdis'];
 
 ACTS.forEach((act, n) => {
   test(`act ${n + 1} (${act.cls}): ${act.checkpoints[0]} to ${act.checkpoints.at(-1)}`, async ({ page }) => {

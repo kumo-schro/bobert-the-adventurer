@@ -27,7 +27,7 @@ test('a spider aims at the old spot, leaves time to escape, then rests', async (
     const hit = aimed && t.step(3, () => p.health < health);
     return { warning, weakness, opening, rested, escaped, cleared, hit };
   });
-  expect(result).toEqual({ warning: true, weakness: true, opening: true, rested: true, escaped: true, cleared: true, hit: true });
+  expect(result).toEqual({ warning: true, weakness: false, opening: true, rested: true, escaped: true, cleared: true, hit: true });
 
   // A player can review a new enemy after leaving the encounter and reloading.
   await page.evaluate(() => game.test.teleport(0, 0));
@@ -45,6 +45,17 @@ test('a spider aims at the old spot, leaves time to escape, then rests', async (
   await expect(page.locator('.guide-detail')).toContainText('Frostreach');
   await page.evaluate(() => game.test.pressKey('Escape'));
   await expect(page.locator('.pause')).toBeVisible();
+  await page.evaluate(() => game.test.pressKey('Escape'));
+  await saveAndLoad(page);
+  expect(await page.evaluate(async () => {
+    const { Spider } = await import('/src/entities/Spider.js');
+    const t = game.test;
+    t.teleport(-20, 30);
+    const spider = t.spawn(Spider, { distance: 4 });
+    t.step(2, () => spider.special);
+    t.step();
+    return document.querySelector('.foe-tip').textContent;
+  })).toContain('slash');
 });
 
 test('boss warnings change with the stage and clear on defeat or knockout', async ({ page }) => {

@@ -285,6 +285,10 @@ export class Monster extends Entity {
   }
 
   /** A cue also used by the boss bar. Extra damage here works for every class. */
+  get knowsWeakness() {
+    return this.game.guide?.studied.has(this.species);
+  }
+
   get opportunity() {
     if (this.downTimer > 0) return 'Down! Hit now!';
     if (this.rest > 0) return 'Tired! Hit now!';
@@ -588,7 +592,7 @@ export class Monster extends Entity {
     this.health -= damage;
     game.guide?.record(this, this.health <= 0);
     this.lastHitAt = game.elapsed;
-    const cue = topple && this.health > 0 ? 'Down! ' : weak ? 'Weak spot! ' : open ? 'Open! ' : '';
+    const cue = topple && this.health > 0 ? 'Down! ' : weak && this.knowsWeakness ? 'Weak spot! ' : open ? 'Open! ' : '';
     game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + healthText(damage), cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
     if (!frozen) {
       this.flashTimer = 0.15;

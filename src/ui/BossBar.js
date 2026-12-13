@@ -82,8 +82,13 @@ export class BossBar extends Entity {
     v.project(game.camera);
     this.tip.classList.toggle('hidden', v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1);
     const warning = monster.special?.hint;
-    const counter = FIELD_GUIDE[monster.species].counter;
-    const hint = monster.opportunity || (warning ? warning + '\n' + counter : counter);
+    const counter = monster.knowsWeakness ? FIELD_GUIDE[monster.species].counter : '';
+    if (!monster.opportunity && !warning && !counter) {
+      this.tip.classList.add('hidden');
+      this.tip.textContent = '';
+      return;
+    }
+    const hint = monster.opportunity || [warning, counter].filter(Boolean).join('\n');
     this.tip.classList.toggle('warning', !!warning);
     if (this.tip.textContent !== hint) this.tip.textContent = hint;
     this.tip.classList.toggle('opening', !!monster.opportunity);
@@ -114,7 +119,7 @@ export class BossBar extends Entity {
     if (!boss) return;
     const number = boss.stage ?? (boss.enraged ? 2 : 1);
     const stage = `Stage ${number}` + (boss.echo ? ` · ${boss.echo.elapsed.toFixed(1)} s` : '');
-    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || FIELD_GUIDE[boss.species]?.counter || '';
+    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || (boss.knowsWeakness && FIELD_GUIDE[boss.species]?.counter) || '';
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
       this.el.classList.toggle('enraged', number > 1);

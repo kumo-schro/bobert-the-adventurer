@@ -23,7 +23,7 @@ const STAGES = ['locked', 'offer', 'active', 'back', 'turnIn', 'complete', 'late
  * dialogue.json (getters, so they're always the latest). `stages` adds or replaces stages: a getter,
  * or (King Stuart's offer) a function of Bobert's class.
  */
-function quest(id, more = {}, stages = {}) {
+export function quest(id, more = {}, stages = {}) {
   const pages = {};
   for (const stage of STAGES) {
     const key = `quest.${id}.${stage}`;

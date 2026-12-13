@@ -443,7 +443,7 @@ export class Vine extends Monster {
   }
 
   get battleHint() {
-    return this.slams.length ? 'Thorns! Keep moving' : 'Try fire or slashes';
+    return this.slams.length ? 'Thorns! Keep moving' : (this.knowsWeakness && 'Try fire or slashes');
   }
 
   // Reuse one rig for each simultaneous slam. The old arms each left a

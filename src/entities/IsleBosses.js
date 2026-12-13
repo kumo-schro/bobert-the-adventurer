@@ -39,7 +39,7 @@ export class SlimeKing extends Slime {
   }
 
   get battleHint() {
-    return 'Thrust through the jelly';
+    return (this.knowsWeakness && 'Thrust through the jelly');
   }
 
   constructor(spot) {
@@ -97,7 +97,7 @@ export class BatQueen extends NightBat {
   }
 
   get battleHint() {
-    return 'Aim for her wings with arrows';
+    return (this.knowsWeakness && 'Aim for her wings with arrows');
   }
 
   constructor(spot) {

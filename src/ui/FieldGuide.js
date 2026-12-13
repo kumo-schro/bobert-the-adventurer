@@ -20,12 +20,14 @@ const victories = {
   velizar: 'velizar', deep: 'clawdia', king: 'kingStuart', royalSlimes: 'royalSlime',
   amberSlimes: 'amberSlime', nightBats: 'nightBat', slimeKing: 'slimeKing', batQueen: 'batQueen',
   colossus: 'amberColossus', 'dungeon-mine': 'oldRumble', 'dungeon-caves': 'queenSkitter',
-  'dungeon-vault': 'goldfang', hush: 'theHush',
+  'dungeon-vault': 'goldfang', hush: 'theHush', thornhart: 'thornhart', sunscale: 'sunscale',
 };
 const reports = {
   charibdis: ['kraken', 'seaSerpent'], king: ['tulaneGuard'], slimeKing: ['slimeKingSlime'],
 };
 const clues = {
+  Bloomwake: 'Ask Winston about the spring orchard after you free him.',
+  Sunspire: 'Help Briar in spring, then sail with Winston to summer.',
   Crestview: 'Ask the merchant about the mountain cave, or visit the farmer among the fields.',
   'Open sea': 'Sail out to the tower and swim among the rocks. Ask Keegan what lives farther out.',
   Jungle: 'Find Captain Finn at the dock. His boat can take you to the jungle.',
@@ -40,7 +42,7 @@ const clues = {
 const nameOf = id => DB.monsters[id].name.replace(/ \(.*\)$/, '');
 export const guidePortrait = id => {
   const i = ids.indexOf(id);
-  return `<span class="guide-portrait" style="background-position: ${(i % 8) / 7 * 100}% ${Math.floor(i / 8) / 5 * 100}%"></span>`;
+  return `<span class="guide-portrait" style="background-position: ${(i % 8) / 7 * 100}% ${Math.floor(i / 8) / 6 * 100}%"></span>`;
 };
 
 /** A pause-menu page. The portrait sheet is only fetched when the book opens. */
@@ -88,11 +90,19 @@ export class FieldGuide {
     if (victory) this.won.add(id);
   }
 
+  // Meeting a foe unlocks its page. Reading that page (or hearing a
+  // villager's advice) is what makes its weaknesses appear in battle.
+  learn(id) {
+    this.seen.add(id);
+    this.studied.add(id);
+  }
+
   save() {
-    return { seen: [...this.seen], won: [...this.won], last: this.last };
+    return { studied: [...this.studied], seen: [...this.seen], won: [...this.won], last: this.last };
   }
 
   load(data) {
+    this.studied = new Set(data?.studied ?? []);
     this.seen = new Set(data?.seen?.filter(id => ids.includes(id)));
     this.won = new Set(data?.won?.filter(id => ids.includes(id)));
     this.last = this.seen.has(data?.last) ? data.last : null;
@@ -165,6 +175,7 @@ export class FieldGuide {
     const page = this.el.querySelector('.guide-detail');
     const { region, weakTo, tell, later } = FIELD_GUIDE[id];
     const known = this.known.has(id);
+    if (known) this.learn(id);
     page.dataset.region = region;
     page.innerHTML = `
       <div class="guide-view">
@@ -178,7 +189,7 @@ export class FieldGuide {
           <p>${tell}</p>
           ${later ? `<p><b>Later in the fight</b> · ${later}</p>` : ''}
           <aside><b></b> ${fieldAdvice(this.game.player, weakTo)}</aside>`
-        : `<p>${clues[region]}</p><aside>Meet a monster to fill in its page. Win the fight to earn a gold star.</aside>`}
+        : `<p>${clues[region]}</p><aside>Meet a monster, then read its page to see its weaknesses in battle. Win the fight to earn a gold star.</aside>`}
       </div>`;
     page.querySelector('h3').textContent = known ? nameOf(id) : 'Where to look';
     if (known) page.querySelector('aside b').textContent = this.game.player.weapon.name;

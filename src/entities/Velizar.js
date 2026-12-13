@@ -160,7 +160,7 @@ export class Velizar extends Monster {
   get battleHint() {
     if (this.state === 'windup' || this.state === 'breathe') return 'Fire! Run to his side';
     if (this.state === 'bite') return 'Bite! Dodge!';
-    return 'Try ice or a thrust';
+    return (this.knowsWeakness && 'Try ice or a thrust');
   }
 
   interrupt() {

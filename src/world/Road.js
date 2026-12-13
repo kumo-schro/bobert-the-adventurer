@@ -46,7 +46,7 @@ export class Road extends Entity {
 
     this.path = points.map((p) => ({ x: p.x, z: p.y })); // from the plaza to the dock (the intro's march uses it)
     game.road = this;
-    const done = new Set();
+    const done = game.village.paved;
     points.forEach((p, i) => {
       const next = points[Math.min(i + 1, points.length - 1)];
       const prev = points[Math.max(i - 1, 0)];
@@ -111,7 +111,7 @@ export class Lane extends Entity {
     const tiles = new VoxelBuilder();
     const length = Math.hypot(to.x - from.x, to.z - from.z);
     const dir = { x: (to.x - from.x) / length, z: (to.z - from.z) / length };
-    const done = new Set();
+    const done = game.village.paved;
     for (let t = 0, i = 0; t <= length; t += 0.5, i++) {
       const px = from.x + dir.x * t;
       const pz = from.z + dir.z * t;

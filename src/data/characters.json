@@ -180,7 +180,7 @@
     "place": "Crestview Village",
     "look": "ward",
     "personality": "Big, friendly and practical. Gives warnings in a matter-of-fact way.",
-    "backstory": "Ward has a big beard and a green wool hat and chops the wood for every fireplace in Crestview. He has heard big spiders skittering in the mountain cave.",
+    "backstory": "Ward has a big beard and a green wool hat and chops the wood for every fireplace in Crestview. He has heard big spiders skittering in the mountain cave. A black blade he found in a split log has begun to move his hand.",
     "notes": ""
   },
   "Mabel": {
@@ -733,6 +733,38 @@
     "look": "hush",
     "personality": "Silent and protective. Fans out her wings to warn intruders, then bows when she needs to catch her breath.",
     "backstory": "When the new bells woke her chick she caught the sound in her antlers. It follows her across the ice in rings and crossing paths.",
+    "notes": ""
+  },
+  "Briar": {
+    "role": "Keeper of the spring orchard",
+    "place": "Bloomwake",
+    "look": "gardener",
+    "personality": "Patient, observant, talks to plants.",
+    "backstory": "Raised Thornhart from a fawn. Keeps a green shard that fell from his antlers.",
+    "notes": ""
+  },
+  "Sol": {
+    "role": "Summer beacon keeper",
+    "place": "Sunspire",
+    "look": "sailor",
+    "personality": "Cheerful sailor who tells time by the sun.",
+    "backstory": "Followed a golden gleam into the surf and discovered a piece of the Aurora.",
+    "notes": ""
+  },
+  "Master Cinder": {
+    "role": "Master blacksmith, martial artist and wandmaker",
+    "place": "Sunspire",
+    "look": "ember",
+    "personality": "Listens for the note inside each piece of metal. Tells old stories in short, vivid images.",
+    "backstory": "Learned the crafts of the smiths of Yore and guards the last forge that can mend the Aurora.",
+    "notes": ""
+  },
+  "Geef": {
+    "role": "An ancient evil",
+    "place": "The blade of pure evil",
+    "look": "",
+    "personality": "Patient, hungry for power.",
+    "backstory": "Sealed away by the Aurora. Hid his soul inside a second blade, which needs a living bearer.",
     "notes": ""
   }
 }

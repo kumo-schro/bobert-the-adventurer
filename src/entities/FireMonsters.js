@@ -168,7 +168,7 @@ export class ObsidianGolem extends Monster {
   }
 
   get battleHint() {
-    return 'Smash the stone';
+    return (this.knowsWeakness && 'Smash the stone');
   }
 
   interrupt() {

@@ -82,6 +82,8 @@ export class Music extends Entity {
     if (game.fireIsland?.contains(x, z)) return 'fire';
     if (game.tulane?.contains(x, z)) return 'tulane';
     if (game.pathIsle?.contains(x, z)) return 'amberfall';
+    if (game.spring?.contains(x, z)) return 'village_day';
+    if (game.summer?.contains(x, z)) return 'jungle';
     if (game.frost?.contains(x, z)) return 'frost';
     if (player.boat) return 'sea';
     // Splashing about just off the beach still counts as being on the island.

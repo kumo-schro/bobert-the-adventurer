@@ -160,7 +160,8 @@ test('all three classes can topple a monster with a combo and strike again befor
     for (const cls of ['warrior', 'monk', 'mage']) {
       t.teleport(-20, 30);
       p.setClass(cls);
-      const m = t.spawn(Slime, { distance: p.casts ? 6 : 2.5, health: 120 });
+      // Start in melee range even for the shortest hand technique.
+      const m = t.spawn(Slime, { distance: p.casts ? 6 : 1.6, health: 120 });
       m.chaseRange = 0;
       t.face(m.object3d.position.x, m.object3d.position.z);
       for (let step = 0; step < p.moves.length; step++) {

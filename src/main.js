@@ -20,6 +20,8 @@ import { Jungle } from './world/Jungle.js';
 import { FrostReach } from './world/FrostReach.js';
 import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
+import { SeasonIsland } from './world/SeasonIsland.js';
+import { Seasons } from './quest/seasons.js';
 import { PuffinQuest, BellQuest, HushQuest } from './quest/frostQuests.js';
 import { LanternFair } from './quest/LanternFair.js';
 import { ARENA, EchoArena } from './world/EchoArena.js';
@@ -183,10 +185,12 @@ const smallIslands = SEA.islands.map((island, i) => game.add(new SmallIsland(isl
 const charibdisCave = game.add(new CharibdisCave());
 const jungle = game.add(new Jungle());
 const fireIsland = game.add(new FireIsland()); // the volcano island, open once the Viniac is beaten
-const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here, and the story ends here
+const tulane = game.add(new Tulane()); // Tulane Kingdom: the intro starts here
 const frost = game.add(new FrostReach());
+const spring = game.add(new SeasonIsland('spring'));
+const summer = game.add(new SeasonIsland('summer'));
 await loadingStep(57, 'Laying the roads to Amberfall…');
-const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after King Stuart, to choose a subclass and help its three villages
+const pathIsle = game.add(new PathIsle()); // Amberfall (once the Isle of Paths): Winston sails you there after Sunspire, to choose a subclass and help its three villages
 game.add(new WindRoad(pathIsle));
 game.add(new EchoArena(pathIsle));
 // Amberfall's dungeons, under the wilds past each of its villages (a door in the rocks takes you down).
@@ -211,6 +215,8 @@ const AREAS = {
   dream: { at: PLACES.dream, r: 160, from: 'jungle', way: jungle.portalSpot, out: dream.wakeSpot },
   fire: { at: PLACES.fireIsland, r: 160, from: 'home', way: dock.keeperSpot, out: fireIsland.finnSpot },
   tulane: { at: PLACES.tulane, r: 220, from: 'home', way: dock.keeperSpot, out: tulane.captainSpot },
+  spring: { at: PLACES.spring, r: 110, from: 'home', way: dock.keeperSpot, out: spring.winstonSpot },
+  summer: { at: PLACES.summer, r: 110, from: 'home', way: dock.keeperSpot, out: summer.winstonSpot },
   frost: { at: PLACES.frost, r: 160, from: 'home', way: dock.keeperSpot, out: frost.winstonSpot },
   isle: { at: PLACES.pathIsle, r: 420, from: 'home', way: dock.keeperSpot, out: pathIsle.winstonSpot },
   deep: { at: PLACES.deep, r: 120, from: 'home', way: PLACES.deepDive, out: deep.liftSpot },
@@ -228,6 +234,7 @@ game.route = (to) => {
   let there = areaOf(to.x, to.z);
   if (here === 'cave') return cave.route(p, there === here ? to : cave.entrance);
   if (here === there) return to;
+  if (here === 'tulane' && ['spring', 'summer', 'isle', 'frost'].includes(there)) return tulane.winstonSpot;
   if (here === 'home' && there === 'cave') return game.windmill?.nextBend(p) ?? cave.entrance;
   if (here !== 'home' && AREAS[there]?.from !== here) return AREAS[here].out; // leave this place first
   while (AREAS[there] && AREAS[there].from !== here) there = AREAS[there].from; // the first step on the way
@@ -265,8 +272,9 @@ const pipShop = new Shop(PIP_SHOP);
 PIP_SHOP.game = game;
 const finnTrips = new Shop(FINN_TRIPS);
 FINN_TRIPS.game = game;
-/** Captain Finn's trip menu, from the jungle beach or the fire island. */
+/** Captain Finn's trip menu, when travelling between islands. */
 const tripsFrom = (here) => () => {
+  if (here === 'home' && !player.winstonFreed) return false;
   FINN_TRIPS.here = here;
   finnTrips.open();
 };
@@ -345,6 +353,8 @@ const dockFinn = game.add(
     look: LOOKS.sailor,
     position: dock.keeperSpot,
     facing: -Math.PI / 2,
+    // After Tulane the dock connects directly to every island Finn knows.
+    onInteract: tripsFrom('home'),
     // After talking to Finn you can jump in the sea from any beach, not just the dock.
     onTalk: (g) => {
       if (g.player.canSwimFromBeach) return;
@@ -644,6 +654,7 @@ for (const [spot, name, stop] of [
   [freeSpotNear(pathIsle.arenaGate.x - 4.5, pathIsle.arenaGate.z), 'the Echo Arena save point', ARENA],
   [freeSpotNear(frost.saveSpot.x, frost.saveSpot.z), 'the Frostreach harbor save point'],
   [freeSpotNear(frost.roostSave.x, frost.roostSave.z), 'the owl roost save point'],
+  ...[spring, summer].map(s => [freeSpotNear(s.saveSpot.x, s.saveSpot.z), 'the ' + s.name + ' save point']),
   [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
   ...dungeons.map((d) => [freeSpotNear(d.saveSpot.x, d.saveSpot.z), `the save point in ${d.name}`]),
 ]) {
@@ -652,7 +663,7 @@ for (const [spot, name, stop] of [
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 const zachIsland = smallIslands.find((s) => s.center.x < 0 && s.center.z > 0) ?? smallIslands[0];
 game.add(new Npc({ name: 'Master Zach', look: LOOKS.zach, lines: ZACH, position: freeSpotNear(zachIsland.center.x + 2, zachIsland.center.z - 1), facing: Math.PI / 2 }));
-// Tulane Kingdom: King Stuart on his throne (the last boss, once the Star of Tulane is found), his guards,
+// Tulane Kingdom: King Stuart on his throne (once the Star of Tulane is found), his guards,
 // and Captain Finn at the pier to sail you home.
 const kingQuest = new KingQuest(game, { requires: () => deepQuest.stage === 'complete' });
 game.kingNpc = game.add(new Npc({ name: 'King Stuart', look: LOOKS.king, position: tulane.kingSpot, facing: Math.PI, quest: kingQuest }));
@@ -694,13 +705,13 @@ game.onHeraldCame = () => {
 // Max (Captain Finn's young deckhand) fishes on the beach on the other side of the dock from the
 // captain, and Ward the woodcutter works on the way from the village to the mountain cave.
 game.add(new Npc({ name: 'Max', look: LOOKS.max, lines: MAX, position: freeSpotNear(dock.keeperSpot.x, dock.z + 3.5), facing: Math.PI / 2 }));
-game.add(new Npc({ name: 'Ward', look: LOOKS.ward, lines: WARD, position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
+const ward = game.add(new Npc({ name: 'Ward', look: LOOKS.ward, onInteract: g => ward.say(g, WARD, () => g.guide.learn('spider')), position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
 // Winston the wayfinder: locked in a cage in Tulane's courtyard until King Stuart is beaten. Open
-// his cage and he sails you to Amberfall, where you choose a subclass; he waits on its
-// beach to sail you back.
+// his cage to begin the voyage through the seasons.
 const winston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: tulane.cageSpot, facing: Math.PI / 2, lines: WINSTON.caged }));
 game.winston = winston;
 const sailWithWinston = (here) => {
+  if (game.seasons.showAurora()) return;
   WINSTON_TRIPS.here = here;
   winstonTrips.open();
 };
@@ -752,10 +763,12 @@ isleWinston.onInteract = (g) => {
   else isleWinston.say(g, WINSTON.isle, () => (isleWinston.greeted = true)); // the first time: where to go
   return true;
 };
-game.add(new Npc({
-  name: 'Winston', look: LOOKS.winston, position: frost.winstonSpot, facing: Math.PI,
-  interactText: 'Press T to sail with Winston', onInteract: () => sailWithWinston('frost'),
-}));
+for (const [here, island] of Object.entries({ spring, summer, frost })) {
+  island.winston = game.add(new Npc({
+    name: 'Winston', look: LOOKS.winston, position: island.winstonSpot, facing: Math.PI,
+    interactText: 'Press T to talk to Winston', onInteract: () => sailWithWinston(here),
+  }));
+}
 // Amberfall's three villages: each elder has three quests, one after another (a job, a puzzle,
 // then a boss: see isleQuests.js), and a couple of neighbours stroll round the square.
 const [mapleVillage, hollowVillage, emberVillage] = pathIsle.villages;
@@ -833,6 +846,7 @@ game.add(new Npc({ name: 'Ollie', look: LOOKS.ollie, lines: OLLIE, position: fre
 game.add(new Inn(village.inn));
 game.add(new Trail());
 game.add(new CavePath());
+game.seasons = game.add(new Seasons(game, ward));
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
 game.add(new Dialog());
@@ -925,6 +939,11 @@ game.onStoryStep = () => {
   else if (game.fair.pieces > 0) {
     if (!game.questLog.entries.has('passage') && game.elapsed > 0) game.questLog.toast('Winston has found a passage to Frostreach!', { icon: '❄️', seconds: 6 });
     game.questLog.set('passage', { title: 'The ice passage', objective: 'Sail to Frostreach with Winston from Amberfall’s south beach', target: isleWinston, focus: false });
+  }
+  const season = game.seasons.next();
+  if (season) {
+    game.questLog.set('next', { title: player.shownAurora ? 'The Aurora' : 'Four seasons', ...season });
+    return;
   }
   const step = NEXT_STEPS.find((s) => s.ready() && s.quest.stage === 'offer' && s.quest.available);
   if (step) game.questLog.set('next', { title: 'Next', objective: step.objective, target: step.who });

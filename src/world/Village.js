@@ -69,6 +69,7 @@ export class Village extends Entity {
     const viewZ = -Math.cos(CAMERA.yaw);
     const stallAngle = Math.atan2(viewZ, viewX);
 
+    this.paved = new Set();
     this.buildPlaza();
 
     // Houses fill the ring, leaving a gap in front of the camera for the stall.
@@ -312,7 +313,12 @@ export class Village extends Entity {
   }
 
   tile(x, z, palette) {
-    (palette === COBBLE ? this.paving : this.floor).box(x, 0.03, z, 1, 0.06, 1, vary(this.rng.pick(palette), this.rng, 0.04));
+    // Still roll the colour so later houses keep their seeded layout.
+    const color = vary(this.rng.pick(palette), this.rng, 0.04);
+    const key = `${x},${z}`;
+    if (this.paved.has(key)) return;
+    this.paved.add(key);
+    (palette === COBBLE ? this.paving : this.floor).box(x, 0.03, z, 1, 0.06, 1, color);
   }
 
   onAdd(game) {

@@ -104,7 +104,7 @@ export class KingStuart extends Monster {
   }
 
   get battleHint() {
-    if (this.state === 'walk') return 'Spin or get behind his shield';
+    if (this.state === 'walk') return (this.knowsWeakness && 'Spin or get behind his shield');
     return 'Sweep! Dodge behind him';
   }
 

@@ -355,10 +355,10 @@
         "value": 1.85
       },
       "speed": {
-        "value": 1.12
+        "value": 1.32
       },
       "knockback": {
-        "value": 0.8
+        "value": 1.45
       },
       "haloReach": {
         "value": 2.4
@@ -844,7 +844,7 @@
         "value": 3
       },
       "reach": {
-        "value": 0.9
+        "value": 0.4
       },
       "speed": {
         "value": 1.1
@@ -862,7 +862,7 @@
         "value": 6
       },
       "reach": {
-        "value": 1.2
+        "value": 0.8
       },
       "speed": {
         "value": 1.1

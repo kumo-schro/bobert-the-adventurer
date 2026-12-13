@@ -334,8 +334,6 @@ export class PathIsle extends Entity {
       if (log.entries.has('isle') && !log.entries.get('isle').done) log.complete('isle');
     } else if (p.visitedIsle) {
       log.set('isle', { title, objective: 'Follow the road to the Hall of Paths, in the middle of the island, and choose your path', target: this.hallStone });
-    } else if (p.winstonFreed) {
-      log.set('isle', { title, objective: `Winston will sail you to ${ISLE.name}, where heroes choose their path. Talk to him in Tulane.`, target: game.winston });
     }
   }
 

@@ -499,7 +499,7 @@ export const FINN_TRIPS = {
     const fireOpen = game.quests.vine.stage === 'complete';
     const heraldCame = game.quests.deep?.stage === 'complete'; // the Star of Tulane is found: Tulane has heard of you
     const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
-    const list = [
+    const list = this.here === 'home' ? [] : [
       trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
         game.teleport(game.dock.keeperSpot.x - 1.5, game.dock.keeperSpot.z, { facing: -Math.PI / 2 });
         game.questLog.toast('Back home at the dock!');
@@ -514,37 +514,40 @@ export const FINN_TRIPS = {
       });
     }
     if (this.here !== 'tulane' && heraldCame) list.push(trip('To Tulane Kingdom', '🏰', 'Back to where it all began.', () => game.tulane.travel(game)));
+    if (game.player.visitedSpring) list.push(trip('To Bloomwake', '🌸', 'Spring in the orchard.', () => game.spring.travel(game)));
+    if (game.player.visitedSummer) list.push(trip('To Sunspire', '☀️', 'Summer on the golden shore.', () => game.summer.travel(game)));
     if (game.player.visitedFrost) list.push(trip('To Frostreach', '❄️', 'Skate out across the frozen lake.', () => game.frost.travel(game)));
     if (game.player.visitedIsle) list.push(trip('To Amberfall', '🧭', 'The huge autumn island where heroes choose their path.', () => game.pathIsle.travel(game)));
     return list;
   },
 };
 
-/**
- * Winston's trips (once he's out of his cage): from Tulane to Amberfall, and from the
- * isle back to Tulane or home to the dock.
- */
+// Winston charts the seasonal crossings. Older saves retain their known destinations.
 export const WINSTON_TRIPS = {
   title: '🧭 Winston the Wayfinder',
   greeting: () => WINSTON.tripsGreeting,
   game: null, // set in main.js
-  here: null, // set by whoever opens it: 'tulane', 'isle' or 'frost'
+  here: null,
   items() {
     const game = this.game;
     const trip = (name, icon, description, go) => ({ action: true, name, icon, description, price: 0, buttonLabel: 'Let\'s go', buy: go });
-    const amber = trip('To Amberfall', '🧭', 'The autumn island and the Hall of Paths.', () => game.pathIsle.travel(game));
-    if (this.here === 'tulane') return [amber];
-    const choices = [
-      trip('To Tulane Kingdom', '🏰', 'Back to the castle.', () => game.tulane.travel(game)),
-      trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
-        game.teleport(game.dock.keeperSpot.x - 1.5, game.dock.keeperSpot.z, { facing: -Math.PI / 2 });
-        game.questLog.toast('Back home at the dock!');
-      }),
-    ];
-    if (this.here === 'frost') choices.unshift(amber);
-    else if (game.fair.pieces > 0 || game.player.visitedFrost) {
-      choices.unshift(trip('To Frostreach', '❄️', 'Follow the northern lights to the frozen harbor.', () => game.frost.travel(game)));
+    const choices = [];
+    const { player: p, quests: q } = game;
+    if (this.here !== 'spring') choices.push(trip('To Bloomwake', '🌸', 'Spring · Wake the orchard.', () => game.spring.travel(game)));
+    if (this.here !== 'summer' && (q.thornhart.stage === 'complete' || p.visitedSummer || p.visitedIsle)) {
+      choices.push(trip('To Sunspire', '☀️', 'Summer · Follow the beacons.', () => game.summer.travel(game)));
     }
+    if (this.here !== 'isle' && (q.sunscale.stage === 'complete' || p.visitedIsle)) {
+      choices.push(trip('To Amberfall', '🧭', 'Autumn · Choose a path at the Hall.', () => game.pathIsle.travel(game)));
+    }
+    if (this.here !== 'frost' && (game.fair.pieces > 0 || p.visitedFrost)) {
+      choices.push(trip('To Frostreach', '❄️', 'Winter · Follow the northern lights.', () => game.frost.travel(game)));
+    }
+    if (this.here !== 'tulane') choices.push(trip('To Tulane Kingdom', '🏰', 'Back to the castle.', () => game.tulane.travel(game)));
+    choices.push(trip('Home to the dock', '⚓', 'Back to the dock on the home island.', () => {
+      game.teleport(game.dock.keeperSpot.x - 1.5, game.dock.keeperSpot.z, { facing: -Math.PI / 2 });
+      game.questLog.toast('Back home at the dock!');
+    }));
     return choices;
   },
 };

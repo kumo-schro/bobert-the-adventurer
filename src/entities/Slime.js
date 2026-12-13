@@ -103,7 +103,7 @@ export class Slime extends Monster {
   }
 
   get battleHint() {
-    return this.enraged ? 'Watch for a rush' : 'Try a thrust or ice';
+    return this.enraged ? 'Watch for a rush' : (this.knowsWeakness && 'Try a thrust or ice');
   }
 
   think(dt, game, toPlayer) {

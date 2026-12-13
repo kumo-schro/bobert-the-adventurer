@@ -89,7 +89,7 @@ export class Kraken extends Monster {
   }
 
   get battleHint() {
-    return this.slam ? 'Tentacle! Leave the circle' : 'Try slashes or lightning';
+    return this.slam ? 'Tentacle! Leave the circle' : (this.knowsWeakness && 'Try slashes or lightning');
   }
 
   get opening() {

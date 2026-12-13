@@ -45,7 +45,7 @@ async function render() {
   const modules = [
     'Charibdis', 'DeepMonsters', 'DungeonMonsters', 'Eel', 'FireMonsters', 'FrostMonsters',
     'Gargoyle', 'IsleBosses', 'JacksonFighter', 'JungleMonsters', 'KingStuart', 'Kraken',
-    'LavaMonster', 'NightBat', 'Shark', 'Slime', 'Spider', 'Thomage', 'Velizar', 'Wisp',
+    'SeasonBoss', 'LavaMonster', 'NightBat', 'Shark', 'Slime', 'Spider', 'Thomage', 'Velizar', 'Wisp',
   ];
   const models = Object.assign({}, ...await Promise.all(modules.map(name => import('/src/entities/' + name + '.js'))));
   await reliefReady;
@@ -63,6 +63,7 @@ async function render() {
   // Most constructors have the same name as their database id. Use the same variants
   // as the world spawners where a single model plays several roles.
   const variants = {
+    ...Object.fromEntries(['thornhart', 'sunscale', 'shadowWard'].map(id => [id, () => new models.SeasonBoss(id, origin)])),
     gelationusSlime: () => models.Slime.boss(origin),
     blueSlime: () => models.Slime.blue(origin),
     seaSerpent: () => new models.Eel(origin, { kind: 'serpent' }),
@@ -135,9 +136,9 @@ async function render() {
     return monster.body;
   }
 
-  const cell = 224, columns = 8, rows = 6;
+  const cell = 224, columns = 8, rows = 7;
   const ids = Object.keys(DB.monsters).filter(id => id !== 'all');
-  if (ids.length !== rows * columns) throw new Error('Update the guide layout for ' + ids.length + ' monsters');
+  if (Math.ceil(ids.length / columns) !== rows) throw new Error('Update the guide layout for ' + ids.length + ' monsters');
   if (ids.join() !== Object.keys(FIELD_GUIDE).join()) throw new Error('The guide and monster database must use the same portrait order');
   const atlas = document.createElement('canvas');
   atlas.width = cell * columns;

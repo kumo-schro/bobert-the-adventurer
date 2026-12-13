@@ -48,7 +48,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - **Combos.** Each of the 51 weapons, spell books and techniques has a chain of two to four taps. Wait a beat after the first strike for a different attack. Watch for the follow-up near Bobert. A miss on a big melee finish leaves him open for the next half second. Arrows deal ⅔ damage. Charge the Power Bow for up to 2⅔ damage and a chance to knock a monster over. The Weapons page in the editor changes the stats of all 51 and the bow while you play.
 - **Edit combo.** In the weapons bag, pick any tap and choose a move. Each weapon keeps its own sequence in the save. Moves can repeat. The last tap always gets the finishing power, even after you rearrange the attacks. A thrust trades ⅓ damage for extra reach. A slash hits for ⅓ more up close. A sweep covers a wide arc with normal reach and damage.
 - **Paths.** Knights counter a block with a rush. Berserkers run into a spinning finish. Rangers switch from a blade to a volley. Rogues turn a roll into a shadow strike. Paladins finish with a circle of light. Fire mages spread a fan, frost mages pierce a line, summoners direct their spirits, musicians delay a note for a wider chord and storm mages chain their last bolt. Tiger monks pounce, cranes roll into flying kicks, turtles counter with a shell kick, dragons send a fireball through a crowd and sages cast a spirit bolt by standing still.
-- **Reading a fight.** Watch the shapes on the ground, the move name, and a monster’s cue when it rests. Match a weakness for extra damage. Use a finisher or a counter to knock it down, then hit while it’s open. A monster gets a chance to stand before it can fall again.
+- **Reading a fight.** Watch the shapes on the ground, the move name, and a monster’s cue when it rests. Meet a monster to unlock its Field Guide page. Read the page or learn a tip from a villager to see the weakness in combat. Ward teaches Bobert about spiders. Match a weakness for extra damage. Use a finisher or a counter to knock it down, then hit while it’s open. A monster gets a chance to stand before it can fall again.
 - **Between attacks.** After their vulnerable pause, mobile monsters and bosses briefly back away. A retreating foe can’t hurt Bobert by brushing past him. Follow with a thrust or wait for the next charge. Rooted foes stay put. Hits and blocks push Bobert and his opponents 40% less far sideways.
 - At half health bosses change their tactics. The Slime rushes, the Sea Serpent sparks a ring, the Kraken sweeps a cross and Charibdis spits a fan. Oak weaves rings between spins and the Viniac crosses its roots. Jackson charges, Velizar splits its fireballs, Clawdia draws a sand ring and Stuart calls guards and rushes behind his shield. Thomage reverses his spells and teleports. In Amberfall, Gloopus and the Colossus cross their attacks, Duskwing dives between echoes, Old Rumble sends out a shock wave, Queen Skitter doubles her webs and Goldfang swipes in a wide arc.
 - A boss gets a big health bar at the top of the screen. The marks show when the next stage starts. Watch the tip below the bar to spot a new attack.
@@ -141,7 +141,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 *Checkpoints: `crystal-quest`, `tower-top`*
 - A road leads from town to Captain Finn's dock.
 - Finn asks Bobert to fetch the mystery crystal from the top of a huge tower on an island out at sea.
-- Bobert jumps off the dock and swims there, underwater, past lots of sharks and a few electric eels.
+- Bobert jumps off the dock and swims there, underwater, past lots of sharks and a few electric eels. The eels turn back into deep water near the beach. Bobert rises into the shallows and wades onto the sand.
 - After talking to Finn once, Bobert can swim from any beach.
 - Stone gargoyles guard the tower's spiral stairs. They fly around the outside of the tower to reach you. Duck behind stone to break their line of sight before they mark a spot to strike.
 - Bobert brings the crystal back, and Finn lets him keep it.
@@ -238,7 +238,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - The sunken ship lies on its side at the far end, its mast snapped and its blue-and-gold sail in tatters. In front of it sleeps **Clawdia the Giant Crab** (30 health), half buried. Her shell shrugs off a sneak attack and she wakes up. She scuttles after you and lifts her huge claws: a red circle shows where they'll slam down (4 damage), then they're stuck in the sand for a moment (hit her now!). Get close to her face and she snaps (2 damage). At half health she gets faster.
 - Beat Clawdia and the **Star of Tulane** turns up in the sand. Bring it to the merchant for 150 coins.
 
-## The last chapter: The King of Tulane
+## Chapter 14 · The King of Tulane
 *Checkpoint: `tulane`*
 - Follow the blue and gold road from the pennants on the pier to the castle. The king’s crest hangs over the gate.
 - When the Star of Tulane is back, the tale crosses the sea: a **herald** comes to Crestview Village to take Bobert back to Tulane by ship. (Captain Finn can sail there too, from then on.)
@@ -246,12 +246,19 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
   - his big shield blocks every hit from the front: get behind him, or use a spin attack or a Sky Strike;
   - he raises his sword (the ground in front of him glows red), then sweeps it (3 damage);
   - at half health he calls two Tulane guards (4 health, 2 damage).
-- When he's defeated, the ending plays: the people of Tulane remember who Bobert really was, and welcome him home. Bobert wears a gold circlet from then on. The adventure goes on.
+- When he's defeated, the courtyard celebration begins. The people of Tulane remember who Bobert really was, and welcome him home. Bobert wears a gold circlet from then on. The adventure goes on.
 - **Winston** is in an iron cage in the west of the courtyard the whole time. Before the king is beaten he can only tell you why he's locked up.
 
-## After the story: Winston and Amberfall
-*Checkpoints: `winston` (the king is beaten, the cage is still shut), `isle` (on the island)*
-- Once King Stuart is beaten, Bobert can open the cage (walk up and press T). **Winston** walks out, thanks him, and offers to sail him to **Amberfall**. Talk to Winston again to sail. (Once you've been, Captain Finn sails there too.)
+## Winston and the four seasons
+
+*Checkpoints include `winston` at the cage, `spring` on Bloomwake, `summer` on Sunspire and `isle` on Amberfall.*
+
+- Open Winston’s cage after beating King Stuart. Talk to him again to sail to **Bloomwake**. Winston charts the crossings in seasonal order. Captain Finn can take you back to places you’ve visited.
+- **Spring on Bloomwake.** Help Briar wake three sleeping buds in any order. Return to Briar, then free **Thornhart** of a shard caught in his antlers. Watch for a circle of roots underfoot, then a pair with a safe gap. Briar keeps the green shard and Winston finds the summer wind.
+- **Summer on Sunspire.** Sol needs the lights lit in order, from Sunrise through Noon to Sunset. A mistake puts them out. Report back, then dodge **Sunscale** as the giant scorpion charges across the clearing and sweeps its stinger. Sol keeps the gold shard. Winston opens the autumn crossing.
+
+## Autumn on Amberfall
+
 - **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. A warm autumn wind blows maple leaves across the stone roads. In the distance the hills fade into a haze the colour of honey. Winston waits on the south beach to sail you back to Tulane or home to the dock.
 - The **Wind Run** lines the road from the beach to the Hall. Catch a gold hoop to race ahead in a gust of wind. Catch all eight in one run for 90 coins and a time to beat. Leaving the road or starting over resets the run. A save remembers a run in progress.
 - **Crystal travel.** At any outdoor save crystal you can rest until dusk or the next morning. In Amberfall, crystals link the beach, the Hall, the Echo Arena and three villages. You can travel to the arena right away. Visit the other stops to unlock them. All trips are free. Travel itself leaves your last save where it was.
@@ -336,5 +343,12 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - **The Hush.** Trip a skating Rimehare with a thrust and interrupt a Bellwing in flight. At the northern roost an antlered owl has been collecting the sounds of the bells. If you save near the roost, the owl will be waiting at full health when you return. Step inside the ring, dodge the crossing paths, then watch for both together. When she bows, strike back. Return to Tavi for the owl’s feather. Hold jump on the way down to glide, even when you’re back home.
 - **The ultimate weapon.** Tavi weaves the feather’s light into Bobert’s gear. Three taps play the notes of the Pine, Tide and Crown bells. A warrior’s **Aurora Blade** sweeps a glowing circle. A mage’s **Aurora Staff** sends five rays through the crowd, hitting each monster once with the fan. A monk’s **Aurora Gauntlets** launch an icy comet that freezes ordinary monsters in a line. All three go into the bag together, ready when Bobert changes class. The local `aurora` practice shortcut starts at the windmill.
 
-## What happens next?
+## The prophecy and the blade of Geef
 
+*Checkpoint `prophecy` begins at the Frostreach landing after Tavi’s reward.*
+
+- Show Winston the Aurora. He points out two gaps in its light and sends Bobert to **Master Cinder** on Sunspire. Cinder is a blacksmith for a warrior, a wandmaker for a mage and a martial artist for a monk.
+- The heroes and smiths of Yore fought Geef for years. Only the Aurora could seal him away. After the heroes fell, Geef placed his soul in another blade. On the Day of Banishment his minions stole and broke the Aurora, freeing him. Both weapons need living vessels.
+- Recruit Briar and Sol, in either order. Bring both shards to Cinder. Reforging equips the current Aurora and gives every Aurora form 2 more damage. The allies and the reforging carry across changes of class.
+- **Ward** has found the weapon of pure evil. Its strike does 10000000000000000000000000000000000 damage. In the Sunspire clearing, dodge the stripe, then the crossing marks. If Bobert falls, talk to Ward to try again.
+- Winning frees Ward and breaks the blade. Ward thanks Bobert and the credits name all 18 friends. A named adventure saves the victory. After the credits Bobert can keep exploring, with Ward back on the road to the mountain cave.

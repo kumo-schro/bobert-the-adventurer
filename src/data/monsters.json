@@ -3715,5 +3715,199 @@
         "timer": true
       }
     }
+  },
+  "thornhart": {
+    "name": "Thornhart",
+    "area": "Bloomwake",
+    "about": "A stag with an orchard in his antlers. His roots spring up where you stand.",
+    "code": "src/entities/SeasonBoss.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "specialCooldown",
+      "windup": "specialWindup"
+    },
+    "notes": "",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 135,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 6,
+        "help": "One hit from the marked attack. Brushing past is safe."
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.4
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 17
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 11,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 2.25,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.85,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "radius": {
+        "label": "Body radius",
+        "value": 1.1
+      },
+      "guardRadius": {
+        "label": "Guard distance",
+        "value": 18
+      }
+    }
+  },
+  "sunscale": {
+    "name": "Sunscale",
+    "area": "Sunspire",
+    "about": "A scorpion in a shell of sunstone. Dodge the charge and the sweep of the stinger.",
+    "code": "src/entities/SeasonBoss.js",
+    "boss": true,
+    "attack": {
+      "damage": "damage",
+      "cooldown": "specialCooldown",
+      "windup": "specialWindup"
+    },
+    "notes": "",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 174,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 7,
+        "help": "One hit from the marked attack. Brushing past is safe."
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.9
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 17
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 11,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.65,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 1.7,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 2.9,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "radius": {
+        "label": "Body radius",
+        "value": 1.25
+      },
+      "guardRadius": {
+        "label": "Guard distance",
+        "value": 18
+      }
+    }
+  },
+  "shadowWard": {
+    "name": "Ward · Blade of Geef",
+    "area": "Sunspire",
+    "about": "The woodcutter struggles to hold back the blade of pure evil. Dodge every mark and free him.",
+    "code": "src/entities/SeasonBoss.js",
+    "boss": true,
+    "attack": {
+      "damage": "evilDamage",
+      "cooldown": "specialCooldown",
+      "windup": "specialWindup"
+    },
+    "notes": "",
+    "stats": {
+      "health": {
+        "label": "Health",
+        "value": 390,
+        "help": "3 health is one heart (1 is a third of a heart); the starting sword does 3 damage a hit."
+      },
+      "damage": {
+        "label": "Damage",
+        "value": 0,
+        "help": "Contact is harmless. Only the blade strikes."
+      },
+      "speed": {
+        "label": "Speed",
+        "value": 3.6
+      },
+      "notice": {
+        "label": "Notices you at",
+        "value": 17
+      },
+      "specialRange": {
+        "label": "Special move reach",
+        "value": 11,
+        "help": "Blocks from this monster. Also the length of strips, fans and outer edge of rings."
+      },
+      "specialRadius": {
+        "label": "Special move width",
+        "value": 1.45,
+        "help": "Radius of a spot or splash, half the width of a strip, thickness of a ring or the half-width at the far end of a fan."
+      },
+      "specialWindup": {
+        "label": "Special move warning",
+        "value": 2.35,
+        "help": "Seconds to get out of the marked space.",
+        "timer": true
+      },
+      "specialCooldown": {
+        "label": "Special move cooldown",
+        "value": 3.5,
+        "help": "Seconds from impact to the next warning.",
+        "timer": true
+      },
+      "radius": {
+        "label": "Body radius",
+        "value": 0.75
+      },
+      "guardRadius": {
+        "label": "Guard distance",
+        "value": 18
+      },
+      "evilDamage": {
+        "label": "Blade of pure evil · damage",
+        "value": 1e+34
+      }
+    },
+    "duel": true
   }
 }

@@ -275,26 +275,19 @@ export class Intro extends Cutscene {
   startMarch(game) {
     this.clearCourt(game);
     const road = game.road.path; // from the plaza to the dock
-    const back = road.slice().reverse(); // ...walked the other way: toward the village
-    // Start far enough out that the march lasts about as long as the story.
-    const want = 34;
-    let i = 0;
-    let along = 0;
-    for (; i < back.length - 1 && along < (this.lengthOf(back) - want); i++) along += Math.hypot(back[i + 1].x - back[i].x, back[i + 1].z - back[i].z);
-    this.route = back.slice(i);
-    this.routeIndex = 0;
-    const start = this.route[0];
-    game.teleport(start.x, start.z, { facing: 0 });
-    this.soldiers = [-1, 1].map((s) => figure(game, LOOKS.soldier, start.x + s * 1.6, start.z, 0));
+    // Walk by distance along a smooth centerline. The tangent still exists at
+    // the last waypoint, even if we have to stand and wait for the narrator.
+    const path = new THREE.CatmullRomCurve3(road.slice().reverse().map(p => new THREE.Vector3(p.x, 0, p.z)));
+    this.route = path;
+    this.distance = Math.max(0, path.getLength() - 34);
+    const start = path.getPointAt(this.distance / path.getLength());
+    game.teleport(start.x, start.z);
+    this.soldiers = [-1, 1].map(() => figure(game, LOOKS.soldier, start.x, start.z, 0));
+    this.walk = 0;
     this.phase = 'march';
     this.t = 0;
+    this.march(0, game);
     this.narrate(INTRO.narration(game.player.class), () => (this.storyDone = true));
-  }
-
-  lengthOf(points) {
-    let len = 0;
-    for (let i = 0; i < points.length - 1; i++) len += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
-    return len;
   }
 
   /** Walking along the road between two soldiers. */
@@ -303,38 +296,29 @@ export class Intro extends Cutscene {
     const player = game.player;
     const pos = player.object3d.position;
     const speed = this.storyDone ? 6 : 2.2;
-    let step = speed * dt;
-    while (step > 0 && this.routeIndex < this.route.length - 1) {
-      const next = this.route[this.routeIndex + 1];
-      const d = Math.hypot(next.x - pos.x, next.z - pos.z);
-      if (d <= step) {
-        pos.x = next.x;
-        pos.z = next.z;
-        this.routeIndex++;
-        step -= d;
-      } else {
-        pos.x += ((next.x - pos.x) / d) * step;
-        pos.z += ((next.z - pos.z) / d) * step;
-        step = 0;
-      }
-    }
-    const ahead = this.route[Math.min(this.routeIndex + 1, this.route.length - 1)];
-    const dir = new THREE.Vector3(ahead.x - pos.x, 0, ahead.z - pos.z);
-    if (dir.lengthSq() > 0.0001) dir.normalize();
+    const length = this.route.getLength();
+    const step = Math.min(speed * dt, length - this.distance);
+    this.distance += step;
+    const u = this.distance / length;
+    this.route.getPointAt(u, pos);
+    pos.y = game.heightAt(pos.x, pos.z);
+    const dir = this.route.getTangentAt(u);
     const facing = Math.atan2(dir.x, dir.z);
     player.model.root.rotation.y = facing;
     player.velocity.set(0, 0, 0);
-    this.walk = (this.walk ?? 0) + dt * 7;
-    poseWalk(player.model, this.walk, 0.8);
+    this.walk += step * 3;
+    const stride = step ? .8 : 0;
+    poseWalk(player.model, this.walk, stride);
     const side = new THREE.Vector3(dir.z, 0, -dir.x);
     this.soldiers.forEach((s, i) => {
       const o = i === 0 ? -1.6 : 1.6;
       s.root.position.set(pos.x + side.x * o, pos.y, pos.z + side.z * o);
+      s.root.position.y = game.heightAt(s.root.position.x, s.root.position.z);
       s.root.rotation.y = facing;
-      poseWalk(s, this.walk + i, 0.8);
+      poseWalk(s, this.walk + i, stride);
     });
-    this.aim(game, new THREE.Vector3(pos.x - dir.x * 6 + side.x * 5, pos.y + 4.5, pos.z - dir.z * 6 + side.z * 5), new THREE.Vector3(pos.x + dir.x * 3, pos.y + 1.2, pos.z + dir.z * 3));
-    const arrived = this.routeIndex >= this.route.length - 1;
+    this.aim(game, new THREE.Vector3(pos.x - dir.x * 6 + side.x * 5, pos.y + 4.5, pos.z - dir.z * 6 + side.z * 5), new THREE.Vector3(pos.x + dir.x * 3, pos.y + 1.2, pos.z + dir.z * 3), dt === 0);
+    const arrived = u === 1;
     if (arrived && this.storyDone) {
       this.phase = 'arrive';
       this.t = 0;
@@ -350,11 +334,13 @@ export class Intro extends Cutscene {
     if (!this.soldiersLeave) return;
     this.leaveTime = (this.leaveTime ?? 0) + dt;
     this.caption(INTRO.village);
+    this.walk += dt * 8;
     for (const s of this.soldiers) {
       s.root.rotation.y = Math.PI + Math.atan2(pos.x, pos.z);
       s.root.position.x += Math.sin(s.root.rotation.y) * 3 * dt;
       s.root.position.z += Math.cos(s.root.rotation.y) * 3 * dt;
-      poseWalk(s, (this.walk += dt * 7), 0.8);
+      s.root.position.y = game.heightAt(s.root.position.x, s.root.position.z);
+      poseWalk(s, this.walk, 0.8);
     }
     if (this.leaveTime > 2.8) this.finish(false);
   }
@@ -395,7 +381,7 @@ export class Intro extends Cutscene {
   }
 }
 
-/** The ending, after King Stuart is defeated: the story's last words, over Tulane's courtyard. */
+/** Tulane's celebration after King Stuart is defeated. */
 export class Ending extends Cutscene {
   constructor() {
     super('ending');

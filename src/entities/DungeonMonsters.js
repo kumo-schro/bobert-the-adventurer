@@ -87,7 +87,7 @@ export class QueenSkitter extends Spider {
   }
 
   get battleHint() {
-    return 'Try slashes or fire';
+    return (this.knowsWeakness && 'Try slashes or fire');
   }
 
   constructor(spot) {
@@ -115,7 +115,7 @@ export class Goldfang extends Panther {
   }
 
   get battleHint() {
-    return 'Try a thrust after a pounce';
+    return (this.knowsWeakness && 'Try a thrust after a pounce');
   }
 
   constructor(spot) {

@@ -105,6 +105,7 @@ const PLAYER_FIELDS = [
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'visitedFrost', 'subclassBow',
+  'visitedSpring', 'visitedSummer', 'shownAurora', 'heardProphecy', 'briarAlly', 'solAlly', 'reforged', 'wardFreed',
   'xp', 'level', 'levelPicks', // levelling up (see leveling.js)
   'treasures', // royal treasures from the forge, after King Stuart
   'smiteKills', 'smiteReady', // a paladin's Divine Smite

@@ -1,0 +1,24 @@
+.season-credits {
+  border: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  text-align: center;
+  color: #ecfff7;
+  font: 600 clamp(16px, 3.2vmin, 27px) var(--heading);
+  background: radial-gradient(ellipse at 10% 5%, #24958488, transparent 60%),
+    radial-gradient(ellipse at 95% 100%, #8032af99, transparent 60%), #0b132c;
+}
+.season-credits section { padding: 4vh 1em; animation: curtain-rise 2s ease-out; }
+.season-credits h2 { color: #ffdd86; margin: .55em 0; }
+.season-credits h1 { color: #95ffe3; margin: .6em 0; }
+.season-credits p { font-size: .8em; color: #e6cdfa; }
+.season-credits div { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5em; max-width: 23em; margin: auto; }
+.season-credits button { color: #172148; background: #ffdd86; padding: .7em 1em; border: none; border-radius: .55em; font: inherit; font-size: .8em; cursor: pointer; margin: .3em; }
+.season-credits button.credits-title { background: #a0f9ed; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes curtain-rise { from { opacity: 0; transform: translateY(15vh); } }
+}

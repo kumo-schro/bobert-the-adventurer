@@ -358,19 +358,35 @@ export const CHECKPOINTS = [
     },
   },
   {
-    id: 'isle',
-    label: '27. Amberfall: choose a subclass',
+    id: 'spring',
+    label: '27. Bloomwake · spring',
     setup(game) {
       game.player.winstonFreed = true;
       game.onKingDefeated?.(); // Winston is out of his cage
     },
-    place(game) {
-      game.pathIsle.travel(game);
+    place(game) { game.spring.travel(game); },
+  },
+  {
+    id: 'summer',
+    label: '28. Sunspire · summer',
+    setup(game) {
+      game.player.visitedSpring = true;
+      for (const q of game.spring.giver.quests) skipQuest(game, q);
     },
+    place(game) { game.summer.travel(game); },
+  },
+  {
+    id: 'isle',
+    label: '29. Amberfall: choose a subclass',
+    setup(game) {
+      game.player.visitedSummer = true;
+      for (const q of game.summer.giver.quests) skipQuest(game, q);
+    },
+    place(game) { game.pathIsle.travel(game); },
   },
   {
     id: 'dungeons',
-    label: "28. Amberfall: Ida's dungeons",
+    label: "30. Amberfall: Ida's dungeons",
     setup(game) {
       const p = game.player;
       if (!p.subclass) p.setSubclass(Object.keys(p.classDef.subclasses)[0]); // (a path chosen at the Hall)
@@ -384,7 +400,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'fair',
-    label: '29. Amberfall · the Lantern Fair',
+    label: '31. Amberfall · the Lantern Fair',
     setup(game) {
       for (const village of game.pathIsle.villages) {
         for (const quest of village.elder.quests) skipQuest(game, quest);
@@ -406,7 +422,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'frost',
-    label: '30. Frostreach · Bellhaven',
+    label: '32. Frostreach · Bellhaven',
     setup(game) {
       skipQuest(game, game.fair);
       game.player.visitedIsle = true;
@@ -414,6 +430,16 @@ export const CHECKPOINTS = [
     place(game) {
       game.frost.travel(game);
     },
+  },
+  {
+    id: 'prophecy',
+    label: '33. Show Winston the Aurora',
+    setup(game) {
+      game.player.visitedFrost = true;
+      for (const id of ['puffins', 'frostBells', 'hush']) skipQuest(game, game.quests[id]);
+      game.quests.hush.onFinish();
+    },
+    place(game) { game.frost.travel(game); },
   },
   {
     id: 'aurora',

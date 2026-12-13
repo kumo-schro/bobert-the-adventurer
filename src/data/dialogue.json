@@ -725,7 +725,8 @@
     "lines": [
       "Ward's the name. I cut firewood for every hearth in Crestview.",
       "See that mountain to the southeast? I heard skittering in the cave. Spiders. Big enough to hear over my axe.",
-      "Heading in? Get something to block with at the forge first."
+      "Heading in? Get something to block with at the forge first.",
+      "My axe taught me one thing about those spiders. A slash or a little fire sends them scrambling. Mark that in your field guide."
     ]
   },
   "chat.mabel": {
@@ -1654,8 +1655,8 @@
     "lines": [
       "Oh, to stretch both legs at once! Thank you, thank you!",
       "You beat the king and you came back for me. My friend, I know just how to repay you.",
-      "Far across the sea lies Amberfall. At its center stands the Hall of Paths, where heroes choose a path and grow stronger.",
-      "I'll take you there myself. Talk to me again when you're ready to sail!"
+      "Four islands, four seasons. I know the way to the first one! Follow the pink petals to Bloomwake.",
+      "Help Briar there and we can follow the summer winds. Talk to me again when you’re ready!"
     ]
   },
   "chat.agnes": {
@@ -2062,8 +2063,8 @@
   "shop.winston.greeting": {
     "speaker": "Winston",
     "kind": "shop",
-    "place": "Amberfall – the beach",
-    "when": "At the top of Winston's boat menu (in Tulane once he is out of his cage, and on Amberfall's beach).",
+    "place": "Tulane and the four seasons",
+    "when": "At the top of Winston’s boat menu after opening his cage.",
     "text": "Pick a port, my friend. Where shall we sail?"
   },
   "runeStone.otherPath": {
@@ -3011,7 +3012,8 @@
     "lines": [
       "Listen. The boats can hear us again. And up at the roost? One tiny snore.",
       "The Hush left you a feather. Hold down jump as you fall and you'll float like she does.",
-      "See those colors in the feather? That’s an aurora. I worked a little of its light into the gear in your bag. Try three quick taps. You’ll hear our bells!"
+      "See those colors in the feather? That’s an aurora. I worked a little of its light into the gear in your bag. Try three quick taps. You’ll hear our bells!",
+      "Show Winston what you found. He’s seen those colors before."
     ]
   },
   "quest.hush.complete": {
@@ -3047,5 +3049,282 @@
     "place": "Frostreach – Bellhaven",
     "when": "Buying food from Lumi.",
     "text": "There you go. Keep it away from that puffin in the yellow scarf."
+  },
+  "quest.buds.title": {
+    "speaker": "Briar",
+    "kind": "title",
+    "place": "Bloomwake",
+    "when": "Name of the quest in the log.",
+    "text": "Wake the orchard"
+  },
+  "quest.buds.offer": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "Offering Wake the orchard.",
+    "lines": [
+      "Shh. Put your ear to a branch. Hear that little knock? Spring’s trying to get out!",
+      "Follow the paths to three sleeping buds. Tap each one gently, then come back."
+    ]
+  },
+  "quest.buds.active": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "While working on Wake the orchard.",
+    "lines": [
+      "Three stone planters. One tap apiece."
+    ]
+  },
+  "quest.buds.turnIn": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "Turning in Wake the orchard.",
+    "lines": [
+      "Oh, you clever little buds! Wait. Those tracks in the petals…"
+    ]
+  },
+  "quest.buds.complete": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "After finishing Wake the orchard.",
+    "lines": [
+      "The orchard is wide awake now."
+    ]
+  },
+  "quest.thornhart.title": {
+    "speaker": "Briar",
+    "kind": "title",
+    "place": "Bloomwake",
+    "when": "Name of the quest in the log.",
+    "text": "Thornhart"
+  },
+  "quest.thornhart.offer": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "Offering Thornhart.",
+    "lines": [
+      "My little fawn grew a whole orchard on his head! Something sharp is caught in the branches.",
+      "Find Thornhart in the round clearing. Knock it loose before his roots tear the island apart."
+    ]
+  },
+  "quest.thornhart.active": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "While working on Thornhart.",
+    "lines": [
+      "Run off the root marks. When two appear, stand between them."
+    ]
+  },
+  "quest.thornhart.turnIn": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "Turning in Thornhart.",
+    "lines": [
+      "A green shard! No wonder his head hurt. I’ll keep it safe.",
+      "The petals are blowing toward Sunspire. Winston can sail you there now."
+    ]
+  },
+  "quest.thornhart.complete": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "After finishing Thornhart.",
+    "lines": [
+      "Thornhart is asleep in my cabbages. I haven’t the heart to wake him."
+    ]
+  },
+  "quest.beacons.title": {
+    "speaker": "Sol",
+    "kind": "title",
+    "place": "Sunspire",
+    "when": "Name of the quest in the log.",
+    "text": "A day in three sparks"
+  },
+  "quest.beacons.offer": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Offering A day in three sparks.",
+    "lines": [
+      "The sun’s stuck! A whole afternoon and my shadow hasn’t moved an inch.",
+      "Light the three towers in the order of the sun. Sunrise first, then Noon, then Sunset. Mind the names!"
+    ]
+  },
+  "quest.beacons.active": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "While working on A day in three sparks.",
+    "lines": [
+      "Sunrise, Noon, Sunset. A wrong spark puts them all out."
+    ]
+  },
+  "quest.beacons.turnIn": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Turning in A day in three sparks.",
+    "lines": [
+      "There goes my shadow! And what’s that great big tail behind it?"
+    ]
+  },
+  "quest.beacons.complete": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "After finishing A day in three sparks.",
+    "lines": [
+      "Fine day for a sail!"
+    ]
+  },
+  "quest.sunscale.title": {
+    "speaker": "Sol",
+    "kind": "title",
+    "place": "Sunspire",
+    "when": "Name of the quest in the log.",
+    "text": "Sunscale"
+  },
+  "quest.sunscale.offer": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Offering Sunscale.",
+    "lines": [
+      "Sunscale’s got something glinting in that stinger. Head to the round clearing and drive the scorpion back!"
+    ]
+  },
+  "quest.sunscale.active": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "While working on Sunscale.",
+    "lines": [
+      "When the sand lights up, step sideways."
+    ]
+  },
+  "quest.sunscale.turnIn": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Turning in Sunscale.",
+    "lines": [
+      "A piece of gold from the surf. Fits that green shard Briar found, I’ll wager.",
+      "Ask Winston to sail to Amberfall. You can choose your path at the Hall there!"
+    ]
+  },
+  "quest.sunscale.complete": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "After finishing Sunscale.",
+    "lines": [
+      "I’ll keep the lights burning for you."
+    ]
+  },
+  "aurora.winston": {
+    "speaker": "Winston",
+    "kind": "speech",
+    "place": "Any of Winston’s landings",
+    "when": "Showing Winston the Aurora for the first time after returning to Tavi.",
+    "lines": [
+      "The {weapon}! Hold it up. See those two dark gaps in the light?",
+      "I know a master {craft} on Sunspire. Cinder could hear a crack in a ship’s bell from three islands away. Go show the master!"
+    ]
+  },
+  "aurora.wait": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "At the forge before Winston has seen the Aurora.",
+    "lines": [
+      "This forge is older than summer. If you find a weapon that sings, show it to Winston. He knows the tune."
+    ]
+  },
+  "aurora.prophecy": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "The first time the player brings the Aurora to the forge after showing Winston.",
+    "lines": [
+      "I’m a {craft}. Let me hear your {weapon}. Ah. Powerful, yes. But listen to where the note breaks. Once, it could shake the stars.",
+      "Long ago, the war against Geef lasted years. Our finest heroes and smiths made the mighty weapons of Yore. Only one could defeat that ancient evil. The {weapon}.",
+      "One strike sealed Geef away. Ages went by. The heroes fell. Geef poured his soul into a second blade and gave it to his most powerful minions.",
+      "On the Day of Banishment, while everyone danced, his army struck. They stole the Aurora, broke it apart and fled into the shadows. Geef was free.",
+      "The prophecy says both weapons need living vessels to fight through. Unless new heroes rise soon, all will be lost.",
+      "Will you be the Aurora’s vessel? Make allies of Briar and Sol. Bring me their shards and together we’ll reforge what was broken."
+    ]
+  },
+  "aurora.briar": {
+    "speaker": "Briar",
+    "kind": "speech",
+    "place": "Bloomwake",
+    "when": "Asking Briar for help after the prophecy.",
+    "lines": [
+      "Here’s the green shard. See that little shoot? Even broken things can grow. You have my word, and the strength of every root on this island."
+    ]
+  },
+  "aurora.sol": {
+    "speaker": "Sol",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Asking Sol for help after the prophecy.",
+    "lines": [
+      "The gold’s yours! And so am I, shipmate. I saw Ward pass the forge with a black blade. He was holding his own wrist."
+    ]
+  },
+  "aurora.reminder": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Returning without both shards.",
+    "lines": [
+      "Briar has the green shard on Bloomwake. Sol has the gold here on Sunspire. We need both."
+    ]
+  },
+  "aurora.reforge": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Bringing both allies’ shards to the forge.",
+    "lines": [
+      "Green for spring. Gold for summer. Hold steady. Now!",
+      "Hear that? One clear note. Your {weapon} is whole again.",
+      "Ward is in the round clearing. The blade of pure evil has chosen him. One hit could end this. Free your friend!"
+    ]
+  },
+  "aurora.ready": {
+    "speaker": "Master Cinder",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "After the Aurora is reforged.",
+    "lines": [
+      "Listen. The stars are ringing."
+    ]
+  },
+  "aurora.challenge": {
+    "speaker": "Ward",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Facing Ward in the clearing after reforging the Aurora.",
+    "lines": [
+      "Found it in a split log. Thought it was an old saw. Now my hand won’t let it go.",
+      "Geef’s blade does {damage} damage. Get clear of every mark, then hit back. Quick, before it swings!"
+    ]
+  },
+  "aurora.rescued": {
+    "speaker": "Ward",
+    "kind": "speech",
+    "place": "Sunspire",
+    "when": "Immediately after the final fight.",
+    "lines": [
+      "My hand! I can open it! And look at that. The black blade’s gone to sawdust.",
+      "You brought all four seasons home, friend. Come on. I owe you a fire and the biggest breakfast in Crestview."
+    ]
   }
 }

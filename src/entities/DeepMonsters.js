@@ -293,7 +293,7 @@ export class GiantCrab extends Monster {
   get battleHint() {
     if (this.state === 'slamWind') return 'Claws up! Roll away';
     if (this.state === 'snapWind') return 'Snap! Get behind her';
-    return 'Smash her shell';
+    return (this.knowsWeakness && 'Smash her shell');
   }
 
   interrupt() {

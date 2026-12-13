@@ -11,6 +11,8 @@ const REGIONS = [
   { id: 'jungle', name: 'The jungle island', ...PLACES.jungle, half: 125 },
   { id: 'fire', name: 'The fire island', ...PLACES.fireIsland, half: 112 },
   { id: 'tulane', name: 'Tulane Kingdom', ...PLACES.tulane, half: 150 },
+  { id: 'spring', name: 'Bloomwake', ...PLACES.spring, half: 76 },
+  { id: 'summer', name: 'Sunspire', ...PLACES.summer, half: 76 },
   { id: 'frost', name: 'Frostreach', ...PLACES.frost, half: 122 },
   { id: 'isle', name: 'Amberfall', ...PLACES.pathIsle, half: 300 },
   { id: 'dream', name: 'The dream', x: PLACES.dream.x, z: PLACES.dream.z, half: 60 },
@@ -98,6 +100,7 @@ export class MapScreen extends Entity {
         if (!game.isWalkable(x, z, -1)) continue;
         const beach = r.id === 'home' && game.terrain && !game.terrain.isGrass(x, z) && game.terrain.isInside(x, z, -2);
         ctx.fillStyle = beach ? '#f3dca0' : r.id === 'fire' ? '#5b4a46' : r.id === 'dream' ? '#d9c7ff' : r.id === 'deep' ? '#a39c78' : r.id === 'isle' ? '#d89748' : '#86cf63';
+        if (r.id === 'summer' && !beach) ctx.fillStyle = '#e9b767';
         if (r.id === 'frost') ctx.fillStyle = game.frost.onIce(x, z) ? '#6ab2dd' : '#c5dfed';
         ctx.fillRect(ix, iy, 1, 1);
         // Hills are paler the higher they go.
@@ -258,6 +261,14 @@ export class MapScreen extends Entity {
       this.label(r, game.tulane.courtyard.x, game.tulane.courtyard.z, 'Castle');
       for (const t of game.tulane.towns) this.label(r, t.center.x, t.center.z, t.name);
     }
+    if (r.id === 'spring' || r.id === 'summer') {
+      const land = game[r.id];
+      this.label(r, land.arena.x, land.arena.z, 'Clearing');
+      this.label(r, land.winstonSpot.x, land.winstonSpot.z, 'Winston');
+      this.label(r, land.giverSpot.x, land.giverSpot.z, land.giver.name);
+      if (r.id === 'summer') this.label(r, land.forge.x, land.forge.z, 'Forge');
+      for (const s of land.giver.quests[0].stations) this.label(r, s.questPosition.x, s.questPosition.z, s.name);
+    }
     if (r.id === 'frost') {
       const f = game.frost;
       this.label(r, f.harbor.x, f.harbor.z, 'Bellhaven');
@@ -326,6 +337,8 @@ export class MapScreen extends Entity {
       p.visitedJungle && { ...PLACES.jungle, label: 'Jungle' },
       p.visitedFire && { ...PLACES.fireIsland, label: 'Fire island' },
       p.visitedTulane && { ...PLACES.tulane, label: 'Tulane' },
+      p.visitedSpring && { ...PLACES.spring, label: 'Bloomwake' },
+      p.visitedSummer && { ...PLACES.summer, label: 'Sunspire' },
       p.visitedFrost && { ...PLACES.frost, label: 'Frostreach' },
       p.visitedIsle && { ...PLACES.pathIsle, label: 'Amberfall' },
     ].filter(Boolean);

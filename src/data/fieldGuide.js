@@ -94,4 +94,7 @@ export const FIELD_GUIDE = {
   bellwing: entry(snow, ['arrow', 'spirit'], 'When the chime starts, leave the marked spot. An arrow can bring the bird down to the snow.'),
   theHush: entry(snow, ['fire', 'spirit'], 'First, slip inside the ring and dodge the falling snow. Next, dodge the cross and strike from the gap between the bells.',
     'The last song adds a ring to every beat. Stay close and jump as the marks fill.'),
+  thornhart: entry('Bloomwake', ['slash', 'fire'], 'Leave the circle under your feet before the roots rise.', 'Stand between the twin roots and strike while the antlers bow.'),
+  sunscale: entry('Sunspire', ['smash', 'ice'], 'Dodge across the charge and turn to follow the tail.', 'The stinger sweeps in a fan. Roll past a claw.'),
+  shadowWard: entry('Sunspire', ['spirit', 'thrust'], 'A single strike can knock you out. Cross the stripe while the blade is raised.', 'Run diagonally to escape both arms of the cross.'),
 };

@@ -39,6 +39,8 @@ export class Eel extends Monster {
     this.lungeCooldown = attackTime(stats.firstLungeDelay);
     this.retreatTimer = 0;
     this.sparkTimer = 0;
+    this.wave = 0;
+    this.rear = 1.5;
     this.wanderAngle = Math.random() * Math.PI * 2;
     this.buildModel();
   }
@@ -72,7 +74,7 @@ export class Eel extends Monster {
   }
 
   get battleHint() {
-    return this.windTimer > 0 || this.lungeTimer > 0 ? 'Zap! Swim sideways' : 'Try a thrust or ice';
+    return this.windTimer > 0 || this.lungeTimer > 0 ? 'Zap! Swim sideways' : (this.knowsWeakness && 'Try a thrust or ice');
   }
 
   get opening() {
@@ -87,6 +89,13 @@ export class Eel extends Monster {
     this.touchDamage = false;
     this.lungeTimer = this.windTimer = 0;
     this.lungeCooldown = attackTime(this.stats.lungeCooldown);
+  }
+
+  canSwimAt(game, x, z) {
+    // The coast extends beyond the walking edge, and the tail swings out
+    // behind the head when turning. The Echo Arena has its own boundary.
+    return super.canSwimAt(game, x, z) && (this.echo ||
+      !game.isWalkable(x, z, -(2.5 + this.segments.length * .42 * this.scale)));
   }
 
   think(dt, game, toPlayer) {
@@ -104,7 +113,10 @@ export class Eel extends Monster {
     let dirZ;
     const S = this.stats;
     let speed = S.speed;
-    const hunting = this.chasing(toPlayer, S.notice, player.swimming);
+    const prey = player.object3d.position;
+    const hunting = this.chasing(toPlayer, S.notice, player.swimming &&
+      (this.echo || !game.isWalkable(prey.x, prey.z, -3)));
+    if (!hunting && (this.windTimer > 0 || this.lungeTimer > 0)) this.interrupt();
     if (hunting && this.enraged && this.windTimer <= 0 && this.lungeTimer <= 0 && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'ring', hint: 'Spark ring! Swim close' })) return;
     if (this.retreatTimer > 0 || (!hunting && fromHome > 4)) {
       dirX = hx / (fromHome || 1);
@@ -133,6 +145,15 @@ export class Eel extends Monster {
       dirZ = Math.cos(this.wanderAngle);
       speed = 1;
     }
+    // Turn away before getting pinned against a curved shore.
+    if (!this.canSwimAt(game, pos.x + dirX * this.radius, pos.z + dirZ * this.radius)) {
+      this.interrupt();
+      this.retreatTimer = attackTime(S.retreat);
+      this.wanderAngle = Math.atan2(-dirX, -dirZ);
+      dirX = fromHome > this.radius ? hx / fromHome : -dirX;
+      dirZ = fromHome > this.radius ? hz / fromHome : -dirZ;
+      speed = S.speed;
+    }
     this.velocity.x += (dirX * speed - this.velocity.x) * (1 - Math.exp(-6 * dt));
     this.velocity.z += (dirZ * speed - this.velocity.z) * (1 - Math.exp(-6 * dt));
     this.touchDamage = this.lungeTimer > 0; // it only zaps when it lunges (not just by bumping into you)
@@ -151,8 +172,9 @@ export class Eel extends Monster {
       this.body.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-6 * dt));
     }
     // Head reared up out of the water, body curving down behind it and wiggling side to side.
-    const t = game.elapsed * (3 + speed);
-    const rear = this.windTimer > 0 ? 2.3 : this.lungeTimer > 0 ? 1.9 : 1.5;
+    const t = this.wave += dt * (3 + speed);
+    const target = this.windTimer > 0 ? 2.3 : this.lungeTimer > 0 ? 1.9 : 1.5;
+    const rear = this.rear += (target - this.rear) * (1 - Math.exp(-10 * dt));
     this.segments.forEach((seg, i) => {
       const k = i / (this.kind.segments - 1);
       seg.position.set(Math.sin(t - i * 0.9) * 0.22 * k, rear * (1 - k) ** 1.6 - 0.1, -i * 0.42 + 0.4);

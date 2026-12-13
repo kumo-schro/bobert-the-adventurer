@@ -131,6 +131,9 @@ export class Player extends Entity {
     this.coins = 0;
     this.winstonFreed = false; // let Winston out of his cage in Tulane (after King Stuart)
     this.visitedFrost = this.hasFeather = this.gliding = this.skating = false;
+    this.visitedSpring = this.visitedSummer = false;
+    this.shownAurora = this.heardProphecy = this.briarAlly = this.solAlly = false;
+    this.reforged = this.wardFreed = false;
     this.visitedIsle = false; // sailed to Amberfall with him
     this.heartCrystals = 0; // from Pip's crystal shop: +1 max health each
     this.swiftCrystal = false; // more of Pip's crystals: a little faster on foot...
@@ -235,7 +238,7 @@ export class Player extends Entity {
 
   damageWith(w) {
     const rage = this.health <= this.maxHealth / 2 ? this.fx.rage : 0; // a berserker's Battle Rage
-    return Math.max(1, w.damage + rage + (this.subclassDef?.damage ?? 0) + this.fx.damage + weatherBonus(w, this));
+    return Math.max(1, w.damage + (w.ultimate && this.reforged ? PLAYER.reforgeDamage : 0) + rage + (this.subclassDef?.damage ?? 0) + this.fx.damage + weatherBonus(w, this));
   }
 
   /** How fast we swing (or cast): 1 is normal. The weapon and the subclass both count. */
@@ -1226,7 +1229,18 @@ export class Player extends Entity {
 
     if (this.swimming) {
       this.skyStriking = false;
-      const surface = SEA.level - SWIM_DEPTH + Math.sin(game.elapsed * 2.2) * 0.05;
+      // Beaches extend two blocks past the walking boundary. Rise out of
+      // the water before reaching the visible sand, then wade to dry land.
+      let near = 0, far = 8;
+      if (game.isWalkable(pos.x, pos.z, -far)) {
+        for (let i = 0; i < 7; i++) {
+          const mid = (near + far) / 2;
+          if (game.isWalkable(pos.x, pos.z, -mid)) far = mid;
+          else near = mid;
+        }
+      }
+      const deep = THREE.MathUtils.smoothstep(far, 2.6, 8);
+      const surface = deep * (SEA.level - SWIM_DEPTH + Math.sin(game.elapsed * 2.2) * 0.05);
       if (pos.y <= surface) {
         pos.y = surface;
         this.velocity.y = 0;
@@ -2061,7 +2075,7 @@ export class Player extends Entity {
     this.model.head.rotation.y = 0;
 
     // Swimming: lie flat on the water when moving, float upright (treading water) when still.
-    const stroking = this.swimming && horizontal > 1;
+    const stroking = this.swimming && this.object3d.position.y < SEA.level - 1 && horizontal > 1;
     this.prone += ((stroking ? 1 : 0) - this.prone) * (1 - Math.exp(-5 * dt));
     root.rotation.x = 1.35 * this.prone;
     // Lift and shift the body so it lies along the surface, centered where we are.
