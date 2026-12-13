@@ -20,6 +20,7 @@ doesn't require changing the test.
 | `trail.spec.js` | Follow songbird clues without changing the tracked quest. Gifts persist after loading, songs can replay and the inn trophy plays the whole flock in discovery order. Check the mobile shelf, keyboard focus, saved outdoor display and a clear doorway after sleeping at the inn. |
 | `saves.spec.js` | Use Tab and Space to navigate saved games. Save at a crystal and use Continue with a new weapon. Reload a levelled knight, a boat trip, a swim, a solved puzzle, a duel and earlier versions' saves. |
 | `editor.spec.js` | Check the debug menu link and open editor tabs. Live edits affect existing and new monsters, the equipped weapon and arrows. Turn Gloopus’s splitting off and back on during the fight. Ideas save as you type and reflect changes from the command line. The test uses `test-results/ideas.json` for ideas. |
+| `editor-live.spec.js` | Check the anonymous form and the password gate. The built editor runs against the real API handler with isolated storage to test approvals, rejections, delayed saves and changes in the game. The website check only reads from the live API. |
 | `live.spec.js` | On the production build or real website, start a warrior adventure, skip the intro, follow the arrow and start the merchant's quest with clicks and keys. |
 
 ## Commands
@@ -27,9 +28,9 @@ doesn't require changing the test.
 - `npm test -- --list` lists the local cases without launching a browser.
 - `npm test -- tests/moves.spec.js -g "combo timing"` runs just the combo test. Omit `-g "combo timing"` to run that file.
 - `npm test` runs the local suite. The production check runs separately.
-- `npm run check` builds, runs the local suite and runs `live.spec.js` on the fresh production build. Run it before calling a change done.
+- `npm run check` builds, runs the local suite and runs the live tests on the fresh production build. Run it before calling a change done.
 - `npm run ship` runs `scripts/ship.sh` on main with the game committed. It checks, pushes, deploys and tests the website, rolling back if the website test fails.
-- `npm run check:live` runs `live.spec.js` on the real website.
+- `npm run check:live` runs the live tests on the real website.
 
 ## How they drive the game
 

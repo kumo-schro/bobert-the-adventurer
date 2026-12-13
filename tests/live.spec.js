@@ -9,6 +9,7 @@ test('the game loads and a new adventure starts', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60_000 }); // the world is built
   await expect(page.locator('#app canvas')).toBeVisible();
+  await expect(page.locator('.title a[href="/editor.html"]')).toBeVisible();
   // (force: the menus pop in with a little animation, which takes a while to settle here)
   await page.locator('[data-choice="new"]').click();
   await page.locator('.class-card[data-class="warrior"]').click();

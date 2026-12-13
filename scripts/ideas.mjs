@@ -17,14 +17,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const STATUSES = ['new', 'question', 'building', 'done', 'later'];
+import { parseEnv } from 'node:util';
+import { applyIdea, changeOnlineIdea } from '../server/ideas.js';
+export { STATUSES } from '../server/ideas.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ideasFile = (root = path.join(here, '..')) => path.resolve(root, process.env.IDEAS_FILE ?? 'ideas.json');
 
 const format = (data) => JSON.stringify(data, null, 2) + '\n';
-const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
-
 export function readIdeas(file = ideasFile()) {
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -45,39 +45,7 @@ export function readIdeas(file = ideasFile()) {
  */
 export function change(op, file = ideasFile()) {
   const data = readIdeas(file);
-  const ideas = data.ideas;
-  const find = () => {
-    const idea = ideas.find((i) => i.id === Number(op.id));
-    if (!idea) throw new Error(`There's no idea ${op.id}.`);
-    return idea;
-  };
-  let result = null;
-  if (op.op === 'add') {
-    const text = String(op.text ?? '').trim();
-    if (!text) throw new Error('An idea needs some words.');
-    result = { id: ideas.reduce((n, i) => Math.max(n, i.id), 0) + 1, text, status: 'new', added: today() };
-    ideas.push(result);
-  } else if (op.op === 'edit') {
-    result = find();
-    result.text = String(op.text ?? '');
-  } else if (op.op === 'status') {
-    if (!STATUSES.includes(op.status)) throw new Error(`The status must be one of ${STATUSES.join(', ')}.`);
-    result = find();
-    result.status = op.status;
-    if (op.note !== undefined) {
-      if (op.note) result.note = String(op.note);
-      else delete result.note;
-    }
-    if (op.status === 'done') result.done = today();
-    else delete result.done;
-  } else if (op.op === 'reply') {
-    result = find();
-    result.reply = String(op.text ?? '');
-    if (result.status === 'question') result.status = 'new';
-  } else if (op.op === 'delete') {
-    result = find();
-    ideas.splice(ideas.indexOf(result), 1);
-  } else throw new Error(`Unknown change: ${op.op}`);
+  const result = applyIdea(data, op);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, format(data));
   return { result, data };
@@ -85,9 +53,26 @@ export function change(op, file = ideasFile()) {
 
 // ---------------------------------------------------------------- command line
 
+// Approved online ideas stay online. Use web- IDs so they never collide with
+// local ones. A test file or a checkout without Blob access stays local.
+async function onlineStore() {
+  if (process.env.IDEAS_FILE) return null;
+  const env = path.resolve(here, '../.env.local');
+  if (!process.env.BLOB_READ_WRITE_TOKEN && fs.existsSync(env)) {
+    const token = parseEnv(fs.readFileSync(env, 'utf8')).BLOB_READ_WRITE_TOKEN;
+    if (token) process.env.BLOB_READ_WRITE_TOKEN = token;
+  }
+  if (process.env.BLOB_READ_WRITE_TOKEN) return import('../server/editorStore.js');
+  return null;
+}
+
+function webIdea(idea) {
+  return { ...idea, id: `web-${idea.id}` };
+}
+
 function show(idea) {
   const mark = { new: '•', question: '?', building: '…', done: '✓', later: '–' }[idea.status] ?? '•';
-  let out = `${mark} ${idea.id}. [${idea.status}] ${idea.text.replace(/\n/g, '\n     ')}`;
+  let out = `${mark} ${idea.id}. [${idea.status}${idea.source === 'anonymous' ? ', anonymous' : ''}] ${idea.text.replace(/\n/g, '\n     ')}`;
   if (idea.note) out += `\n     (${idea.status === 'done' ? 'done' : 'Claude asked'}: ${idea.note})`;
   if (idea.reply) out += `\n     (the owner answered: ${idea.reply})`;
   return out;
@@ -99,6 +84,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     if (cmd === 'list' || cmd === 'all') {
       const { ideas } = readIdeas();
+      const online = await onlineStore();
+      if (online) {
+        try {
+          const { data } = await online.editorStore.read('ideas');
+          ideas.push(...(data.ideas ?? []).map(webIdea));
+        } catch {
+          console.error('Couldn’t check online ideas. Showing local ideas only.');
+          process.exitCode = 1;
+        }
+      }
       const open = cmd === 'all' ? ideas : ideas.filter((i) => i.status === 'new' || i.status === 'building');
       console.log(open.length ? open.map(show).join('\n') : 'No ideas waiting.');
       const asked = ideas.filter((i) => i.status === 'question');
@@ -107,8 +102,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (!id) throw new Error(`Which idea? node scripts/ideas.mjs ${cmd} <id>`);
       if ((cmd === 'done' || cmd === 'ask') && !note) throw new Error(`Say ${cmd === 'done' ? 'what you built' : 'what you need to know'}, in quotes after the id.`);
       const status = { start: 'building', done: 'done', ask: 'question', later: 'later', reopen: 'new' }[cmd];
-      const { result } = change({ op: 'status', id, status, note: cmd === 'done' || cmd === 'ask' ? note : undefined });
-      console.log(show(result));
+      const op = { op: 'status', id, status, note: cmd === 'done' || cmd === 'ask' ? note : undefined };
+      if (/^web-\d+$/.test(id)) {
+        const online = await onlineStore();
+        if (!online) throw new Error('Online ideas need BLOB_READ_WRITE_TOKEN.');
+        op.id = Number(id.slice(4));
+        const result = await online.update(online.editorStore, 'ideas', data => changeOnlineIdea(data, op));
+        console.log(show(webIdea(result)));
+      } else console.log(show(change(op).result));
     } else throw new Error(`Unknown command "${cmd}". Try: list, all, start, done, ask, later, reopen.`);
   } catch (error) {
     console.error(`✋ ${error.message}`);

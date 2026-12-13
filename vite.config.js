@@ -44,14 +44,13 @@ function localRecommendations() {
   };
 }
 
-// The game database editor (/editor.html) saves through the dev server too: see
-// scripts/gameDatabase.js. It only works with `npm run dev`; a production build is just the game
-// (index.html), with the database (src/data/*.json) baked in.
+// Local saves go through gameDatabase. The built editor uses the protected Vercel API.
 export default defineConfig({
   plugins: [localRecommendations(), gameDatabase(), playerDatabase()],
   build: {
     chunkSizeWarningLimit: 950,
     rolldownOptions: {
+      input: ['index.html', 'editor.html'],
       output: {
         keepNames: true, // the game and the suggestion tool look up entities by class name
         // Keep Three.js cacheable when a quest, line of dialogue or art asset changes.

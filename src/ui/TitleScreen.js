@@ -46,6 +46,7 @@ export class TitleScreen extends Entity {
         <div class="title-buttons">
           ${latest ? `<button class="primary" data-choice="continue">Continue<small>${esc(latest.name)}</small></button>` : ''}
           <button class="${latest ? '' : 'primary'}" data-choice="new">New adventure</button>
+          <a class="game-editor-link" href="/editor.html" target="_blank" rel="noopener">Editor &amp; ideas ↗</a>
           ${latest ? '<button data-choice="load">Load a saved game</button>' : ''}
         </div>
         <div class="title-hint">Press <kbd>Enter</kbd> to ${latest ? 'continue' : 'start'}</div>

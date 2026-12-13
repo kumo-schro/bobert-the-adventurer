@@ -190,3 +190,16 @@ test('ideas are saved as soon as they are typed, and keep up with changes from t
   await request.post('/__ideas', { data: { op: 'delete', id: idea.id } });
   await expect.poll(() => wordsIn(''), 'deleted').not.toContain(word);
 });
+
+test('shop titles and greetings from the editor display as plain text', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(async () => {
+    const { DB } = await import('/src/data/db.js');
+    const { PIP_SHOP } = await import('/src/shops.js');
+    DB.dialogue['shop.pip.title'].text = '<b>Shop</b>';
+    DB.dialogue['shop.pip.greeting'].text = '<i>Welcome!</i>';
+    game.ui.find(menu => menu.config === PIP_SHOP).open();
+  });
+  await expect(page.locator('.shop:not(.hidden) .modal-title')).toHaveText('<b>Shop</b>', { timeout: 2000 });
+  await expect(page.locator('.shop:not(.hidden) .modal-message')).toHaveText('<i>Welcome!</i>');
+});

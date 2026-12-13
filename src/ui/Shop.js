@@ -152,10 +152,10 @@ export class Shop extends Entity {
     const anyPrices = items.some((item) => !item.action);
     this.el.innerHTML = `
       <div class="modal-header">
-        <div class="modal-title">${this.titleText ?? this.title}</div>
+        <div class="modal-title"></div>
         ${anyPrices ? `<div class="wallet"><span class="coin"></span>${coins}</div>` : ''}
       </div>
-      <p class="modal-message ${this.mood}">${this.message}</p>
+      <p class="modal-message ${this.mood}"></p>
       <div class="shop-items">
       ${items
         .map(
@@ -173,6 +173,8 @@ export class Shop extends Entity {
         .join('')}
       </div>
       <div class="modal-footer"><button class="ghost" data-close="1"><kbd>Esc</kbd> Close</button></div>`;
+    this.el.querySelector('.modal-title').textContent = this.titleText ?? this.title;
+    this.el.querySelector('.modal-message').textContent = this.message;
     if (scroll) this.el.querySelector('.shop-items').scrollTop = scroll;
   }
 

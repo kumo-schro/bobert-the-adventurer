@@ -1049,3 +1049,19 @@ button.danger:hover:not(:disabled) {
 }
 .aurora-links a { color: white; font-weight: 800; }
 .aurora-links a:hover { text-decoration: underline; }
+
+.welcome {
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 24px 16px;
+}
+
+.welcome .panel { margin: 16px 0; padding: clamp(16px, 4vw, 28px); }
+.welcome input, .welcome textarea { font-size: 16px; background: var(--bg); padding: 12px; }
+.welcome textarea { overflow: auto; resize: vertical; }
+.welcome button { min-height: 42px; white-space: nowrap; }
+.welcome small { color: var(--ink-soft); }
+.access-row { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; }
+.access-status { flex: 1; font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+.idea.pending { border-left-color: var(--gold); }
+.idea.pending p { white-space: pre-wrap; overflow-wrap: anywhere; }

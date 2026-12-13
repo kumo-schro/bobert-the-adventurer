@@ -50,7 +50,13 @@ npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
 
 **The story** is in [`story.md`](story.md): a short outline, chapter by chapter. Edit it (add details, change what happens, add chapters) and ask Claude to "update the game from story.md". Feature requests go in the editor's **Ideas** tab (`npm run dev`, then `/editor.html#/ideas`): type them whenever you think of them, even while Claude is busy, then ask Claude to "build the ideas". Everything asked for so far is in [`history.md`](history.md) (a record, not rules: the game can change any of it).
 
-**🗂️ Game database and editor:** monster and weapon stats, every line characters say and a card for every character (personality and backstory) live in `src/data/` (`monsters.json`, `weapons.json`, `dialogue.json`, `characters.json`). To change them, run `npm run dev` and open [`/editor.html`](http://localhost:5173/editor.html): change a number or a line, press **Save** (or ⌘S), and a game open in another tab picks it up straight away (monsters already out change too). Each monster shows the number from the last commit next to the current one, plus the XP and coins it's worth; the **Changes** tab lists everything that's different from the last commit. The editor runs locally. A website build keeps the text and stats used in play. Character cards, design notes and editor help stay out of the bundle.
+**🗂️ Game database and editor:** monster and weapon stats, every line characters say and a card for every character (personality and backstory) live in `src/data/` (`monsters.json`, `weapons.json`, `dialogue.json`, `characters.json`). To change them, run `npm run dev` and open [`/editor.html`](http://localhost:5173/editor.html): change a number or a line, press **Save** (or ⌘S), and a game open in another tab picks it up straight away (monsters already out change too). Each monster shows the number from the last commit next to the current one, plus the XP and coins it's worth; the **Changes** tab lists everything that's different from the last commit. The local editor writes directly to disk, so run it only on a trusted machine.
+
+**Website editor.** Open **Editor & ideas** on the title or pause screen, or visit [the online editor](https://bobert-the-adventurer.vercel.app/editor.html). Anyone can send a short idea. Unlock with the owner password and open **Ideas** to review the anonymous inbox. **Approve** moves an idea to **Waiting to be built**, retaining the Anonymous label. **Reject** removes it. Owner ideas go straight onto the list. Reload the page or choose **Lock editor** to sign out.
+
+- The website stores its own ideas and edits in private Vercel Blob storage. Online saves override individual fields in the deployed database. Players see saved stats and dialogue on their next load. Revert a field to its deployed value and save to remove the override. Character cards, notes and idea lists stay private.
+- The local editor still manages local files. With `BLOB_READ_WRITE_TOKEN` in the environment or `.env.local`, `node scripts/ideas.mjs` also lists approved online ideas and owner requests. Use their `web-…` IDs for the same commands as local ideas. Pending submissions stay out of all CLI lists.
+- Set a long random `EDITOR_PASSWORD` as a sensitive production variable in Vercel, then redeploy to activate or rotate it. The password is checked on every private request and kept only in the open editor tab. Without it the online API is disabled and the game uses its built-in values. Never put the password in a client variable or source file.
 
 **Debug menu:** only when the game runs locally (`npm run dev`): **`** (the key above Tab) opens it. The website (a production build) has no debug menu, no `?checkpoint=` jumps and no `game` in the console, so players can't cheat (see `CHEATS` in `src/config.js`). Use it to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class or subclass, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
 
@@ -104,7 +110,7 @@ src/
   story.js             Hooks the dialogue up to the game (the words are in data/dialogue.json)
   data/                The game database: monsters.json, weapons.json, dialogue.json, characters.json and
                        db.js (how the game reads them). Edit them in editor.html
-  editor/              The database editor (/editor.html; saves through scripts/gameDatabase.js)
+  editor/              The database editor (/editor.html, local and online)
   shops.js             What each shop sells (forge, bakery, and the shops in Tulane and Amberfall)
   leveling.js          Levelling up: xp, boosts and abilities
   controls.js          Every control and its default keys (players can change them)
@@ -145,6 +151,7 @@ src/
                        FloatingText (damage numbers), Shop, ControlsMenu, DebugMenu (only when running locally), Suggestions
                        (click on something and suggest a change), SaveMenu (saved games), Customizer
                        (P: Bobert's look), ClassPicker (class, and subclass at the Hall of Paths), Cutscene (the intro and the ending), icons (action bar icons)
+api/editor.js          Game overrides, owner editing and anonymous idea review
 api/recommendations.js Vercel Function that saves suggestions (and lets the owner download them)
 server/                Code shared by that function and the local dev server (vite.config.js)
 scripts/               npm run recommendations: download everyone's suggestions (and build recommendations/index.html)

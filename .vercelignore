@@ -3,6 +3,7 @@ art
 .claude
 recommendations
 recommendations.json
+ideas.json
 node_modules
 dist
 .env*

@@ -142,6 +142,7 @@ export class PauseMenu extends Entity {
             <button data-choice="performance">Performance</button>
             <button data-choice="suggest">Suggest a change</button>
           </div>
+          <a class="game-editor-link" href="/editor.html" target="_blank" rel="noopener">Editor &amp; ideas ↗</a>
           ${levelBlock}
           <div class="pause-technique">
             <strong>${p.weapon.name}</strong>

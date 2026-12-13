@@ -1130,6 +1130,9 @@ body.paused :is(.hud, .quests, .toasts, .banner, .actions, .charge, .follow-up, 
   flex-direction: column;
   gap: 10px;
   width: min(300px, 80vw);
+}
+
+.title-buttons > * {
   animation: fade-up 0.6s 0.25s backwards;
 }
 
@@ -2786,4 +2789,27 @@ body.touch .prompt kbd {
     align-self: start;
     font-size: 12px;
   }
+}
+
+.game-editor-link {
+  align-self: center;
+  text-align: center;
+  color: var(--blue);
+  font: 800 15px var(--body);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 20px;
+}
+
+.title .game-editor-link {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  background: #1f2742df;
+  color: white;
+}
+
+.game-editor-link:hover,
+.game-editor-link:focus-visible {
+  text-decoration: underline;
 }

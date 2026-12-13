@@ -1,11 +1,10 @@
-// The Ideas tab: the owner's list of what they'd like next (ideas.json at the top of the project).
-// Type ideas any time, even while Claude is busy with something else: each one is saved the moment
-// it's added or changed, one small change at a time (scripts/ideas.mjs), so the editor and Claude
-// never overwrite each other. When Claude builds them it marks them done, with a note.
-
+// Local ideas live in ideas.json. The website has its own list and a private
+// inbox for unreviewed submissions. Only the owner can open this tab.
+import { request } from './access.js';
 import { h, put, growingText } from './dom.js';
 
 const SECTIONS = [
+  ['pending', 'Anonymous ideas to review', 'Approve to add an idea to the waiting list. Reject to remove it.'],
   ['question', 'Claude has a question', 'Answer it, and the idea goes back on the list.'],
   ['new', 'Waiting to be built', 'Tell Claude “build the ideas” when you’re ready.'],
   ['building', 'Claude is building these', ''],
@@ -14,7 +13,14 @@ const SECTIONS = [
 ];
 const DONE_SHOWN = 12;
 
-let ideas = null; // what's on disk, from the dev server
+let ideas = null;
+// Each request returns a full snapshot. Keep reads and writes in order even
+// when a second edit, a focus event or a file notification arrives mid-save.
+let queue = Promise.resolve();
+function enqueue(task) {
+  queue = queue.then(task, task);
+  return queue;
+}
 let draft = '';
 let replies = {}; // id -> answer being typed
 let showAllDone = false;
@@ -24,10 +30,10 @@ const timers = new Map();
 let mounted = null; // { side, content } while the Ideas tab is showing
 let countChanged = () => {};
 
-export const waitingCount = () => (ideas ?? []).filter((i) => i.status === 'new' || i.status === 'question').length;
+export const waitingCount = () => (ideas ?? []).filter((i) => i.status === 'pending' || i.status === 'new' || i.status === 'question').length;
 
 async function fetchIdeas() {
-  const res = await fetch('/__ideas');
+  const res = await request('ideas');
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
   return (await res.json()).ideas;
 }
@@ -39,25 +45,39 @@ export async function startIdeas(onCount) {
     problem = `Couldn't load the ideas: ${error.message}`;
     return [];
   });
-  import.meta.hot?.on('ideas:changed', async () => {
-    const fresh = await fetchIdeas().catch(() => null);
-    if (!fresh) return;
-    ideas = fresh;
-    redraw();
-  });
+  if (import.meta.env.PROD) window.addEventListener('focus', refresh);
+  import.meta.hot?.on('ideas:changed', refresh);
   window.addEventListener('beforeunload', flushAll);
 }
 
-async function send(op) {
+function refresh() {
+  return enqueue(reloadIdeas);
+}
+
+async function reloadIdeas() {
   try {
-    const res = await fetch('/__ideas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(op) });
+    ideas = await fetchIdeas();
+    problem = '';
+  } catch (error) {
+    problem = error.message;
+  }
+  redraw();
+}
+
+function send(op) {
+  return enqueue(() => post(op));
+}
+
+async function post(op) {
+  try {
+    const res = await request('ideas', { method: 'POST', body: op });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error ?? res.statusText);
     ideas = body.ideas;
     problem = '';
     return body.result;
   } catch (error) {
-    problem = `Couldn't save: ${error.message}. Is the game still running (npm run dev)?`;
+    problem = `Couldn't save: ${error.message}`;
     return null;
   } finally {
     redraw();
@@ -76,12 +96,21 @@ async function flush(id) {
   timers.delete(id);
   if (!typing.has(id)) return;
   const text = typing.get(id);
-  await send({ op: 'edit', id, text });
-  if (typing.get(id) === text) typing.delete(id);
+  await enqueue(async () => {
+    if (typing.get(id) !== text) return;
+    const saved = await post({ op: 'edit', id, text });
+    if (saved && typing.get(id) === text) typing.delete(id);
+  });
+}
+
+export async function finishIdeas() {
+  await Promise.all([...typing.keys()].map(flush));
+  await queue;
+  return !typing.size;
 }
 
 function flushAll() {
-  for (const [id, text] of typing) navigator.sendBeacon('/__ideas', JSON.stringify({ op: 'edit', id, text }));
+  for (const [id, text] of typing) request('ideas', { method: 'POST', body: { op: 'edit', id, text }, keepalive: true });
   typing.clear();
 }
 
@@ -147,7 +176,8 @@ function draw() {
   );
 
   put(content,
-    h('div.page-head', null, h('h1', null, 'Ideas'), h('p.lede', null, 'Your list of what to build next. It replaces typing into theme.md.')),
+    h('div.page-head', null, h('h1', null, 'Ideas'), h('p.lede', null, import.meta.env.PROD ? 'Only ideas you write or approve go on the build list.' : 'Your list of what to build next.'),
+      import.meta.env.PROD ? h('button.ghost.small', { onclick: refresh }, 'Refresh ideas') : null),
     problem ? h('div.banner', null, h('span', null, problem)) : null,
     h('section.panel.new-idea', null,
       growingText(draft, (value) => (draft = value), {
@@ -189,6 +219,14 @@ function section(status, title, hint, list) {
 function ideaCard(idea) {
   const text = typing.get(idea.id) ?? idea.text;
   const done = idea.status === 'done';
+  if (idea.status === 'pending') {
+    return h('article.idea.pending', null,
+      h('div.idea-head', null,
+        h('span.badge.soft', null, 'Anonymous'), h('span.idea-date', null, idea.added), h('span.spacer'),
+        h('button.ghost.small.danger', { onclick: () => send({ op: 'reject', id: idea.id }) }, 'Reject'),
+        h('button.primary.small', { onclick: () => send({ op: 'approve', id: idea.id }) }, 'Approve')),
+      h('p', null, text));
+  }
   const actions = [];
   const button = (label, op, title) => h('button.ghost.small', { onclick: () => send({ id: idea.id, ...op }), title }, label);
   if (idea.status === 'new' || idea.status === 'building') actions.push(button('Later', { op: 'status', status: 'later' }, 'Park it: Claude will leave it alone'));
@@ -198,7 +236,8 @@ function ideaCard(idea) {
 
   return h(`article.idea.${idea.status}`, null,
     h('div.idea-head', null,
-      h('span.idea-num', null, `#${idea.id}`),
+      h('span.idea-num', null, import.meta.env.PROD ? `#web-${idea.id}` : `#${idea.id}`),
+      idea.source === 'anonymous' ? h('span.badge.soft', null, 'Anonymous') : null,
       h('span.idea-date', null, done && idea.done ? `added ${idea.added}, done ${idea.done}` : `added ${idea.added}`),
       idea.status === 'building' ? h('span.badge.soft', null, 'Claude is on it') : null,
       h('span.spacer'),

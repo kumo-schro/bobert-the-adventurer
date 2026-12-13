@@ -1,10 +1,8 @@
-// The game database editor (/editor.html, with `npm run dev`). It edits src/data/*.json through the
-// dev server (scripts/gameDatabase.js). Saving writes the files, and a game running in another tab
-// picks the new values up straight away (src/data/db.js).
-
+// Local saves write the JSON files. The website saves changes over its deployed defaults.
+import { request, welcome } from './access.js';
 import { COINS, LEVELING, CLASSES } from '../config.js';
 import { h, put, growingText } from './dom.js';
-import { ideasView, startIdeas, waitingCount } from './ideas.js';
+import { ideasView, startIdeas, waitingCount, finishIdeas } from './ideas.js';
 
 const FILES = ['monsters', 'weapons', 'dialogue', 'characters'];
 const TABS = [
@@ -87,7 +85,7 @@ function setParams(params) {
 // ---------------------------------------------------------------- loading and saving
 
 async function fetchFiles() {
-  const res = await fetch('/__db');
+  const res = await request('db');
   if (!res.ok) throw new Error((await res.json()).error ?? res.statusText);
   return (await res.json()).files;
 }
@@ -115,7 +113,8 @@ async function save() {
     for (const name of FILES) {
       if (!isDirty(name)) continue;
       const file = db[name];
-      const res = await fetch(`/__db/${name}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: file.data, base: file.version }) });
+      const data = clone(file.data);
+      const res = await request('db', { file: name, method: 'PUT', body: { data, base: file.version } });
       const body = await res.json();
       if (res.status === 409) {
         conflict(name, body);
@@ -123,9 +122,9 @@ async function save() {
       }
       if (!res.ok) throw new Error(body.error ?? res.statusText);
       file.version = body.version;
-      file.saved = clone(file.data);
+      file.saved = data;
     }
-    if (!banner) say('Saved. The game has the new values.');
+    if (!banner) say(import.meta.env.DEV ? 'Saved. The game has the new values.' : 'Saved. Reload the game to see changes.');
   } catch (error) {
     banner = { text: `Couldn't save: ${error.message}`, actions: [['OK', () => (banner = null)]] };
   } finally {
@@ -193,7 +192,7 @@ import.meta.hot?.on('gamedata:changed', async ({ file }) => {
 
 // Commits happen outside the editor: check the git version again when the tab comes back.
 window.addEventListener('focus', async () => {
-  if (!loaded) return;
+  if (!loaded || import.meta.env.PROD) return;
   const files = await fetchFiles().catch(() => null);
   if (!files) return;
   let changed = false;
@@ -281,7 +280,10 @@ function renderHeader() {
       h('span.status', { class: flash ? 'show' : '' }, flash || (count ? `${count} unsaved` : 'All saved')),
       count ? h('button.ghost', { onclick: revertUnsaved, title: 'Throw away the changes you haven’t saved' }, 'Undo unsaved') : null,
       h('button.primary', { onclick: save, disabled: !count || saving, title: 'Save (⌘S / Ctrl+S)' }, saving ? 'Saving…' : 'Save'),
-      h('a.ghost.button', { href: '/', target: 'bobert-game', title: 'Open the game in another tab: saves show up there straight away' }, 'Open the game ↗'),
+      h('a.ghost.button', { href: '/', target: 'bobert-game', title: 'Open the game in another tab' }, 'Open the game ↗'),
+      import.meta.env.PROD ? h('button.ghost', { onclick: async () => {
+        if (await finishIdeas() || confirm('Some ideas did not save. Lock anyway?')) location.reload();
+      } }, 'Lock editor') : null,
     ),
   );
   const bannerEl = document.getElementById('banner');
@@ -433,7 +435,7 @@ function monsterOverview(content) {
     return cells;
   };
   put(content,
-    h('div.page-head', null, h('h1', null, 'Monsters at a glance'), h('p.lede', null, 'Change a number and press Save: the game updates straight away (monsters already out change too). "was" is the number in the last commit. XP and coins are worked out from the other numbers, the same way the game does.')),
+    h('div.page-head', null, h('h1', null, 'Monsters at a glance'), h('p.lede', null, import.meta.env.PROD ? 'Save, then reload the game to see your changes. “Was” shows the number in the deployed version.' : 'Change a number and press Save: the game updates straight away (monsters already out change too). "was" is the number in the last commit. XP and coins are worked out from the other numbers, the same way the game does.')),
     h(
       'table.grid',
       null,
@@ -604,7 +606,7 @@ function weaponsView({ id }, side, content) {
     const form = ultimates.find(u => u.id === id);
     put(content, h('div.page-head', null, h('div.eyebrow', null, form ? 'Ultimate weapon · ' + w.area : w.area), h('h1', null, w.name),
       form && h('p.lede', null, form.ultimate, ' ', h('a', { href: `/?checkpoint=aurora&class=${w.area.toLowerCase()}`, target: '_blank' }, 'Try at the windmill ↗')),
-      h('p.lede', null, 'Save to change the weapon in the game, even when Bobert is already using it.')),
+      h('p.lede', null, import.meta.env.PROD ? 'Save, then reload the game to see your changes.' : 'Save to change the weapon in the game, even when Bobert is already using it.')),
       statsPanel('weapons', id));
     return;
   }
@@ -959,7 +961,7 @@ function listChanges() {
 }
 
 function changesView(_, side, content) {
-  put(side, h('div.side-title', null, 'Changes'), h('p.hint', null, 'Everything that’s different from the last commit, saved or not. To put your changes on the website, ask Claude to commit and deploy them.'));
+  put(side, h('div.side-title', null, 'Changes'), h('p.hint', null, import.meta.env.PROD ? 'Online changes compared with the deployed game. Save here, then reload the game to play with the new values.' : 'Everything that’s different from the last commit, saved or not. To put your changes on the website, ask Claude to commit and deploy them.'));
   const changes = listChanges();
   const groups = groupBy(changes, (c) => ({ monsters: 'Monsters', weapons: 'Weapons', dialogue: 'Dialogue', characters: 'Characters' })[c.file]);
   put(content,
@@ -974,17 +976,21 @@ function changesView(_, side, content) {
 
 // ---------------------------------------------------------------- start
 
-load()
-  .then(() => startIdeas(renderHeader))
-  .then(renderAll)
-  .catch((error) => {
-    put(root,
-      h(
-        'div.fatal',
-        null,
-        h('h1', null, 'The editor couldn’t load the database'),
-        h('p', null, String(error.message ?? error)),
-        h('p', null, 'The editor only works while the game runs locally: start it with ', h('code', null, 'npm run dev'), ' and open /editor.html.'),
-      ),
-    );
+async function start() {
+  await load();
+  await startIdeas(renderHeader);
+  renderAll();
+}
+
+if (import.meta.env.PROD) {
+  if (!location.hash) history.replaceState(null, '', '#/ideas');
+  welcome(root, start);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
   });
+} else {
+  start().catch(error => put(root, h('div.fatal', null,
+    h('h1', null, 'The editor couldn’t load the database'),
+    h('p', null, String(error.message ?? error)),
+  )));
+}

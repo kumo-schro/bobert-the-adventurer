@@ -21,12 +21,24 @@
 // objects the game already holds (so arrays and objects handed out earlier stay current), and a
 // 'gamedata' event fires on window (main.js uses it to update monsters that are already out).
 
+import { applyOverrides } from './overrides.js';
 import weapons from './weapons.json';
 import monsters from './monsters.json';
 import dialogue from './dialogue.json';
 import characters from './characters.json';
 
 export const DB = { monsters, weapons, dialogue, characters };
+
+// Read before config and story modules capture their initial values. A missing
+// connection or a static preview still leaves the entire bundled game playable.
+if (import.meta.env.PROD && !location.pathname.endsWith('/editor.html')) {
+  try {
+    const response = await fetch('/api/editor?view=game', { signal: AbortSignal.timeout(5000) });
+    if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+      applyOverrides(DB, await response.json());
+    }
+  } catch { /* use the release defaults */ }
+}
 
 const statProxies = new Map();
 // Instances of one family (slimes, golems, ...) share a class. Use the

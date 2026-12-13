@@ -13,7 +13,7 @@ fi
 
 # Vercel uploads this folder as it is, so what goes into the game must all be committed:
 # then the website is exactly the commit that was checked.
-BUILD=(src public api server index.html vite.config.js package.json package-lock.json .vercelignore)
+BUILD=(src public api server scripts/gameDatabase.js scripts/ideas.mjs index.html editor.html vite.config.js package.json package-lock.json .vercelignore)
 dirty=$(git status --porcelain -- "${BUILD[@]}")
 if [ -n "$dirty" ]; then
   echo "✋ Not committed yet (it would go to the website unchecked):" >&2
