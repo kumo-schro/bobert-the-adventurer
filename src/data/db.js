@@ -29,9 +29,24 @@ import characters from './characters.json';
 
 export const DB = { monsters, weapons, dialogue, characters };
 
+// A practice tab asks its own editor for a snapshot before config reads the
+// numbers. The same-origin check is enforced by the browser. A copied URL,
+// an unrelated opener or a locked editor cannot restore the practice session.
+function practiceDraft() {
+  if (typeof window === 'undefined') return;
+  const scene = new URLSearchParams(location.search).get('practice');
+  if (!scene || location.pathname.endsWith('/editor.html')) return;
+  try { return structuredClone(window.opener?.bobertPractice?.(window, scene)); }
+  catch { return; } // opener closed or on another origin
+}
+
+const draft = practiceDraft();
+export const editorPractice = !!draft;
+
 // Read before config and story modules capture their initial values. A missing
 // connection or a static preview still leaves the entire bundled game playable.
-if (import.meta.env.PROD && !location.pathname.endsWith('/editor.html')) {
+if (draft) applyOverrides(DB, draft);
+else if (import.meta.env.PROD && !location.pathname.endsWith('/editor.html')) {
   try {
     const response = await fetch('/api/editor?view=game', { signal: AbortSignal.timeout(5000) });
     if (response.ok && response.headers.get('content-type')?.includes('application/json')) {

@@ -2819,3 +2819,19 @@ body.touch .prompt kbd {
 .game-editor-link:focus-visible {
   text-decoration: underline;
 }
+
+.practice-label {
+  position: fixed;
+  z-index: 6;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 92vw;
+  padding: 3px 12px;
+  border-radius: 12px;
+  background: #14223dda;
+  color: #ffe7ac;
+  font: 700 12px/1.4 system-ui;
+  text-align: center;
+  pointer-events: none;
+}

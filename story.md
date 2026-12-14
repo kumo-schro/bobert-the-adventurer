@@ -1,8 +1,9 @@
 # Bobert the Adventurer: the story so far
 
 Edit anything here (add details, change what happens, add new chapters) and ask Claude to
-"update the game from story.md". Each chapter's **checkpoint** is where the debug menu
-(press ` when the game runs locally with `npm run dev`; the website has no cheats) can jump you.
+"update the game from story.md". Each chapter’s **checkpoint** is available for practice in the
+editor’s **Review** tab and the local debug menu (press the key above Tab with `npm run dev`).
+Practice lets you try a story moment, encounter or discovery without changing your adventure saves.
 
 Health, hits and damage here are counted in whole hearts. The game counts them in thirds of a heart, so
 its numbers (in `src/config.js` and the editor) are 3 times these: "6 health" here is 18 there.

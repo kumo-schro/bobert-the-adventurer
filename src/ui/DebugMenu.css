@@ -1,0 +1,23 @@
+.debug-menu > * { flex-shrink: 0; }
+.debug-scenes details { border-top: 1px solid var(--line); }
+.debug-scenes summary {
+  cursor: pointer;
+  padding: 7px 4px;
+  font: 600 16px var(--heading);
+  color: var(--ink);
+}
+.debug-scenes summary small { float: right; color: var(--ink-soft); }
+.debug-scenes .debug-list { padding: 3px 2px 10px; }
+.debug-scenes a {
+  background: var(--cream-deep);
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.debug-scenes a:is(:hover, :focus-visible, [aria-current]) { outline: 2px solid var(--gold); }
+@media (max-width: 480px) {
+  .debug-scenes .debug-list { grid-template-columns: 1fr; }
+}

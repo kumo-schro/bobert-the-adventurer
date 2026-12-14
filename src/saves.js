@@ -63,6 +63,7 @@ function migrate(data, version) {
 
 /** Save the game under `name`. A save with the same name is replaced. Returns the save. */
 export function saveGame(game, name) {
+  if (game.practice) return;
   const saves = listSaves();
   const old = saves.find((s) => s.name.toLowerCase() === name.toLowerCase());
   const save = {

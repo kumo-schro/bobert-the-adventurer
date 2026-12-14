@@ -81,6 +81,7 @@ export class SavePoint extends Entity {
     if (!near || !this.armed || game.isUiOpen()) return;
     this.armed = false;
     player.spawn.copy(p); // knocked out? You'll get back up here.
+    if (game.practice) return;
     if (!game.saveName) {
       game.questLog?.toast('A save crystal! Name your adventure, and every crystal will save it for you. (If you get knocked out, you get back up at the last one you touched.)', { seconds: 7, icon: '💎' });
       game.saveMenu?.open();

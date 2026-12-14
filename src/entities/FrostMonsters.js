@@ -48,9 +48,11 @@ export class Rimehare extends FrostMonster {
     this.interruptWith = 'thrust';
   }
 
+  get signatureMove() { return { shape: 'line', rush: true, hint: 'Ice track! Step aside' }; }
+
   think(dt, game, to) {
     const hunting = this.chasing(to, this.stats.notice, !game.player.boat && !game.player.swimming);
-    if (hunting && this.tryMove(to, { shape: 'line', rush: true, hint: 'Ice track! Step aside' })) return;
+    if (hunting && this.tryMove(to, this.signatureMove)) return;
     this.approach(dt, hunting ? game.player.object3d.position : this.home);
   }
 
@@ -78,9 +80,11 @@ export class Frostkite extends FrostMonster {
     this.interruptWith = 'arrow';
   }
 
+  get signatureMove() { return { shape: 'target', hint: 'Frost gust! Leave the circle' }; }
+
   think(dt, game, to) {
     const hunting = this.chasing(to, this.stats.notice, !game.player.boat && !game.player.swimming);
-    if (hunting && this.tryMove(to, { shape: 'target', hint: 'Frost gust! Leave the circle' })) {
+    if (hunting && this.tryMove(to, this.signatureMove)) {
       game.sound?.play('swish', { pitch: 1.45 });
       return;
     }
@@ -116,7 +120,7 @@ export class Frostkite extends FrostMonster {
 const patterns = [
   [{ shape: 'ring', hint: 'Frost ring! Get close' }, { shape: 'target', hint: 'Snowfall! Leave the spot' }],
   [{ shape: 'cross', hint: 'Ice paths! Go diagonally' }, { shape: 'twins', hint: 'Twin gusts! Stay between' }],
-  [{ shape: 'cross', hint: 'Slip between the crossing paths' }, { shape: 'twins', hint: 'Slip between the gusts' }],
+  [{ shape: 'cross', outerRing: true, hint: 'Slip between the crossing paths' }, { shape: 'twins', outerRing: true, hint: 'Slip between the gusts' }],
 ];
 
 export class TheHush extends FrostMonster {
@@ -149,6 +153,8 @@ export class TheHush extends FrostMonster {
     return 'Hit when the owl bows';
   }
 
+  get attackPattern() { return patterns[this.stage - 1]; }
+
   get opening() {
     if (this.special?.shape === 'twins') return 'Hit between the gusts!';
   }
@@ -160,16 +166,11 @@ export class TheHush extends FrostMonster {
       return;
     }
     const stage = this.stage;
-    const pattern = patterns[stage - 1];
+    const pattern = this.attackPattern;
     const beat = stage === this.patternStage ? this.beat : 0;
     if (this.tryMove(to, pattern[beat])) {
       this.patternStage = stage;
       this.beat = (beat + 1) % pattern.length;
-      // One warning and one hit, even where two markings overlap.
-      if (stage === 3) {
-        const { origin, range, contactReach } = this.special;
-        this.special.circle(origin, range, Math.max(0, range - contactReach));
-      }
       game.sound?.play('storm', { pitch: [.65, .85, 1.1][stage - 1], volume: .7 });
     } else if (to.dist > this.stats.specialRange) {
       const target = p.clone().sub(this.home);

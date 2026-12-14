@@ -112,6 +112,8 @@ export class KingStuart extends Monster {
     this.timer = attackTime(S.rest);
   }
 
+  get signatureMove() { return { shape: 'line', rush: true, hint: 'Shield charge! Step aside' }; }
+
   think(dt, game, toPlayer) {
     const want = Math.atan2(toPlayer.x, toPlayer.z);
     const turn = Math.atan2(Math.sin(want - this.facing), Math.cos(want - this.facing));
@@ -119,7 +121,7 @@ export class KingStuart extends Monster {
     this.moving = 0;
     if (this.state === 'walk') {
       if (this.backOffTime > 0) return; // a charge can end within sweep range
-      if (this.enraged && this.chargeNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Shield charge! Step aside' })) {
+      if (this.enraged && this.chargeNext && this.timer <= 0 && this.tryMove(toPlayer, this.signatureMove)) {
         this.chargeNext = false;
         return;
       }
@@ -214,9 +216,11 @@ export class TulaneGuard extends Monster {
     this.walkPhase = 0;
   }
 
+  get signatureMove() { return { shape: 'line' }; }
+
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, GUARD.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, { shape: 'line' })) return;
+    if (chasing && this.tryMove(toPlayer, this.signatureMove)) return;
     const speed = chasing ? GUARD.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;

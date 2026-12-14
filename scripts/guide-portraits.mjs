@@ -37,56 +37,16 @@ async function render() {
   Math.random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
   const THREE = await import('/node_modules/three/build/three.module.js');
   const { RoomEnvironment } = await import('/node_modules/three/examples/jsm/environments/RoomEnvironment.js');
-  const { DB, monsterStats } = await import('/src/data/db.js');
+  const { DB } = await import('/src/data/db.js');
   const { FIELD_GUIDE } = await import('/src/data/fieldGuide.js');
   const { loadCharacterArt } = await import('/src/models/characterArt.js');
   const { loadWorldArt, treeBatches } = await import('/src/models/worldArt.js');
   const [characters] = await Promise.all([loadCharacterArt(), loadWorldArt()]);
   if (!characters || !treeBatches()) throw new Error('Rebuild the Blender models before generating the guide.');
-  const { createCharacter } = await import('/src/models/character.js');
-  const { LOOKS } = await import('/src/models/people.js');
+  const { createMonster, Gorilla, Slime } = await import('/src/editor/monsterModels.js');
   const { initializeRelief, reliefUniforms } = await import('/src/core/relief/ReliefMaterial.js');
-  const modules = [
-    'Charibdis', 'DeepMonsters', 'DungeonMonsters', 'Eel', 'FireMonsters', 'FrostMonsters',
-    'Gargoyle', 'IsleBosses', 'JacksonFighter', 'JungleMonsters', 'KingStuart', 'Kraken',
-    'SeasonBoss', 'LavaMonster', 'NightBat', 'Shark', 'Slime', 'Spider', 'Thomage', 'Velizar', 'Wisp',
-  ];
-  const models = Object.assign({}, ...await Promise.all(modules.map(name => import('/src/entities/' + name + '.js'))));
   await initializeRelief();
   reliefUniforms.uWaterY.value = -100; // No shoreline foam on models in the studio.
-  const origin = { x: 0, y: 0, z: 0 };
-  function master(look) {
-    const model = createCharacter(look.colors);
-    look.decorate(model);
-    return model;
-  }
-  // Keep the eyes separate from the brow for posing.
-  class Gorilla extends models.Gorilla {
-    batchBody() {}
-  }
-  // Most constructors have the same name as their database id. Use the same variants
-  // as the world spawners where a single model plays several roles.
-  const variants = {
-    ...Object.fromEntries(['thornhart', 'sunscale', 'shadowWard'].map(id => [id, () => new models.SeasonBoss(id, origin)])),
-    gelationusSlime: () => models.Slime.boss(origin),
-    bellwing: () => new models.Frostkite(origin),
-    blueSlime: () => models.Slime.blue(origin),
-    seaSerpent: () => new models.Eel(origin, { kind: 'serpent' }),
-    gorilla: () => new Gorilla(origin),
-    masterOak: () => new models.OakFighter(origin, master(LOOKS.oak)),
-    viniac: () => new models.Vine(origin),
-    masterJackson: () => new models.JacksonFighter(origin, master(LOOKS.jackson)),
-    clawdia: () => new models.GiantCrab(origin),
-    royalSlime: () => models.royalSlime(origin),
-    amberGargoyle: () => new models.Gargoyle(origin, monsterStats('amberGargoyle')),
-    amberPanther: () => new models.Panther(origin, monsterStats('amberPanther')),
-    amberGorilla: () => new Gorilla(origin, monsterStats('amberGorilla')),
-    amberGolem: () => new models.ObsidianGolem(origin, monsterStats('amberGolem')),
-    amberSlime: () => models.amberSlime(origin),
-    slimeKingSlime: () => new models.Slime(origin, { stats: monsterStats('slimeKingSlime'), color: '#ffc46b', glow: '#c2611a' }),
-    dungeonGolem: () => new models.AmberGolem(origin),
-    amberSpider: () => new models.Spider(origin, monsterStats('amberSpider')),
-  };
   const angles = {
     shark: [39, 17], eel: [28, 28], seaSerpent: [-22, 24], kraken: [13, 21],
     charibdis: [24, 10], snake: [25, 24], flyTrap: [26, 12], panther: [26, 14],
@@ -98,11 +58,8 @@ async function render() {
     emberBat: [15, 24], nightBat: [15, 22], gargoyle: [15, 18],
   };
   function pose(id) {
-    const monster = variants[id]?.() ?? new models[id[0].toUpperCase() + id.slice(1)](origin);
-    if (monster.species !== id) throw new Error('Wrong model for ' + id);
+    const monster = createMonster(id);
     const frame = { elapsed: 0.65, player: { object3d: { position: { x: 0, z: 10 } } } };
-    monster.facing = 0;
-    monster.awake = true;
     if (id === 'seaSerpent') monster.windTimer = 1;
     if (id === 'velizar') monster.state = 'bite';
     if (id === 'gargoyle') monster.awake = false;
@@ -134,7 +91,7 @@ async function render() {
       monster.legs[0].rotation.x = -0.54;
       monster.legs[1].rotation.x = 0.4;
     }
-    if (monster instanceof models.Slime) {
+    if (monster instanceof Slime) {
       // Keep the jelly translucent, but readable against the guide's light paper.
       for (const piece of monster.shape.children) if (piece.material?.isMeshLambertMaterial) piece.material.opacity = 0.78;
     }

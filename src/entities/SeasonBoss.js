@@ -49,6 +49,8 @@ export class SeasonBoss extends Monster {
 
   get arenaRadius() { return this.stats.guardRadius; }
 
+  get attackPattern() { return attacks[this.species]; }
+
   onAdd(game) {
     super.onAdd(game);
     if (this.species === 'thornhart') this.buds = new ThornBuds(this);
@@ -160,7 +162,7 @@ export class SeasonBoss extends Monster {
       return;
     }
     this.body.rotation.y = Math.atan2(to.x, to.z);
-    const pattern = attacks[this.species];
+    const pattern = this.attackPattern;
     const beat = this.model ? this.stage - 1 : this.enraged && this.stageTwoMoves % 2 === 0 ? 1 : 0;
     if (this.tryMove(to, pattern[beat])) return;
     if (to.dist < this.radius) return;

@@ -68,7 +68,17 @@ npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
 - The local editor still manages local files. With `BLOB_READ_WRITE_TOKEN` in the environment or `.env.local`, `node scripts/ideas.mjs` also lists approved online ideas and owner requests. Use their `web-…` IDs for the same commands as local ideas. Pending submissions stay out of all CLI lists.
 - Set a long random `EDITOR_PASSWORD` as a sensitive production variable in Vercel, then redeploy to activate or rotate it. The password is checked on every private request and kept only in the open editor tab. Without it the online API is disabled and the game uses its built-in values. Never put the password in a client variable or source file.
 
-**Debug menu:** only when the game runs locally (`npm run dev`): **`** (the key above Tab) opens it. The website (a production build) has no debug menu, no `?checkpoint=` jumps and no `game` in the console, so players can't cheat (see `CHEATS` in `src/config.js`). Use it to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class or subclass, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
+### Review a change
+
+Open [Review](http://localhost:5173/editor.html#/review) in the local editor or unlock the website editor and choose **Review**. Search for a name, place or line. The list includes story checkpoints, camps, hidden discoveries, puzzles, boss fights, scenery and the game database.
+
+- **Try a scene.** Pick a class and choose **Play scene**. Keep the editor open. The new tab uses your current draft numbers and words. Pause and choose **Restart practice** to pick up another edit. The practice label means the game leaves adventure saves alone. Closing the tab ends practice. If the website editor has locked, restarting takes you back to the unlock screen.
+- **Inspect a move.** Open a monster, character or weapon. Drag to turn it or use the arrow keys. Use + and − to zoom. Pick an action, slow it down, scrub or step one frame at a time. Try [Ward’s double cut](http://localhost:5173/editor.html#/monsters/shadowWard?action=Double+cut&at=2.8&speed=0.25). Clips show individual movements and marked attack areas. Use a practice scene for timing against Bobert, summons and the full encounter.
+- **Check the words.** Open **Preview dialogue** and flip through the current draft. Sample values let you try names and numbers in the text without replacing the placeholders in the database.
+- **Leave feedback.** Pause at a frame and choose **Give feedback**. **Copy feedback** includes the action, time, settings and a link to that frame. The link uses whatever stats the recipient has loaded. **Draft idea** adds the note to the Ideas input. Check it and choose **Add idea** to submit it. Unsent notes last until you reload or lock the editor.
+- **Track progress.** Choose **Mark reviewed** or **Needs work** yourself. The verdicts belong to this browser. **Changed** finds entries edited since the verdict. A build that changes shared game code or art can flag a whole group for another look. The **Changes** tab still shows field-by-field edits against the last commit or deployed release.
+
+**Local debug menu.** Press the key above Tab (backtick) while running `npm run dev`. Search the same practice scenes as the editor and press Enter to launch the first match with your current class. The cheats below the list affect the current run. For a local story checkpoint with saving enabled, open a URL such as `http://localhost:5173/?checkpoint=charibdis`. Production keeps the debug menu, direct checkpoint jumps and console game access disabled.
 
 **Classes** change the moves you start with and who runs the forge. Each adventure remembers the class you picked.
 
@@ -124,7 +134,8 @@ src/
   story.js             Hooks the dialogue up to the game (the words are in data/dialogue.json)
   data/                The game database: monsters.json, weapons.json, dialogue.json, characters.json and
                        db.js (how the game reads them). Edit them in editor.html
-  editor/              The database editor (/editor.html, local and online)
+  editor/              The database editor, review list and lazy 3D previews (/editor.html)
+  review/scenes.js     Practice scenes shared by the editor and local debug menu
   shops.js             What each shop sells (forge, bakery, and the shops in Tulane and Amberfall)
   leveling.js          Levelling up: xp, boosts and abilities
   controls.js          Every control and its default keys (players can change them)

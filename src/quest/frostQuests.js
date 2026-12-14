@@ -300,7 +300,7 @@ export class AuroraQuest extends Quest {
 
 // A tiny lookout in a nest by the roost. Her eyes close as soon as the star
 // comes free, even before the player returns to Starhaven for the reward.
-class Owlet extends Entity {
+export class Owlet extends Entity {
   constructor(game, quest) {
     super();
     this.quest = quest;

@@ -5,6 +5,7 @@ import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
 const ALL = monsterStats('all');
+export const IMPACT_FLASH = .15;
 
 // Some ordinary moves use just a footprint. Give them the same short
 // dodge cue as a boss attack, even before the guide has a page for them.
@@ -93,6 +94,8 @@ export class MonsterMove {
       default:
         throw new Error('Unknown attack shape ' + shape);
     }
+    // The Hush's final stage has one warning and one hit even where zones overlap.
+    if (move.outerRing) this.circle(this.origin, range, Math.max(0, range - radius));
     this.align();
   }
 
@@ -221,7 +224,7 @@ export class MonsterMove {
   // harmless impact flash, even when the next warning has already begun.
   fade(dt = 0) {
     if (this.fadeTime == null) {
-      this.fadeTime = .15;
+      this.fadeTime = IMPACT_FLASH;
       this.flash = new THREE.Group();
       this.flash.add(...this.group.children.slice());
       this.group.removeFromParent();
@@ -232,7 +235,7 @@ export class MonsterMove {
       this.dispose();
       this.owner.afterglow = null;
     } else {
-      this.fill.uniforms.flash.value = this.edge.opacity = this.fadeTime / .15;
+      this.fill.uniforms.flash.value = this.edge.opacity = this.fadeTime / IMPACT_FLASH;
     }
   }
 

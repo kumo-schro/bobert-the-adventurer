@@ -90,6 +90,8 @@ export class JacksonFighter extends Monster {
     return this.state === 'circle';
   }
 
+  get signatureMove() { return { shape: 'line', rush: true, hint: this.knowsWeakness ? 'Running thrust! Spin!' : 'Running thrust! Step aside!' }; }
+
   think(dt, game, toPlayer) {
     if (this.stunTimer > 0) return; // mid-leap
     this.timer -= dt;
@@ -100,7 +102,7 @@ export class JacksonFighter extends Monster {
     }
     if (this.state === 'circle') {
       if (this.backOffTime > 0) return; // finish stepping back before the next jab
-      if (this.enraged && this.runNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: this.knowsWeakness ? 'Running thrust! Spin!' : 'Running thrust! Step aside!' })) {
+      if (this.enraged && this.runNext && this.timer <= 0 && this.tryMove(toPlayer, this.signatureMove)) {
         this.runNext = false;
         return;
       }

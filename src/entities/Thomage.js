@@ -52,11 +52,11 @@ class StarBolt extends Entity {
 
 /** A glowing rune on the ground: it fills up, then erupts. */
 class RuneCircle extends Entity {
-  constructor(at, damage) {
+  constructor(at, damage, radius, warning) {
     super();
     this.damage = damage;
-    this.timer = this.warning = attackTime(S.runeWarning);
-    this.radius = S.runeRadius;
+    this.timer = this.warning = warning;
+    this.radius = radius;
     this.object3d.position.copy(at);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(this.radius - 0.18, this.radius, 32), runeMaterial());
     this.fill = new THREE.Mesh(new THREE.CircleGeometry(this.radius, 32), runeMaterial());
@@ -196,6 +196,11 @@ export class Thomage extends Monster {
     return this.state === 'descend' ? 'He’s landing! Get close' : (this.knowsWeakness && 'Use arrows or wait for him to land');
   }
 
+  castGlow(t) {
+    this.orb.material.emissiveIntensity = 0.6 + t * 3;
+    this.orb.scale.setScalar(1 + t * 0.6);
+  }
+
   interrupt() {
     this.orb.material.emissiveIntensity = 0.6;
     this.orb.scale.setScalar(1);
@@ -251,9 +256,7 @@ export class Thomage extends Monster {
       }
     } else if (this.state === 'cast') {
       // The staff glows brighter and brighter, then the spell goes off.
-      const t = 1 - this.timer / this.castTime;
-      this.orb.material.emissiveIntensity = 0.6 + t * 3;
-      this.orb.scale.setScalar(1 + t * 0.6);
+      this.castGlow(1 - this.timer / this.castTime);
       if (game.elapsed % 0.08 < dt) {
         game.particles?.burst(this.orb.getWorldPosition(new THREE.Vector3()), { count: 2, colors: ['#ff8fe0', '#ffffff'], speed: 2, size: 0.1, life: 0.3 });
       }
@@ -304,29 +307,29 @@ export class Thomage extends Monster {
     const p = game.player.object3d.position;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const dir = target.sub(from).normalize();
-    const count = this.angry ? S.angryBolts : S.bolts;
+    const count = this.angry ? this.stats.angryBolts : this.stats.bolts;
     const spread = 0.28;
     for (let i = 0; i < count; i++) {
       const a = (i - (count - 1) / 2) * spread;
-      const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(S.boltSpeed);
+      const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(this.stats.boltSpeed);
       this.summon(game, new StarBolt(from.clone(), v, this.damage));
     }
     game.sound?.play('bow', { volume: 1.2 });
   }
 
   /** Rune circles around you (one right under your feet): get out before they erupt! */
-  castRunes(game) {
+  castRunes(game, warning = attackTime(this.stats.runeWarning), random = Math.random) {
     const p = game.player.object3d.position;
     const spots = [[0, 0]];
-    const count = this.angry ? S.angryRunes : S.runes;
+    const count = this.angry ? this.stats.angryRunes : this.stats.runes;
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + Math.random();
+      const a = (i / count) * Math.PI * 2 + random();
       spots.push([Math.cos(a) * 3.4, Math.sin(a) * 3.4]);
     }
     for (const [dx, dz] of spots) {
       const at = new THREE.Vector3(p.x + dx, this.ground, p.z + dz);
       if (Math.hypot(at.x - this.arena.x, at.z - this.arena.z) > 13) continue; // only on the island
-      this.summon(game, new RuneCircle(at, this.damage));
+      this.summon(game, new RuneCircle(at, this.damage, this.stats.runeRadius, warning));
     }
     game.sound?.play('magic');
   }

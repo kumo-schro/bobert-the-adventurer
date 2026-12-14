@@ -106,6 +106,8 @@ export class Kraken extends Monster {
     this.slamCooldown = attackTime(S.slamCooldown);
   }
 
+  get signatureMove() { return { shape: 'cross', hint: 'Tentacles! Swim diagonally' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const player = game.player;
@@ -125,7 +127,7 @@ export class Kraken extends Monster {
     this.velocity.z = dirZ * S.speed;
 
     this.slamCooldown -= dt;
-    if (this.enraged && hunting && !this.slam && this.slamCooldown <= 0 && this.crossNext && this.tryMove(toPlayer, { shape: 'cross', hint: 'Tentacles! Swim diagonally' })) {
+    if (this.enraged && hunting && !this.slam && this.slamCooldown <= 0 && this.crossNext && this.tryMove(toPlayer, this.signatureMove)) {
       this.crossNext = false;
       return;
     }

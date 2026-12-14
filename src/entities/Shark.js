@@ -52,6 +52,8 @@ export class Shark extends Monster {
     part(this.tail, [0.1, 0.95, 0.32], dark, [0, 0.1, -0.68]); // tail fin
   }
 
+  get signatureMove() { return { shape: 'line', rush: true }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const player = game.player;
@@ -64,7 +66,7 @@ export class Shark extends Monster {
       dirX = -toPlayer.x;
       dirZ = -toPlayer.z;
     } else if (this.chasing(toPlayer, S.notice, player.swimming)) {
-      if (this.tryMove(toPlayer, { shape: 'line', rush: true })) return;
+      if (this.tryMove(toPlayer, this.signatureMove)) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
       speed = S.speed;

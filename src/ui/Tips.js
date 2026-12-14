@@ -91,7 +91,7 @@ export class Tips extends Entity {
     this.seen.add(tip.id);
     this.cooldown = 7; // one at a time
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...this.seen]));
+      if (!game.practice) localStorage.setItem(STORAGE_KEY, JSON.stringify([...this.seen]));
     } catch {
       // storage blocked: tips may show again next time
     }

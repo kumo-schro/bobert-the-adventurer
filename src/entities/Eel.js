@@ -99,6 +99,8 @@ export class Eel extends Monster {
       !game.isWalkable(x, z, -(2.5 + this.segments.length * .42 * this.scale)));
   }
 
+  get signatureMove() { return { shape: 'ring', hint: 'Spark ring! Swim close' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const hx = this.home.x - pos.x;
@@ -118,7 +120,7 @@ export class Eel extends Monster {
     const hunting = this.chasing(toPlayer, S.notice, player.swimming &&
       (this.echo || !game.isWalkable(prey.x, prey.z, -3)));
     if (!hunting && (this.windTimer > 0 || this.lungeTimer > 0)) this.interrupt();
-    if (hunting && this.enraged && this.windTimer <= 0 && this.lungeTimer <= 0 && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'ring', hint: 'Spark ring! Swim close' })) return;
+    if (hunting && this.enraged && this.windTimer <= 0 && this.lungeTimer <= 0 && this.retreatTimer <= 0 && this.tryMove(toPlayer, this.signatureMove)) return;
     if (this.retreatTimer > 0 || (!hunting && fromHome > 4)) {
       dirX = hx / (fromHome || 1);
       dirZ = hz / (fromHome || 1);

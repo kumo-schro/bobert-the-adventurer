@@ -71,8 +71,6 @@ import { Shop } from './ui/Shop.js';
 import { QuestLog } from './ui/QuestLog.js';
 import { StatusBar } from './ui/StatusBar.js';
 import { ControlsMenu } from './ui/ControlsMenu.js';
-import { DebugMenu } from './ui/DebugMenu.js';
-import { CHECKPOINTS } from './checkpoints.js';
 import { Suggestions } from './ui/Suggestions.js';
 import { SaveMenu } from './ui/SaveMenu.js';
 import { PauseMenu } from './ui/PauseMenu.js';
@@ -116,7 +114,14 @@ import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, Dungeo
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
 import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE, DUNGEONS } from './config.js';
-import { monsterStats } from './data/db.js';
+import { monsterStats, editorPractice } from './data/db.js';
+
+const params = new URLSearchParams(location.search);
+if (!CHEATS && params.has('practice') && !editorPractice) {
+  // The editor may have been locked or closed since the last practice run.
+  // Take the player back to that scene's unlock screen, never a real save.
+  location.replace('/editor.html?practiceEnded=1#/review/' + encodeURIComponent(params.get('practice')));
+}
 
 const game = new Game(document.getElementById('app'));
 const worldArt = loadWorldArt();
@@ -182,7 +187,6 @@ if (!game.lowPower) game.add(new Foliage());
 else lush.grassFar.value = 0; // (and no shade under grass that isn't there)
 
 // On real GPUs the driver can compile common shaders while JS builds distant islands.
-const params = new URLSearchParams(location.search);
 const testing = CHEATS && params.has('test');
 if (!testing || params.has('profile')) game.prepare();
 
@@ -892,7 +896,11 @@ game.guide = new FieldGuide(game);
 game.add(new BossBar()); // a big health bar while you fight a boss
 game.add(new TouchControls()); // a stick and buttons on phones and tablets
 game.add(new ControlsMenu());
-const debugMenu = CHEATS ? game.add(new DebugMenu()) : null; // `: cheats and story checkpoints (only when running locally)
+let debugMenu;
+if (import.meta.env.DEV) {
+  const { DebugMenu } = await import('./ui/DebugMenu.js');
+  debugMenu = game.add(new DebugMenu());
+}
 game.add(new Suggestions()); // /: click on something and suggest a change
 const saveMenu = game.add(new SaveMenu()); // name and save your adventure, or load one
 const customizer = game.add(new Customizer()); // P: pick how Bobert looks
@@ -933,15 +941,23 @@ frost.placeTreasure(game); // keep saved chest indices stable
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).
-const checkpoint = CHEATS && CHECKPOINTS.some((c) => c.id === params.get('checkpoint')); // (an unknown one: the title screen, as usual)
-if (checkpoint && CLASSES[params.get('class')]) player.setClass(params.get('class'));
+const checkpoint = debugMenu?.hasCheckpoint();
+const practice = (CHEATS || editorPractice) && params.has('practice') ? await import('./review/scenes.js') : null;
+game.practice = practice?.SCENES.find(scene => scene.id === params.get('practice'));
+if ((checkpoint || game.practice) && Object.hasOwn(CLASSES, params.get('class'))) player.setClass(params.get('class'));
 await loadingStep(94, 'Lighting the lanterns…');
-debugMenu?.start();
+if (game.practice) {
+  practice.startScene(game, game.practice.id);
+  const label = document.createElement('div');
+  label.className = 'practice-label';
+  label.textContent = 'Practice · ' + game.practice.label + ' · Saving off';
+  document.body.append(label);
+} else debugMenu?.start();
 // Bobert's look from last time, then a saved game to load (the page reloaded for it), which
 // brings its own look.
 const firstVisit = !storedLook() && !checkpoint;
 customizer.start();
-const loaded = saveMenu.start();
+const loaded = !game.practice && saveMenu.start();
 updateHerald();
 updateWinston();
 // Between the big story quests, the quest log says who to see next (until their quest starts).
@@ -972,12 +988,13 @@ game.onStoryStep = () => {
   else game.questLog.remove('next');
 };
 game.onStoryStep();
+if (game.practiceQuest) game.questLog.track(game.practiceQuest);
 // Restore the player's choice after all offers have been registered. Older
 // saves and duels that restart on load can use the normal story suggestion.
 if (loaded?.tracked && game.questLog.entries.has(loaded.tracked)) game.questLog.track(loaded.tracked);
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.
-if (!loaded && !checkpoint) {
+if (!loaded && !checkpoint && !game.practice) {
   titleScreen.open({
     onNew: () => {
       classPicker.open({

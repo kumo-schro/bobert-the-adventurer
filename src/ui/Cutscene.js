@@ -371,7 +371,7 @@ export class Intro extends Cutscene {
     try {
       const seen = new Set((localStorage.getItem(SEEN_KEY) ?? '').split(',').filter(Boolean));
       seen.add(game.player.class);
-      localStorage.setItem(SEEN_KEY, [...seen].join(','));
+      if (!game.practice) localStorage.setItem(SEEN_KEY, [...seen].join(','));
     } catch {
       // storage blocked: it'll play again next time
     }

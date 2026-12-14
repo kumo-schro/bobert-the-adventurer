@@ -4,7 +4,7 @@ test('the Weapons tab lists each class and lets us change stats without losing t
   await page.goto('/editor.html#/weapons');
   await expect(page.locator('.tab.active')).toHaveText('Weapons');
   await page.locator('.aurora-links').getByText('Aurora Staff').click();
-  await expect(page.getByRole('link', { name: /Try at the windmill/ })).toHaveAttribute('href', /checkpoint=aurora&class=mage/);
+  await expect(page.getByRole('button', { name: /Try at the windmill/ })).toBeEnabled(); // a real draft launch is covered in editor-review.spec.js
   await page.locator('.tab', { hasText: 'Weapons' }).click();
   for (const weapon of ['Book of Sparks', 'Open Hand', 'Bow', 'Wooden-Handled Sword']) {
     await page.locator('.grid td.name a', { hasText: weapon }).first().click();

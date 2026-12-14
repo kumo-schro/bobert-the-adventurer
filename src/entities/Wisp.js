@@ -28,13 +28,15 @@ export class Wisp extends Monster {
     return { damage: this.damage, cooldown: attackTime(S.retreat), windup: 0 };
   }
 
+  get signatureMove() { return { shape: 'ring' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, S.notice);
-    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'ring' })) return;
+    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, this.signatureMove)) return;
     let goal;
     if (!chasing) goal = this.home.clone().add(new THREE.Vector3(Math.sin(game.elapsed + this.phase) * 2, Math.sin(game.elapsed * 1.3) * 0.5, Math.cos(game.elapsed + this.phase) * 2));
     else if (this.retreatTimer > 0) goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 1.5, -toPlayer.z * 3));

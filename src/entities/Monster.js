@@ -21,7 +21,7 @@ export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, Math.rou
 export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / HEART / 4));
 
 /** How long to wait between attacks, sped up by the "all" monsters' attack speed (use it for every attack timer). */
-export const attackTime = (seconds) => seconds / ALL.attackSpeed;
+export const attackTime = (seconds, speed = ALL.attackSpeed) => seconds / speed;
 
 const MONSTER_STEP_UP = 0.6; // the tallest step a walking monster can climb (a half block, like Bobert)
 /** Time between touches that hurt (the same for every monster). */
@@ -487,11 +487,15 @@ export class Monster extends Entity {
     this.flashTimer -= dt;
     this.setFlash(this.flashTimer > 0);
 
-    this.animate(dt, game);
+    this.animatePose(dt, game);
     // Let walkers turn before stopping. A retreat step lasts one frame even
     // in midair. Keep the momentum of ordinary hops, flight and knockbacks.
     const grounded = !this.flying && !this.aquatic && this.onGround;
     if ((steppedBack || grounded) && this.stunTimer <= 0) this.velocity.x = this.velocity.z = 0;
+  }
+
+  animatePose(dt, game) {
+    this.animate(dt, game);
     // Crouch before releasing a move. Fall sideways when the player knocks us over.
     if (!this.special && this.downTimer <= 0 && !this.pose.rotation.z && this.pose.scale.y === 1) return;
     const fall = this.downTimer > 0 ? 1 : 0;

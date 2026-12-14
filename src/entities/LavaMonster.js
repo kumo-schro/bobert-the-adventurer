@@ -49,6 +49,8 @@ export class LavaMonster extends Monster {
     });
   }
 
+  get signatureMove() { return { shape: 'target' }; }
+
   think(dt, game, toPlayer) {
     if (this.rising > 0) {
       // Climbing out of the lava: can't move yet (but you can see it coming).
@@ -62,7 +64,7 @@ export class LavaMonster extends Monster {
       return;
     }
     const chasing = this.chasing(toPlayer, S.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, { shape: 'target' })) return;
+    if (chasing && this.tryMove(toPlayer, this.signatureMove)) return;
     const speed = chasing ? S.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
