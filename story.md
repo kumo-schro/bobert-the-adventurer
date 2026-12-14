@@ -333,7 +333,9 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 
 - Turn west off the beach road or take a crystal straight to the drum. Press T and choose one of the bosses Bobert’s beaten. The ring has room for 18 different challenges, including the three dungeon guardians and The Hush. Beating Charibdis opens both the Kraken and the Sea Serpent challenges, whichever one dropped the key.
 - On land, follow the gold edge of the compass mosaic. For the three swimming fights, look for the red and white buoys over the reef. A hit can send Bobert over the line. Swim or run back in to keep fighting, or stay outside to stop.
-- Each class or path keeps its own best times. Beat a rival without taking a hit to earn a star. Early foes are tougher here. They still use their own attacks and call their usual helpers.
+- Each class or path keeps its own best times. The banner shows your best time and briefly tells you how far ahead or behind you are at each quarter of the rival’s health. Beat a rival without taking a hit to earn a star. Early foes are tougher here. They still use their own attacks and call their usual helpers.
+- After a loss, the field guide gives a tip for the stage you reached. Your last regular rival moves to the front of the rematches with an **Again** button. The trials of Yore keep their own places.
+- A coral strip fills under a boss’s marked attack warning. When the boss is tired or down, a mint strip shrinks to show how long you have to strike. The timing follows slow motion.
 - Bobert starts at full health. A victory, a loss or a walk out of the ring brings him back to the drum with his original health, food, magic and Divine Smite charge. He can practise without spending his Lantern Charm. Practice earns no coins, xp or quest credit. Saving during a round puts him at the drum on Continue.
 
 ## Amberfall’s Lantern Fair
