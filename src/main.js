@@ -6,6 +6,7 @@ import { initializeRelief, reliefUniforms } from './core/relief/ReliefMaterial.j
 import { Sky } from './world/Sky.js';
 import { Lighting } from './world/Lighting.js';
 import { Mountains } from './world/Mountains.js';
+import { SeaWays } from './world/SeaWays.js';
 import { Water } from './world/Water.js';
 import { Ground } from './world/Ground.js';
 import { Dock } from './world/Dock.js';
@@ -15,6 +16,8 @@ import { CharibdisCave } from './world/CharibdisCave.js';
 import { Road, Lane } from './world/Road.js';
 import { IsleVillage } from './world/IsleVillage.js';
 import { Cellar } from './world/Cellar.js';
+import { Refrain } from './world/Refrain.js';
+import { LivingLand } from './world/LivingLand.js';
 import { Weather } from './world/Weather.js';
 import { DayNight } from './world/DayNight.js';
 import { Gathering } from './world/Gathering.js';
@@ -106,7 +109,6 @@ import {
   KingQuest,
   DeepQuest,
 } from './quest/sideQuests.js';
-import { createShell, createPlank, createWellStone } from './models/gear.js';
 import { LOOKS } from './models/people.js';
 import { createGecko } from './models/critters.js';
 import { FROST, DUNGEON_TEXT, SIDE_QUESTS, BAKER, VILLAGER_CHATTER, PIP_CRYSTAL, OLLIE, ZACH, HERALD, TULANE_GUARD, MAX, WARD, WINSTON, ISLE_SHOPS, WILLOWBY, TULANE_TOWN, TULANE_STROLLERS, TULANE_SHOPS, TULANE_QUESTS } from './story.js';
@@ -114,7 +116,7 @@ import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, Dungeo
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
 import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE, DUNGEONS } from './config.js';
-import { monsterStats, editorPractice } from './data/db.js';
+import { lines, monsterStats, editorPractice } from './data/db.js';
 
 const params = new URLSearchParams(location.search);
 if (!CHEATS && params.has('practice') && !editorPractice) {
@@ -301,6 +303,7 @@ WINSTON_TRIPS.game = game;
 BARRETT_SHOP.game = game;
 BOAT_MENU.game = game;
 game.add(new Boat(dock, boatMenu)); // built at the end of the dock once you've been to the jungle
+game.add(new SeaWays());
 
 // Townsfolk. The merchant waits at the market stall with the main quest; the villagers
 // stroll around the village with side quests ("!" over their heads) once you've helped the
@@ -504,12 +507,7 @@ const villagers = [
       new FindGemsQuest(game, {
         id: 'shells',
         story: SIDE_QUESTS.shells,
-        count: 5,
         reward: 30,
-        where: 'beach',
-        itemName: 'seashell',
-        model: createShell,
-        colors: ['#ffb3c7', '#ffd6a5', '#cdb4ff', '#a0e7e5', '#fff1a8'],
         after: gemsQuest,
         delay: LATER,
       }),
@@ -524,11 +522,7 @@ const villagers = [
       new FindGemsQuest(game, {
         id: 'planks',
         story: SIDE_QUESTS.wood,
-        count: 5,
         reward: 35,
-        itemName: 'fence plank',
-        model: createPlank,
-        colors: ['#e0483e'],
         after: huntQuest,
         delay: LATER,
       }),
@@ -548,11 +542,7 @@ const villagers = [
       new FindGemsQuest(game, {
         id: 'wellStones',
         story: SIDE_QUESTS.stone,
-        count: 5,
         reward: 30,
-        itemName: 'well stone',
-        model: createWellStone,
-        colors: ['#5fa8e8'],
         requires: afterMerchant,
       }),
     ],
@@ -665,25 +655,25 @@ const freeSpotNear = (x, z, y = null) => {
 };
 const towerSide = PLACES.towerIsland;
 const villageSave = freeSpotNear(-4, 4);
-for (const [spot, name, stop] of [
-  [villageSave, 'the village save point'],
-  [freeSpotNear(towerSide.x - towerSide.radius + 6, towerSide.z), 'the tower island save point'],
-  ...smallIslands.map((s) => [freeSpotNear(s.center.x - 2, s.center.z + 2), 'a little island save point']),
-  [freeSpotNear(jungle.arrive.x + 5, jungle.arrive.z - 3), 'the jungle save point'],
-  [freeSpotNear(fireIsland.arrive.x - 5, fireIsland.arrive.z + 3), 'the fire island save point'],
-  [freeSpotNear(dream.arrive.x + 3, dream.arrive.z - 2, dream.y), 'the dream save point'],
-  [freeSpotNear(tulane.captainSpot.x - 4, tulane.captainSpot.z - 2), 'the Tulane save point'],
+for (const [spot, name, stop, route] of [
+  [villageSave, 'the village save point', null, 'Crestview'],
+  [freeSpotNear(towerSide.x - towerSide.radius + 6, towerSide.z), 'the tower island save point', null, 'Sea tower'],
+  ...smallIslands.map((s, i) => [freeSpotNear(s.center.x - 2, s.center.z + 2), 'a little island save point', null, game.seaWays.routes.find(r => r.id === 'islet' + i).name + ' Islet']),
+  [freeSpotNear(jungle.arrive.x + 5, jungle.arrive.z - 3), 'the jungle save point', null, 'Jungle landing'],
+  [freeSpotNear(fireIsland.arrive.x - 5, fireIsland.arrive.z + 3), 'the fire island save point', null, 'Fire Island'],
+  [freeSpotNear(dream.arrive.x + 3, dream.arrive.z - 2, dream.y), 'the dream save point', null, 'The dream'],
+  [freeSpotNear(tulane.captainSpot.x - 4, tulane.captainSpot.z - 2), 'the Tulane save point', null, 'Tulane'],
   [freeSpotNear(pathIsle.arrive.x - 4, pathIsle.arrive.z + 3), `the ${ISLE.name} beach save point`, 'South beach'],
   ...pathIsle.villages.map((v) => [freeSpotNear(v.saveSpot.x, v.saveSpot.z), `the ${v.name} save point`, v.name]),
   [freeSpotNear(pathIsle.hall.x, pathIsle.hall.z + 9), 'the Hall of Paths save point', 'Hall of Paths'], // on the Hall's floor, north of the Stone (between two roads)
   [freeSpotNear(pathIsle.arenaGate.x - 4.5, pathIsle.arenaGate.z), 'the Echo Arena save point', ARENA],
-  [freeSpotNear(frost.saveSpot.x, frost.saveSpot.z), 'the Frostreach harbor save point'],
-  [freeSpotNear(frost.roostSave.x, frost.roostSave.z), 'the owl roost save point'],
-  ...[spring, summer].map(s => [freeSpotNear(s.saveSpot.x, s.saveSpot.z), 'the ' + s.name + ' save point']),
-  [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point'],
-  ...dungeons.map((d) => [freeSpotNear(d.saveSpot.x, d.saveSpot.z), `the save point in ${d.name}`]),
+  [freeSpotNear(frost.saveSpot.x, frost.saveSpot.z), 'the Frostreach harbor save point', null, 'Starhaven'],
+  [freeSpotNear(frost.roostSave.x, frost.roostSave.z), 'the owl roost save point', null, 'Owl roost'],
+  ...[spring, summer].map(s => [freeSpotNear(s.saveSpot.x, s.saveSpot.z), 'the ' + s.name + ' save point', null, s.name]),
+  [freeSpotNear(deep.saveSpot.x, deep.saveSpot.z), 'the Deep save point', null, 'The Deep'],
+  ...dungeons.map((d) => [freeSpotNear(d.saveSpot.x, d.saveSpot.z), `the save point in ${d.name}`, null, d.name]),
 ]) {
-  game.add(new SavePoint(spot, name, stop));
+  game.add(new SavePoint(spot, name, stop, route));
 }
 // Master Zach, who taught Master Oak and Master Jackson, lives on the island toward the sunset.
 const zachIsland = smallIslands.find((s) => s.center.x < 0 && s.center.z > 0) ?? smallIslands[0];
@@ -730,7 +720,13 @@ game.onHeraldCame = () => {
 // Max (Captain Finn's young deckhand) fishes on the beach on the other side of the dock from the
 // captain, and Ward the woodcutter works on the way from the village to the mountain cave.
 game.add(new Npc({ name: 'Max', look: LOOKS.max, lines: MAX, position: freeSpotNear(dock.keeperSpot.x, dock.z + 3.5), facing: Math.PI / 2 }));
-const ward = game.add(new Npc({ name: 'Ward', look: LOOKS.ward, onInteract: g => ward.say(g, WARD, () => g.guide.learn('spider')), position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
+const ward = game.add(new Npc({ name: 'Ward', look: LOOKS.ward, onInteract: g => {
+  const home = g.player.wardFreed && g.refrain.complete;
+  ward.say(g, home ? lines('refrain.home') : WARD, () => {
+    g.guide.learn('spider');
+    if (home) g.refrain.homecoming();
+  });
+}, position: freeSpotNear(PLACES.cave.x * 0.72, PLACES.cave.z * 0.72), facing: Math.PI }));
 // Winston the wayfinder: locked in a cage in Tulane's courtyard until King Stuart is beaten. Open
 // his cage to begin the voyage through the seasons.
 const winston = game.add(new Npc({ name: 'Winston', look: LOOKS.winston, position: tulane.cageSpot, facing: Math.PI / 2, lines: WINSTON.caged }));
@@ -875,6 +871,7 @@ game.seasons = game.add(new Seasons(game, ward));
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
 game.add(new LostConstellation());
+game.add(new Refrain());
 game.stormCache = game.add(new StormCache());
 game.add(new Dialog());
 game.add(new CrystalMenu());
@@ -918,6 +915,7 @@ mainQuest.announce();
 game.add(new CameraRig(player));
 game.add(new Underwater()); // after the camera: switches to the underwater look when it dips below the waves
 game.add(new Weather({ seed: testing ? 1 : undefined, today: CHEATS && params.get('weather') }));
+game.add(new LivingLand());
 const intro = game.add(new Intro()); // after the camera, so it can move the camera during the cutscene
 game.add(new Ending());
 game.add(new FloatingText()); // last, so the damage numbers follow the camera's final position
@@ -991,6 +989,7 @@ game.onStoryStep();
 if (game.practiceQuest) game.questLog.track(game.practiceQuest);
 // Restore the player's choice after all offers have been registered. Older
 // saves and duels that restart on load can use the normal story suggestion.
+if (loaded?.tracked?.startsWith('verse-')) game.refrain.guide(game.refrain.sites.find(s => loaded.tracked === 'verse-' + s.id));
 if (loaded?.tracked && game.questLog.entries.has(loaded.tracked)) game.questLog.track(loaded.tracked);
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.

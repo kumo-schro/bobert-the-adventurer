@@ -10,6 +10,7 @@ const HURRY_SPEED = 3.4; // when walking over to give a quest
 const TALK_DISTANCE = 2.3; // how close they walk before speaking
 const NEAR_DISTANCE = 3.5; // close enough to press T
 const RADIUS = 0.4;
+const kitePosition = new THREE.Vector3();
 
 const markerMaterial = new THREE.MeshLambertMaterial({ emissive: '#ffb300', emissiveIntensity: 0.7 });
 const EXCLAMATION = ['#', '#', '#', '.', '#'];
@@ -81,6 +82,13 @@ export class Npc extends Entity {
 
     this.model = createModel ? createModel() : createCharacter(look.colors);
     look?.decorate?.(this.model);
+    // Leave carried things (the Herald's trumpet, Ward's axe, an armful of
+    // books) in place, and leave the fish and gecko to their own animations.
+    if (!createModel) {
+      this.freeHand = this.model.handR.children.length ? 1 : -1;
+      this.wave = 0;
+      this.greeted = false;
+    }
     if (!createModel) mergeParts(this.model.root); // far fewer draw calls for a crowd of townsfolk
     this.object3d.add(this.model.root);
     this.model.root.rotation.y = facing;
@@ -164,6 +172,7 @@ export class Npc extends Entity {
   }
 
   goToSleep() {
+    this.greeted = false;
     this.asleep = true;
     this.stuckTimer = 0;
     // The quest arrow follows us home even when we're too far away to watch the walk.
@@ -228,6 +237,56 @@ export class Npc extends Entity {
     return dist;
   }
 
+  // A greeting on arrival, not every time Bobert steps across the talk radius.
+  // Only the joints move. Walking, errands and quest targeting keep their turns.
+  greet(dt, game, dist, dx, dz) {
+    const { head, root, armL, armR } = this.model;
+    const side = this.freeHand, arm = side < 0 ? armR : armL;
+    const talking = this.state === 'talking';
+    const p = game.player, pos = this.object3d.position;
+    const near = dist < 4.5 && !p.dead && !p.boat && !p.swimming && !this.errand;
+    const calm = game.effects.reduced;
+    if (near && !this.greeted && !this.moving) {
+      this.greeted = true;
+      this.wave = 1;
+    }
+    if (!near || calm || talking || this.moving) this.wave = 0;
+    this.wave = Math.max(0, this.wave - dt * .72);
+    const u = 1 - this.wave;
+    const hello = Math.min(1, u * 5, this.wave * 4);
+    const kites = game.livingLand?.kites;
+    // Follow Bobert up first, then the carp once he's back on his feet.
+    const watching = kites?.visible && (p.onGround || !near) && !talking && !this.moving && !calm &&
+      kites.position.distanceToSquared(pos) < 9 ** 2;
+    let height = p.object3d.position.y - pos.y;
+    if (watching) {
+      kites.children[0].getWorldPosition(kitePosition);
+      dx = kitePosition.x - pos.x;
+      dz = kitePosition.z - pos.z;
+      height = kitePosition.y - pos.y - 1.55;
+      dist = Math.hypot(dx, dz);
+    }
+    const follow = watching ? 1 : near && !talking ? 1 - THREE.MathUtils.smoothstep(dist, 3.5, 4.5) : 0;
+    const a = follow ? Math.atan2(dx, dz) - root.rotation.y : 0;
+    const cold = game.weather?.kind === 'snow';
+    const wet = game.weather?.kind === 'rain' || game.weather?.kind === 'lightning';
+    const look = follow ? follow * THREE.MathUtils.clamp(Math.atan2(height, dist), -.32, .5) : 0;
+    const nod = talking ? .08 * Math.sin(game.elapsed * 5) : .12 * hello;
+    const gaze = follow ? THREE.MathUtils.clamp(Math.atan2(Math.sin(a), Math.cos(a)), -.64, .64) : 0;
+    const blend = 1 - Math.exp(-dt * 10);
+    const pitch = talking ? nod : nod - look + (cold || wet ? .11 : 0);
+    head.rotation.x += ((calm ? 0 : pitch) - head.rotation.x) * blend;
+    head.rotation.y += (gaze * follow - head.rotation.y) * blend;
+    head.rotation.z = side * hello * .13;
+    arm.rotation.z = side * hello * (2.35 + .32 * Math.sin(15 * u));
+    if (talking) arm.rotation.x = -.9 + (calm ? 0 : Math.sin(game.elapsed * 6) * .25);
+    else if (!this.moving && !calm) {
+      // Hold a hat in the rain, tuck a hand inside a scarf in the snow.
+      arm.rotation.x = (1 - hello) * (wet ? -2.22 : cold ? -1.05 : 0);
+      if (wet || cold) arm.rotation.z -= side * .31 * (1 - hello);
+    }
+  }
+
   update(dt, game) {
     this.quest?.update?.(dt, game); // some quests need to keep an eye on things (like a duel)
     if (this.hidden) return; // off doing something else (Master Oak, mid-duel)
@@ -238,6 +297,7 @@ export class Npc extends Entity {
     const dz = p.z - pos.z;
     const dist = Math.hypot(dx, dz);
     this.moving = 0;
+    if (dist > 7) this.greeted = false;
 
     // Bedtime: villagers with a home walk back to their front door and go inside at night.
     const bedtime = this.home && game.dayNight?.isNight;
@@ -310,10 +370,13 @@ export class Npc extends Entity {
     this.object3d.visible = !far && !this.asleep && !this.hidden;
     if (!this.object3d.visible) return;
 
-    this.walkPhase += this.moving * dt * 1.6;
-    poseWalk(this.model, this.walkPhase, this.moving > 0 ? 0.7 : 0);
-    this.model.idle?.(game.elapsed);
-    if (this.state === 'talking') this.model.armR.rotation.x = -0.9 + Math.sin(game.elapsed * 6) * 0.25; // gesturing
+    if (!this.freeHand || this.state === 'talking' || !(game.uiWasOpen || game.isUiOpen())) {
+      this.walkPhase += this.moving * dt * 1.6;
+      poseWalk(this.model, this.walkPhase, this.moving > 0 ? 0.7 : 0);
+      this.model.idle?.(game.elapsed);
+      if (this.freeHand) this.greet(dt, game, dist, dx, dz);
+      else if (this.state === 'talking') this.model.armR.rotation.x = -0.9 + Math.sin(game.elapsed * 6) * 0.25;
+    }
 
     // Quest marker bobs and spins above their head.
     const symbol = this.state === 'talking' ? null : this.quest?.marker;

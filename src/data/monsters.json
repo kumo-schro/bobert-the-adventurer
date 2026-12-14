@@ -263,7 +263,7 @@
   "spider": {
     "name": "Spider",
     "area": "The village and the cave",
-    "about": "Lives in the cave. It moseys round its corner and scuttles toward you when you get close. A web hits the place where you stood.",
+    "about": "Lives in the cave. It moseys round its corner and scuttles toward you when you get close. A web hits the place where you stood. In pairs, one circles while the other attacks.",
     "code": "src/entities/Spider.js",
     "wild": true,
     "notes": "Personality: skittish and sneaky; it lurks in the dark corners of the cave and scuttles out the moment you come near.",
@@ -311,6 +311,11 @@
         "value": 3.7,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "flankRange": {
+        "label": "Hunting pair distance",
+        "value": 8,
+        "help": "While another of its kind attacks nearby, move around Bobert instead of starting a second attack. Set to zero to hunt alone."
       }
     }
   },
@@ -761,7 +766,7 @@
   "charibdis": {
     "name": "Charibdis",
     "area": "The sea",
-    "about": "A giant fish covered in eyes, in the flooded sea cave. It spins a whirlpool that drags you in and hurts every few seconds, spits water balls while it spins, and bites when the whirlpool stops. In stage two its shots split into a fan and it spits between bites.",
+    "about": "A giant fish covered in eyes, in the flooded sea cave. It spins a whirlpool that drags you in and hurts every few seconds, spits water balls while it spins, and bites when the whirlpool stops. In stage two its shots split into a fan and it spits between bites. Swim through the gold hoop, then mint, to quiet the water before the next tick.",
     "code": "src/entities/Charibdis.js",
     "boss": true,
     "attack": {
@@ -876,6 +881,16 @@
         "value": 1.25,
         "help": "seconds after the whirlpool first stops.",
         "timer": true
+      },
+      "currentRadius": {
+        "label": "Current hoop radius",
+        "value": 1.22,
+        "help": "Swim this close to both hoops in order to break the whirlpool. Set to zero to remove the shortcut."
+      },
+      "currentTurn": {
+        "label": "Current turn",
+        "value": 0.46,
+        "help": "Angle in radians between the two hoops. They change sides in stage two."
       }
     }
   },
@@ -1110,7 +1125,7 @@
   "panther": {
     "name": "Panther",
     "area": "The jungle",
-    "about": "A sleek black panther, in the jungle and in the woods round Tulane. It prowls fast and swipes by touching. It crouches, then pounces in a straight line.",
+    "about": "A sleek black panther, in the jungle and in the woods round Tulane. It prowls fast and swipes by touching. It crouches, then pounces in a straight line. In pairs, one circles while the other attacks.",
     "code": "src/entities/JungleMonsters.js (Panther)",
     "wild": true,
     "notes": "Personality: silent and sleek; it watches with glowing eyes, then pounces fast.",
@@ -1163,6 +1178,11 @@
         "value": 3.6,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "flankRange": {
+        "label": "Hunting pair distance",
+        "value": 11,
+        "help": "While another of its kind attacks nearby, move around Bobert instead of starting a second attack. Set to zero to hunt alone."
       }
     }
   },
@@ -1247,7 +1267,7 @@
   "viniac": {
     "name": "The Viniac",
     "area": "The jungle",
-    "about": "The jungle boss: a giant carnivorous plant rooted in place. Its thorny arms rise up and slam down where you are (a red circle shows where), several at once. After a volley the flower wilts. In stage two thorny roots cross the clearing.",
+    "about": "The jungle boss: a giant carnivorous plant rooted in place. Its thorny arms rise up and slam down where you are (a red circle shows where), several at once. After a volley the flower wilts. In stage two thorny roots cross the clearing. Dodge two overlapping slams to knot its vines and draw the flower down.",
     "code": "src/entities/JungleMonsters.js (Vine)",
     "boss": true,
     "attack": {
@@ -1328,6 +1348,12 @@
         "label": "Wait before the first slam",
         "value": 2.5,
         "help": "seconds",
+        "timer": true
+      },
+      "tangleRest": {
+        "label": "Time tangled",
+        "value": 3.5,
+        "help": "Seconds to strike after evading two overlapping thorns.",
         "timer": true
       }
     }
@@ -1702,7 +1728,7 @@
   "velizar": {
     "name": "Velizar the Dragon",
     "area": "The fire island",
-    "about": "The dragon boss, asleep in his lair by the volcano (he never goes far from it). He breathes fire in a cone after rearing up (the ground in front glows red), and bites when you're close in front of him. The first hit while he's asleep just wakes him. In stage two he calls down two fireballs after breathing fire. Stand between them.",
+    "about": "The dragon boss, asleep in his lair by the volcano (he never goes far from it). He breathes fire in a cone after rearing up (the ground in front glows red), and bites when you're close in front of him. The first hit while he's asleep just wakes him. In stage two he calls down two fireballs after breathing fire. Stand between them. Watch the shadow after the fireballs. He dives onto it, then needs time to get up.",
     "code": "src/entities/Velizar.js",
     "boss": true,
     "attack": {
@@ -1826,6 +1852,28 @@
         "label": "Wait between a bite and the flames",
         "value": 1,
         "help": "seconds",
+        "timer": true
+      },
+      "diveHeight": {
+        "label": "Dive height",
+        "value": 5,
+        "help": "The highest point above the lair."
+      },
+      "diveRadius": {
+        "label": "Landing radius",
+        "value": 3,
+        "help": "Radius of the low shock wave when he lands."
+      },
+      "diveWindup": {
+        "label": "Dive warning",
+        "value": 2,
+        "help": "Seconds to escape the landing mark or time a jump.",
+        "timer": true
+      },
+      "diveRest": {
+        "label": "Recovery after diving",
+        "value": 2.7,
+        "help": "Seconds to strike before he gets up.",
         "timer": true
       }
     }
@@ -2097,7 +2145,7 @@
   "kingStuart": {
     "name": "King Stuart",
     "area": "Tulane Kingdom",
-    "about": "The last boss. He marches at you behind a big shield that blocks hits from the front (spin attacks and Sky Strikes get round it, or hit him from behind). When he's close he raises his sword, the ground in front glows red, and he sweeps. At half health he calls his guards. In stage two he mixes shield charges into his sword sweeps.",
+    "about": "The king of Tulane. He marches at you behind a big shield that blocks hits from the front (spin attacks and Sky Strikes get round it, or hit him from behind). When he's close he raises his sword, the ground in front glows red, and he sweeps. At half health he calls his guards. In stage two he mixes shield charges into his sword sweeps. His charge can knock over one of his own guards, toppling them both.",
     "code": "src/entities/KingStuart.js",
     "boss": true,
     "attack": {
@@ -2179,6 +2227,11 @@
         "value": 1.875,
         "help": "seconds",
         "timer": true
+      },
+      "clashReach": {
+        "label": "Shield reach",
+        "value": 0.55,
+        "help": "Extra reach of his shield for knocking a guard down during a charge."
       }
     }
   },
@@ -2227,6 +2280,11 @@
         "value": 3.4,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "flankRange": {
+        "label": "Formation distance",
+        "value": 8,
+        "help": "While another guard attacks nearby, circle the player instead of starting a second attack."
       }
     }
   },
@@ -2367,7 +2425,7 @@
   "amberPanther": {
     "name": "Panther (Amberfall)",
     "area": "Amberfall",
-    "about": "The striped panthers of Amberfall pounce like their jungle cousins, then spin at the landing spot. Wait for the tail to go by before closing in.",
+    "about": "The striped panthers of Amberfall pounce like their jungle cousins, then spin at the landing spot. Wait for the tail to go by before closing in. In pairs, one circles while the other attacks.",
     "code": "src/entities/JungleMonsters.js (Panther), src/world/PathIsle.js",
     "wild": true,
     "notes": "Personality: silent and sleek, and bigger-headed than its jungle cousins.",
@@ -2426,6 +2484,11 @@
         "value": 1.1,
         "help": "Seconds between the end of the pounce and the sweep.",
         "timer": true
+      },
+      "flankRange": {
+        "label": "Hunting pair distance",
+        "value": 11,
+        "help": "While another of its kind attacks nearby, move around Bobert instead of starting a second attack. Set to zero to hunt alone."
       }
     }
   },
@@ -3099,7 +3162,7 @@
   "amberSpider": {
     "name": "Spider (Amberfall)",
     "area": "Amberfall's dungeons",
-    "about": "In Amberfall’s dungeons a spider draws a strand of web across your path. Step over it or back away. Queen Skitter calls these spiders too.",
+    "about": "In Amberfall’s dungeons a spider draws a strand of web across your path. Step over it or back away. Queen Skitter calls these spiders too. In pairs, one circles while the other attacks.",
     "code": "src/entities/Spider.js, src/world/Dungeon.js",
     "notes": "Personality: skittish and sneaky, but bolder than their cave cousins.",
     "stats": {
@@ -3146,6 +3209,11 @@
         "value": 3.7,
         "help": "Seconds from impact to the next warning.",
         "timer": true
+      },
+      "flankRange": {
+        "label": "Hunting pair distance",
+        "value": 8,
+        "help": "While another of its kind attacks nearby, move around Bobert instead of starting a second attack. Set to zero to hunt alone."
       }
     }
   },
@@ -3432,7 +3500,7 @@
   "thomage": {
     "name": "Thomage, the Nightmare Mage",
     "area": "The dream dimension",
-    "about": "The dream boss (the Dream Keeper's last quest). He floats over the dream hub, too high for a sword, and casts spells: a fan of star bolts, and rune circles that erupt. After a few spells he sinks to the ground, tired, and you can hit him. At half health he gets faster and teleports.",
+    "about": "The dream boss (the Dream Keeper's last quest). He floats over the dream hub, too high for a sword, and casts spells: a fan of star bolts, and rune circles that erupt. After a few spells he sinks to the ground, tired, and you can hit him. At half health he gets faster and teleports. In the second stage he marks your footsteps. Draw the trail under him to pull him down.",
     "code": "src/entities/Thomage.js",
     "boss": true,
     "attack": {
@@ -3541,6 +3609,18 @@
         "label": "Wait before casting again after a rest",
         "value": 1.25,
         "help": "seconds",
+        "timer": true
+      },
+      "traceDelay": {
+        "label": "Delay between footprints",
+        "value": 0.24,
+        "help": "Seconds between bursts along the second-stage rune trail.",
+        "timer": true
+      },
+      "traceWindup": {
+        "label": "Footstep warning",
+        "value": 2.25,
+        "help": "Seconds the mage spends recording your steps before he sets off the runes.",
         "timer": true
       }
     }
@@ -3678,7 +3758,7 @@
   "theHush": {
     "name": "The Hush",
     "area": "Frostreach",
-    "about": "An antlered owl guards the last frozen star. Slip inside the ring, dodge the crossing paths, then watch for both at once. When the owl bows, hit back!",
+    "about": "An antlered owl guards the last frozen star. Slip inside the ring, dodge the crossing paths, then watch for both at once. When the owl bows, hit back! Answer the tune on a star to bring back the music and keep her bowing for longer.",
     "code": "src/entities/FrostMonsters.js",
     "boss": true,
     "attack": {
@@ -3747,6 +3827,22 @@
         "label": "Rest in the last stage",
         "value": 2.4,
         "help": "Seconds the owl bows after the double pattern.",
+        "timer": true
+      },
+      "starDistance": {
+        "label": "Star distance",
+        "value": 3.3,
+        "help": "Blocks from where you stood when the tune started."
+      },
+      "starRadius": {
+        "label": "Star radius",
+        "value": 1.3,
+        "help": "Stand inside this circle on the last beat to answer the tune."
+      },
+      "songRest": {
+        "label": "Extra rest after the tune",
+        "value": 1.55,
+        "help": "Extra seconds the owl bows if you answer on the star.",
         "timer": true
       }
     }
@@ -3908,7 +4004,7 @@
   "shadowWard": {
     "name": "Ward · Blade of Geef",
     "area": "Sunspire",
-    "about": "Three seals bind Ward to the blade. One cracks each time you strike it while stuck. The last attack cuts twice.",
+    "about": "Three seals bind Ward to the blade. One cracks each time you strike it while stuck. The last attack cuts twice. Stand on the star at the end of the tune. Ward blocks this cut and can stop another one later.",
     "code": "src/entities/SeasonBoss.js",
     "boss": true,
     "attack": {
@@ -3981,6 +4077,16 @@
         "value": 2.25,
         "help": "Seconds to react to the final cross.",
         "timer": true
+      },
+      "starDistance": {
+        "label": "Star distance",
+        "value": 3.3,
+        "help": "Blocks from where you stood when the tune started."
+      },
+      "starRadius": {
+        "label": "Star radius",
+        "value": 1.3,
+        "help": "Stand inside this circle on the last beat to answer the tune."
       }
     },
     "duel": true

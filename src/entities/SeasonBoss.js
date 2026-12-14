@@ -130,6 +130,24 @@ export class SeasonBoss extends Monster {
     }
   }
 
+  // Ward remembers the same figure the owl taught you. He can hold
+  // back one cut, even if it is the second of the turning pair.
+  answerSong() {
+    this.songGuard = true;
+    const at = this.game.player.object3d.position.clone();
+    this.game.floatText?.(at.setY(at.y + 2), 'Ward caught the blade!', 'perfect');
+  }
+
+  spareCut(player) {
+    if (!this.songGuard) return false;
+    this.songGuard = false;
+    const at = player.object3d.position.clone();
+    this.game.floatText?.(at.setY(at.y + 2), 'Saved by Ward!', 'perfect');
+    this.game.particles?.burst(at, { count: 22, colors: ['#51ffd2', '#ffeb87'], size: .15, speed: 4 });
+    this.game.sound?.play('block');
+    return true;
+  }
+
   // This blade never contributes to ordinary contact damage or loot.
   get power() { return this.species === 'shadowWard' ? this.stats.evilDamage : super.power; }
 

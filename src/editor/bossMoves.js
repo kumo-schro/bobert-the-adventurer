@@ -7,7 +7,7 @@ import { IMPACT_FLASH, MonsterMove } from '../entities/MonsterMove.js';
 function choices(m) {
   switch (m.species) {
     case 'charibdis': return ['Whirlpool', 'Bite'];
-    case 'thomage': return ['Star fan', 'Runes', 'Furious star fan', 'Furious runes'];
+    case 'thomage': return ['Star fan', 'Runes', 'Furious star fan', 'Footstep runes'];
     case 'shadowWard': return ['Black blade', 'Cross cut', 'Double cut'];
     case 'thornhart': return ['Roots + charge', 'Twin roots + charge'];
     case 'sunscale': return ['Charge', 'Charge + stinger'];
@@ -31,7 +31,7 @@ function choices(m) {
     const label = {
       shark: 'Rush', seaSerpent: 'Spark ring', kraken: 'Tentacle cross', snake: 'Rush', frog: 'Tongue',
       masterOak: 'Staff wave', viniac: 'Roots', masterJackson: 'Running thrust', lavaMonster: 'Lava splash',
-      emberBat: 'Twin embers', magmaSlime: 'Magma ring', velizar: 'Fireballs', sandCrab: 'Twin marks',
+      emberBat: 'Twin embers', magmaSlime: 'Magma ring', velizar: 'Fireballs + dive', sandCrab: 'Twin marks',
       clawdia: 'Sand wave', kingStuart: 'Shield charge', tulaneGuard: 'Thrust', wisp: 'Ring',
       rimehare: 'Ice track', bellwing: 'Frost gust',
     };
@@ -94,13 +94,17 @@ function customAttack(monster, index, stats, time) {
   const fish = actor.species === 'charibdis';
   const whirl = fish && index === 0;
   const runes = !fish && index % 2 === 1;
-  const cast = fish ? (whirl ? stats.onSeconds : time(stats.biteWindup))
+  if (runes && actor.angry) {
+    const count = Math.max(1, Math.floor(stats.angryRunes));
+    actor.footprints = Array.from({ length: count + 1 }, (_, i) => new Vector3(0, 0, 9 - 9 * i / count));
+  }
+  const cast = actor.footprints ? time(stats.traceWindup) : fish ? (whirl ? stats.onSeconds : time(stats.biteWindup))
     : time(stats.castWindup) / (actor.angry ? Math.max(.01, stats.angryCastSpeed) : 1);
   const release = fish ? (whirl ? Math.min(2, stats.offSeconds) : time(stats.biteCooldown))
     : runes ? time(stats.runeWarning) : Math.min(3, 12 / Math.max(.01, stats.boltSpeed));
   return {
-    duration: Math.max(.01, cast + release),
-    span: fish ? Math.max(8, 2 * (whirl ? stats.whirlpoolRadius : stats.biteRange)) : Math.max(15, 10 + stats.runeRadius * 2),
+    duration: Math.max(.01, cast + release + (actor.footprints ? time(stats.traceDelay) * (actor.footprints.length - 1) : 0)),
+    span: fish ? Math.max(8, 2 * (whirl ? stats.whirlpoolRadius + 2 * stats.currentRadius : stats.biteRange)) : Math.max(15, 10 + stats.runeRadius * 2),
     centerZ: fish ? 0 : 4,
     sample(t) {
       restore ??= poseSnapshot(actor.object3d);
@@ -108,7 +112,8 @@ function customAttack(monster, index, stats, time) {
       game.elapsed = t;
       if (fish) {
         actor.whirling = actor.whirlpool.visible = whirl && t < cast;
-        actor.whirlpool.scale.setScalar(stats.whirlpoolRadius / Math.max(.01, actor.whirlpoolRadius));
+        if (whirl) actor.markCurrent(target);
+        for (const ring of actor.rings) ring.scale.setScalar(stats.whirlpoolRadius / Math.max(.01, actor.whirlpoolRadius));
         actor.biteWindup = whirl ? 0 : cast - t;
         actor.animate(t, game);
         return actor.opening || actor.battleHint;
@@ -119,7 +124,7 @@ function customAttack(monster, index, stats, time) {
       actor.animate(t, game);
       const hint = actor.battleHint;
       if (!effects.length) {
-        if (runes) actor.castRunes(game, release, () => .5);
+        if (runes) actor.castRunes(game, release, () => .5, time(stats.traceDelay));
         else actor.castBolts(game);
       }
       if (t >= cast) {
@@ -129,12 +134,12 @@ function customAttack(monster, index, stats, time) {
       actor.castGlow(t < cast ? t / cast : 0);
       for (const { effect, origin } of effects) {
         const object = effect.object3d;
-        object.visible = t >= cast && t < cast + release;
+        object.visible = t >= cast && t < cast + (effect.warning ?? release);
         if (!object.visible) continue;
         object.position.copy(origin);
         object.position.y -= stats.hover;
         if (runes) {
-          effect.timer = release;
+          effect.timer = effect.warning;
           effect.ring.rotation.z = 0;
         } else {
           effect.life = release;
@@ -195,7 +200,7 @@ function timeline(monster, index, stats, all) {
 
   const centerZ = (box.min.z + box.max.z) / 2;
   const span = Math.max(box.max.z - box.min.z, box.max.x - box.min.x, Math.abs(centerZ) * 2 + monster.radius * 2);
-  const duration = end + Math.max(IMPACT_FLASH, time(rest));
+  const duration = end + Math.max(IMPACT_FLASH, time(next && stats.diveRest !== undefined ? stats.diveRest : rest));
   let restore, model, clock;
 
   function rewind() {
@@ -224,6 +229,7 @@ function timeline(monster, index, stats, all) {
       pos.addScaledVector(part.dir, part.range * MathUtils.smoothstep(-part.time, 0, part.rushTime));
       if (active) model.velocity.copy(part.dir).multiplyScalar(part.range / part.rushTime);
     }
+    if (part.shape === 'target') model.dive?.(part);
     model.special = active;
     model.afterglow = moves.some(m => t >= m.end && t < m.end + IMPACT_FLASH);
     model.exposed = !active;
@@ -245,6 +251,10 @@ function timeline(monster, index, stats, all) {
         part.group.visible = t >= part.start && t < part.end + IMPACT_FLASH;
         if (!part.group.visible) continue;
         part.group.position.copy(part.origin).sub(model.object3d.position);
+        if (part.refrain) {
+          part.refrain.root.visible = t < part.end;
+          part.refrain.pose(part);
+        }
         const flash = t < part.end ? 0 : 1 - (t - part.end) / IMPACT_FLASH;
         part.fill.uniforms.progress.value = flash ? 1 : part.progress;
         part.fill.uniforms.flash.value = flash;

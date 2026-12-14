@@ -60,7 +60,7 @@ export class Spider extends Monster {
     let dirZ;
     let speed = this.stats.speed;
     if (this.chasing(toPlayer, this.stats.notice, !game.player.swimming)) {
-      if (this.tryMove(toPlayer, this.web)) return;
+      if (this.flank(toPlayer) || this.tryMove(toPlayer, this.web)) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
     } else {

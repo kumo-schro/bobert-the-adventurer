@@ -1,6 +1,7 @@
 import { Entity } from '../core/Entity.js';
 import { keyName } from '../controls.js';
 import { alternate, moveHint } from '../entities/combat.js';
+import { battleSong } from '../entities/songbook.js';
 import { HEART } from '../config.js';
 
 const STORAGE_KEY = 'bobert-tips-seen';
@@ -33,9 +34,9 @@ const TIPS = [
     text: (k, touch, g) => `Tap ${touch ? 'attack' : k('swing')} ${g.player.moves.length} times for a combo! Knock a monster over, then hit again while it’s down.`,
   },
   {
-    id: 'timing',
+    id: 'battle-song',
     when: (g) => g.player.swingId >= 4,
-    text: (_k, _touch, g) => `Try a different combo! Tap once, wait for “${alternate(g.player).name}”, then tap again.`,
+    text: (_k, _touch, { player: p }) => `Tap once, wait for ♪ ${alternate(p).name}, then finish the combo to play ${battleSong(p.weapon).name}! Each weapon has a tune.`,
   },
   {
     id: 'edit-combo',

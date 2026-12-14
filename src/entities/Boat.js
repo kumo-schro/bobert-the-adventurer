@@ -140,7 +140,7 @@ export class Boat extends Entity {
 
   /** Called by the player each frame while aboard: steer with the camera-relative move direction. */
   drive(dt, game, move, fast) {
-    const speed = fast ? BOAT.fastSpeed : BOAT.speed;
+    const speed = (fast ? BOAT.fastSpeed : BOAT.speed) * (game.seaWays?.speed ?? 1);
     const k = 1 - Math.exp(-2 * dt);
     this.velocity.x += (move.x * speed - this.velocity.x) * k;
     this.velocity.z += (move.z * speed - this.velocity.z) * k;

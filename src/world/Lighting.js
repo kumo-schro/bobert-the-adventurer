@@ -10,6 +10,12 @@ const SUN_RIGHT = new THREE.Vector3(0, 1, 0).cross(SKY.sunDirection).normalize()
 const SUN_UP = SKY.sunDirection.clone().cross(SUN_RIGHT).normalize();
 const _center = new THREE.Vector3();
 const _forward = new THREE.Vector3();
+const _tint = new THREE.Color();
+// Light bouncing off the orchard blossoms, ochre trails, obsidian, ice…
+const BOUNCE = {
+  home: '#abb56b', jungle: '#41bc87', fire: '#ff6e43', tulane: '#d1ac89',
+  spring: '#ff9cbd', summer: '#ffbc59', isle: '#ed8b50', frost: '#73ddff',
+};
 
 /**
  * Soft sky/ground ambient light plus a sun that casts shadows. The shadow area follows the
@@ -35,6 +41,38 @@ export class Lighting extends Entity {
 
   onAdd(game) {
     game.lighting = this;
+  }
+
+  // LivingLand calls this after DayNight sets the lights and Weather applies
+  // the forecast. No new lamps, shadow passes or changes to the sun's bearing.
+  lightLand({ dayNight, weather }, clock) {
+    const { time, daylight } = dayNight;
+    const { kind, region } = weather;
+    const { sun, hemi } = this;
+    const wet = kind === 'rain' || kind === 'lightning';
+    const frost = kind === 'snow';
+    const fire = region === 'fire';
+    const clear = wet ? .22 : frost ? .36 : 1;
+    const evening = time > .27 && time < .8;
+    const low = Math.abs(evening ? time - .555 : Math.min(time, 1 - time));
+    const gold = (1 - THREE.MathUtils.smoothstep(low, .018, .14)) * clear * daylight;
+    // Peach at dawn, apricot at sunset. Keep a cooler fill in the shadows
+    // so the shaded side of a face still reads against a warm hillside.
+    sun.color.lerp(_tint.set(evening ? '#ff9a56' : '#ffb587'), .66 * gold);
+    hemi.color.lerp(_tint.set('#9fbdff'), .46 * gold);
+    if (wet) {
+      sun.color.lerp(_tint.set('#bad6ff'), .46 * daylight);
+      hemi.color.lerp(_tint.set('#acd3f2'), .38 * daylight);
+      hemi.intensity += .15 * daylight;
+    }
+    if (weather.bloodMoon) return;
+    const bounce = BOUNCE[region];
+    if (bounce) hemi.groundColor.lerp(_tint.set(bounce), fire ? .3 : .19 * daylight);
+    // Blue-green light under the aurora, and a slow coal glow in the lava fields.
+    if (frost || fire) {
+      const glow = .5 + .5 * Math.sin(clock * (fire ? .87 : .31));
+      hemi.groundColor.lerp(_tint.set(fire ? '#ff672f' : '#53fbc1'), (.15 + .13 * glow) * (1 - daylight));
+    }
   }
 
   // Shrink the casting area too, so nearby edges stay sharp and faraway trees

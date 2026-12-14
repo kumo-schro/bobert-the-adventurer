@@ -4,6 +4,7 @@
 import { healthText, FORGE, FOOD, BOW, BUFFS, MAGIC, CRYSTALS, DREAM_ABILITIES, ROYAL, COINS } from './config.js';
 import { BAKER, PIP_CRYSTAL, WINSTON, ISLE_SHOPS } from './story.js';
 import { weaponHint, weatherBonus } from './entities/combat.js';
+import { battleSong } from './entities/songbook.js';
 import { text, fill } from './data/db.js';
 
 const U = FORGE.upgrades;
@@ -160,7 +161,9 @@ export function describeWeapon(w, staff, player) {
   if (w.freeze) stats.push(`freezes for ${w.freeze}s`);
   if (w.chain) stats.push('lightning jumps');
   if (weatherBonus(w, player)) stats.push(`⚡ Damage · −${healthText(1)} dry or snow, +${healthText(3)} rain, +${healthText(5)} lightning`);
-  return `<strong>${weaponHint(w, player)}</strong><br>${stats.join(' · ')}${w.ultimate ? `<br>${w.ultimate}` : ''}`;
+  const song = battleSong(w);
+  return `<strong>${weaponHint(w, player)}</strong><br>${stats.join(' · ')}${w.ultimate ? `<br>${w.ultimate}` : ''}
+    <br><strong>♪ ${song.name}</strong> · ${song.hint}`;
 }
 
 /** A weapon as a row of a Shop menu: owned ones can be picked up ("Use"). */

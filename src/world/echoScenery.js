@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SEA } from '../config.js';
+import { CUPS } from './echoCups.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { ReliefMaterial } from '../core/relief/ReliefMaterial.js';
 
@@ -174,6 +175,62 @@ function reef(radius) {
   return mesh;
 }
 
+// Three stepped plinths beside the drum. Skipping both gifts adds wings to
+// the handles. A clean run sets a four-pointed star above the rim.
+function trophyStand(isle, land) {
+  const stand = new THREE.Group();
+  const counter = { x: isle.arenaGate.x + 4.8, z: isle.arenaGate.z + 1.9, halfX: 2.2, halfZ: .72, sound: 'wood' };
+  const y = isle.field.heightAt(counter.x, counter.z);
+  stand.position.set(counter.x - land.position.x, y - land.position.y, counter.z - land.position.z);
+  stand.visible = false;
+  land.add(stand);
+  const shine = new THREE.MeshBasicMaterial();
+  const base = new VoxelBuilder();
+  base.box(0, .14, 0, 4.5, .28, 1.48, INK);
+  base.box(0, .32, 0, 4.36, .08, 1.37, GOLD);
+  const trophies = CUPS.map(({ color }, i) => {
+    const x = (1 - i) * 1.47, h = i === 1 ? 1.54 : 1.22;
+    base.box(x, (h + .15) / 2, 0, 1.32, h - .55, 1.18, WOOD);
+    base.box(x, (h + .15) / 2, 0, .94, h - .55, 1.23, INK);
+    base.box(x, (h + .15) / 2, 0, .29, .29, 1.31, color, DIAMOND);
+    base.box(x, h - .13, 0, 1.44, .14, 1.43, TEAL);
+    base.box(x, h - .03, 0, 1.44, .06, 1.43, GOLD);
+    const bowl = new VoxelBuilder(), handles = new VoxelBuilder(), sparkle = new VoxelBuilder();
+    bowl.box(0, .07, 0, .74, .14, .74, INK);
+    bowl.box(0, .17, 0, .59, .08, .59, GOLD);
+    bowl.box(0, .33, 0, .23, .24, .23, LIGHT);
+    bowl.box(0, .5, 0, .5, .14, .5, '#e58221');
+    bowl.box(0, .64, 0, .72, .14, .72, GOLD);
+    bowl.box(0, .9, 0, .86, .38, .86, GOLD);
+    bowl.box(0, .9, 0, .27, .27, .92, INK, DIAMOND);
+    bowl.box(0, .9, 0, .17, .17, .96, color, DIAMOND);
+    bowl.box(0, 1.15, 0, .96, .12, .96, LIGHT);
+    bowl.box(0, 1.22, 0, .71, .02, .71, '#b66024');
+    for (const s of [-1, 1]) {
+      bowl.box(s * .51, 1.04, 0, .22, .1, .2, GOLD);
+      bowl.box(s * .59, .89, 0, .1, .26, .2, LIGHT);
+      bowl.box(s * .45, .73, 0, .3, .1, .2, GOLD);
+      for (let j = 0; j < 3; j++) {
+        handles.box(s * (.43 + j * .1), 1.04 + j * .15, .24, .23, .52 - j * .07, .14, j % 2 ? LIGHT : color);
+      }
+    }
+    sparkle.box(0, 1.68, 0, .15, .79, .15, LIGHT);
+    sparkle.box(0, 1.68, 0, .72, .15, .15, LIGHT);
+    sparkle.box(0, 1.68, 0, .36, .36, .2, GOLD, DIAMOND);
+    sparkle.box(0, 1.68, 0, .18, .18, .24, IVORY, DIAMOND);
+    const attach = (builder, material) => {
+      const mesh = builder.build({ merge: true, register: false, material });
+      mesh.position.set(x, h, 0);
+      mesh.visible = false;
+      stand.add(mesh);
+      return mesh;
+    };
+    return { cup: attach(bowl), wings: attach(handles), star: attach(sparkle, shine) };
+  });
+  stand.add(base.build({ merge: true, register: false }));
+  return { stand, counter, trophies };
+}
+
 export function echoScenery(isle) {
   const { x, z, radius } = isle.arena;
   const land = new THREE.Group();
@@ -196,5 +253,5 @@ export function echoScenery(isle) {
     floats.position.y = SEA.level + Math.sin(elapsed * 0.8) * 0.06; // match Water.update
   }
   update(0, 0);
-  return { land, sea, posts, drum, update };
+  return { land, sea, posts, drum, update, ...trophyStand(isle, land) };
 }

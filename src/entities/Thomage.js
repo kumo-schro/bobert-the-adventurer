@@ -52,8 +52,10 @@ class StarBolt extends Entity {
 
 /** A glowing rune on the ground: it fills up, then erupts. */
 class RuneCircle extends Entity {
-  constructor(at, damage, radius, warning) {
+  constructor(at, damage, radius, warning, caster, trail) {
     super();
+    this.caster = caster;
+    this.trail = trail;
     this.damage = damage;
     this.timer = this.warning = warning;
     this.radius = radius;
@@ -67,9 +69,11 @@ class RuneCircle extends Entity {
     this.ring.position.y = 0.08;
     this.fill.position.y = 0.06;
     this.ring.material.opacity = 0.85;
+    if (this.trail) this.ring.material.color.set('#ffb34e');
   }
 
   onRemove() {
+    if (this.caster?.lastRune === this) this.caster.lastRune = null;
     for (const mesh of [this.ring, this.fill]) {
       mesh.geometry.dispose();
       mesh.material.dispose();
@@ -78,6 +82,8 @@ class RuneCircle extends Entity {
 
   update(dt, game) {
     if (game.isUiOpen()) return;
+    const mage = this.caster;
+    if (mage && (!mage.awake || mage.health <= 0 || game.player.dead || (this.trail && mage.state === 'tired'))) return game.remove(this);
     this.timer -= dt;
     const t = 1 - Math.max(0, this.timer) / this.warning;
     this.fill.scale.setScalar(Math.max(0.01, t));
@@ -89,6 +95,14 @@ class RuneCircle extends Entity {
     const p = player.object3d.position;
     if (!player.dead && Math.hypot(p.x - pos.x, p.z - pos.z) < this.radius + 0.3 && Math.abs(p.y - pos.y) < 1.6) {
       player.takeDamage(game, this.damage, pos.x, pos.z);
+    }
+    if (this.trail && mage) {
+      const at = mage.object3d.position;
+      if (Math.hypot(at.x - pos.x, at.z - pos.z) <= this.radius + mage.radius) {
+        mage.interrupt();
+        game.floatText?.(at.clone().setY(at.y + 2), 'Caught in his own spell!', 'perfect');
+        game.sound?.play('dash');
+      }
     }
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
@@ -178,6 +192,8 @@ export class Thomage extends Monster {
     this.awake = false;
     this.state = 'float';
     this.spells = 0;
+    this.footprints = null;
+    this.lastRune = null;
     this.spot.set(this.arena.x, this.ground + S.hover, this.arena.z);
     this.velocity.set(0, 0, 0);
   }
@@ -192,7 +208,9 @@ export class Thomage extends Monster {
   }
 
   get battleHint() {
+    if (this.state === 'cast' && this.footprints) return 'Lead your trail under him!';
     if (this.state === 'cast') return this.spell === 'bolts' ? 'Star fan! Roll through' : 'Runes! Leave the circles';
+    if (this.lastRune?.timer > 0) return 'Run clear of the golden trail!';
     return this.state === 'descend' ? 'He’s landing! Get close' : (this.knowsWeakness && 'Use arrows or wait for him to land');
   }
 
@@ -202,6 +220,7 @@ export class Thomage extends Monster {
   }
 
   interrupt() {
+    this.footprints = null;
     this.orb.material.emissiveIntensity = 0.6;
     this.orb.scale.setScalar(1);
     this.state = 'tired';
@@ -251,12 +270,21 @@ export class Thomage extends Monster {
         } else {
           this.state = 'cast';
           this.spell = (this.spells % 2 === 0) !== this.angry ? 'bolts' : 'runes';
-          this.timer = this.castTime = attackTime(S.castWindup) / speed;
+          this.footprints = this.spell === 'runes' && this.angry ? [] : null;
+          this.timer = this.castTime = this.footprints ? attackTime(S.traceWindup) : attackTime(S.castWindup) / speed;
         }
       }
     } else if (this.state === 'cast') {
       // The staff glows brighter and brighter, then the spell goes off.
-      this.castGlow(1 - this.timer / this.castTime);
+      const progress = THREE.MathUtils.clamp(1 - this.timer / Math.max(Number.EPSILON, this.castTime), 0, 1);
+      this.castGlow(progress);
+      // In the nightmare's second half he copies the route Bobert chose.
+      // Sample during the warning, never after it, and leave visible tracks.
+      if (this.footprints && this.footprints.length <= progress * S.angryRunes) {
+        const spot = p.clone().setY(this.ground);
+        this.footprints.push(spot);
+        game.particles?.burst(spot, { colors: ['#ffb34e', '#ff8fe0'], count: 12, life: this.castTime, speed: 1, size: .14, gravity: -2 });
+      }
       if (game.elapsed % 0.08 < dt) {
         game.particles?.burst(this.orb.getWorldPosition(new THREE.Vector3()), { count: 2, colors: ['#ff8fe0', '#ffffff'], speed: 2, size: 0.1, life: 0.3 });
       }
@@ -268,6 +296,10 @@ export class Thomage extends Monster {
         this.orb.scale.setScalar(1);
         this.state = 'float';
         this.timer = attackTime(this.angry ? S.angrySpellCooldown : S.spellCooldown);
+        if (this.footprints) {
+          this.timer = Math.max(this.timer, attackTime(S.runeWarning + S.traceDelay * (this.footprints.length - 1)));
+          this.footprints = null;
+        }
       }
     } else if (this.state === 'descend') {
       this.spot.y = this.ground + 0.2;
@@ -318,7 +350,18 @@ export class Thomage extends Monster {
   }
 
   /** Rune circles around you (one right under your feet): get out before they erupt! */
-  castRunes(game, warning = attackTime(this.stats.runeWarning), random = Math.random) {
+  castRunes(game, warning = attackTime(this.stats.runeWarning), random = Math.random, delay = attackTime(this.stats.traceDelay)) {
+    // The model studio samples these effects without updating a live caster.
+    const caster = game.remove ? this : null;
+    if (this.footprints) {
+      this.footprints.forEach((at, index) => {
+        if (Math.hypot(at.x - this.arena.x, at.z - this.arena.z) <= 13) {
+          this.lastRune = this.summon(game, new RuneCircle(at, this.damage, this.stats.runeRadius, warning + index * delay, caster, true));
+        }
+      });
+      game.sound?.play('magic');
+      return;
+    }
     const p = game.player.object3d.position;
     const spots = [[0, 0]];
     const count = this.angry ? this.stats.angryRunes : this.stats.runes;
@@ -329,7 +372,7 @@ export class Thomage extends Monster {
     for (const [dx, dz] of spots) {
       const at = new THREE.Vector3(p.x + dx, this.ground, p.z + dz);
       if (Math.hypot(at.x - this.arena.x, at.z - this.arena.z) > 13) continue; // only on the island
-      this.summon(game, new RuneCircle(at, this.damage, this.stats.runeRadius, warning));
+      this.summon(game, new RuneCircle(at, this.damage, this.stats.runeRadius, warning, caster, false));
     }
     game.sound?.play('magic');
   }

@@ -297,6 +297,24 @@ export class Monster extends Entity {
     return this.opening;
   }
 
+  // Spiders, panthers and guards take turns. The hunter without a clear shot
+  // circles away from the attack line instead of piling onto its partner.
+  flank(to) {
+    if (this.boss || this.specialCooldown > 0 || to.dist > this.stats.specialRange || this.stats.flankRange <= 0) return false;
+    const pos = this.object3d.position;
+    const reach = this.stats.flankRange ** 2;
+    for (const other of this.game.monsters) {
+      if (!other.special || other.species !== this.species || other.object3d.position.distanceToSquared(pos) > reach) continue;
+      const { x, z } = other.special.dir;
+      const side = Math.sign(x * to.z - z * to.x) || 1;
+      this.moving = this.stats.speed;
+      this.velocity.x = side * to.z * this.moving;
+      this.velocity.z = -side * to.x * this.moving;
+      return true;
+    }
+    return false;
+  }
+
   /** Call during think() when a special move can replace pursuit. Aim once, never track. */
   tryMove(toPlayer, move) {
     const p = this.game.player;
@@ -459,8 +477,9 @@ export class Monster extends Entity {
       else {
         player.swordHit?.(game, this);
         const extra = (player.useSmite?.(game, this) ?? 0) + (player.sneakBonus?.(game, this, strike.damage) ?? 0); // a paladin's Divine Smite, a rogue's Sneak Attack
+        const before = this.health;
         this.hit(game, toPlayer, strike.damage + extra, strike);
-        player.weaponStruck?.(game, this); // what the weapon does besides damage: fire, ice, lightning
+        if (this.health < before) player.weaponStruck?.(game, this); // what the weapon does besides damage: fire, ice, lightning
         if (this.health <= 0) return;
       }
     }

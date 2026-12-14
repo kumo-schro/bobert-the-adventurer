@@ -333,7 +333,7 @@ export class Panther extends Monster {
 
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, this.stats.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, this.pounce)) return;
+    if (chasing && (this.flank(toPlayer) || this.tryMove(toPlayer, this.pounce))) return;
     const speed = chasing ? this.stats.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;
@@ -447,8 +447,12 @@ export class Vine extends Monster {
     }
   }
 
+  get opportunity() {
+    return this.tangled && this.rest > 0 ? 'Tangled! Hit the flower!' : super.opportunity;
+  }
+
   get battleHint() {
-    return this.slams.length ? 'Thorns! Keep moving' : (this.knowsWeakness && 'Try fire or slashes');
+    return this.slams.length ? 'Overlap the marks, then dodge to tangle!' : (this.knowsWeakness && 'Try fire or slashes');
   }
 
   // Reuse one rig for each simultaneous slam. The old arms each left a
@@ -474,6 +478,7 @@ export class Vine extends Monster {
     for (const s of this.slams) this.putAway(s);
     this.slams.length = 0;
     this.volley = 0;
+    this.previousThorn = null;
     this.slamTimer = attackTime(VINE.slamEvery);
   }
 
@@ -481,11 +486,13 @@ export class Vine extends Monster {
 
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0; // rooted
+    this.tangled = false;
     const awake = this.chasing(toPlayer, VINE.notice, !game.player.swimming);
     this.slamTimer -= dt;
     if (this.volley >= VINE.slams) {
       if (this.slams.length) return;
       this.volley = 0;
+      this.previousThorn = null;
       if (this.enraged && awake && this.tryMove(toPlayer, this.signatureMove)) return;
       this.rest = attackTime(VINE.volleyRest);
       return;
@@ -507,6 +514,11 @@ export class Vine extends Monster {
     if (this.health <= 0 || game.isUiOpen()) return;
     const pos = this.object3d.position;
     const player = game.player;
+    if (!this.slams.length) return;
+    if (player.dead || player.boat || player.swimming || this.outsideArena) {
+      this.interrupt();
+      return;
+    }
     for (const s of [...this.slams]) {
       s.timer -= dt;
       const lx = s.x - pos.x;
@@ -517,12 +529,27 @@ export class Vine extends Monster {
       s.arm.root.position.set(lx - Math.sin(side) * 2.5, ground - pos.y, lz - Math.cos(side) * 2.5);
       s.arm.root.rotation.y = side;
       const up = s.timer > 0;
-      s.arm.joints.forEach((j, i) => (j.rotation.x = i === 0 ? (up ? -0.2 : 1.25) : up ? -0.05 : 0.12));
+      const swing = THREE.MathUtils.smoothstep(-s.timer, -.24, 0);
+      s.arm.joints.forEach((j, i) => (j.rotation.x = i === 0 ? -.2 + swing * 1.45 : -.05 + swing * .17));
+      s.warning.visible = up;
       if (!up && !s.landed) {
         s.landed = true;
         game.particles?.burst(new THREE.Vector3(s.x, ground + 0.3, s.z), { count: 30, colors: ['#5a4632', '#2e7d32', '#ffffff'], speed: 6, size: 0.2 });
         const p = player.object3d.position;
-        if (!player.dead && !player.swimming && Math.hypot(p.x - s.x, p.z - s.z) < s.radius) player.takeDamage(game, this.power, pos.x, pos.z);
+        // A second thorn in the same patch knots the two vines. It only
+        // works when both strikes missed, so standing still won't solve it.
+        const avoided = Math.hypot(p.x - s.x, p.z - s.z) >= s.radius || player.takeDamage(game, this.power, pos.x, pos.z) === 'dodged';
+        const last = this.previousThorn;
+        if (avoided && last && Math.hypot(last.x - s.x, last.z - s.z) < last.radius + s.radius) {
+          this.interrupt();
+          this.tangled = true;
+          this.rest = attackTime(VINE.tangleRest);
+          game.cameraRig?.shake(.18);
+          game.sound?.play('wood', { pitch: .6 });
+          game.floatText?.(pos.clone().setY(pos.y + 5), 'Tangled!', 'perfect');
+          return;
+        }
+        this.previousThorn = avoided ? s : null;
       }
       if (s.timer < -0.5) {
         this.putAway(s);
@@ -536,6 +563,10 @@ export class Vine extends Monster {
     const pos = this.object3d.position;
     const turn = Math.atan2(p.x - pos.x, p.z - pos.z) - this.head.rotation.y;
     this.head.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-2 * dt));
+    const wilt = this.tangled && this.rest > 0 ? 1 : 0;
+    const ease = 1 - Math.exp(-7 * dt);
+    this.head.rotation.x += (1.15 * wilt - this.head.rotation.x) * ease;
+    this.head.position.y += (5 - 1.5 * wilt - this.head.position.y) * ease;
     for (const arm of this.idleArms) {
       arm.joints.forEach((j, i) => (j.rotation.x = 0.35 + Math.sin(game.elapsed * 1.8 + arm.phase + i * 0.7) * 0.25));
     }

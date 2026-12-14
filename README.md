@@ -15,9 +15,9 @@ npm run check    # build + tests + a check of the production build (run before d
 The default **Laptop** layout works entirely from the keyboard. Open **Pause → Controls** to adjust the trackpad sensitivity, change keys or switch to **Classic**. Players with saved custom keys keep them in Classic. Each layout remembers its own settings.
 
 - Walk or swim with **WASD** or the arrow keys. Jump with **Space**. Tap **Shift** to roll, or hold it to run. Hold run on the blue ice in Frostreach to skate.
-- Press **H** or **Enter**, or tap the trackpad, to attack. Tap again to chain moves. For a different second move, pause after the first tap until the gold cue appears. Try both at the windmill on the way from the merchant to the mountain cave.
+- Press **H** or **Enter**, or tap the trackpad, to attack. Tap again to chain moves. For a different second move, pause after the first tap until the gold cue appears. Try both at the windmill on the way from the merchant to the mountain cave. In a fight, tap on gold and follow the mint cues to finish a **battle song**. Check your bag for the tune each piece of gear plays.
 - Hold **J** to block. Shoot the bow with **K**, holding to charge the power bow. **L** uses Star Burst once you have a conduit. **F** eats food. **B** opens the bag and shows your weapon’s moves.
-- Press **V** to lock onto a foe or release it. **X** switches targets. Move sideways to circle, or tap **Shift** without moving to dodge backward. Press **1** or **2** to cycle through owned gear. Classic uses the bracket keys.
+- Press **V** to lock onto a foe or release it. **X** switches targets. Move sideways to circle, or tap **Shift** without moving to dodge backward. Defeat a locked foe and the camera can pick up another attacker. Press **1** or **2** to cycle through owned gear. Classic uses the bracket keys.
 - Hits and perfect dodges charge **U**. The warrior knocks enemies back with Earthbreaker, the mage freezes a group with Winter Star and the monk heals and shields Bobert with Lotus Guard.
 - **T** or **I** talks, opens and uses things. **Tab** opens the list of quests. Select a job to follow its arrow. **M** opens the map. **Esc** pauses and lets you change controls, graphics, sound and music. **P** opens the outfit preview. **O** toggles sound and **/** opens suggestions.
 - Use **Q/E** to turn, **R/G** to tilt, **C** to center and **−/=** to zoom. You can also drag with one finger while holding the trackpad down. On a touch screen, drag the world to look around, pinch to zoom and tap with two fingers to center the view behind Bobert. You can keep one thumb on the stick while you look around.
@@ -28,17 +28,23 @@ The default **Laptop** layout works entirely from the keyboard. Open **Pause →
 
 Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait to learn how to dodge, which attacks work and what your current gear can do. A star marks a victory. Pick a question mark for a clue about where to look next.
 
-**Beyond Crestview.** After helping the merchant, follow the colored flags to four friends. Look for Pip by the dock, Jonah at the cabbage patch, Elda near the rainbow stones and Julian on the Willowby lane. Check on the copper flower when it rains. On other islands, watch for a trail of starlight and check the map for a local clue. Catch a star at the top of its arc with **T** or tap its prompt.
+**Beyond Crestview.** After helping the merchant, follow the colored flags to four friends. Look for Pip by the dock, Jonah at the cabbage patch, Elda near the rainbow stones and Julian on the Willowby lane. Listen to Pip’s glass, guide the Minnow through the tide gates, bounce a slime off a fence and get the waterwheel turning. Check on the copper flower when it rains. Jump beside a pinwheel to fly the fish kites. On other islands, watch for a trail of starlight and check the map for a local clue. Catch a star at the top of its arc with **T** or tap its prompt.
+
+**The fourth beat.** Watch the prince’s hands in the opening. Open **M → Fourth beat** to follow one clue at a time. If a carving asks for a move you haven’t learned, come back later. Watch the stars to play with the sound off.
+
+**Reef songs.** Follow the dotted currents on the map. Swim or sail between pairs of coral pipes to play the route, then try it backwards. Look south of the dock on a rainy day or at night for a ghost ship.
 
 **Crestview Inn** has a purple roof by the village well. Press **T** to go inside. Rest until morning or dusk, tap a trophy to hear it play or check an empty spot for a clue. You can put a favorite on the stand outside. Resting keeps your last save crystal as your return point.
 
-**After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. Then skate through the glowing arches to free the northern lights. A songbird by the well in Crestview starts a separate hunt across the islands.
+**After Tulane**, free Winston, visit Bloomwake and Sunspire, then sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. Then skate through the glowing arches to free the northern lights. A songbird by the well in Crestview starts a separate hunt across the islands.
 
 **Dungeon keys and quest gear.** Eight quests now give equipment. If you already have the reward, you earn double coins. Each of Ida’s dungeon contracts includes a hunt for three key fragments. The quest arrow points to the next piece.
 
 **Blood Moon.** Nights 8, 9 and 10 of each ten-day cycle bring a red sky and tougher monsters outdoors. Rest until morning to skip the rest of that night.
 
 **Rematch a boss** at the Echo Arena, west of the beach road. Any Amberfall crystal can take you there. Press **T** at the drum and choose a rival you’ve beaten. Try for a personal best with each path or a star for winning without taking a hit. Leave the ring to stop. Saving during practice puts you back at the drum with your original supplies.
+
+**Echo Encore.** After rescuing Ward, come back to the drum for the Bloom, Blaze and Frost Cups. Carry your health through three fights. Take a gift after a win or skip both gifts to earn wings. A run without a hit adds a star to your trophy.
 
 ## Performance
 
@@ -80,6 +86,8 @@ Open [Review](http://localhost:5173/editor.html#/review) in the local editor or 
 
 **Local debug menu.** Press the key above Tab (backtick) while running `npm run dev`. Search the same practice scenes as the editor and press Enter to launch the first match with your current class. The cheats below the list affect the current run. For a local story checkpoint with saving enabled, open a URL such as `http://localhost:5173/?checkpoint=charibdis`. Production keeps the debug menu, direct checkpoint jumps and console game access disabled.
 
+**Try the new scenes locally.** Start at [Pip’s camp](http://localhost:5173/?practice=camp-pip), [the ghost ship](http://localhost:5173/?practice=moonwake), [the split log](http://localhost:5173/?practice=verse-wood) or [the jungle flower](http://localhost:5173/?practice=verse-vine). Jump ahead to the [wind mosaic](http://localhost:5173/?practice=yore-leaf), [ice keys](http://localhost:5173/?practice=yore-ice) or [Echo Encore](http://localhost:5173/?practice=encore). Practice leaves your saves alone.
+
 **Classes** change the moves you start with and who runs the forge. Each adventure remembers the class you picked.
 
 - **Warriors** start with 6 health. Chain close attacks, block with a shield and learn to use a bow. Visit the Blacksmith for weapons and armor.
@@ -96,7 +104,7 @@ Open [Review](http://localhost:5173/editor.html#/review) in the local editor or 
 
 **Ultimate weapon.** Defeat The Hush in Frostreach and return to Tavi in Starhaven. Open the bag to equip the Aurora gear. Three quick taps unfurl the owl’s wings and unleash a different finisher for each class. The blade sweeps around you, the staff sends out five piercing rays and the gauntlets launch a freezing comet. Old adventures that finished Tavi’s quest already have all three.
 
-To reforge the Aurora, collect 12 sparks of Yore and defeat four empowered guardians at the Echo Arena. Each first victory pays 2,500 gold. Buy Starsteel for 10,000 gold from Master Cinder. If you spend some of the money, repeat a trial for 1,000 gold.
+To reforge the Aurora, water the vines on Bloomwake, aim the beacons on Sunspire, steer a leaf on Amberfall and echo the ice keys on Frostreach. Each puzzle wakes three sparks of Yore. Then defeat four empowered guardians at the Echo Arena. Each first victory pays 2,500 gold. Buy Starsteel for 10,000 gold from Master Cinder. If you spend some of the money, repeat a trial for 1,000 gold.
 
 For a local practice run, try the [blade](http://localhost:5173/?checkpoint=aurora&class=warrior), [staff](http://localhost:5173/?checkpoint=aurora&class=mage) or [gauntlets](http://localhost:5173/?checkpoint=aurora&class=monk) at the windmill. The [Weapons database](http://localhost:5173/editor.html#/weapons) has shortcuts to all three forms.
 
@@ -114,9 +122,9 @@ The masters teach every class to hold attack for a spin, attack in mid-air for a
 
 **🎵 Music:** an orchestral soundtrack, written as LilyPond scores in `music/scores/` and rendered to seamless loops in `public/music/` (how to build and write it: [music/README.md](music/README.md)). `src/core/Music.js` picks the track for where you are and crossfades: the title, Tulane, Crestview by day, any island at night, the wilds, the sea, caves, underwater, the jungle, the fire island, the dream, Amberfall, Frostreach, boss fights and the King. Turn it on or off in the pause menu.
 
-**🏰 The story:** the game opens on a title screen (Continue, New adventure, Load). A new adventure starts with an intro in Tulane Kingdom: Bobert is banished after a juggling accident and marched to Crestview Village (Esc skips it). Once Bobert brings the Star of Tulane up from the Deep (the merchant's last quest), Tulane's herald comes for him, and the last boss, King Stuart, waits on his throne. See `story.md`.
+**🏰 The story:** the game opens on a title screen (Continue, New adventure, Load). A new adventure starts with an intro in Tulane Kingdom: Bobert is banished after a juggling accident and marched to Crestview Village (Esc skips it). Once Bobert brings the Star of Tulane up from the Deep (the merchant's last quest), Tulane's herald comes for him, and King Stuart waits on his throne. The four seasons and the mystery of the Aurora lie beyond his court. See `story.md`.
 
-**💎 Save points:** there's a glowing save crystal on every island. Walk up to one and it saves straight away, under the name of the adventure you're playing (the first time, it asks for a name).
+**💎 Save points.** Touch a glowing crystal on foot to save your adventure. The first one asks for a name. If you fall, you wake at the last stone with full health. Return the tower crystal to Captain Finn to unlock free travel. Press **T** by a stone to revisit another one. The destination becomes your new recovery point and your manual save stays intact.
 
 **💾 Saved games:** press **Esc** and pick **Save & load**, type a name and press Save. Saves stay in this browser. Load or delete them from the same menu. Older saves still work. The field guide can recover victories from cleared rooms and completed quests. Later discoveries and arena times are saved with the adventure.
 

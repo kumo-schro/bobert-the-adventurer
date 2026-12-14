@@ -13,109 +13,48 @@ import { createCharacter, part } from '../models/character.js';
 import { LOOKS } from '../models/people.js';
 import { createMysteryCrystal, createKey } from '../models/gear.js';
 import { RAINBOW } from '../world/StoneCircle.js';
-import { createRng } from '../utils/random.js';
-import { SEED, PLACES, JACKSON, SKY_STRIKE, VELIZAR, THOMAGE, DEEP } from '../config.js';
+import { campPuzzle } from '../world/CampPuzzles.js';
+import { PLACES, JACKSON, SKY_STRIKE, VELIZAR, THOMAGE, DEEP } from '../config.js';
 import { SIDE_QUESTS } from '../story.js';
 
-/**
- * Find things scattered around the island (gems on the grass, seashells on the beach).
- * The quest arrow points at the nearest one.
- */
+// Keep the original quest ids for the giver chains, class rewards and saves.
 export class FindGemsQuest extends Quest {
-  constructor(game, {
-    count = 6,
-    id = 'gems',
-    story = SIDE_QUESTS.gems,
-    reward = 25,
-    where = 'grass',
-    itemName = 'gem',
-    model = null,
-    colors = ['#3fd0ff', '#ff5ec4', '#ffd23f', '#7dff6b', '#ff8a3d', '#b46bff'],
-    ...rest
-  } = {}) {
+  constructor(game, { id = 'gems', story = SIDE_QUESTS.gems, reward = 25, ...rest } = {}) {
     super(game, { id, title: story.title, text: story.text, reward, ...rest });
-    this.count = count;
-    this.where = where;
-    this.itemName = itemName;
-    this.model = model;
-    this.colors = colors;
-    this.gems = [];
-  }
-
-  /** Follow the local landscape. Shells trace a coastal arc around the dock. */
-  randomSpot(rng) {
-    const { game } = this;
-    const camp = this.giver.camp;
-    if (this.where === 'beach') {
-      const a = Math.atan2(camp.z, camp.x) + rng.range(-.52, .52);
-      const edge = game.terrain.edgeRadius(Math.cos(a), Math.sin(a));
-      const d = edge - 3;
-      return { x: Math.cos(a) * d, z: Math.sin(a) * d };
-    }
-    const a = rng.range(0, Math.PI * 2);
-    const r = rng.range(9, 65);
-    return { x: camp.x + r * Math.cos(a), z: camp.z + r * Math.sin(a) };
-  }
-
-  spotIsGood(x, z) {
-    const { game } = this;
-    if (this.where === 'beach') {
-      if (!game.terrain.isInside(x, z, 0.3) || game.terrain.isGrass(x, z) || game.dock?.isInside(x, z, -3)) return false;
-    } else if (Math.hypot(x, z) < 30 || !game.terrain.isGrass(x, z, 3) || game.isReserved(x, z, 2)) {
-      return false;
-    }
-    if (game.colliders.some((c) => !c.moving && c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 1.5)) return false;
-    return !this.gems.some((g) => Math.hypot(g.object3d.position.x - x, g.object3d.position.z - z) < 18);
   }
 
   onStart() {
-    const { game } = this;
-    const rng = createRng(SEED + 21 + this.id.length);
-    for (let attempt = 0; attempt < 800 && this.gems.length < this.count; attempt++) {
-      const { x, z } = this.randomSpot(rng);
-      if (!this.spotIsGood(x, z)) continue;
-      const color = this.colors[this.gems.length % this.colors.length];
-      const gem = game.add(new Collectible({ x, z }, { color, model: this.model?.(color) }));
-      gem.onCollect = () => this.collected(gem);
-      this.gems.push(gem);
-    }
-    this.count = this.gems.length; // in case fewer spots were free than asked for
-    this.found = 0;
-    this.allGems = [...this.gems];
-    this.updateObjective();
+    this.puzzle = campPuzzle(this);
+    this.puzzle.guide();
   }
 
-  /** Saved games remember which ones you've found (they're always in the same spots). */
+  update(dt, game) {
+    if (this.stage === 'active') this.puzzle.play(dt, game);
+  }
+
   saveProgress() {
-    return this.allGems.flatMap((g, i) => (this.gems.includes(g) ? [] : [i]));
+    return this.puzzle.save();
   }
 
-  loadProgress(found) {
-    for (const i of found) this.game.remove(this.allGems[i]);
-    this.gems = this.allGems.filter((_, i) => !found.includes(i));
-    this.found = this.count - this.gems.length;
-    this.updateObjective();
+  loadProgress(progress) {
+    this.puzzle.restore(progress);
   }
 
-  collected(gem) {
-    this.gems = this.gems.filter((g) => g !== gem);
-    this.found++;
-    if (this.gems.length === 0) this.readyToTurnIn(`You found all the ${this.itemName}s!`);
-    else {
-      this.game.questLog.toast(`Found a ${this.itemName}! (${this.found}/${this.count})`);
-      this.updateObjective();
-    }
+  // Loading skips onStart for both turn-in and completed quests. Restore the
+  // finished scenery quietly, without replaying the last action or its reward.
+  showFinished() {
+    if (this.puzzle) return;
+    this.puzzle = campPuzzle(this);
+    this.puzzle.restore({ step: this.puzzle.order.length });
   }
 
-  nearestGem() {
-    const p = this.game.player.object3d.position;
-    let best = null;
-    for (const g of this.gems) if (!best || g.object3d.position.distanceTo(p) < best.object3d.position.distanceTo(p)) best = g;
-    return best;
+  readyToTurnIn(toast) {
+    this.showFinished();
+    super.readyToTurnIn(toast);
   }
 
-  updateObjective() {
-    this.setObjective(`Find the ${this.itemName}s (${this.found}/${this.count})`, () => this.nearestGem());
+  onFinish() {
+    this.showFinished();
   }
 }
 
@@ -207,6 +146,7 @@ export class CrystalQuest extends Quest {
 
   onFinish() {
     const { game } = this;
+    if (!game.player.hasCrystal) game.questLog.toast('Fast travel! Use a save crystal to revisit places you know.', { icon: '💎', seconds: 6 });
     game.player.hasCrystal = true;
     // Pip (the crystal collector) knows where it goes. After he's seen it, it's off to the trapdoor.
     if (this.pip && !this.pip.crystalShown) {

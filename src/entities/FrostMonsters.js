@@ -128,6 +128,7 @@ export class TheHush extends FrostMonster {
     super(spot, { stats: monsterStats('theHush'), radius: 1.65, barHeight: 7, colors: ['#60ffdf', '#779bff', '#ff9af7', '#ffffff'] });
     this.boss = 'The Hush';
     this.model = hush(this.body);
+    this.answers = 0;
     this.patternStage = 0;
     this.beat = 0;
   }
@@ -150,7 +151,19 @@ export class TheHush extends FrostMonster {
   }
 
   get battleHint() {
-    return 'Hit when the owl bows';
+    return this.answers ? 'Hit when the owl bows' : 'Stand on the star for the last note!';
+  }
+
+  // The owl steals the tune on arrival. Three replies release the score.
+  get scoreVolume() {
+    return .16 + .84 * Math.min(1, this.answers / patterns.length);
+  }
+
+  answerSong() {
+    this.answers++;
+    const words = this.answers === patterns.length ? 'Music restored!' : 'Long bow!';
+    const at = this.game.player.object3d.position.clone();
+    this.game.floatText?.(at.setY(at.y + 2), words, 'perfect');
   }
 
   get attackPattern() { return patterns[this.stage - 1]; }
@@ -181,9 +194,11 @@ export class TheHush extends FrostMonster {
   }
 
   finishMove(completed = true) {
-    const finale = this.special && completed && this.patternStage === 3;
+    const move = this.special;
     super.finishMove(completed);
-    if (finale) this.rest = attackTime(this.stats.finalRest);
+    if (!move || !completed) return;
+    if (this.patternStage === 3) this.rest = attackTime(this.stats.finalRest);
+    if (move.answered) this.rest += attackTime(this.stats.songRest);
   }
 
   animate(dt, game) {

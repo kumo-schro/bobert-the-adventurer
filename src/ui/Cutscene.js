@@ -4,6 +4,7 @@ import { createCharacter, poseWalk } from '../models/character.js';
 import { createSword } from '../models/gear.js';
 import { part } from '../models/character.js';
 import { LOOKS } from '../models/people.js';
+import { AURORA_BEATS, AURORA_PITCHES } from '../entities/songbook.js';
 import { INTRO, ENDING, JUGGLING } from '../story.js';
 
 const SEEN_KEY = 'bobert-intro-seen';
@@ -173,6 +174,7 @@ export class Intro extends Cutscene {
     this.queued = false;
     this.begin();
     this.phase = 'court';
+    this.claps = 0;
     this.t = 0;
     const p = tulane.jugglerSpot;
     game.teleport(p.x, p.z, { facing: 0 }); // facing the king on his throne
@@ -216,6 +218,21 @@ export class Intro extends Cutscene {
     this.aim(game, new THREE.Vector3(p.x - 9, 4.5, p.z + 3), new THREE.Vector3(p.x, 1.6, p.z + 5));
     const head = new THREE.Vector3(tulane.princeSpot.x, 1.8, tulane.princeSpot.z);
     if (t < 4) {
+      // An unfinished call. There should be one more clap just as the
+      // last throw goes astray. His hands stay apart instead.
+      const { armL, armR } = this.prince;
+      const bar = (t - 1.9) / 1.6;
+      const ready = THREE.MathUtils.smoothstep(t, 1.2, 1.75);
+      const distance = Math.min(...AURORA_BEATS.slice(0, 3).map(b => Math.abs(bar - b)));
+      const clap = 1 - THREE.MathUtils.smoothstep(distance, 0, .105);
+      const angle = ready * (.76 * clap - .15);
+      armL.rotation.set(-1.5 * ready, 0, -angle);
+      armR.rotation.set(-1.5 * ready, 0, angle);
+      if (this.claps < 3 && bar >= AURORA_BEATS[this.claps]) {
+        game.sound.play('note', { pitch: AURORA_PITCHES[this.claps++], volume: .95 });
+        const hands = this.prince.handL.getWorldPosition(new THREE.Vector3());
+        game.particles.burst(hands, { count: 8, speed: 1.9, life: .38, gravity: -2, colors: ['#ffd95d', '#fff5ac'] });
+      }
       // Three swords spinning through the air over Bobert's head; arms up.
       this.swords.forEach((s, i) => {
         if (i === 0 && t > 3.5) {

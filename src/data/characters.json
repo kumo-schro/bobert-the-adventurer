@@ -96,11 +96,11 @@
     "notes": "Only there when you play a monk."
   },
   "Pip": {
-    "role": "A kid who loses things and collects crystals; later runs the crystal shop",
+    "role": "A kid who makes music from sea glass and later runs the crystal shop",
     "place": "Sea glass camp north of the dock, then Crestview plaza",
     "look": "kid",
     "personality": "Excitable, talks in bursts, says \"Oh no, oh no!\" and \"Guess what?\" Loves crystals and shiny things, and gets a bit carried away with them. Uses CAPS for excitement.",
-    "backstory": "Pip is a village kid who collects shiny things: gems, seashells and, most of all, crystals. He knows the grown-ups' rumours about Old Man Keegan under the trapdoor. Once he sees the mystery crystal he opens his own crystal shop at a stall on the plaza.",
+    "backstory": "Pip is a village kid who collects shiny things: gems, seashells and, most of all, crystals. He sails his toy Minnow on the tide pools and plays a tune the prince used to hum. He knows the grown-ups' rumours about Old Man Keegan under the trapdoor. Once he sees the mystery crystal he opens his own crystal shop at a stall on the plaza.",
     "notes": ""
   },
   "Jonah": {
@@ -108,7 +108,7 @@
     "place": "Cabbage patch by the slime meadow",
     "look": "farmer",
     "personality": "Friendly country farmer: \"Howdy!\", drops his g's (\"squishin'\", \"somethin'\"), calls Bobert \"partner\". Easygoing and grateful.",
-    "backstory": "Jonah grows cabbages by the slime meadow. Blue slimes keep squishing his crops and flattened his fence, and the wind blew his red fence planks over the fields.",
+    "backstory": "Jonah grows cabbages by the slime meadow. Blue slimes keep squishing his crops and flattened his fence. He’s rigged the boards to spring upright and bounce the slimes away.",
     "notes": ""
   },
   "Elda": {
@@ -124,7 +124,7 @@
     "place": "Blue spring on the Willowby lane",
     "look": "villager",
     "personality": "Cheerful and helpful, starts with \"Lovely day!\". Slips game tips into chat (camera keys, Tab for quests).",
-    "backstory": "Julian looks after the old well in the village, whose blue stones glow a little like the well water. He likes walks and passes on news, like an old sailor looking for a brave swimmer.",
+    "backstory": "Julian looks after the old well in the village, whose blue stones glow a little like the well water. The spring turns a little wheel that fills the well. He likes walks and passes on news, like an old sailor looking for a brave swimmer.",
     "notes": ""
   },
   "Ollie": {
@@ -180,7 +180,7 @@
     "place": "Crestview Village",
     "look": "ward",
     "personality": "Big, friendly and practical. Gives warnings in a matter-of-fact way.",
-    "backstory": "Ward has a big beard and a green wool hat and chops the wood for every fireplace in Crestview. He has heard big spiders skittering in the mountain cave. A black blade he found in a split log has begun to move his hand.",
+    "backstory": "Ward has a big beard and a green wool hat and chops the wood for every fireplace in Crestview. He has heard big spiders skittering in the mountain cave. He was delivering wood at the castle on the night of the accident. He gave the guards his silver axe to bring Bobert safely to Crestview. A black blade he found in a split log has begun to move his hand.",
     "notes": ""
   },
   "Mabel": {

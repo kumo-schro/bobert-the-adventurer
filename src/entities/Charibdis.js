@@ -11,6 +11,11 @@ const TEAL = '#1f6f78';
 const DARK = '#164f56';
 const swirlMaterial = new THREE.MeshLambertMaterial({ color: '#e8fbff', transparent: true, opacity: 0.7, emissive: '#bfe6ff', emissiveIntensity: 0.3 });
 
+const swirlGeometry = new THREE.BoxGeometry(0.5, 0.08, 0.18);
+const hoopGeometry = new THREE.RingGeometry(.86, 1, 36);
+const arrowGeometry = new THREE.ConeGeometry(.19, .25, 4).rotateZ(Math.PI);
+const hoopMaterials = ['#ffcf5f', '#68ffe7'].map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+
 const ballMaterial = new THREE.MeshLambertMaterial({ color: '#bfe6ff', emissive: '#3cc6ea', emissiveIntensity: 0.5, transparent: true, opacity: 0.85 });
 const ballGeometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
 
@@ -90,11 +95,15 @@ export class Charibdis extends Monster {
 
   refreshStats() {
     super.refreshStats();
-    if (this.whirlpoolRadius === S.whirlpoolRadius) return;
-    const visible = this.whirlpool.visible; // a new size: build the swirl again
-    this.object3d.remove(this.whirlpool);
-    this.buildWhirlpool();
-    this.whirlpool.visible = visible;
+    const resized = this.whirlpoolRadius !== S.whirlpoolRadius;
+    if (resized) {
+      this.object3d.remove(this.whirlpool);
+      this.buildWhirlpool();
+      this.whirlpool.visible = this.whirling;
+    }
+    if (this.whirling && (resized || this.currentTurn !== S.currentTurn || this.currentRadius !== S.currentRadius)) {
+      this.markCurrent(this.game.player.object3d.position);
+    }
   }
 
   buildModel() {
@@ -143,14 +152,13 @@ export class Charibdis extends Monster {
     this.whirlpool = new THREE.Group();
     this.whirlpoolRadius = S.whirlpoolRadius;
     this.rings = [];
-    const geo = new THREE.BoxGeometry(0.5, 0.08, 0.18);
     for (let r = 0; r < 4; r++) {
       const ring = new THREE.Group();
       const radius = 2.8 + r * ((S.whirlpoolRadius - 2.8) / 3);
       const count = 10 + r * 5;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2;
-        const bit = new THREE.Mesh(geo, swirlMaterial);
+        const bit = new THREE.Mesh(swirlGeometry, swirlMaterial);
         bit.position.set(Math.cos(a) * radius, 0.08 - r * 0.04, Math.sin(a) * radius);
         bit.rotation.y = -a + 0.5; // angled, so it looks like it's swirling inward
         ring.add(bit);
@@ -158,8 +166,51 @@ export class Charibdis extends Monster {
       this.whirlpool.add(ring);
       this.rings.push(ring);
     }
+    this.currents = hoopMaterials.map(material => {
+      const ring = new THREE.Mesh(hoopGeometry, material);
+      ring.add(new THREE.Mesh(arrowGeometry, material));
+      ring.visible = false;
+      this.whirlpool.add(ring);
+      return ring;
+    });
     this.whirlpool.visible = false;
     this.object3d.add(this.whirlpool);
+  }
+
+  // A short line through the current, from the rim into the eye. Aim
+  // it once, while Bobert can still see both hoops from the same side.
+  markCurrent(p) {
+    const pos = this.object3d.position;
+    const radius = this.stats.whirlpoolRadius;
+    const width = this.currentRadius = this.stats.currentRadius;
+    this.currentTurn = this.stats.currentTurn;
+    const angle = Math.atan2(p.x - pos.x, p.z - pos.z) + this.currentTurn * (this.enraged ? -1 : 1);
+    this.nextCurrent = 0;
+    this.currents.forEach((ring, i) => {
+      const d = i ? (radius + this.radius) / 2 : radius + width;
+      const a = angle + i * this.currentTurn;
+      ring.position.set(Math.sin(a) * d, 0, Math.cos(a) * d);
+      ring.rotation.y = a;
+      ring.scale.setScalar(width);
+      ring.visible = width > 0 && radius > this.radius;
+    });
+  }
+
+  swimCurrent(game, p) {
+    const ring = this.currents[this.nextCurrent];
+    if (!ring?.visible) return false;
+    const pos = this.object3d.position;
+    if (Math.hypot(p.x - pos.x - ring.position.x, p.z - pos.z - ring.position.z) > this.currentRadius) return false;
+    const gate = ring.position.clone().add(pos);
+    ring.visible = false;
+    this.nextCurrent++;
+    game.sound?.play('note', { pitch: this.nextCurrent === 1 ? 1 : 1.5 });
+    game.particles?.burst(gate, { count: 20, speed: 3, colors: ['#ffef9f', '#68ffe7', '#ffffff'], gravity: -2 });
+    if (this.nextCurrent < this.currents.length) return false;
+    this.stopWhirlpool();
+    this.biteCooldown = attackTime(this.stats.firstBiteDelay);
+    game.floatText?.(gate.setY(gate.y + 2), 'Current broken!', 'perfect');
+    return true;
   }
 
   get opening() {
@@ -168,6 +219,7 @@ export class Charibdis extends Monster {
 
   get battleHint() {
     if (this.biteWindup > 0) return 'Bite! Swim back';
+    if (this.whirling && this.currents[this.nextCurrent]?.visible) return this.nextCurrent ? 'Now through the mint hoop!' : 'Swim through gold, then mint!';
     if (this.whirling) return this.enraged ? 'Swim wide! Watch the spray' : 'Swim out of the whirlpool';
     return 'Wait for still water';
   }
@@ -200,7 +252,8 @@ export class Charibdis extends Monster {
 
     this.phaseTimer -= dt;
     if (this.whirling) {
-      if (this.phaseTimer <= 0) this.stopWhirlpool();
+      if (this.phaseTimer <= 0) return this.stopWhirlpool();
+      if (player.swimming && !player.dead && this.swimCurrent(game, p)) return;
       // Drag swimmers round and in, and hurt them every few seconds.
       const inside = player.swimming && !player.dead && dist < S.whirlpoolRadius;
       if (inside) {
@@ -275,6 +328,7 @@ export class Charibdis extends Monster {
     this.phaseTimer = S.onSeconds;
     this.tickTimer = S.tickSeconds;
     this.whirlpool.visible = true;
+    this.markCurrent(game.player.object3d.position);
     if (announce) game.questLog?.toast('The whirlpool is back!');
   }
 
@@ -326,6 +380,12 @@ export class Charibdis extends Monster {
     else this.fish.position.x = 0;
     if (this.whirlpool.visible) {
       this.rings.forEach((ring, i) => (ring.rotation.y -= dt * (2.6 - i * 0.4)));
+      // Point out the next hoop even if the two colors look alike.
+      this.currents.forEach((ring, i) => {
+        const arrow = ring.children[0];
+        arrow.visible = i === this.nextCurrent;
+        arrow.position.y = 1.3 + (game.effects?.reduced ? 0 : .1 * Math.sin(game.elapsed * 6));
+      });
     }
   }
 }

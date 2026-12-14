@@ -1,0 +1,69 @@
+.map-legend .open-verses, .verses button {
+  cursor: pointer;
+  font: 600 15px/1.12 var(--heading);
+  padding: 8px 13px;
+  color: white;
+  background: #494081;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #2d255a;
+}
+.open-verses:hover, .verses button:hover { background: #6653ae; }
+.open-verses:focus-visible, .verses button:focus-visible { outline: 3px solid #ec9314; outline-offset: 3px; }
+.map-legend { flex-wrap: wrap; gap: 8px min(2vw, 16px); align-items: center; }
+.verses {
+  background: #fff8e8;
+  border: 4px solid #ffefd1;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  width: min(510px, 94vw);
+  max-height: 93dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.verse-cover {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  color: #fff7de;
+  background: radial-gradient(ellipse at 10% 100%, #366974, transparent 63%), #28294f;
+}
+.verse-cover div { flex: 1; font: 600 24px/1.1 var(--heading); }
+.verse-cover small { display: block; color: #a7efd9; font: 800 12px/1.8 var(--body); letter-spacing: 1.2px; }
+.verse-cover button { color: var(--ink); background: #ffda6b; box-shadow: 0 3px #bf7831; }
+.verse-cover button:hover { background: #ffe9a2; }
+.verses p { margin: 13px 19px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.verse-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  padding: 13px 17px;
+  border-top: 2px dashed #e7dabc;
+}
+.verse-row b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 42px;
+  background: #2c3059;
+  color: var(--note);
+  font-size: 25px;
+  box-shadow: inset 0 -4px 0 #171937;
+}
+.verse-row strong { display: block; font: 600 18px/1.22 var(--heading); margin-bottom: 3px; }
+.verse-row span { font: 700 14px/1.28 var(--body); color: #465375; }
+.verse-row span em { color: #166d5e; font-style: normal; }
+.verse-row.missing { opacity: .7; }
+.verse-row.missing b { background: #635b74; color: #fff6cd; }
+@media (max-width: 470px) {
+  .map-legend { font-size: 12px; }
+  .map-legend .open-verses { flex-basis: 100%; }
+  .verse-row { padding: 12px; gap: 8px; grid-template-columns: 32px 1fr auto; }
+  .verse-row b { height: 32px; font-size: 21px; }
+  .verse-cover div { font-size: 20px; }
+}

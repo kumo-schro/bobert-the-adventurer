@@ -1,4 +1,6 @@
-import { CombatFocus } from './CombatFocus.js';
+import { CombatFocus, clearPath } from './CombatFocus.js';
+import { battleSong } from './songbook.js';
+import { tuneFinisher } from './battleSongs.js';
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut, colliderAt } from '../core/collision.js';
@@ -39,7 +41,7 @@ const STEP_UP = 0.6; // tallest ledge you can walk up without jumping (stairs ar
 const JUMP_SPEED = 9;
 const BOUNCE_SPEED = 20; // off a dream bounce mushroom (about 7 high)
 const GRAVITY = 28;
-const RADIUS = 0.4;
+export const PLAYER_RADIUS = 0.4;
 const DELAY = 0.18; // wait this long after the opener to change the middle attack
 const COMBO_WINDOW = 0.75; // swing again within this many seconds to chain the next move of the combo
 const SLASH_ARC = Math.cos(THREE.MathUtils.degToRad(80)); // the slash sweeps 80 degrees to each side
@@ -192,6 +194,7 @@ export class Player extends Entity {
     this.attackDuration = 1;
     this.move = MOVES[0]; // the sword move we're doing (see swordMoves.js)
     this.comboStep = 0;
+    this.onBeat = false;
     this.lastSwingEnd = -99;
     this.queuedSwing = false;
     this.reactionTime = this.volleyTime = this.exposedTime = 0;
@@ -260,25 +263,38 @@ export class Player extends Entity {
     return this.combos[id] ?? COMBOS[id];
   }
 
-  /** A short cue while waiting to tap for the alternate move (also works with two-hit weapons). */
+  /** The gold cue selects the alternate move. Each tap after that carries the tune. */
+  get beatRemaining() {
+    if (this.move.finisher || this.game.windmill.active || reaction(this) || (this.casts && this.sparkOnly)) return 0;
+    if (this.comboStep > 0 && !this.onBeat) return 0;
+    const start = this.comboStep ? 0 : DELAY;
+    const gap = this.game.elapsed - this.lastSwingEnd;
+    return gap < start ? 0 : Math.max(0, (COMBO_WINDOW - gap) / (COMBO_WINDOW - start));
+  }
+
   get followUp() {
     if (this.isAttacking || this.usingBow || this.rolling || this.shielding || this.stunTimer > 0 || this.dead || this.boat) return '';
     const special = reaction(this);
     if (special) return special.name;
     const gap = this.game.elapsed - this.lastSwingEnd;
     if (!this.comboStep && !this.move.finisher && gap >= DELAY && gap < COMBO_WINDOW && (!this.casts || !this.sparkOnly || this.game.windmill.active)) return alternate(this).name;
+    if (this.comboStep && this.beatRemaining) {
+      return this.comboStep + 1 === this.moves.length - 1 ? battleSong(this.weapon).name : this.moves[this.comboStep + 1].name;
+    }
     return this.volleyTime > 0 ? 'Volley' : '';
   }
 
   /** A teleport, a new loadout or getting hurt ends the combo, including buffered inputs. */
   resetCombat() {
     this.combat.cancelQueue();
+    this.tailwind = 0;
     this.attackTimer = this.spinCharge = this.lungeTimer = this.bashTimer = this.dodgeTimer = 0;
     this.dashHits.clear();
     this.bashed?.clear();
     this.counterTimer = this.reactionTime = this.volleyTime = this.exposedTime = 0;
     this.spinning = this.skyStriking = this.queuedSwing = this.shielding = false;
     this.comboStep = 0;
+    this.onBeat = false;
     this.lastSwingEnd = this.lastShieldTap = -99;
     this.castTarget = null;
     this.cancelDraw();
@@ -870,7 +886,7 @@ export class Player extends Entity {
    * `hazard`: the ground itself (lava), which you can't roll past.
    * Returns 'blocked', 'hurt', 'dodged' or 'ignored' (already hurt recently, or knocked out).
    */
-  takeDamage(game, amount, fromX, fromZ, { hazard = false } = {}) {
+  takeDamage(game, amount, fromX, fromZ, { hazard = false, guard = null } = {}) {
     if (this.dead || this.godMode) return 'ignored'; // godMode: debug menu cheat
     if (this.rolling && !hazard) {
       // Rolled right through it! With Master Jackson's lesson, that's a Perfect Dodge.
@@ -921,6 +937,9 @@ export class Player extends Entity {
       game.sound?.play('block');
       return 'blocked';
     }
+
+    // Ward's star covers the next cut that gets past ordinary defenses.
+    if (!hazard && guard?.spareCut?.(this)) return 'blocked';
 
     // Tough Scales and the guard boosts take off whole hearts, but never below one heart (a smaller hit stays as it is).
     if (this.buffs.toughScales) amount = Math.min(amount, Math.max(HEART, amount - HEART));
@@ -977,7 +996,7 @@ export class Player extends Entity {
     this.counterTimer = 0;
     this.endStarShield();
     this.wearBowOnBack();
-    game.statusBar?.showDefeated(true);
+    game.statusBar?.showDefeated(true, game.crystals.anchorName);
   }
 
   respawn(game) {
@@ -985,15 +1004,15 @@ export class Player extends Entity {
     this.swimming = false;
     this.boat = null;
     this.health = this.maxHealth;
-    this.object3d.position.copy(this.spawn);
-    this.velocity.set(0, 0, 0);
     this.model.root.rotation.x = 0;
     this.model.root.position.set(0, 0, 0);
-    this.prone = 0;
     this.invulnerable = 2;
-    game.cameraRig?.snap();
+    // A knockout crosses worlds too. Clear airborne moves, targets and
+    // camera state just as we do for a trip through a portal.
+    const { x, y, z } = this.spawn;
+    game.teleport(x, z, { y });
+    game.crystals.anchorPoint?.resumeAt(this.spawn);
     game.statusBar?.showDefeated(false);
-    game.statusBar?.fade();
   }
 
   // ---- Moving around ----
@@ -1102,6 +1121,8 @@ export class Player extends Entity {
     if (this.isAttacking && !this.spinning && this.onGround && this.subclass !== 'berserker') speed *= PLAYER.swingSlowdown; // plant your feet to swing
     if (this.swimming && this.buffs.fastFins) speed *= BUFFS.fastFins.swim;
     if (this.swimming && this.seaCrystal) speed *= CRYSTALS.sea.swim;
+    if (this.swimming && !this.isAttacking && !this.drawing) speed *= game.seaWays?.speed ?? 1;
+    if (this.running && !this.swimming && !this.isAttacking && !this.shielding && !this.drawing && this.tailwind > 0) speed *= 1.45;
     if (!this.swimming && this.swiftCrystal) speed *= CRYSTALS.swift.speed;
     if (!this.swimming) speed *= 1 + this.fx.move; // Fleet feet, from levelling up
     if (!this.swimming && this.buffs.quickFeet) speed *= BUFFS.quickFeet.speed;
@@ -1140,10 +1161,11 @@ export class Player extends Entity {
       game.sound?.play('jump');
     } else if (controls && !this.onGround && !this.swimming && this.hasDoubleJump && !this.usedDoubleJump && input.hit('jump') && this.coyote === 0) {
       // Double Jump (dream ability): a second jump in mid-air.
-      this.velocity.y = JUMP_SPEED * 0.9;
+      const spring = this.verses?.vine === 'answered';
+      this.velocity.y = JUMP_SPEED * (spring ? 1.22 : .9);
       this.usedDoubleJump = true;
       this.jumpBuffer = 0;
-      game.particles?.burst(pos.clone(), { count: 12, colors: ['#c8a8ff', '#ffffff'], speed: 3, size: 0.12, life: 0.4 });
+      game.particles?.burst(pos.clone(), { count: 12, colors: spring ? ['#afff5b', '#28bd72', '#fff39f'] : ['#c8a8ff', '#ffffff'], speed: 3, size: 0.12, life: 0.4 });
       game.sound?.play('jump', { volume: 1.2 });
     }
     // No sword swings (or arrows) while the shield is up.
@@ -1206,7 +1228,7 @@ export class Player extends Entity {
     this.gliding = this.hasFeather && controls && input.held('jump') && !this.swimming && !this.rolling
       && !this.onGround && !this.skyStriking && !this.isAttacking && this.velocity.y < 0;
     if (this.gliding) {
-      this.velocity.y = Math.max(this.velocity.y, -2.15);
+      this.velocity.y = Math.max(this.velocity.y, this.verses?.frost === 'answered' ? -1.32 : -2.15);
       this.featherTrail = (this.featherTrail ?? 0) - dt;
       if (this.featherTrail <= 0) {
         game.particles.burst(pos, { count: 3, speed: 1.3, size: .1, life: .5, gravity: -1, colors: ['#b5fff0', '#89bef3', '#e8acff'] });
@@ -1224,7 +1246,7 @@ export class Player extends Entity {
     // A Dream Dash goes right through monsters (and hurts them); otherwise they're solid.
     const dashing = this.rolling && this.hasDreamDash;
     const [beforeX, beforeZ] = [pos.x, pos.z];
-    pushOut(pos, RADIUS, game.colliders, dashing ? (c) => c.isMonster : null);
+    pushOut(pos, PLAYER_RADIUS, game.colliders, dashing ? (c) => c.isMonster : null);
     // Nothing shoves us off the land (a golem pinning us to a dungeon wall would drop us in the "sea").
     if (!this.swimming && !game.isWalkable(pos.x, pos.z) && game.isWalkable(beforeX, beforeZ)) pos.set(beforeX, pos.y, beforeZ);
     if (dashing) this.dashThrough(game);
@@ -1307,6 +1329,7 @@ export class Player extends Entity {
     this.cancelDraw();
     this.lastSwingEnd = -99;
     this.comboStep = 0;
+    this.onBeat = false;
     if (this.subclass === 'rogue' || this.subclass === 'crane') this.reactionTime = this.dodgeLength + 0.65;
     this.perfectThisRoll = false;
     this.dashHits.clear();
@@ -1420,11 +1443,11 @@ export class Player extends Entity {
       const dz = mp.z - pos.z;
       const dist = Math.hypot(dx, dz) - m.radius;
       if (dist > range || Math.abs(mp.y - pos.y) > tall + m.radius) continue;
-      if (m === this.combat.target) return m;
+      if (m === this.combat.target && clearPath(game, m)) return m;
       const ahead = (dx * Math.sin(facing) + dz * Math.cos(facing)) / (Math.hypot(dx, dz) || 1);
       if (ahead < -0.2 && dist > this.reach + 1) continue; // behind us, unless it's close enough to turn and hit
       const score = dist * (1.6 - ahead); // closer and more in front is better
-      if (score < bestScore) {
+      if (score < bestScore && clearPath(game, m)) {
         best = m;
         bestScore = score;
       }
@@ -1464,9 +1487,9 @@ export class Player extends Entity {
       const dz = m.object3d.position.z - pos.z;
       const dist = Math.hypot(dx, dz);
       if (m.hidden || m.health <= 0 || dist > BOW.range || dist < 0.01 || Math.abs(m.object3d.position.y - pos.y) > m.radius + 10) continue;
-      if (m === this.combat.target) { target = m; break; }
+      if (m === this.combat.target && clearPath(game, m)) { target = m; break; }
       if ((dx * Math.sin(angle) + dz * Math.cos(angle)) / dist < AIM_CONE) continue;
-      if (dist < bestDist) {
+      if (dist < bestDist && clearPath(game, m)) {
         target = m;
         bestDist = dist;
       }
@@ -1494,6 +1517,9 @@ export class Player extends Entity {
     const delayed = this.comboStep === 1 && !this.queuedSwing && gap >= DELAY;
     if (this.comboStep <= 1) this.onBeat = delayed;
     this.move = chooseMove(this, delayed, _move.lengthSq() > 0);
+    if (this.onBeat && this.comboStep === this.moves.length - 1 && !game.windmill.active && !(this.casts && this.spark)) {
+      tuneFinisher(this);
+    }
     this.reactionTime = 0;
     // A strike must span at least one frame, even with the fastest boosts.
     this.attackDuration = this.attackTimer = Math.max(0.18, this.move.duration / this.attackSpeed);
@@ -1543,6 +1569,13 @@ export class Player extends Entity {
   comboEffects(game) {
     const practicing = game.windmill.active;
     game.windmill.beat(this);
+    if (!practicing && this.onBeat && !(this.casts && this.spark)) {
+      const song = battleSong(this.weapon);
+      game.sound.play('note', { pitch: song.notes[this.comboStep], volume: .55 });
+      const at = this.object3d.position.clone();
+      at.y += 1.4;
+      game.particles.burst(at, { colors: song.colors, count: 9, speed: 2, size: .12, life: .35, gravity: -1 });
+    }
     if (!this.weapon.ultimate) return;
     if (!practicing) game.sound.play('dash', { pitch: .78 + this.comboStep * .23, volume: .48 });
     if (!this.move.aurora) return;
@@ -1582,7 +1615,7 @@ export class Player extends Entity {
       const target = this.aimTarget(game, w.cometRange, angle, 12);
       const aim = target?.object3d.position.clone().setY(target.object3d.position.y + target.radius);
       game.add(new MagicBolt(start, MagicBolt.aim(start, aim, angle), w.cometDamage,
-        { colors: AURORA, element: 'ice', range: w.cometRange, pierce: true, freeze: w.cometFreeze }));
+        { colors: AURORA, element: 'ice', range: w.cometRange, pierce: true, freeze: w.cometFreeze, onHit: move.onHit }));
     }
     if (!move.wave) return;
     const fire = move.wave === 'fire';
@@ -1592,7 +1625,7 @@ export class Player extends Entity {
     const target = this.aimTarget(game, 10, angle);
     const aim = target?.object3d.position.clone().setY(target.object3d.position.y + target.radius);
     game.add(new MagicBolt(start, MagicBolt.aim(start, aim, angle), Math.ceil(this.attackDamage / 2),
-      { colors, element: move.wave, range: 10, big: fire, pierce: fire }));
+      { colors, element: move.wave, range: 10, big: fire, pierce: fire, onHit: move.onHit }));
     game.sound?.play(move.wave, { volume: 0.65 });
   }
 
@@ -1659,7 +1692,7 @@ export class Player extends Entity {
     for (const turn of turns) {
       const ray = velocity.clone().applyAxisAngle(UP, turn);
       game.add(new MagicBolt(start, ray, damage, {
-        ...magic, big, counter, hit, affected, pierce: this.move.pierce, element: school,
+        ...magic, big, counter, hit, affected, pierce: this.move.pierce, element: school, onHit: this.move.onHit,
         doubleChain: big && this.subclass === 'storm',
       }));
     }
@@ -1719,6 +1752,7 @@ export class Player extends Entity {
     const w = this.weapon;
     if (this.subclass === 'ranger') this.volleyTime = 3;
     if (this.casts) return; // a staff's magic is in its bolts, not its spin
+    if (!this.spinning) this.move.onHit?.(game, monster);
     if (w.freeze && monster.health > 0 && !monster.boss) freezeMonster(game, monster, w.freeze);
     let burn = w.burn ?? (this.casts ? null : this.subclassDef?.burn); // a dragon monk's fists burn too
     if (burn) burn = [burn[0] + this.fx.burnRadius, burn[1] + this.fx.burnDamage];
@@ -1760,6 +1794,7 @@ export class Player extends Entity {
   /** Sky Strike (Master Oak's second move): dive straight down with the overhead swing. */
   startSkyStrike(game) {
     this.skyStriking = true;
+    this.onBeat = false;
     this.velocity.set(0, -SKY_STRIKE.speed, 0);
     this.comboStep = MOVES.length - 1; // the big overhead finisher
     this.move = { ...MOVES[this.comboStep], kind: 'slam' };
@@ -1918,10 +1953,15 @@ export class Player extends Entity {
 
   /** Timers for the roll, the counter-attack, the Star Burst and its star shield, and buffs. */
   updateAbilities(dt, game) {
+    this.tailwind = Math.max(0, (this.tailwind ?? 0) - dt);
     const wasRolling = this.rolling;
     this.dodgeTimer = Math.max(0, this.dodgeTimer - dt);
     if (wasRolling && !this.rolling) {
       this.dodgeCooldown = DODGE.cooldown;
+      if (this.hasDreamDash && this.verses?.tide === 'answered') {
+        this.tailwind = 2;
+        game.particles.burst(this.object3d.position, { count: 10, colors: ['#87ffe8', '#ffffff'], speed: 3, life: .4 });
+      }
       // Come out of the roll at running speed, not a standstill.
       const keep = (this.hasDreamDash ? RUN_SPEED : WALK_SPEED) / Math.max(1, Math.hypot(this.velocity.x, this.velocity.z));
       this.velocity.x *= Math.min(1, keep);
@@ -2211,6 +2251,13 @@ export class Player extends Entity {
       pose.rotation.x = p.lean * w;
       pose.position.z = p.lunge * w;
       pose.position.y = p.drop * w;
+      if (this.move.pounce && !this.swimming) {
+        // A quick lift over the planted foot, then fold the knees into the landing.
+        const rise = Math.sin(Math.PI * THREE.MathUtils.smoothstep(t, .04, .72));
+        pose.position.y += .34 * rise;
+        legL.rotation.x += .66 * rise;
+        legR.rotation.x -= .45 * rise;
+      }
       if (p.kick) legR.rotation.x = mix(legR.rotation.x, -p.kick);
       this.sword.rotation.x = this.weaponRest + (Math.PI - 0.15 - this.weaponRest) * p.blade * w;
     } else {

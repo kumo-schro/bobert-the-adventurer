@@ -10,8 +10,8 @@ function eligible(m, pos, range) {
     m.object3d.position.distanceTo(pos) <= range + m.radius;
 }
 
-// Only trace on a lock, a target switch or an ultimate, never every frame.
-function clearPath(game, m) {
+// Only trace on a lock, a target switch or an attack, never every frame.
+export function clearPath(game, m) {
   const start = game.player.object3d.position.clone();
   start.y += 1.3;
   const step = m.object3d.position.clone().sub(start);
@@ -42,12 +42,14 @@ export class CombatFocus {
     this.cancelQueue();
   }
 
-  choose(game) {
+  choose(game, attackersOnly = false) {
     const pos = this.player.object3d.position;
     const facing = game.camera.getWorldDirection(this.screen).setY(0).normalize();
     const candidates = [];
     for (const m of game.monsters) {
-      if (!eligible(m, pos, 22) || !clearPath(game, m)) continue;
+      // Finishing a foe shouldn't swing the camera to a quiet corner of the island.
+      if (attackersOnly && !m.aggro && !m.special) continue;
+      if (!eligible(m, pos, attackersOnly ? 12 : 22) || !clearPath(game, m)) continue;
       const delta = m.object3d.position.clone().sub(pos);
       const distance = delta.length();
       const angle = Math.atan2(delta.x, delta.z);
@@ -55,7 +57,7 @@ export class CombatFocus {
       candidates.push({ m, score, angle });
     }
     // Acquire the closest foe in view, then cycle in a stable order as the camera turns.
-    if (!this.target) return candidates.sort((a, b) => a.score - b.score)[0]?.m ?? null;
+    if (!this.target || attackersOnly) return candidates.sort((a, b) => a.score - b.score)[0]?.m ?? null;
     candidates.sort((a, b) => a.angle - b.angle);
     const current = candidates.findIndex(c => c.m === this.target);
     return candidates[(current + 1) % candidates.length]?.m ?? null;
@@ -63,9 +65,13 @@ export class CombatFocus {
 
   update(dt, game) {
     const p = this.player, input = game.input;
-    if (p.dead || p.boat) this.clear();
-    if (this.target && (!eligible(this.target, p.object3d.position, 29) || !game.monsters.includes(this.target))) this.clear();
     const paused = game.uiWasOpen || game.isUiOpen();
+    if (p.dead || p.boat) this.clear();
+    if (this.target && (!eligible(this.target, p.object3d.position, 29) || !game.monsters.includes(this.target))) {
+      // Hand off a defeated target, but never re-lock after escaping or travelling.
+      // The roll or weapon change already queued by the player still belongs to them.
+      this.target = this.target.health <= 0 && !paused ? this.choose(game, true) : null;
+    }
     if (paused || p.dead || p.boat || p.stunTimer > 0) this.cancelQueue();
     else {
       if (input.hit('lock')) this.target = this.target ? null : this.choose(game);
@@ -94,7 +100,10 @@ export class CombatFocus {
     this.rollFor = Math.max(0, this.rollFor - dt);
     if (game.input.hit('dodge') && !p.swimming) {
       this.direction.copy(move);
-      if (!move.lengthSq() && this.target) this.direction.subVectors(p.object3d.position, this.target.object3d.position).setY(0).normalize();
+      if (!move.lengthSq()) {
+        const threat = this.target ?? this.choose(game, true);
+        if (threat) this.direction.subVectors(p.object3d.position, threat.object3d.position).setY(0).normalize();
+      }
       this.rollFor = this.direction.lengthSq() ? .16 : 0;
     }
     if (this.rollFor && !p.rolling) {
@@ -151,6 +160,8 @@ export class CombatFocus {
       v.y += this.target.radius;
       v.project(game.camera);
       this.marker.hidden = Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1;
+      const state = this.target.opportunity ? 'open' : this.target.special ? 'danger' : '';
+      if (this.marker.dataset.state !== state) this.marker.dataset.state = state;
       this.marker.style.transform = `translate(${(v.x + 1) * 50}vw, ${(1 - v.y) * 50}vh) rotate(45deg)`;
     } else if (!this.marker.hidden) this.marker.hidden = true;
     const swapped = game.elapsed < this.swappedUntil;

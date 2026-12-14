@@ -11,4 +11,38 @@
   z-index: 3;
 }
 .ultimate-meter { align-self: flex-start; pointer-events: none; }
+.target-marker[data-state="open"] { border-radius: 50%; border-color: #6affc6; }
+.target-marker[data-state="danger"] { border-color: #ff8966; }
+.target-marker[data-state="danger"]::before {
+  content: '!';
+  position: absolute;
+  inset: -4px;
+  color: #ffe1c2;
+  text-shadow: 0 1px 3px #42121b;
+  font: 900 15px/18px var(--body);
+  background: #8c2537;
+  text-align: center;
+  transform: rotate(-45deg);
+  border-radius: 50%;
+}
 .ultimate-meter.charged { color: #fff1a0; box-shadow: 0 0 0 2px #fdbc46; }
+.follow-up.beat {
+  padding-bottom: 8px;
+  overflow: hidden;
+}
+.follow-up.beat::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 10px;
+  right: 10px;
+  height: 3px;
+  border-radius: 3px;
+  transform: scaleX(var(--beat));
+  background: currentColor;
+}
+.follow-up.tuned {
+  color: #95ffdc;
+  border-color: currentColor;
+}
+.follow-up.tuned kbd { background: #95ffdc; }

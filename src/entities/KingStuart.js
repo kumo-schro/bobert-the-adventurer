@@ -112,7 +112,28 @@ export class KingStuart extends Monster {
     this.timer = attackTime(S.rest);
   }
 
-  get signatureMove() { return { shape: 'line', rush: true, hint: 'Shield charge! Step aside' }; }
+  get signatureMove() { return { shape: 'line', rush: true, hint: 'Lead him into a guard, then dodge!' }; }
+
+  walk(dt, game) {
+    super.walk(dt, game);
+    const move = this.special;
+    if (!move?.released) return;
+    const at = this.object3d.position;
+    // A charge knocks both off their feet if the formation breaks.
+    // Resolve before the rush can hit Bobert on the far side of a guard.
+    for (const guard of game.monsters) {
+      if (guard.species !== 'tulaneGuard' || guard.echo !== this.echo || guard.downTimer > 0) continue;
+      const p = guard.object3d.position;
+      if (!move.zones[0].hits(p) || at.distanceTo(p) > this.radius + guard.radius + S.clashReach) continue;
+      guard.knockDown();
+      this.knockDown();
+      game.cameraRig?.shake(.25);
+      game.sound?.play('block', { pitch: .65, volume: 1.35 });
+      game.floatText?.(at.clone().setY(at.y + 2.8), 'Formation broken!', 'perfect');
+      game.particles?.burst(at, { count: 30, colors: this.colors, speed: 5, size: .19, up: 4 });
+      break;
+    }
+  }
 
   think(dt, game, toPlayer) {
     const want = Math.atan2(toPlayer.x, toPlayer.z);
@@ -190,7 +211,7 @@ export class KingStuart extends Monster {
     this.warning.rotation.z = this.facing - Math.PI / 2;
     this.walkPhase += dt * (this.moving ? 6 : 0);
     poseWalk(this.model, this.walkPhase, this.moving ? 0.8 : 0);
-    armL.rotation.x = -0.9; // shield up in front
+    armL.rotation.x = this.special ? -1.35 : this.opportunity ? -.15 : -.9;
     armL.rotation.z = -0.4;
     if (this.state === 'windup') {
       armR.rotation.x = -2.6; // sword high over his head
@@ -220,7 +241,7 @@ export class TulaneGuard extends Monster {
 
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, GUARD.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, this.signatureMove)) return;
+    if (chasing && (this.flank(toPlayer) || this.tryMove(toPlayer, this.signatureMove))) return;
     const speed = chasing ? GUARD.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;

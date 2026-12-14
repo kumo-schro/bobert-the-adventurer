@@ -55,6 +55,7 @@ export class Underwater extends Entity {
     floor.position.y = SEA.floor;
     floor.receiveShadow = true;
     this.object3d.add(floor);
+    this.floor = floor;
 
     const plants = new VoxelBuilder();
     for (let i = 0; i < 900; i++) {
@@ -89,6 +90,11 @@ export class Underwater extends Entity {
     const surface = water ? water.mesh.position.y : SEA.level;
     const cam = game.camera.position;
     const p = game.player.object3d.position;
+    // One sheet of sand for all three navigable seas. The Jungle and Fire
+    // Island both lie beyond the edge of the home sea's sheet.
+    const region = game.areaOf(p.x, p.z);
+    const shore = region === 'jungle' ? game.jungle : region === 'fire' ? game.fireIsland : null;
+    this.floor.position.set(shore?.center.x ?? 0, SEA.floor, shore?.center.z ?? 0);
     // Pick the view from Bobert's location in roofed spaces. The camera
     // can be well outside their walls after a turn or a long zoom.
     let mode = 'normal';

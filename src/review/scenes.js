@@ -2,6 +2,7 @@
 // without importing the renderer, world, or a second copy of the database.
 import { CHECKPOINTS, applyCheckpoint, skipQuest } from '../checkpoints.js';
 import { colliderAt } from '../core/collision.js';
+import { Entity } from '../core/Entity.js';
 
 export const SCENES = [];
 const setups = new Map();
@@ -27,6 +28,28 @@ export function startScene(game, id) {
   return true;
 }
 
+// A checkpoint can include a quest on another island. For practice-only
+// activities, follow the local landmark until the player finishes or starts
+// the real quest. No practice objective is registered in a normal adventure.
+function practiceGuide(game, next) {
+  const pin = new Entity();
+  const { label, hint } = game.practice;
+  const movePin = () => {
+    const point = next();
+    if (!point) {
+      game.questLog.complete('practice');
+      game.remove(pin);
+      return;
+    }
+    pin.object3d.position.set(point.x, point.y ?? game.heightAt(point.x, point.z), point.z);
+  };
+  pin.update = movePin;
+  game.add(pin);
+  game.practiceQuest = 'practice';
+  game.questLog.set('practice', { title: label, objective: hint, target: { questPosition: pin.object3d.position } });
+  movePin();
+}
+
 // Face the landmark, leaving room to move and avoiding trees, props and cliffs.
 function approach(game, { x, z }, distance = 2, facing = 0) {
   for (let i = 0; i < 16; i++) {
@@ -40,12 +63,41 @@ function approach(game, { x, z }, distance = 2, facing = 0) {
   game.teleport(x, z, { facing });
 }
 
-for (const [character, task] of [['Pip', 'Gem dig'], ['Jonah', 'Slime meadow'], ['Elda', 'Rainbow stones'], ['Julian', 'Well spring']]) {
+for (const [character, task] of [['Pip', 'Singing glass'], ['Jonah', 'Slime meadow'], ['Elda', 'Rainbow stones'], ['Julian', 'Waterwheel']]) {
   scene('Trail camps', 'camp-' + character.toLowerCase(), character + ' · ' + task,
     'Talk to ' + character + ' at the flag to start the side quest.', 'merchant-done', game => {
-      const camp = game.entities.find(e => e.name === character && e.camp).camp;
+      const npc = game.entities.find(e => e.name === character && e.camp);
+      const { camp } = npc;
+      practiceGuide(game, () => npc.quests[0].stage === 'offer' && npc.object3d.position);
       approach(game, camp, 2, Math.atan2(camp.x, camp.z));
     }, { character });
+}
+
+for (const [character, id, label, hint] of [
+  ['Pip', 'shells', 'The Runaway Minnow', 'Step on the glowing shells to guide the toy boat to its mooring.'],
+  ['Jonah', 'planks', 'Slime on the Rebound', 'Raise each fence board just as the slime reaches it.'],
+]) {
+  scene('Trail camps', 'camp-' + id, character + ' · ' + label, hint, 'merchant-done', game => {
+    const npc = game.entities.find(e => e.name === character && e.camp);
+    const q = begin(game, npc.quests, id);
+    approach(game, q.puzzle.target.questPosition, 1.4);
+  }, { character });
+}
+
+for (const [i, id, label, checkpoint, hint] of [
+  [0, 'wood', 'The split log', 'dream-powers', 'Land a Sky Strike inside the wooden ring.'],
+  [1, 'tide', 'The twin sails', 'dream-powers', 'Dream Dash between the striped sails.'],
+  [2, 'vine', 'The sleeping seed', 'summer', 'Ride the jungle flower into the light.'],
+  [3, 'frost', 'The broken mast', 'prophecy', 'Hold jump to glide between the ribs of the ship.'],
+]) {
+  scene('The fourth beat', 'verse-' + id, label, hint + ' Answer when the fourth star lights up.', checkpoint,
+    game => {
+      const site = game.refrain.sites[i];
+      game.refrain.guide(site);
+      game.practiceQuest = 'verse-' + site.id;
+      const facing = id === 'vine' ? Math.PI : id === 'tide' ? Math.PI / 4 : 0;
+      approach(game, site.pos, id === 'tide' ? 3.5 : 1.6, facing);
+    });
 }
 
 scene('Discoveries', 'rain-lily', 'Rain Lily · Crestview', 'Catch the seed while the flower is open in the rain.', 'geared-up', game => {
@@ -62,6 +114,29 @@ for (const [island, label, checkpoint] of [
     approach(game, site.pos, 1.8, Math.atan2(-site.trail[0], -site.trail[1]));
   });
 }
+
+for (const night of [false, true]) {
+  scene('Discoveries', night ? 'moonwake' : 'sea-ways', night ? 'Moonwake · The ghost ship' : 'Coral currents · The tower',
+    night ? 'Follow the three glowing moorings by the ship.' : 'Swim between the organ pipes to play the reef.',
+    'crystal-quest', game => {
+      if (night) game.dayNight.time = .68;
+      const { end, z } = game.dock;
+      const sea = game.seaWays, tower = sea.routes[0];
+      const goal = night ? sea.ship : tower.points[0];
+      practiceGuide(game, () => {
+        if (night) return !sea.moonwake && sea.ship.knots[sea.knots];
+        const index = sea.song?.id === tower.id ? sea.song.next : 0;
+        return !sea.charted.has(tower.id) && tower.points[index];
+      });
+      game.teleport(end - 1, z, { facing: Math.atan2(goal.x - end + 1, goal.z - z) });
+    });
+}
+
+scene('Discoveries', 'crystal-travel', 'Fast travel · The dream', 'Open the save crystal and return to a place you know.', 'dream', game => {
+  const stone = game.savePoints.find(s => s.route === 'The dream');
+  practiceGuide(game, () => !game.crystals.isOpen && stone.object3d.position);
+  approach(game, stone.object3d.position, 2.1);
+});
 
 scene('Combat', 'combat', 'King Stuart · Lock on, quick swap and ultimate', 'Try a full ultimate, switch gear and dodge a charge in the Echo Arena.', 'prophecy', game => {
   game.arena.start('kingStuart');
@@ -148,21 +223,31 @@ scene('The Aurora', 'forge', 'Master Cinder’s prophecy', 'Meet the smith on Su
   game.player.shownAurora = true;
   approach(game, game.summer.forge);
 }, { character: 'Master Cinder' });
-scene('The Aurora', 'sparks', 'Sparks of Yore', 'Collect the first spark beside a spring bud.', 'prophecy', game => {
+scene('The Aurora', 'sparks', 'Seasons of Yore', 'Water the vines by the middle bud on Bloomwake.', 'prophecy', game => {
   allies(game);
   const { trials } = game.seasons;
   trials.prepare();
-  approach(game, trials.sparks[0].item.object3d.position, 3);
+  approach(game, trials.next(game.seasons.master).target.questPosition, 3);
 });
+for (const [i, id, label, hint] of [
+  [1, 'beam', 'Sunspire · Guiding light', 'Stand behind Sunrise and direct its beam through the hoop.'],
+  [2, 'leaf', 'Amberfall · Wind mosaic', 'Steer the leaf to the stars using the four fans.'],
+  [3, 'ice', 'Frostreach · Ice song', 'Repeat the tune using the three ice keys.'],
+]) {
+  scene('The Aurora', 'yore-' + id, label, hint, 'prophecy', game => {
+    allies(game);
+    const trials = game.seasons.trials;
+    trials.prepare();
+    trials.state.found = trials.puzzles.slice(0, i).flatMap(p => p.ids);
+    approach(game, trials.next(game.seasons.master).target.questPosition, 3);
+  });
+}
+
 scene('The Aurora', 'trials', 'Trials of Yore', 'Choose a harder guardian fight at the Echo Arena gate.', 'prophecy', game => {
   allies(game);
   const { trials } = game.seasons;
   trials.prepare();
-  trials.sparks.forEach((spark, index) => {
-    game.remove(spark.item);
-    spark.item = null;
-    trials.state.found.push(index);
-  });
+  trials.state.found = trials.puzzles.flatMap(p => p.ids);
   game.teleport(game.arena.gate.x, game.arena.gate.z, { facing: 0 });
 });
 scene('Bosses', 'ward', 'Ward · The final duel', 'Speak to Ward. Dodge each stripe and strike while the blade is stuck.', 'prophecy', game => {
@@ -171,6 +256,23 @@ scene('Bosses', 'ward', 'Ward · The final duel', 'Speak to Ward. Dodge each str
   game.seasons.ward.setHidden(false);
   approach(game, game.summer.arena);
 }, { character: 'Ward', monster: 'shadowWard' });
+
+scene('The fourth beat', 'homecoming', 'Ward · Welcome home', 'Talk to Ward by the cave road and finish the song together.', 'prophecy', game => {
+  allies(game);
+  game.player.reforged = game.player.wardFreed = true;
+  for (const site of game.refrain.sites) game.player.verses[site.id] = 'answered';
+  const ward = game.seasons.homeWard.object3d.position;
+  practiceGuide(game, () => !game.player.verses.home && ward);
+  approach(game, ward, 1.65);
+}, { character: 'Ward' });
+
+scene('Echo rematches', 'encore', 'Echo Encore · Trophy cups', 'Try three fights in a row and choose how to recover.', 'prophecy', game => {
+  allies(game);
+  game.player.reforged = game.player.wardFreed = true;
+  game.teleport(game.arena.gate.x, game.arena.gate.z, { facing: 0 });
+  practiceGuide(game, () => !game.arena.round && game.arena.gate);
+  game.arena.encore.open();
+});
 
 for (const c of CHECKPOINTS) {
   scene(c.practice ? 'Combat' : 'Story', c.id, c.label, c.practice ? 'Try your class’s Aurora at the windmill.' : 'Start at this point in the story.', c.id);

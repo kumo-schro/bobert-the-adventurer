@@ -20,10 +20,10 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - **The Bookseller**: in a mage's adventure, sells spell books at the forge instead (spectacles, a long blue coat, an armful of books).
 - **The Mentor**: in a monk's adventure, teaches techniques at the forge instead (a calm old master in a grey robe and a red sash).
 - **Hana**: the baker. Sells food that heals you.
-- **Pip**: a kid who loses things (gems, seashells) and collects crystals.
+- **Pip**: a kid who plays music on sea glass, sails his toy boat the Minnow and collects crystals.
 - **Jonah**: a farmer with a slime problem and a broken fence.
 - **Elda**: an old lady who knows the riddle of the rainbow stones.
-- **Julian**: a friendly villager who gives handy tips.
+- **Julian**: the keeper of the old well and the spring that fills it.
 - **Captain Finn**: a sailor with an eye patch who lives by the dock.
 - **Max**: Captain Finn's young deckhand, in a red bandana. He fishes on the beach beside the dock and knows the sailors' stories about the sea.
 - **Old Man Keegan** has a head full of white curls and a long beard. He lives under an old trapdoor and knows the secrets of the sea.
@@ -41,28 +41,31 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 
 ## Things that are true everywhere
 - **Laptop controls.** Move with WASD or the arrows. H or Enter attacks, J guards, K draws the bow, Shift dodges and runs, and Space jumps. Turn with Q and E, tilt with R and G, zoom with minus and equals, or center with C. T or I interacts. The Controls menu remembers separate Laptop and Classic layouts.
-- **Focus.** V locks onto a nearby foe or releases it. X cycles targets. Bobert can circle a target while facing it, and Shift from a standstill rolls away. Keys 1 and 2 switch gear in the Laptop layout. B opens the full bag.
+- **Focus.** V locks onto a nearby foe or releases it. X cycles targets. Bobert can circle a target while facing it, and Shift from a standstill rolls away. A close lock looks over Bobert’s shoulder. If the target falls, the lock can pass to another visible attacker. Roll from a standstill to slip away from a nearby attacker even without a lock. Keys 1 and 2 switch gear in the Laptop layout. B opens the full bag.
 - **Charged moves.** Land hits and perfect dodges to charge U. Earthbreaker knocks enemies back, Winter Star freezes nearby monsters that aren’t bosses, and Lotus Guard restores 1 health and protects Bobert for a moment. Using the move when nobody is in reach keeps the charge.
 - **Blood Moon.** On nights 8, 9 and 10 of every ten-day cycle, the sky turns crimson. Outside, monsters deal ⅔ more damage and move 20% faster than on an ordinary night. Dawn ends the effect.
 - The monster editor’s attack speed scales both the warning and the wait between attacks. A warning you can already see finishes normally. A monster’s recovery time stays the same, and Charibdis keeps the rhythm of the whirlpool.
 - **Weather.** Each sunrise brings a forecast for the whole day. Two days in eight bring rain and one in eight brings a thunderstorm. The other five are clear. The little weather symbol next to the coins shows the time of day. The forecast travels with a save. Caves, dungeons, the dream and the Deep stay dry.
+- Villagers wave, follow a jump with their eyes and react to the weather. Mud splashes in rain, boots leave prints in sand and snow, and skates cut lines in ice. Watch for blossoms on Bloomwake and embers on volcanic ground. On the coast, jump near a pinwheel to send three paper fish into the air. Jump again to make them tumble in turn. Gentler motion leaves the display still.
 - **Storm gear.** Lightning weapons, the Thunder Palm and Storm Mages do ⅓ less damage in dry weather and snow, 1 more in rain and 1⅔ more in lightning. A Storm Mage with a lightning book gets the bonus once. Equipment in the shop shows the current damage in the same units as the numbers over a monster.
 - **Coins are worth 3 times the numbers written in this story** (monsters, quest rewards and treasure chests; but the merchant’s 100 coins, songbirds, windmill prizes, Wind Run prizes and bounties from the trials of Yore are the amounts you actually receive). Outside of practice and duels, a beaten monster drops coins worth its health plus its attack damage (at least 1), times 3. Barrett's Lucky Tail doubles them, and Pip's Lucky Crystal adds 2 more. The coins pop out and fly to him, and when he's hurt, monsters sometimes drop a little health too.
 - **Levelling up:** beating monsters outside the practice ring and duels gives xp (bosses give extra). Levels have no ceiling. Each new level offers a choice of two boosts, and once Bobert has a path (see Amberfall), some levels give a special ability instead, like the knight's **Shield Bash** (level 3: tap block twice to charge behind the shield), the rogue's **Sneak Attack** (level 5: double damage on monsters that haven't noticed you) or the paladin's **Divine Smite** (level 5: every 10th attack that lands does 7 more damage).
 - Past level 10, pick between permanent upgrades to health, attack power, counter hits and healing on a win. The pause menu groups repeat choices and shows both the equipped combo and a move for the chosen path.
 - **Combos.** Each of the 51 weapons, spell books and techniques has a chain of two to four taps. Wait a beat after the first strike for a different attack. Watch for the follow-up near Bobert. A miss on a big melee finish leaves him open for the next half second. Arrows deal ⅔ damage. Charge the Power Bow for up to 2⅔ damage and a chance to knock a monster over. The Weapons page in the editor changes the stats of all 51 and the bow while you play.
+- **Battle songs.** After the first tap, wait for gold and tap again. Follow any mint cues to finish the tune. The 51 pieces of gear share twelve songs. Try Crescent for a wide sweep, Lion Leap to close a gap, Stone Drum to push a crowd away or Undertow to draw it in. Skipping Star bounces to a second target. Briar Patch tangles small foes and Ice Bloom freezes them. Ember Fan sends sparks ahead. Forked Sky gains a bolt in rain. Dream Waltz slows the world for a counter. Sun Guard catches blows and Northern Lights fuels the ultimate. A tune plays once per connected finish, even on a fan or a sweep. The bow keeps its draw and volley.
 - **Edit combo.** In the weapons bag, pick any tap and choose a move. Each weapon keeps its own sequence in the save. Moves can repeat. The last tap always gets the finishing power, even after you rearrange the attacks. A thrust trades ⅓ damage for extra reach. A slash hits for ⅓ more up close. A sweep covers a wide arc with normal reach and damage.
 - **Paths.** Knights counter a block with a rush. Berserkers run into a spinning finish. Rangers switch from a blade to a volley. Rogues turn a roll into a shadow strike. Paladins finish with a circle of light. Fire mages spread a fan, frost mages pierce a line, summoners direct their spirits, musicians delay a note for a wider chord and storm mages chain their last bolt. Tiger monks pounce, cranes roll into flying kicks, turtles counter with a shell kick, dragons send a fireball through a crowd and sages cast a spirit bolt by standing still.
 - **Reading a fight.** Watch the border fill and listen for the last beat. A brief white flash marks impact. Low splashes and rings can be jumped. Get out of a charge lane, stripe or sweep, or roll through the hit. The boss bar names the move and shows when to strike. Ordinary enemies use an exclamation point and three dots. Meeting a monster unlocks its Field Guide page. Ward teaches Bobert about spiders. Matching a weakness deals extra damage. A finisher or counter can knock a monster down, with time to get back up before it can fall again.
 - **Another round.** On the seasonal islands, a lost guardian fight keeps its quest and restores the boss in its clearing. Reopening an active hunt from a save also starts the fight fresh. Ward waits for Bobert to speak to him again.
 - **Between attacks.** After their vulnerable pause, mobile monsters and bosses briefly back away. A retreating foe can’t hurt Bobert by brushing past him. Follow with a thrust or wait for the next charge. Rooted foes stay put. Hits and blocks push Bobert and his opponents 40% less far sideways.
+- Cave spiders, jungle panthers and royal guards hunt in pairs. When one winds up, the other circles for a better angle. Watch the ground and listen for the next warning.
 - At half health bosses change their tactics. The Slime rushes, the Sea Serpent sparks a ring, the Kraken sweeps a cross and Charibdis spits a fan. Oak weaves rings between spins and the Viniac crosses its roots. Jackson charges, Velizar splits its fireballs, Clawdia draws a sand ring and Stuart calls guards and rushes behind his shield. Thomage reverses his spells and teleports. In Amberfall, Gloopus and the Colossus cross their attacks, Duskwing dives between echoes, Old Rumble sends out a shock wave, Queen Skitter doubles her webs and Goldfang swipes in a wide arc.
 - A boss gets a big health bar at the top of the screen. The marks show when the next stage starts. The bar also shows the attack and rest symbols.
 - **Camera and combat effects.** On touch screens, drag to look around, pinch to zoom or tap with two fingers to look ahead of Bobert. Open **Pause → Performance** for a steadier view, gentler weather and a choice about the brief pause when a hit lands. A Perfect Dodge still slows time.
 - **Field guide.** Opening the book from Pause stops time. Bobert sketches each of the 48 different opponents he meets. Look up an attack to learn how to dodge it, what the monster is weak to and how to use the equipment Bobert’s carrying. A win earns a star. A question mark gives a clue to the creature’s home.
 - There's a **save point** (a glowing crystal on a stone stand) on every island: the village, the tower island, every little island, the jungle, the fire island, the dream dimension, the Deep, Tulane Kingdom and Amberfall (the beach, the Hall of Paths, the Echo Arena and all three villages), plus two in Frostreach. Walking up to one saves the game straight away, under the name of the adventure you're playing (the first one asks you to name it).
 - Every island has its own shape, with long headlands sticking out into the sea, and its land rolls up into hills (in half-block steps, so Bobert can walk up them without jumping) with rocky plateaus whose cliffs are steep on some sides and ramp up gently on others. Beaches, villages, roads, castles and other important places stay flat. The map shows the hills paler the higher they go.
-- If Bobert is knocked out, he gets back up at the last save point he touched (or in the village, if he hasn't touched one yet).
+- If Bobert is knocked out, the screen names the last stone he touched. He wakes there on foot with full health and a fresh start to the fight, even across worlds. Before his first stone he wakes in Crestview. Practice fights return him to the drum.
 - Characters give clues rather than directions. The quest panel and its arrow always show what to do next, and the map (M) shows where everything is.
   - Open the list to choose a different job. Continue remembers the job you picked if it is still active.
   - Between the big story quests, a **Next** line says who to see (Finn after the merchant, Finn again after Keegan, Master Oak after the jungle, the merchant after Velizar).
@@ -80,8 +83,9 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
   - **Merchants** (double the prices back home): **Martha**'s market stall (food) and **Silas**'s potions (Barrett's buffs: quick feet, tough scales, a lucky tail) in Westgate, and **Godfrey** the royal smith in Eastgate (everything the Crestview forge sells for your class, but not the bigger forge or the boss trophies).
   - More people stroll up and down the road: **Barnaby** the town crier, **Clementine**, **Pippa** and **Ambrose**.
 - Bobert juggles swords for **King Stuart** and his son, the prince. One sword flies off... and hits the prince. (A mage juggles fireballs, conjured with magic, instead; a monk juggles stones. The narration says which.)
+- The prince’s hands play three notes of the Aurora call. His hands stay apart when the fourth note should sound.
 - The king banishes Bobert forever. Tulane soldiers march him to **Crestview Village**, while the story is told:
-  > A sword slipped as Bobert juggled. The prince lost his life, and Bobert lost his home. The king's guards took Bobert far across the sea to Crestview Village. There, you can make a name for yourself again. Help the people you meet. Grow strong enough to go home and defeat King Stuart. See that little village up ahead? That's where your story begins.
+  > A sword slipped as Bobert juggled. The prince lost his life, and Bobert lost his home. The prince always clapped four times for the last trick. That night he only clapped three. The guards took Bobert far across the sea. There, you can make a name for yourself again. Help the people you meet. Grow strong enough to go home and defeat King Stuart. See that little village up ahead? That's where your story begins.
 - The game opens on a title screen: Continue (the newest saved game), New adventure, or Load a saved game. A new adventure starts by picking a class (warrior, mage or monk; changing it later costs 300 coins, at the Hall of Paths), then Bobert's look (the first time); the intro plays once after that. Esc or the Skip button skips it.
 
 ## Chapter 1: The village in danger
@@ -107,13 +111,13 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 ## Chapter 3: Helping the village
 *Checkpoints: `merchant-done`, `geared-up`*
 - Look beyond Crestview for four flags. The four camp givers stay by their flags at night. The villagers share directions, including one rumor about a flower that never opens in sunshine.
-  - Pip’s sea glass camp is just north of the dock. Find six gems in the grass, then five shells along the shore. After seeing the mystery crystal he moves to the plaza and keeps offering his jobs there.
-  - Jonah’s red flag marks a cabbage patch beside the slime meadow. Clear five blue slimes and retrieve five windblown fence planks from nearby fields.
+  - Pip’s sea glass camp is just north of the dock. Play the short, tall, middle and short pieces of **Singing Glass** to finish the prince’s tune. Later, rescue **The Runaway Minnow** by standing on three glowing shell pads in turn to lift the tide gates. Tie the toy boat to its mooring. After seeing the mystery crystal he moves to the plaza and keeps offering his jobs there.
+  - Jonah’s red flag marks a cabbage patch beside the slime meadow. Clear five blue slimes. In **Slime on the Rebound**, pop up each of three boards as the last slime arrives. It bounces toward the next gap. A miss gives Bobert a little more time on the next try.
   - Elda waits beside the rainbow stones with her riddle book. Step on the stones in order, then backwards.
-  - Julian needs five blue stones from the hills near the spring on the Willowby lane.
+  - At the blue spring on Willowby lane, help Julian with **A Turn for the Well**. Rotate the bends to carry the stream to the waterwheel. Filled bends lock and the wheel keeps turning when Bobert comes back.
 - **Rain Lily.** Far south of the rainbow stones, rain or thunder opens a copper flower on a hill. Take its seed for 180 coins and five minutes of Quick Feet, once per adventure.
 - **Lost constellations.** Look for starlight in the jungle, on Fire Island, in Tulane, and on Bloomwake, Sunspire and Frostreach. The map offers a local clue. Catch each star at the top of its arc to draw a picture and recall a moment with the prince. Revisit a picture to replay the memory. All six together add 1 maximum health and bring back Bobert’s juggling act when he stands still.
-- **Quest gear.** Pip gives Bobert a Quick Dagger for the gems and a Knight’s Sword for the shells. Jonah gives him a Shield for clearing the meadow. A mage gets books and a monk gets techniques and guards. Each weapon goes into all three bags in its matching form. Bobert keeps what he was holding. If he already has the reward for his current class, he gets double the quest coins.
+- **Quest gear.** Pip gives Bobert a Quick Dagger for the glass tune and a Knight’s Sword for rescuing the Minnow. Jonah gives him a Shield for clearing the meadow. A mage gets books and a monk gets techniques and guards. Each weapon goes into all three bags in its matching form. Bobert keeps what he was holding. If he already has the reward for his current class, he gets double the quest coins.
 - The blacksmith sells a shield and a bow (it never runs out of arrows).
 - **A mage doesn't shop with the blacksmith.** The **Bookseller** stands at the forge instead and sells spell books: books of spells for the staff (see below), the **Book of Warding** (a glowing magic ward to block with, like a shield) and, once the library is bigger, the **Book of Strong Warding** and the **Book of Stoneskin** (2 more health). No bow.
 - **A monk doesn't shop with the blacksmith either.** The **Mentor** stands at the forge and teaches techniques: new ways to punch and kick (see below), the **Iron Guard** (block with your arms, like a shield) and, once the training hall is built, the **Stone Guard** and **Inner Strength** (2 more health). No bow. A monk's starting combo is a jab, a cross and a spinning kick that sends monsters flying.
@@ -152,8 +156,10 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - Finn asks Bobert to fetch the mystery crystal from the top of a huge tower on an island out at sea.
 - Bobert jumps off the dock and swims there, underwater, past lots of sharks and a few electric eels. The eels turn back into deep water near the beach. Bobert rises into the shallows and wades onto the sand.
 - After talking to Finn once, Bobert can swim from any beach.
+- **Reef songs.** Swim or sail between the coral pipes to ride a current. The three notes on the tower crossing lead to longer, winding tunes out to the six islets, the whirlpool, the serpent, the Kraken and the trench. Play a route in either direction to chart it on the map and earn 18 coins once. Watch for a manta leaping ahead, schools of fish and gardens of coral below. Rain and storms speed up the currents. The sea gives no speed boost during a boss fight.
+- **Moonwake.** Look south of the dock at night or in rain or lightning. Steer through the three gold knots to free a ghost ship. Each chain stays loose across dawn and saves. The first rescue gives Bobert a permanent head start in open water. Once a day, free the ship to get five minutes of Fast Fins.
 - Stone gargoyles guard the tower's spiral stairs. They fly around the outside of the tower to reach you. Duck behind stone to break their line of sight before they mark a spot to strike.
-- Bobert brings the crystal back, and Finn lets him keep it.
+- Bobert brings the crystal back, and Finn lets him keep it. This unlocks free **fast travel** between visited save stones, including the dream, the Deep and the dungeons. Approach a stone on foot and use it to see the routes. A trip sets the new recovery point without overwriting a manual save. The journal shows where Bobert will wake up.
 - Pip, who collects crystals, gasps when he sees it. He tells Bobert about Old Man Keegan, who lives under the old trapdoor by the road, and opens a crystal shop: a little stall on the plaza, where he works from then on.
   - **Heart Crystal** (80 coins): 1 more max health, up to 2 of them.
   - **Magic Crystal** (30 coins): fills your magic all the way. (It needs a magic conduit, see chapter 11.)
@@ -180,7 +186,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 *Checkpoints: `charibdis`, `charibdis-done`*
 - The key opens the gate to Charibdis's big flooded cave.
 - Charibdis (30 hits) lives in a big flooded cave and spins a whirlpool that hurts anyone caught in it every 3 seconds.
-- The whirlpool spins for 5 seconds, then stops for 9, then starts again.
+- The whirlpool normally spins for 5 seconds, then stops for 9. Swim through the outer gold hoop, then the inner mint hoop to calm it early. Watch for them to switch sides in the second stage.
 - While it spins, the water shields Charibdis, and it spits water balls at anyone outside.
 - While it's stopped, Bobert can attack, but Charibdis bites anyone who gets too close (3 damage).
 - Bobert slays Charibdis and tells Keegan, who gives him his treasure (150 coins).
@@ -207,6 +213,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 *Checkpoint: `vine`*
 - The Viniac, the boss of the jungle, grows to the east: a giant carnivorous plant (70 health). Up to three of its arms can be coming down at once.
 - Its thorny arms slam down like the Kraken's (5 damage). A red circle shows where.
+- Lure two warnings together, then dodge both slams. The vines tangle where the circles overlap and leave the flower exposed.
 - When the Viniac is beaten, a shimmering portal opens where it grew.
 
 ## Chapter 10½: Master Jackson
@@ -224,7 +231,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
   - Catch the fallen stars: **Double Jump** (jump again in mid-air).
   - Chase away the nightmare wisps: **Dream Dash** (Bobert's roll becomes a long dash that hurts monsters he goes through).
   - Jump up the cloud stones to the summit: **Dream Heal** (the Star Burst heals 2 health too).
-- Then the Dream Keeper's last quest: **Thomage, the Nightmare Mage** (40 health), who wants the whole dream for himself. He floats over the middle island, out of reach of a sword, and casts spells (his staff glows first): a fan of star bolts (2 damage; roll through them!) and rune circles that light up around Bobert and erupt (2 damage). After three spells he sinks down, tired: that's the moment to hit him with the sword. Arrows, the Star Burst, or a jump and a swing reach him in the air. At half health he casts faster and teleports. The Dream Keeper pays 200 coins.
+- Then the Dream Keeper's last quest: **Thomage, the Nightmare Mage** (40 health), who wants the whole dream for himself. He floats over the middle island, out of reach of a sword, and casts spells (his staff glows first): a fan of star bolts (2 damage; roll through them!) and rune circles that light up around Bobert and erupt (2 damage). After three spells he sinks down, tired: that's the moment to hit him with the sword. Arrows, the Star Burst, or a jump and a swing reach him in the air. At half health he casts faster and teleports. Gold runes trace Bobert’s steps. Lead the trail under Thomage to bring him down early. The Dream Keeper pays 200 coins.
 - *Checkpoint: `thomage`*
 - Wandering wisps float around the islands and come back after a while, so there's always a little magic to collect.
 
@@ -235,7 +242,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - Now and then (it's rare), a **lava monster** climbs out of a lava flow: a lump of rock with glowing cracks (4 health, 2 damage). Never more than two at a time.
 - Other fire monsters live on the island too: **ember bats** (swoop and nip, 2 health), **magma slimes** (hopping molten blobs, 3 health, 2 damage) and **obsidian golems** (slow and tough, 8 health; they pound the ground around them for 3 after a red circle shows).
 - **Ani**, who studies the volcano, asks Bobert to defeat **Velizar**, the dragon who lives in the lair beside the volcano.
-- **Velizar** (33⅓ health) sleeps until Bobert comes close. He stomps after you (but never leaves his lair) and breathes fire: first he rears up and the ground in front of him glows red, then flames pour out (4 damage). Step out of the red, then hit him while he catches his breath. Get too close in front of him and he bites (2 damage). Ani pays 200 coins, and tells Bobert the merchant in Crestview has been asking about him (the quest log points back to the merchant).
+- **Velizar** (33⅓ health) sleeps until Bobert comes close. He stomps after you (but never leaves his lair) and breathes fire: first he rears up and the ground in front of him glows red, then flames pour out (4 damage). Step out of the red, then hit him while he catches his breath. Get too close in front of him and he bites (2 damage). When the fireballs split, watch for a shadow. The dragon takes to the air and dives at the spot he marked. Step clear, then rush in while he lands. Ani pays 200 coins, and tells Bobert the merchant in Crestview has been asking about him (the quest log points back to the merchant).
 
 ## Chapter 13: The Deep
 *Checkpoint: `deep`*
@@ -254,7 +261,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - **King Stuart** waits on his throne. Talk to him and he fights (40 health):
   - his big shield blocks every hit from the front: get behind him, or use a spin attack or a Sky Strike;
   - he raises his sword (the ground in front of him glows red), then sweeps it (3 damage);
-  - at half health he calls two Tulane guards (4 health, 2 damage).
+  - at half health he calls two Tulane guards (4 health, 2 damage). Lure his charge through a guard to topple them both.
 - When he's defeated, the courtyard celebration begins. The people of Tulane remember who Bobert really was, and welcome him home. Bobert wears a gold circlet from then on. The adventure goes on.
 - **Winston** is in an iron cage in the west of the courtyard the whole time. Before the king is beaten he can only tell you why he's locked up.
 
@@ -270,7 +277,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 
 - **Amberfall** is a huge island (far bigger than the jungle) of golden meadows and autumn trees, far across the sea. A warm autumn wind blows maple leaves across the stone roads. In the distance the hills fade into a haze the colour of honey. Winston waits on the south beach to sail you back to Tulane or home to the dock.
 - The **Wind Run** lines the road from the beach to the Hall. Catch a gold hoop to race ahead in a gust of wind. Catch all eight in one run for 90 coins and a time to beat. Leaving the road or starting over resets the run. A save remembers a run in progress.
-- **Crystal travel.** At any outdoor save crystal you can rest until dusk or the next morning. In Amberfall, crystals link the beach, the Hall, the Echo Arena and three villages. You can travel to the arena right away. Visit the other stops to unlock them. All trips are free. Travel itself leaves your last save where it was.
+- **Crystal travel.** At a save crystal you can rest until dusk or the next morning. In Amberfall, crystals link the beach, the Hall, the Echo Arena and three villages. You can travel to the arena right away. Visit the other stops to unlock them. All trips are free. Travel itself leaves your last save where it was.
 - A stone road leads north from the beach to the **Hall of Paths** in the middle: a ring of tall pillars round the glowing **Stone of Paths**. Touch the stone to choose a **subclass** (a "path"). Bobert tries each one on before you pick. The first path is free; changing it later costs **300 coins**. The stone can also **change your class** (warrior, mage or monk) for **300 coins**, and then you choose a path for the new class for free.
   - A **warrior** has five paths:
     - **Knight**: 2 more health, the shield blocks hits from every side, a steel helmet with a red plume.
@@ -352,7 +359,7 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 - Snow squalls sweep across a frozen lake. At night the northern lights dance over the firs. Hold the run button on blue ice to skate, then let go to turn or walk up to a friend. Look for four hidden chests, a crystal in the harbor and another below the owl roost. Lumi sells food and Fenn has a tip for skaters.
 - **Mira’s little fleet.** Without the northern lights to guide them, Pea, Bean and Sprout are stuck on the snowbanks. Whistle to each puffin. They’ll waddle along in your tracks all the way back to Mira.
 - **Sky Under Ice.** Tavi brightened his mirrors to guide ships in the fog. The glare woke an owl chick and its mother hid the aurora in the ice. Help Tavi by crossing the starred arches on Pine Run, Tide Run and Crown Run. Follow one, two and three gates respectively, with progress saved at each gate. A ribbon of light rises over each finished trail.
-- **The Hush.** Trip a skating Rimehare with a thrust and interrupt a Frostkite in flight. At the northern roost an antlered owl guards the last frozen star. Her chick watches the fight and falls asleep when the star comes free. If you save near the roost, the owl will be waiting at full health when you return. Step inside the ring, dodge the crossing paths, then watch for both together. When she bows, strike back. Return to Tavi for the owl’s feather. Hold jump on the way down to glide, even when you’re back home.
+- **The Hush.** Trip a skating Rimehare with a thrust and interrupt a Frostkite in flight. At the northern roost an antlered owl guards the last frozen star. Her chick watches the fight and falls asleep when the star comes free. If you save near the roost, the owl will be waiting at full health when you return. Step inside the ring, dodge the crossing paths, then watch for both together. She steals the music. Stand on the gold star for the fourth beat of the prince’s call to make her bow longer. Each reply brings some music back, and three restore the full score. When she bows, strike back. Return to Tavi for the owl’s feather. Hold jump on the way down to glide, even when you’re back home.
 - **The ultimate weapon.** Tavi weaves the feather’s light into Bobert’s gear. Three taps raise a gust and unfurl two wings of light. A warrior’s **Aurora Blade** sweeps a glowing circle. A mage’s **Aurora Staff** sends five rays through the crowd, hitting each monster once with the fan. A monk’s **Aurora Gauntlets** launch an icy comet that freezes ordinary monsters in a line. All three go into the bag together, ready when Bobert changes class. The local `aurora` practice shortcut starts at the windmill.
 
 ## The prophecy and the blade of Geef
@@ -361,8 +368,33 @@ The title and pause menus link to **Editor & ideas**. On the website, players ca
 
 - Show Winston the Aurora. He points out two gaps in its light and sends Bobert to **Master Cinder** on Sunspire. Cinder is a blacksmith for a warrior, a wandmaker for a mage and a martial artist for a monk.
 - The heroes and smiths of Yore fought Geef for years. Only the Aurora could seal him away. After the heroes fell, Geef placed his soul in another blade. On the Day of Banishment his minions stole and broke the Aurora, freeing him. Both weapons need living vessels.
-- Recruit Briar and Sol in either order. Their shards reveal twelve **sparks of Yore**. Look near Bloomwake’s buds, Sunspire’s beacons, the three village puzzles on Amberfall and the ice trails on Frostreach. Collect the sparks in any order.
+- Cinder explains the missing clap. The prince saw the thieves in the rafters and clapped three times to warn the guards. The fourth beat meant **run**.
+- Recruit Briar and Sol in either order. With their shards, return to the four islands to wake three **sparks of Yore** in each season. The puzzles wait for Bobert and remember every finished step.
+  1. At the middle bud on **Bloomwake**, give each vine exactly the water it needs using the one-, two- and three-drop stones. Each vine gets up to two pours.
+  2. On **Sunspire**, circle each beacon to aim light away from Bobert. Pass it from Sunrise to Noon, then to Sunset and the forge.
+  3. Beyond the Wind Road finish on **Amberfall**, use the fans to slide a maple leaf across the mosaic. Steer it onto three stars.
+  4. At the end of Crown Run on **Frostreach**, play back three tunes on the low, middle and high ice keys. Watch the lights to play with the sound down. Replay a tune as often as needed.
 - At the Echo Arena drum, choose the **trials of Yore**. Fight Thornhart, Sunscale, the Amber Colossus and The Hush with twice their usual arena health, 50% more base damage and 35% faster movement and attack cycles. Warnings last as long as usual. A first win against each earns 2,500 gold. Until Bobert buys Starsteel, each repeat win pays another 1,000 gold. Practice records stay separate.
 - Buy **Starsteel** from Cinder for 10,000 gold and speak to the smith again. Reforging equips the current Aurora and gives every Aurora form 2 more damage. The shards, sparks, victories, purchase and reforging carry across saves and changes of class.
-- **Ward** has found the weapon of pure evil. Its strike does 10000000000000000000000000000000000 damage. Ward pulls away across the Sunspire clearing. The blade has three seals. Dodge a stripe, then a cross, then a stripe followed by a turning cross. After each sequence the blade sticks in the ground. A hit breaks one seal. If Bobert falls, talk to Ward to try again.
+- **Ward** has found the weapon of pure evil. Its strike does 10000000000000000000000000000000000 damage. Ward pulls away across the Sunspire clearing. The blade has three seals. Dodge a stripe, then a cross, then a stripe followed by a turning cross. Just as at the owl’s roost, step onto the star for the fourth beat. Ward catches the blade and can save Bobert from one more cut that gets past his guard. After each sequence the blade sticks in the ground. A hit breaks one seal. If Bobert falls, talk to Ward to try again.
 - Winning frees Ward and breaks the blade. Ward thanks Bobert and the credits name all 18 friends. A named adventure saves the victory. After the credits Bobert can keep exploring, with Ward back on the road to the mountain cave.
+
+## The fourth beat
+
+Open the map and choose **Fourth beat** to revisit a clue. The journal reveals new places as Bobert reaches them. Track one to put it on the compass. Each instrument waits for a different move. Once it wakes, listen for three notes or follow the stars and press Use when the fourth shines. A miss widens the window. The instrument remembers if Bobert leaves halfway through. Its story can be played again.
+
+- **The split log** on Ward’s road opens with a Sky Strike. A woodcut puts Ward at the castle on the night a thief cut a chain. Earn **Rebound** and hold jump as a Sky Strike lands to spring back up.
+- **The twin sails** north of the sea tower catch a Dream Dash. A scrap of the prince’s cape carries a map. Earn **Tailwind** and keep running out of a dash for a burst of speed.
+- **The sleeping seed** in front of the jungle temple blooms once Thornhart falls. Ride the flower through the light. The stolen music ends with a drawing of a running boy and a familiar thumbprint. **Spring step** gives Double Jump extra height.
+- **The broken mast** west of the wreck in the Deep needs the owl’s feather. Glide through its ribs. The ship’s log records the price of a safe passage to Crestview, one silver axe. **Snow sail** lets Bobert glide farther.
+- After freeing Ward and answering all four instruments, visit him on the cave road. He tells Bobert what he promised the prince. He taps the first three notes and waits for Bobert to finish their duet.
+
+## Echo Encore
+
+Freeing Ward opens three cups at the drum on Amberfall. The featured cup rotates after a victory. Choose any cup and face three bosses in a row. The last opponent fights with the power of Yore.
+
+- **Bloom Cup** starts with the Gelationus Slime, then Queen Skitter and Thornhart.
+- **Blaze Cup** starts with King Stuart, then Goldfang and Sunscale.
+- **Frost Cup** starts with the Kraken, then Old Rumble and The Hush.
+
+Choose a gift between rounds or skip both to put wings on the trophy. Finish untouched to earn a star. The trophies stand by the drum, with best times and splits kept for each path. A loss, withdrawal or mid-cup reload returns Bobert to the drum with his original supplies.

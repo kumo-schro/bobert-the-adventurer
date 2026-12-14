@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { attackSurface, warningFill } from './attackSurface.js';
 import { colliderAt } from '../core/collision.js';
+import { StarRefrain } from './StarRefrain.js';
 import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
@@ -96,6 +97,7 @@ export class MonsterMove {
     }
     // The Hush's final stage has one warning and one hit even where zones overlap.
     if (move.outerRing) this.circle(this.origin, range, Math.max(0, range - radius));
+    this.refrain = StarRefrain.create(this, aim);
     this.align();
   }
 
@@ -161,6 +163,7 @@ export class MonsterMove {
   align() {
     (this.flash ?? this.group).position.copy(this.origin).sub(this.owner.object3d.position);
     if (this.fadeTime != null) return;
+    this.refrain?.pose(this);
     this.fill.uniforms.progress.value = this.progress;
     this.edge.opacity = .72 + .28 * this.progress;
   }
@@ -169,7 +172,7 @@ export class MonsterMove {
     const { owner } = this;
     const game = owner.game;
     this.time -= dt;
-    if (owner.boss && this.time <= .2 && this.time + dt > .2) game.sound?.play('click', { volume: 1.4 });
+    if (owner.boss && !this.refrain && this.time <= .2 && this.time + dt > .2) game.sound?.play('click', { volume: 1.4 });
     // A charge may run off a ledge. Keep gravity working during the rush.
     owner.velocity.x = owner.velocity.z = 0;
     if (owner.flying || owner.aquatic) owner.velocity.y = 0;
@@ -213,9 +216,10 @@ export class MonsterMove {
     const reached = !this.rushTime || Math.hypot(p.x - pos.x, p.z - pos.z) < owner.radius + this.contactReach;
     // A ring can overlap an upright attack. Check each zone individually.
     const clear = !player.swimming && p.y - game.heightAt(p.x, p.z) > ALL.jumpClearance;
-    if (!this.hit && reached && this.zones.some(zone => (!zone.low || !clear) && zone.hits(p))) {
+    this.answered = this.refrain?.answer(owner, p);
+    if (!this.answered && !this.hit && reached && this.zones.some(zone => (!zone.low || !clear) && zone.hits(p))) {
       this.hit = true;
-      player.takeDamage(game, owner.power, origin.x, origin.z);
+      player.takeDamage(game, owner.power, origin.x, origin.z, { guard: owner });
     }
     if (this.time <= -this.rushTime && owner.special === this) owner.finishMove();
   }
@@ -224,6 +228,7 @@ export class MonsterMove {
   // harmless impact flash, even when the next warning has already begun.
   fade(dt = 0) {
     if (this.fadeTime == null) {
+      this.refrain?.dispose();
       this.fadeTime = IMPACT_FLASH;
       this.flash = new THREE.Group();
       this.flash.add(...this.group.children.slice());
@@ -240,6 +245,7 @@ export class MonsterMove {
   }
 
   dispose() {
+    if (!this.flash) this.refrain?.dispose();
     const group = this.flash ?? this.group;
     group.removeFromParent();
     for (const mesh of group.children) mesh.geometry.dispose();

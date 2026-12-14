@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { CLASSES, PLAYER } from '../config.js';
 import { initializeRelief, reliefUniforms } from '../core/relief/ReliefMaterial.js';
 import { Player } from '../entities/Player.js';
+import { alternate, finisherFor } from '../entities/combat.js';
+import { battleSong, tunePose } from '../entities/songbook.js';
 import { createCharacter, poseWalk } from '../models/character.js';
 import { loadCharacterArt } from '../models/characterArt.js';
 import { createFish, createGecko } from '../models/critters.js';
@@ -117,11 +119,19 @@ function adventurer(id, entry) {
       player.giveWeapon(id);
     }
     const duration = move => Math.max(.18, move.duration / (entry.stats?.speed?.value || 1));
-    const attack = (label, moves) => ({
+    const attack = (label, moves, song) => ({
       label,
-      duration: () => moves.reduce((sum, move) => sum + duration(move), 0),
+      duration: () => moves.reduce((sum, move) => sum + duration(move), song ? .35 : 0),
       sample(t) {
         const elapsed = t;
+        if (song && t > duration(moves[0])) {
+          t -= .35;
+          if (t <= duration(moves[0])) {
+            player.attackTimer = 0;
+            pose(elapsed);
+            return '♪ Wait for gold';
+          }
+        }
         for (const move of moves) {
           player.move = move;
           player.attackDuration = duration(move);
@@ -130,11 +140,17 @@ function adventurer(id, entry) {
         }
         player.attackTimer = Math.max(0, -t);
         pose(elapsed);
+        if (song) return player.move.finisher ? song.hint : player.move.name;
       },
       dispose() { player.attackTimer = 0; },
     });
     clips.push(attack('Full combo', player.moves));
     player.moves.forEach((move, i) => clips.push(attack((i + 1) + ' · ' + move.name, [move])));
+    const song = battleSong(player.weapon);
+    const timed = [...player.moves];
+    timed[1] = alternate(player);
+    timed[timed.length - 1] = tunePose(finisherFor(timed.at(-1), null, player.weapon), song);
+    clips.push(attack('♪ ' + song.name, timed, song));
     clips.push({
       label: 'Roll', duration: () => player.dodgeLength,
       sample(t) { player.dodgeTimer = player.dodgeLength - t; pose(t); },

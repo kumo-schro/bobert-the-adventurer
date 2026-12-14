@@ -125,26 +125,26 @@ test('Dream Dash flows back into the running pose before control returns', async
   expect(dash).toEqual({ leaned: true, eased: true, done: true });
 });
 
-test('the four collecting jobs follow different trails close to the story that started them', async ({ page }) => {
+test('the four camp puzzles have walkable controls on level ground near their flags', async ({ page }) => {
   await openGame(page, { checkpoint: 'merchant-done' });
-  const routes = await page.evaluate(() => {
-    const t = game.test;
-    t.closeMenus();
+  const sites = await page.evaluate(async () => {
+    const { colliderAt } = await import('/src/core/collision.js');
+    game.test.closeMenus();
     return ['gems', 'shells', 'planks', 'wellStones'].map(id => {
       const quest = game.entities.flatMap(e => e.quests ?? []).find(q => q.id === id);
-      const wanted = quest.count;
       quest.start();
-      const spots = quest.gems.map(g => g.object3d.position);
+      const spots = quest.puzzle.controls.map(c => c.questPosition);
       const camp = quest.giver.object3d.position;
       return {
-        id, full: spots.length === wanted,
-        near: spots.every(p => p.distanceTo(camp) < 95),
-        spread: spots.some(p => p.distanceTo(camp) > 30),
-        reachable: spots.every(p => game.isWalkable(p.x, p.z)),
+        id, separate: spots.some(p => p.distanceTo(spots[0]) > 2),
+        near: spots.every(p => p.distanceTo(camp) < 40),
+        clear: spots.every(p => game.isWalkable(p.x, p.z, .75) && p.y === quest.puzzle.object3d.position.y &&
+          !colliderAt(p.x, p.z, game.colliders, c => c.moving || c.isMonster)),
+        guided: spots.includes(game.questLog.entries.get(id).target?.questPosition),
       };
     });
   });
-  for (const path of routes) expect(path, path.id).toMatchObject({ full: true, near: true, spread: true, reachable: true });
+  for (const site of sites) expect(site, site.id).toMatchObject({ separate: true, near: true, clear: true, guided: true });
 });
 
 test('the camp flags stand beside the giver on approach from Crestview', async ({ page }) => {

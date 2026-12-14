@@ -66,7 +66,10 @@ export class Jungle extends Entity {
     this.vineSpot = { x: x + 26, z: z - 8 }; // where the Vine grows
     this.portalSpot = { x: x + 26, z: z + 1 }; // the dream portal opens here once the Vine is gone
     this.barrettSpot = { x: x + 14, z: z + south - 12 }; // Barrett the gecko sells buffs here
+    // Keep the flower in line with the crowned frog, beyond the two chests.
+    this.flowerSpot = { x: this.templeSpot.x, z: this.templeSpot.z + 14 };
     this.clearings = [
+      { ...this.flowerSpot, r: 4 },
       { ...this.oakSpot, r: 6 },
       { ...this.vineSpot, r: 11 },
       { ...this.portalSpot, r: 4 },

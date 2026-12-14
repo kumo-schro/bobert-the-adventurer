@@ -23,7 +23,7 @@
     "when": "In the intro, in the bar at the bottom of the screen while the soldiers march Bobert to Crestview Village.",
     "lines": [
       "A {weapon} slipped as Bobert juggled. The prince lost his life, and Bobert lost his home.",
-      "The king's guards took Bobert far across the sea to Crestview Village.",
+      "The prince always clapped four times for the last trick. That night he only clapped three. The guards took Bobert far across the sea.",
       "There, you can make a name for yourself again. Help the people you meet. Grow strong enough to go home and defeat King Stuart.",
       "See that little village up ahead? That's where your story begins."
     ],
@@ -254,89 +254,89 @@
   "quest.gems.title": {
     "speaker": "Pip",
     "kind": "title",
-    "place": "Crestview Village",
-    "when": "The name of Pip's first quest (find his 6 lost gems), in the quest log.",
-    "text": "Lost Gems"
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "The name of Pip's first quest in the quest log.",
+    "text": "The Singing Glass"
   },
   "quest.gems.offer": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip after helping the merchant, before playing the glass.",
     "lines": [
-      "Oh no, oh no! I tried juggling six gems. I got the throwing part right...",
-      "I missed the catching part. They went bouncing through the grass near the dock! Can you find all six?"
+      "Guess what? My sea glass SINGS! Low, high, middle, then... nothing. Just like that tune the prince used to hum.",
+      "Play the three shiny notes by the dock. Then try the LOW one again. I think that’s where the fourth beat goes!"
     ]
   },
   "quest.gems.active": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip while you are still finding his gems.",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip before finishing the tune.",
     "lines": [
-      "Keep an eye out for six shiny gems. You can see them glow from way off!"
+      "Short, tall, middle, SHORT! Look for the little gold note. Take as long as you like."
     ]
   },
   "quest.gems.turnIn": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip after finding all 6 gems.",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip after playing the fourth note.",
     "lines": [
-      "One, two, three... SIX! You found every last one! These coins are for you."
+      "You got it! Did you hear that? For a second I thought the prince was humming along."
     ]
   },
   "quest.gems.complete": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip for about a minute after the gems quest (before he has the seashell quest), followed by \"Come back a little later\".",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip in the minute before his toy boat goes missing.",
     "lines": [
-      "I'm practicing with socks now."
+      "I tried playing it on my teeth. My teeth are NOT musical."
     ]
   },
   "quest.shells.title": {
     "speaker": "Pip",
     "kind": "title",
-    "place": "Crestview Village",
-    "when": "The name of Pip's second quest (find 5 seashells on the beaches), in the quest log.",
-    "text": "Seashell Hunt"
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "The name of Pip's second quest in the quest log.",
+    "text": "The Runaway Minnow"
   },
   "quest.shells.offer": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip about a minute after you found his gems (a ! over his head).",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip about a minute after finishing the sea glass tune.",
     "lines": [
-      "Guess what I'm collecting now? Seashells! Only, every time I reach for one, a wave snatches it back.",
-      "Will you find me five pretty shells? Try the wet sand on both sides of the dock."
+      "Oh no, oh no! I launched my little boat, the Minnow, and she sailed off without her CAPTAIN!",
+      "See those big shells by the tide pools? Stand on a glowing shell to lift a gate. Get her to the tiny dock and tie her up!"
     ]
   },
   "quest.shells.active": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip while you are still finding seashells.",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip while the Minnow is adrift.",
     "lines": [
-      "I need five shells. Check the wet sand at the edge of the sea!"
+      "Stay on the shiny shell till the water rises. The next one will light up. Then tie the Minnow to the dock!"
     ]
   },
   "quest.shells.turnIn": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip after finding all 5 seashells.",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip once the Minnow is tied up.",
     "lines": [
-      "Ooh, these are SO pretty! Listen to this one. The whole ocean fits inside! Here, take these coins."
+      "The Minnow’s safe! I’m promoting you to ADMIRAL. That’s one up from me, actually."
     ]
   },
   "quest.shells.complete": {
     "speaker": "Pip",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Pip after the seashell quest, for good (once he has seen the mystery crystal, he opens his crystal shop instead).",
+    "place": "Sea glass camp north of the dock, then Crestview plaza",
+    "when": "Talking to Pip after saving his toy boat, until he opens his shop.",
     "lines": [
-      "My collection's the best in the village! I know because I went round and checked."
+      "Next voyage, I’m tying a string to her. A REALLY long string."
     ]
   },
   "pip.crystal": {
@@ -468,45 +468,45 @@
   "quest.wood.title": {
     "speaker": "Jonah",
     "kind": "title",
-    "place": "Crestview Village",
-    "when": "The name of Jonah's second quest (find his 5 red fence planks), in the quest log.",
-    "text": "Fence Mending"
+    "place": "Cabbage patch by the slime meadow",
+    "when": "The name of Jonah's second quest in the quest log.",
+    "text": "Slime on the Rebound"
   },
   "quest.wood.offer": {
     "speaker": "Jonah",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Jonah about a minute after the slime quest (a ! over his head).",
+    "place": "Cabbage patch by the slime meadow",
+    "when": "Talking to Jonah about a minute after the slime hunt.",
     "lines": [
-      "Those slimes flattened my fence. A gust carried the planks right over the cabbage patch!",
-      "Could you round up all five? Look out in the meadows. Good thing I painted 'em bright red."
+      "Howdy, partner! Got a slime usin’ my cabbages for trampolines. It’s comin’ through the holes in my fence!",
+      "Run to the gap it’s headin’ for. Pop up a red board when it gets close and send it bouncin’ back!"
     ]
   },
   "quest.wood.active": {
     "speaker": "Jonah",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Jonah while you are still finding fence planks.",
+    "place": "Cabbage patch by the slime meadow",
+    "when": "Talking to Jonah before all three gaps are closed.",
     "lines": [
-      "Five red planks, somewhere out in the meadows. Some wind, huh?"
+      "Watch the gold marker. Miss a bounce? No rush. That rascal always comes hoppin’ back for seconds."
     ]
   },
   "quest.wood.turnIn": {
     "speaker": "Jonah",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Jonah after finding all 5 planks.",
+    "place": "Cabbage patch by the slime meadow",
+    "when": "Talking to Jonah once the last board is up.",
     "lines": [
-      "There's all five! I'll nail 'em down good and tight this time. Much obliged, partner."
+      "That last bounce took it clean over the hill! Well, I’ll be. Even my cabbages are standin’ up straight."
     ]
   },
   "quest.wood.complete": {
     "speaker": "Jonah",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Jonah after the fence quest, for good.",
+    "place": "Cabbage patch by the slime meadow",
+    "when": "Talking to Jonah after mending the fence.",
     "lines": [
-      "Haven't seen a slime on this side of my fence since you helped me fix it."
+      "No more squished cabbages! Might have to learn to cook ’em now."
     ]
   },
   "quest.puzzle.title": {
@@ -602,47 +602,46 @@
   "quest.stone.title": {
     "speaker": "Julian",
     "kind": "title",
-    "place": "Crestview Village",
-    "when": "The name of Julian's quest (find 5 blue stones from the old well), in the quest log.",
-    "text": "Stones for the Well"
+    "place": "Blue spring on the Willowby lane",
+    "when": "The name of Julian's spring quest in the quest log.",
+    "text": "A Turn for the Well"
   },
   "quest.stone.offer": {
     "speaker": "Julian",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Julian once you have helped the merchant (a ! over his head). The quest starts when the dialog closes.",
+    "place": "Blue spring on the Willowby lane",
+    "when": "Talking to Julian after helping the merchant, before fixing the spring.",
     "lines": [
-      "Lovely day! This spring feeds the old well in Crestview. I’d offer you a drink, only the well’s leaning a bit.",
-      "Five of the blue stones I cut for it rolled away. Could you search the hills around Willowby?",
-      "If you lose track of a job, press Tab to see your quests. Esc opens the menu."
+      "Lovely day! See that little stream? It used to fill the village well. Then somebody spun the blue stones like tops.",
+      "Turn the bends so the water runs all the way to the wheel. Start where the stream stops!",
+      "Lost your way? Open Quests to pick a job and follow its arrow."
     ]
   },
   "quest.stone.active": {
     "speaker": "Julian",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Julian while you are still finding well stones.",
+    "place": "Blue spring on the Willowby lane",
+    "when": "Talking to Julian before the water reaches the wheel.",
     "lines": [
-      "Check the hills around Willowby. The stones have a little blue glow, just like the spring."
+      "Each turn is a quarter of a circle. Follow the water. When it runs through a stone, that one stays put."
     ]
   },
   "quest.stone.turnIn": {
     "speaker": "Julian",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Julian after finding all 5 well stones.",
+    "place": "Blue spring on the Willowby lane",
+    "when": "Talking to Julian once the mill wheel is turning.",
     "lines": [
-      "Ah, a nice straight well again! Thanks for tracking down those stones. These coins are yours."
+      "Look at it go! Best sound in the world, that first splash in an empty well."
     ]
   },
   "quest.stone.complete": {
     "speaker": "Julian",
     "kind": "speech",
-    "place": "Crestview Village",
-    "when": "Talking to Julian after the well stones quest, for good.",
+    "place": "Blue spring on the Willowby lane",
+    "when": "Talking to Julian after fixing the spring.",
     "lines": [
-      "Lovely day for a walk! Drag the mouse or use Q and E to look around. Press C to put the camera behind you.",
-      "Heard the news? Captain Finn's looking for a brave swimmer. Try the dock on the east beach."
+      "Lovely day for a walk! Heard the news? Captain Finn’s looking for a brave swimmer. Try the dock on the east beach."
     ]
   },
   "chat.julian": {
@@ -732,7 +731,7 @@
       "See that mountain to the southeast? I heard skittering in the cave. Spiders. Big enough to hear over my axe.",
       "Heading in? Get something to block with at the forge first.",
       "My axe taught me one thing about those spiders. A slash or a little fire sends them scrambling. Mark that in your field guide.",
-      "If you hear me calling from the trees, give a shout back. Split a log yesterday and something in there said my name."
+      "Hear that log? I tap it three times and something taps back. Oak could split a knot like that with one Sky Strike."
     ]
   },
   "chat.mabel": {
@@ -831,7 +830,7 @@
     "lines": [
       "Shiver me timbers! All that light from one little crystal!",
       "Now, where have I seen a lock that shape? Hmm. Try Pip at the sea glass camp just north of the dock. That kid knows crystals.",
-      "Keep it, matey. And here's a little something for the climb."
+      "Keep it! Now the save stones can send you back to places you’ve visited. Try one on land. Mind that strange arch north of the tower."
     ]
   },
   "quest.crystal.complete": {
@@ -924,6 +923,7 @@
     "when": "The first time you talk to Old Man Keegan, down the trapdoor (it opens with the mystery crystal). The quest starts when the dialog closes.",
     "lines": [
       "Well, well... Fifty years since that trapdoor last opened. Come in and listen close.",
+      "That mark on your crystal… The prince used to press it into warm wax. Three stars and a thumbprint. Where did you find it?",
       "Far out at sea, in a flooded cave, lives a fish called Charibdis. All those eyes... and one great gaping mouth.",
       "Its whirlpool can swallow a ship whole. But even a whirlpool needs to rest.",
       "The cave is locked. Two great beasts hunt those waters. One has many arms. One is long and swift. One of them swallowed the key.",
@@ -1548,6 +1548,7 @@
     "when": "Talking to the merchant with the Star of Tulane. When the dialog closes, the tale crosses the sea and Tulane's herald comes to Crestview.",
     "lines": [
       "The Star of Tulane! All these years I've been telling that story, and here it is in my hands!",
+      "There’s writing on the back! “When the music stops, look up.” I’ve sold a hundred royal seals. I’d know that little thumbprint anywhere.",
       "Wait till the sailors hear who found it. Your name will reach Tulane before the tide turns! Here's your reward, hero."
     ]
   },
@@ -1596,6 +1597,7 @@
     "lines": [
       "I told you never to return. Do you think I've forgotten that {weapon} slipping from your hand?",
       "Hmph. I hear them singing your name in the streets. I'd trade every song in Tulane to hear my boy laugh again.",
+      "My boy was looking up. All these years I’ve wondered what he saw in those rafters.",
       "You've come to face me? Then {draw}. Let us finish this!"
     ],
     "placeholders": {
@@ -3004,7 +3006,8 @@
     "when": "Speaking to Tavi after finding the owl, or trying again after a knockout at the roost.",
     "lines": [
       "There. The light falls on the water now. But the owl’s still flapping. Look at her chest. There’s a frozen star stuck in her feathers.",
-      "We call her the Hush. Follow the lights north to her roost. Dodge the frost and strike when she bows. That should shake the star loose."
+      "We call her the Hush. Follow the lights north to her roost. Dodge the frost and strike when she bows. That should shake the star loose.",
+      "Hear the three notes? Get to the gold star for the fourth. She’ll bow just a little longer."
     ]
   },
   "quest.hush.active": {
@@ -3025,7 +3028,8 @@
       "The boats can see us again! And up at the roost? One tiny snore.",
       "The Hush left you a feather. Hold down jump as you fall and you'll float like she does.",
       "I worked some of that starlight into the gear in your bag. Try three quick attacks and watch the colors fly.",
-      "Show Winston what you found. He’s seen those colors before."
+      "Show Winston what you found. He’s seen those colors before.",
+      "That same tune came up through the sea ice once. Somewhere by a broken ship. What if you glided there?"
     ]
   },
   "quest.hush.complete": {
@@ -3269,9 +3273,10 @@
       "Long ago, the war against Geef lasted years. Our finest heroes and smiths made the mighty weapons of Yore. Only one could defeat that ancient evil. The {weapon}.",
       "One strike sealed Geef away. Ages went by. The heroes fell. Geef poured his soul into a second blade and gave it to his most powerful minions.",
       "On the Day of Banishment, while everyone danced, his army struck. They stole the Aurora, broke it apart and fled into the shadows. Geef was free.",
+      "Your prince knew. He saw them in the rafters and clapped the alarm. Three beats to warn the guard. The fourth was for you to run.",
       "The prophecy says both weapons need living vessels to fight through. Unless new heroes rise soon, all will be lost.",
       "Will you be the Aurora’s vessel? Make allies of Briar and Sol. Bring me their shards and together we’ll reforge what was broken.",
-      "The shards will show us twelve sparks of Yore, three in each season. Gather them all and the old guardians will answer the drum at Amberfall’s Echo Arena.",
+      "The shards can wake three sparks of Yore in each season. Grow spring, bend summer light, steer the wind and play the ice. Then the old guardians will answer the drum at Amberfall’s Echo Arena.",
       "Beat all four in their strongest forms. Their bounties will buy the last ingredient, a bar of Starsteel. Ten thousand gold. I’ll keep it here for you."
     ]
   },
@@ -3281,7 +3286,8 @@
     "place": "Bloomwake",
     "when": "Asking Briar for help after the prophecy.",
     "lines": [
-      "Here’s the green shard. See that little shoot? Even broken things can grow. You have my word, and the strength of every root on this island."
+      "Here’s the green shard. See that little shoot? Even broken things can grow. You have my word, and the strength of every root on this island.",
+      "Listen to the vines by the middle bud. Each little cup has one, two or three drops. Two pours at most, dear roots. Just enough to bloom."
     ]
   },
   "aurora.sol": {
@@ -3290,7 +3296,8 @@
     "place": "Sunspire",
     "when": "Asking Sol for help after the prophecy.",
     "lines": [
-      "The gold’s yours! And so am I, shipmate. I saw Ward pass the forge with a black blade. He was holding his own wrist."
+      "The gold’s yours! And so am I, shipmate. I saw Ward pass the forge with a black blade. He was holding his own wrist.",
+      "Start at Sunrise. Stand behind the beacon and its beam points away from you. Circle it till the light slips through the gold hoop, then send it on!"
     ]
   },
   "aurora.reminder": {
@@ -3306,7 +3313,7 @@
     "speaker": "Master Cinder",
     "kind": "speech",
     "place": "Sunspire",
-    "when": "Returning with both shards after gathering all twelve sparks, winning the four trials of Yore and buying Starsteel.",
+    "when": "Returning with both shards after waking the twelve sparks, winning the four trials of Yore and buying Starsteel.",
     "lines": [
       "Green for spring. Gold for summer. The sparks are sinking into the Starsteel. Hold steady. Now!",
       "Hear that? One clear note. Your {weapon} is whole again.",
@@ -3330,7 +3337,8 @@
     "lines": [
       "Found it in a split log. Thought it was an old saw. Now my hand won’t let it go.",
       "Geef’s blade does {damage} damage. Get out of the way! When it sticks in the ground, hit the blade. Break the three seals and I’m free!",
-      "If it swings twice, wait for the second cut. Promise me you’ll wait."
+      "If it swings twice, wait for the second cut. Promise me you’ll wait.",
+      "There! I can still steer the stars. Stand on the gold one when the blade falls. It’ll save you from the next blow, too."
     ]
   },
   "aurora.rescued": {
@@ -3340,6 +3348,7 @@
     "when": "Immediately after the final fight.",
     "lines": [
       "My hand! I can open it! And look at that. The black blade’s gone to sawdust.",
+      "Three taps from inside that blade. I knocked back once. I thought I was alone in there till I heard you.",
       "You brought all four seasons home, friend. Come on. I owe you a fire and the biggest breakfast in Crestview."
     ]
   },
@@ -3347,9 +3356,12 @@
     "speaker": "Master Cinder",
     "kind": "speech",
     "place": "Sunspire",
-    "when": "Visiting the forge with both shards while still gathering sparks of Yore.",
+    "when": "Visiting the forge with both shards before all four seasons have released their sparks of Yore.",
     "lines": [
-      "Look by the buds on Bloomwake, the beacons on Sunspire, the village puzzles on Amberfall and the ends of the ice trails on Frostreach. Three sparks in each season."
+      "At the middle bud on Bloomwake, count the drops. Fill each vine exactly. You have two pours and as many tries as you like.",
+      "On Sunspire, circle each beacon. The light shines away from you. Send it through the gold hoop. Sunrise, Noon, Sunset, then home to the forge.",
+      "Beyond the last Wind Road arch on Amberfall, four fans steer a maple leaf. A gust carries it to the next rock or edge. Land it on each star.",
+      "At the end of Crown Run on Frostreach, the ice plays a tune. Watch the short, middle and tall keys light up. Play it back. The snowflake will show you again."
     ]
   },
   "aurora.trials": {
@@ -3381,7 +3393,95 @@
     "place": "Sunspire",
     "when": "Facing Ward again after an interrupted duel or a knockout during the same play session.",
     "lines": [
-      "Here it comes again! Wait till it sticks, Bobert. Break all three seals!"
+      "The gold star, Bobert! Catch the last beat, then break a seal while the blade is stuck!"
+    ]
+  },
+  "refrain.wood.clue": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The split log by Ward’s path",
+    "when": "Inspecting the silent instrument before waking it with the right ability.",
+    "lines": [
+      "The blade left a crack in the stump. Land a Sky Strike in the circle. Master Oak teaches it in the jungle."
+    ]
+  },
+  "refrain.wood.answer": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The split log by Ward’s path",
+    "when": "Answering the fourth beat at this instrument or playing it again.",
+    "lines": [
+      "A woodcut of the castle hall. High above the dancing crowd, a thief is sawing through a chain.",
+      "The little figure in the corner is Ward. He’s carrying firewood through the kitchen door."
+    ]
+  },
+  "refrain.tide.clue": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The arch north of the sea tower",
+    "when": "Inspecting the silent instrument before waking it with the right ability.",
+    "lines": [
+      "Wind whistles between the sails. A Dream Dash could slip through the gap. Look beyond the jungle portal."
+    ]
+  },
+  "refrain.tide.answer": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The arch north of the sea tower",
+    "when": "Answering the fourth beat at this instrument or playing it again.",
+    "lines": [
+      "A scrap of the prince’s cape is caught on a nail. On the inside he drew the tower, the castle and a dotted line between them.",
+      "One set of footprints comes out of the waves. Two sets go back in. The smaller prints end at the tower."
+    ]
+  },
+  "refrain.vine.clue": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The roots by the jungle temple",
+    "when": "Inspecting the silent instrument before waking it with the right ability.",
+    "lines": [
+      "The seed is alive. Help Briar defeat Thornhart on Bloomwake, then come back to grow it. Jump from the flower into the sun."
+    ]
+  },
+  "refrain.vine.answer": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The roots by the jungle temple",
+    "when": "Answering the fourth beat at this instrument or playing it again.",
+    "lines": [
+      "Roots uncurl from a scrap of stolen music. There are four beats at the end. The last one is drawn as a little running boy.",
+      "The ink is smudged where someone held it very tight. A thumbprint, just like the one on the crystal."
+    ]
+  },
+  "refrain.frost.clue": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The broken mast in the Deep",
+    "when": "Inspecting the silent instrument before waking it with the right ability.",
+    "lines": [
+      "The last sail still holds a breath of wind. With the owl’s feather from Frostreach, hold jump and glide through the light."
+    ]
+  },
+  "refrain.frost.answer": {
+    "speaker": "Narrator",
+    "kind": "narration",
+    "place": "The broken mast in the Deep",
+    "when": "Answering the fourth beat at this instrument or playing it again.",
+    "lines": [
+      "A page from the ship’s log drifts free. The guards were ordered to leave Bobert at sea. A woodcutter paid them to change course.",
+      "The price was one silver axe. There’s a print of a little running boy by the debt."
+    ]
+  },
+  "refrain.home": {
+    "speaker": "Ward",
+    "kind": "speech",
+    "place": "Crestview Village",
+    "when": "Talking to Ward back on the cave road after freeing him and answering all four instruments.",
+    "lines": [
+      "So you found the old ship’s log. Fine axe, that was. I used to shave with it.",
+      "The prince caught me by the kitchen door that night. Tapped three times on my sleeve. Pointed straight at you.",
+      "I promised him I’d get you home. Took us the long way round, didn’t I?",
+      "Come sit awhile. I’ll tap the first three. You take the last one."
     ]
   }
 }

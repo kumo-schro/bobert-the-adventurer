@@ -147,19 +147,47 @@ for (const [cls, craft, form] of [['warrior', 'blacksmith', 'Blade'], ['monk', '
 // Use the arrow and the real arena drum. Neither leaving a trial nor visiting
 // Cinder early can pay a bounty, spend gold, or skip part of the ritual.
 async function forgeTrials(page) {
-  const gather = count => page.evaluate(count => {
+  // The arrow leads to a puzzle. Walking over a spot earns nothing.
+  // Walk between its controls and use the same action as the touch button.
+  const play = actions => page.evaluate(actions => {
     const t = game.test;
     t.closeMenus();
-    for (let i = 0; i < count; i++) {
-      const pos = game.questLog.entries.get('next').target.object3d.position;
-      t.teleport(pos.x, pos.z);
-      t.step(.2);
+    const { x, z } = game.questLog.entries.get('next').target.questPosition;
+    t.teleport(x, z - 1.8);
+    const before = game.player.auroraTrials.found.length;
+    for (const [dx, dz] of actions) {
+      t.walkTo(x + dx, z + dz, { within: .55, seconds: 3 });
+      t.press('interact');
+      t.step(.55);
     }
-    return game.player.auroraTrials.found.length;
-  }, count);
-  expect(await gather(5)).toBe(5);
-  await saveAndLoad(page);
-  expect(await gather(7)).toBe(12);
+    return [before, game.player.auroraTrials.found.length];
+  }, actions);
+  // Bloomwake's cups hold one, two and three drops. Grow three vines.
+  // A first pour of one would leave the last vine needing four drops
+  // from a single cup. It should let us retry that pour immediately.
+  const one = [-3.2, 0], two = [0, 0], three = [3.2, 0];
+  expect(await play([two, one, three, one, two, three])).toEqual([0, 3]);
+  for (let i = 0; i < 3; i++) {
+    // Stand behind the beam to shine from Sunrise to Noon to Sunset to the forge.
+    const lit = await page.evaluate(i => {
+      const { test: t, summer } = game;
+      const { x, z } = game.questLog.entries.get('next').target.questPosition;
+      const next = summer.stations[i + 1] ?? summer.forge;
+      const angle = Math.atan2(x - next.x, z - next.z);
+      t.teleport(x + 3 * Math.sin(angle), z + 3 * Math.cos(angle));
+      t.press('interact');
+      t.step(.3);
+      return game.player.auroraTrials.found.length;
+    }, i);
+    expect(lit).toBe(4 + i);
+    if (i === 1) await saveAndLoad(page);
+  }
+  // The fans blow away from Bobert. Use the board edges and two rocks
+  // to stop the leaf on the third star, one square in from the edge.
+  const left = [3.6, 0], right = [-3.6, 0], up = [0, -3.6], down = [0, 3.6];
+  expect(await play([left, up, right, down, left, up])).toEqual([6, 9]);
+  const low = [-3.2, 0], mid = [0, 0], high = [3.2, 0];
+  expect(await play([low, high, high, mid, low, low, mid, high, mid])).toEqual([9, 12]);
 
   const rematch = choice => page.evaluate(async choice => {
     const t = game.test, p = game.player, arena = game.arena;

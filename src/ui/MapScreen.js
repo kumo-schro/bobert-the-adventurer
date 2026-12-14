@@ -1,5 +1,7 @@
 import { Entity } from '../core/Entity.js';
 import { PLACES, SEA } from '../config.js';
+import { bindMenuKeys } from './menuKeys.js';
+import './Verses.css';
 import { keyName } from '../controls.js';
 
 const SIZE = 560; // the map's size in pixels
@@ -35,13 +37,28 @@ export class MapScreen extends Entity {
       <div class="map-card">
         <div class="map-header"><div class="map-title"></div><div class="map-hint"></div></div>
         <canvas width="${SIZE}" height="${SIZE}"></canvas>
-        <div class="map-legend"><span><i class="you"></i>You</span><span><i class="goal"></i>Quest</span><span class="map-key"><i class="save"></i>Save crystal</span></div>
+        <div class="map-legend"><span><i class="you"></i>You</span><span><i class="goal"></i>Quest</span><span class="map-key"><i class="save"></i>Save crystal</span><button class="open-verses">♫ Fourth beat</button></div>
         <div class="map-trail"></div>
-      </div>`;
+      </div>
+      <section class="verses hidden" aria-label="The fourth beat"></section>`;
     this.canvas = this.el.querySelector('canvas');
     this.ctx = this.canvas.getContext('2d');
-    this.el.addEventListener('pointerdown', () => {
-      this.pendingClose = true;
+    this.journal = this.el.querySelector('.verses');
+    this.card = this.el.querySelector('.map-card');
+    this.bookButton = this.el.querySelector('.open-verses');
+    bindMenuKeys(this);
+    this.el.addEventListener('pointerdown', e => {
+      if (!e.target.closest('button, .verses')) this.pendingClose = true;
+    });
+    this.el.addEventListener('click', e => {
+      if (!this.isOpen) return;
+      const button = e.target.closest('button');
+      if (!button) return;
+      if (button.dataset.verse) {
+        const refrain = this.game.refrain;
+        refrain.guide(refrain.sites.find(s => s.id === button.dataset.verse));
+        this.close();
+      } else this.showJournal(button === this.bookButton);
     });
     document.body.append(this.el);
     this.land = new Map(); // region id -> a canvas with the land drawn on it
@@ -58,7 +75,39 @@ export class MapScreen extends Entity {
     this.openedFrame = true;
     this.el.classList.remove('hidden');
     this.game.sound?.play('open');
+    this.card.classList.remove('hidden');
+    this.journal.classList.add('hidden');
+    const refrain = this.game.refrain;
+    this.bookButton.textContent = '♫ Fourth beat · ' + refrain.sites.filter(s => refrain.solved(s)).length + '/' + refrain.sites.length;
     this.draw();
+  }
+
+  showJournal(show) {
+    this.game.sound.play('click');
+    this.journal.classList.toggle('hidden', !show);
+    this.card.classList.toggle('hidden', show);
+    if (!show) return this.bookButton.focus();
+    const { player, refrain, seaWays } = this.game;
+    const rows = refrain.sites.map(s => {
+      const solved = refrain.solved(s);
+      const discovered = !!player.verses[s.id] || s.id === 'wood' ||
+        (s.id === 'tide' && player.hasCrystal) || (s.id === 'vine' && player.visitedJungle) ||
+        (s.id === 'frost' && this.game.quests.deep.stage !== 'offer');
+      if (!discovered) return '<div class="verse-row missing"><b>?</b><span>A verse still out of earshot</span></div>';
+      const hint = refrain.awake(s) ? 'Answer the fourth star' : s.move;
+      return `<div class="verse-row"><b style="--note:${s.color}">${solved ? '✦' : '♪'}</b>
+        <span><strong>${s.name}</strong>${solved ? `<em>${s.gift}</em> · ${s.help}` : s.clue + (s.can() ? ' · ' + hint : '')}</span>
+        ${!solved && s.can() ? `<button data-verse="${s.id}" aria-label="Track ${s.name}">Track</button>` : ''}</div>`;
+    });
+    const intro = player.verses.home ? 'Ward’s duet · Four beats. Welcome home, Bobert.' :
+      refrain.complete ? 'The song is whole. Find Ward when he’s back on the cave road.' :
+      'The prince clapped three times. Find where the song breaks off. You can play the last note.';
+    this.journal.innerHTML = `<div class="verse-cover"><div><small>CRESTVIEW ARCHIVES</small>The fourth beat</div>
+      <button>Back to map</button></div><p>${intro}</p>${rows.join('')}
+      ${player.wardFreed ? '<p>🏆 Echo Encore · Visit the drum at Amberfall’s Echo Arena to try three boss cups.</p>' : ''}
+      <p>💎 Wake at ${this.game.crystals.anchorName}${player.hasCrystal ? ' · Reef songs ' + seaWays.charted.size + '/' + seaWays.routes.length : ''}</p>`;
+    this.journal.scrollTop = 0;
+    this.journal.querySelector('button').focus({ preventScroll: true });
   }
 
   close() {
@@ -258,6 +307,7 @@ export class MapScreen extends Entity {
     ctx.drawImage(this.landFor(r), 0, 0, SIZE, SIZE);
     ctx.restore();
 
+    game.seaWays.drawMap(this, r);
     if (r.id === 'home') this.drawHomeLandmarks(r);
     if (r.id === 'isle') this.drawIsleLandmarks(r);
     if (r.id === 'tulane' && game.tulane) {

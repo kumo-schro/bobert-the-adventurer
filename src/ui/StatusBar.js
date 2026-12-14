@@ -1,5 +1,6 @@
 import { Entity } from '../core/Entity.js';
 import { HEART, BUFFS, MAGIC, DREAM, healthText } from '../config.js';
+import { battleSong } from '../entities/songbook.js';
 import { keyName } from '../controls.js';
 import { icon } from './icons.js';
 
@@ -166,7 +167,8 @@ export class StatusBar extends Entity {
     this.transition.onfinish = () => { this.fadeEl.textContent = ''; };
   }
 
-  showDefeated(on) {
+  showDefeated(on, place) {
+    if (on) this.defeatEl.querySelector('.defeated-sub').textContent = `Waking up at ${place}…`;
     this.defeatEl.classList.toggle('hidden', !on);
   }
 
@@ -240,15 +242,20 @@ export class StatusBar extends Entity {
 
     this.updateCharge(game);
     const next = hidden || game.isUiOpen() ? '' : p.followUp;
+    const beat = next ? p.beatRemaining : 0;
+    if (beat) this.follow.style.setProperty('--beat', beat.toFixed(2));
     if (this.shownFollow !== next) {
       this.shownFollow = next;
       this.follow.classList.toggle('hidden', !next);
+      this.follow.classList.toggle('beat', !!beat);
+      this.follow.classList.toggle('tuned', !!beat && p.comboStep > 0);
       document.body.classList.toggle('follow-ready', !!next);
       if (next) {
         const bow = next === 'Volley';
         const key = keyName(game.input.bindings[bow ? 'bow' : 'swing'][0]);
         this.followKey.textContent = game.touchControls ? (bow ? 'Bow' : 'Attack') : key;
-        this.followMove.textContent = next;
+        this.followMove.textContent = beat ? '♪ ' + next : next;
+        if (beat && !p.comboStep) game.sound.play('note', { pitch: battleSong(p.weapon).notes[0], volume: .38 });
       }
     }
     if (!game.touchControls && !hidden) this.updateActions(game);

@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { DB, monsterStats, text } from '../data/db.js';
 import { Shop } from '../ui/Shop.js';
-import { fragmentNear } from './fragments.js';
+import { seasonPuzzles } from './seasonPuzzles.js';
 
 const guardians = ['thornhart', 'sunscale', 'amberColossus', 'theHush'];
 const icons = ['🌸', '☀️', '🍁', '❄️'];
@@ -34,6 +34,7 @@ export function empowerEcho(boss) {
 export class ForgeTrials {
   constructor(game) {
     this.game = game;
+    this.puzzles = seasonPuzzles(this);
   }
 
   openShop() {
@@ -61,7 +62,7 @@ export class ForgeTrials {
   }
 
   get ready() {
-    return !!this.sparks && this.state.found.length === this.sparks.length && !this.state.paid;
+    return !!this.state && !this.state.paid && this.puzzles.every(p => p.solved);
   }
 
   get won() {
@@ -69,29 +70,7 @@ export class ForgeTrials {
   }
 
   prepare() {
-    if (this.sparks) return;
-    const g = this.game;
-    g.player.auroraTrials ??= { found: [], wins: [], paid: false };
-    // The same landmarks the villagers taught us to find on the first visit.
-    const trails = [
-      [g.spring.name, '#6cff9a', g.spring.stations],
-      [g.summer.name, '#ffd430', g.summer.stations],
-      // Keep away from the key pieces if Ida's quest is also active.
-      ['Amberfall', '#ff7950', g.pathIsle.villages.map(v => ({ x: v.puzzleSpot.x, z: v.puzzleSpot.z - 7 }))],
-      ['Frostreach', '#8deaff', g.frost.trails],
-    ];
-    this.sparks = [];
-    for (const [island, color, spots] of trails) {
-      for (const spot of spots) {
-        const index = this.sparks.length;
-        const item = this.state.found.includes(index) ? null : fragmentNear(g, spot, color, () => {
-          this.state.found.push(index);
-          this.sparks[index].item = null;
-          g.onStoryStep();
-        });
-        this.sparks.push({ island, item });
-      }
-    }
+    this.game.player.auroraTrials ??= { found: [], wins: [], paid: false };
   }
 
   checkWallet() {
@@ -102,13 +81,10 @@ export class ForgeTrials {
   next(master) {
     this.prepare();
     const g = this.game;
-    const { found, wins, paid } = this.state;
+    const { wins, paid } = this.state;
     this.watchPrice = this.won && !paid ? g.player.coins >= steelPrice : undefined;
-    const spark = this.sparks.find(s => s.item);
-    if (spark) return {
-      objective: `Find the sparks of Yore on ${spark.island} · ${found.length}/${this.sparks.length}`,
-      target: spark.item,
-    };
+    this.puzzle = this.puzzles.find(p => !p.solved);
+    if (this.puzzle) return { objective: this.puzzle.clue, target: this.puzzle };
     if (!this.won || (!paid && g.player.coins < steelPrice)) {
       const { x, z } = g.arena.gate;
       return {

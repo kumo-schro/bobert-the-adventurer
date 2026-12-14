@@ -1,6 +1,7 @@
 // Local saves write the JSON files. The website saves changes over its deployed defaults.
 import { request, welcome } from './access.js';
 import { COINS, LEVELING, CLASSES } from '../config.js';
+import { battleSong } from '../entities/songbook.js';
 import { h, put, growingText } from './dom.js';
 import { ideasView, startIdeas, waitingCount, finishIdeas } from './ideas.js';
 
@@ -621,8 +622,10 @@ function weaponsView({ id }, side, content) {
   if (data[id]) {
     const w = data[id];
     const form = ultimates.find(u => u.id === id);
+    const song = battleSong({ id });
     put(content, h('div.page-head', null, h('div.eyebrow', null, form ? 'Ultimate weapon · ' + w.area : w.area), h('h1', null, w.name),
       form && h('p.lede', null, form.ultimate, ' ', playButton('aurora', () => w.area.toLowerCase(), 'Try at the windmill ↗')),
+      song && h('p.lede', null, h('strong', null, '♪ ' + song.name), ' · ', song.hint, ' Tap once, wait for gold, then finish the combo.'),
       h('p.lede', null, import.meta.env.PROD ? 'Save, then reload the game to see your changes.' : 'Save to change the weapon in the game, even when Bobert is already using it.')),
       preview('weapons', id),
       statsPanel('weapons', id));

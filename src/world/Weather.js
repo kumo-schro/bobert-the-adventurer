@@ -185,8 +185,11 @@ export class Weather extends Entity {
     }
     this.object3d.visible = outside && surface;
     this.clock += dt;
-    const storm = this.kind === 'lightning';
-    const rain = this.kind === 'rain' || storm;
+    // Swimming puts Bobert underwater. A camera above the surface should
+    // still see the storm driving the currents and revealing the ghost ship.
+    const skyWeather = outside && surface && player.swimming ? this.today : this.kind;
+    const storm = skyWeather === 'lightning';
+    const rain = skyWeather === 'rain' || storm;
     const day = dayNight.daylight;
     // The snow comes in waves with time to explore between squalls.
     this.gust = frost ? THREE.MathUtils.smoothstep(Math.sin(dayNight.time * Math.PI * 12), .36, .95) : 0;

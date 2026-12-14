@@ -53,6 +53,10 @@ function migrate(data, version) {
   if (version <= 2 && data.player.health !== undefined) data.player.health *= HEART;
   // Active contracts in older saves already let the player through the door.
   for (const [id, q] of Object.entries(data.quests ?? {})) {
+    // Old camp pickups give the same share of progress in their new puzzles.
+    if (['gems', 'shells', 'planks', 'wellStones'].includes(id) && q.stage === 'active' && Array.isArray(q.progress)) {
+      q.progress = { found: q.progress.length };
+    }
     if (id.startsWith('dungeon-') && q.stage === 'active' && q.progress === undefined) q.progress = { key: [0, 1, 2] };
   }
   // Older saves had no charge meters. Start with fresh books and an empty ultimate.
@@ -110,7 +114,7 @@ export function applyPendingLoad(game) {
 // ---- What goes into a save ----
 
 const PLAYER_FIELDS = [
-  'bookUse', 'ultimateCharge', 'auroraTrials', 'starMemories', 'stormCache',
+  'bookUse', 'ultimateCharge', 'auroraTrials', 'starMemories', 'stormCache', 'verses',
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'visitedFrost', 'subclassBow',
@@ -164,6 +168,7 @@ export function saveData(game) {
       time: game.dayNight.time,
       weather: game.weather.save(),
       crystals: [...game.crystals.visited],
+      seaWays: game.seaWays.save(),
       windRoad: game.windRoad.save(),
       windmill: { ...game.windmill.scores },
       lanternDay: game.fair.spentDay,
@@ -281,7 +286,14 @@ function applyWorld(game, world) {
   game.weather.load(world.weather);
   game.fair.spentDay = world.lanternDay ?? null;
   game.crystals.visited = new Set(world.crystals ?? []);
+  // Before world travel, only Amberfall stops were listed. The last
+  // stone is still known, even if the player saved back out at sea.
+  const spawn = game.player.spawn;
+  spawn.y = game.heightAt(spawn.x, spawn.z);
+  const anchor = game.crystals.anchorPoint;
+  if (anchor) game.crystals.visited.add(anchor.route);
   game.trail.load(world.trail);
+  game.seaWays.load(world.seaWays);
   game.arena.records = world.echoTimes ?? {};
   game.inn.restore(world.innDisplay);
   if (world.forgeBuilt && !FORGE_SHOP.forgeBuilt) {

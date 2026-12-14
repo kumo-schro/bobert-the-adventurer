@@ -21,9 +21,10 @@ const _step = new THREE.Vector3();
  */
 export class MagicBolt extends Entity {
   /** `velocity` is a Vector3; aim with MagicBolt.aim(). */
-  constructor(position, velocity, damage = HEART, { big = false, counter = false, element, pierce = false, hit = new Set(), affected = new Set(), doubleChain = false, colors = null, shape = null, splash = 0, bigSplash = 0, splashDamage = HEART, freeze = 0, chain = 0, heal = 0, healEvery = 5, range = BOLT.range } = {}) {
+  constructor(position, velocity, damage = HEART, { big = false, counter = false, element, onHit, pierce = false, hit = new Set(), affected = new Set(), doubleChain = false, colors = null, shape = null, splash = 0, bigSplash = 0, splashDamage = HEART, freeze = 0, chain = 0, heal = 0, healEvery = 5, range = BOLT.range } = {}) {
     super();
     this.damage = damage;
+    this.onHit = onHit;
     this.hit = hit;
     this.affected = affected; // splash and chain skip everyone already hit, but can't cancel a direct strike
     this.element = element;
@@ -85,6 +86,7 @@ export class MagicBolt extends Entity {
       knockback, bolt: true, kind: 'bolt', element: this.element, finisher: this.big, counter: this.counter,
     });
     if (monster.health < before) {
+      this.onHit?.(game, monster);
       if (this.splash) this.explode(game, monster);
       if (this.chain) this.jump(game, monster);
       if (this.heal) this.sing(game);

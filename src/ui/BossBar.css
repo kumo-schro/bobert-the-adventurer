@@ -29,6 +29,7 @@
   white-space: nowrap;
 }
 
+.boss-hint:empty { display: none; }
 .boss-hint {
   padding: 3px 10px;
 }
@@ -46,7 +47,7 @@
 }
 
 body.boss-fight .toasts {
-  top: 108px;
+  top: 122px;
 }
 
 @media (max-width: 930px) {
@@ -149,4 +150,22 @@ body.title-open .foe-tip {
 @media (max-width: 930px) {
   .boss-heading { flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
   .boss-pace { font-size: 11px; }
+}
+
+/* Keep the bar's breakpoint-specific horizontal transform during entry. */
+body .boss-bar.enter { animation-name: boss-appear; }
+@keyframes boss-appear {
+  from { opacity: 0; translate: 0 10px; }
+}
+
+.singing .boss-hint { color: #a4ffe5; white-space: pre-line; }
+.singing .boss-hint::first-line { color: white; }
+.singing .boss-timing { background: #56f8ca; }
+.song-guard .boss-stage::after {
+  content: '★ Guard';
+  color: #152941;
+  background: #9bffe3;
+  border-radius: 5px;
+  padding: 1px 4px;
+  font-size: .86em;
 }

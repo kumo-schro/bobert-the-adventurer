@@ -14,10 +14,11 @@ const REARM = 5; // walk this far away and it'll save again next time
  * you can give it one. It's also where you get back up if you're knocked out.
  */
 export class SavePoint extends Entity {
-  constructor({ x, y = 0, z }, name = 'a save point', stop = null) {
+  constructor({ x, y = 0, z }, name = 'a save point', stop = null, route = stop) {
     super();
     this.name = name;
-    this.stop = stop;
+    this.stop = stop; // local Amberfall network
+    this.route = route;
     this.object3d.position.set(x, y, z);
     this.armed = true;
     if (!worldPiece(this.object3d, 'Waystone')) {
@@ -46,8 +47,7 @@ export class SavePoint extends Entity {
     game.savePoints = [...(game.savePoints ?? []), this];
   }
 
-  // Loading at a crystal isn't a fresh touch. A traveler can save here
-  // without changing where they'll wake up after being knocked out.
+  // Loading, arriving or waking up here mustn't overwrite a manual save.
   resumeAt(p) {
     const pos = this.object3d.position;
     if (Math.hypot(p.x - pos.x, p.z - pos.z) < TOUCH && Math.abs(p.y - pos.y) < 2) this.armed = false;
@@ -62,7 +62,7 @@ export class SavePoint extends Entity {
     // A knockback can land at the crystal before an arena round has ended.
     if (game.arena?.round) return;
     if (dist > REARM) this.armed = true;
-    if (this.stop && dist < 25) {
+    if (this.stop && dist < 25 && !player.dead && !player.boat && !player.swimming) {
       // The Hall crystal stands at the far edge of its plaza. Count arriving
       // at the Stone or Ida's table from the south, too.
       const centre = this.stop === 'Hall of Paths' ? game.pathIsle.hall : pos;
@@ -71,16 +71,17 @@ export class SavePoint extends Entity {
     if (!this.object3d.visible) return;
     this.crystal.rotation.y += dt * 1.5;
     this.crystal.position.y = 1.7 + Math.sin(game.elapsed * 2) * 0.12;
-    const near = dist < TOUCH && Math.abs(p.y - pos.y) < 2 && !player.dead && !player.swimming;
+    const near = dist < TOUCH && Math.abs(p.y - pos.y) < 2 && player.onGround && !player.dead && !player.swimming && !player.boat;
     this.ring.material.opacity = 0.35 + Math.sin(game.elapsed * 3) * 0.15 + (near ? 0.3 : 0);
     if (dist < 2.8 && Math.abs(p.y - pos.y) < 2 && !player.swimming && !player.boat && !player.dead && !game.isUiOpen()
-        && game.underwater.mode === 'normal' && !game.bossBar.boss) {
-      const prompt = this.stop ? 'Press T to rest or travel' : 'Press T to rest at the crystal';
+        && player.onGround && !game.bossBar.boss) {
+      game.crystals.visit(this);
+      const prompt = this.stop || player.hasCrystal ? 'Press T to rest or travel' : 'Press T to rest at the crystal';
       game.dialog.offerInteraction(prompt, dist + .45, () => game.crystals.openAt(this));
     }
     if (!near || !this.armed || game.isUiOpen()) return;
     this.armed = false;
-    player.spawn.copy(p); // knocked out? You'll get back up here.
+    game.crystals.anchor(this);
     if (game.practice) return;
     if (!game.saveName) {
       game.questLog?.toast('A save crystal! Name your adventure, and every crystal will save it for you. (If you get knocked out, you get back up at the last one you touched.)', { seconds: 7, icon: '💎' });

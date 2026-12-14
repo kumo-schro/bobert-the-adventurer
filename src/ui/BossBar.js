@@ -145,7 +145,13 @@ export class BossBar extends Entity {
     }
     const opening = !boss.special && boss.opportunity;
     this.showTimingBar(boss, opening);
-    const hint = boss.special?.hint || opening || '';
+    // Custom attacks (breath, claws, runes, etc.) have no MonsterMove.
+    const song = boss.special?.refrain;
+    const cue = boss.special?.hint || opening || boss.battleHint || '';
+    const note = song && (song.inside(game.player.object3d.position) ? '★ Hold for the last note!' : '★ Or stand on the star');
+    const hint = song ? `${cue}\n${note}` : cue;
+    this.el.classList.toggle('singing', !!song);
+    this.el.classList.toggle('song-guard', !!boss.songGuard);
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
       this.el.classList.toggle('enraged', number > 1);

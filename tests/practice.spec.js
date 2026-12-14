@@ -69,3 +69,25 @@ test('an Echo rematch starts with the chosen boss in range', async ({ page }) =>
     return game.player.combat.target?.species;
   })).toBe('queenSkitter');
 });
+
+test('practice tracks the selected instrument, then follows the ghost ship’s glowing knot', async ({ page }) => {
+  await practice(page, 'verse-wood', 'monk');
+  expect.soft(await page.evaluate(() => {
+    const { questLog: log, refrain } = game;
+    return log.entries.get(log.tracked)?.target?.questPosition === refrain.sites[0].pos;
+  })).toBe(true);
+  await practice(page, 'moonwake');
+  const guidance = await page.evaluate(() => {
+    const { test: t, seaWays: sea, questLog: log } = game;
+    const aimed = () => {
+      const target = log.entries.get(log.tracked)?.target;
+      return (typeof target === 'function' ? target() : target)?.questPosition;
+    };
+    const [a, b] = sea.ship.knots;
+    const first = aimed()?.x === a.x;
+    t.walkTo(a.x, a.z, { seconds: 18, within: 2 });
+    t.step(.25);
+    return { first, next: aimed()?.x === b.x };
+  });
+  expect(guidance).toEqual({ first: true, next: true });
+});

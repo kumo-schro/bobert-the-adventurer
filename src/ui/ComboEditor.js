@@ -1,4 +1,5 @@
 import { healthText } from '../config.js';
+import { battleSong } from '../entities/songbook.js';
 import { COMBOS, MOVE_BOOK, comboIds, finisherFor, optionsFor, setCombo } from '../entities/combat.js';
 import './combo.css';
 
@@ -30,6 +31,7 @@ export class ComboEditor {
     const panel = this.shop.el.querySelector('.combo-editor');
     const scroll = panel?.scrollTop ?? 0;
     const selected = ids[slot];
+    const song = battleSong(weapon);
     const power = weapon.ultimate || (player.subclass === 'berserker' ? 'Your last move spins all the way around.'
       : player.subclass === 'fire' ? 'Your last spell always fans out.' : '');
     this.shop.el.innerHTML = `
@@ -42,6 +44,7 @@ export class ComboEditor {
               <small>${i === ids.length - 1 ? 'Finish' : 'Tap ' + (i + 1)}</small>${MOVE_BOOK[id].name}
             </button>`).join('')}</div>
           ${power ? `<p>✦ ${power}</p>` : ''}
+          <p>♪ ${song.name} · ${song.hint} Tap once, wait for gold, then finish the combo.</p>
         </div>
         <p class="combo-prompt">Pick a move for tap ${slot + 1}</p>
         <div class="combo-options">${options.map(id => {

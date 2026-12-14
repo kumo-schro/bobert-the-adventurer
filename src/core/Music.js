@@ -110,7 +110,8 @@ export class Music extends Entity {
     // Off when muted, and a little softer while you read or pause.
     const on = this.enabled && !sound.muted;
     const quiet = game.dialog?.isOpen || game.inn?.isOpen || game.pauseMenu?.isOpen || game.pauseMenu?.child;
-    const volume = on ? (quiet ? 0.6 : 1) * SOUND.music : 0;
+    const scoreVolume = game.bossBar?.boss?.scoreVolume ?? 1;
+    const volume = on ? (quiet ? 0.6 : 1) * SOUND.music * scoreVolume : 0;
     if (volume !== this.volume) {
       this.volume = volume;
       this.bus.gain.setTargetAtTime(volume, ctx.currentTime, 0.4);

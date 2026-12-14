@@ -88,7 +88,10 @@ export class CameraRig extends Entity {
       if (turn) this.manualUntil = game.elapsed + .75;
       if (separation > .8 && !(game.elapsed < this.manualUntil)) {
         this.recenter = false;
-        const angle = wrapAngle(Math.atan2(-dx, -dz) - this.yaw);
+        // Look past Bobert’s shoulder when a small foe would hide behind him.
+        const shoulder = .54 * (1 - THREE.MathUtils.smoothstep(separation, 2, 6))
+          * (1 - THREE.MathUtils.smoothstep(enemy.radius, .8, 1.5));
+        const angle = wrapAngle(Math.atan2(-dx, -dz) + shoulder - this.yaw);
         this.yaw += THREE.MathUtils.clamp(angle * (1 - Math.exp(-6 * dt)), -4 * dt, 4 * dt);
       }
       const weight = Math.min(.3, 4 / Math.max(1, separation));
@@ -112,6 +115,13 @@ export class CameraRig extends Entity {
     // The customization screen (and the class picker): swing round to Bobert's front, close up and low, with him on the
     // left of the screen (the menu is on the right).
     let focusHeight = 1.4;
+    // Watch an airborne boss without losing sight of the landing mark.
+    // Keep the player's zoom setting and ease back on touchdown.
+    const lift = game.bossBar?.boss?.cameraLift;
+    if (lift > 0 && !game.effects.reduced && !game.isUiOpen()) {
+      focusHeight += Math.min(2.8, lift * .55);
+      wantedZoom = Math.max(wantedZoom, this.distance + Math.min(3, lift * .6));
+    }
     const preview = game.customizer?.isOpen || game.classPicker?.isOpen;
     const portrait = preview && innerWidth <= 760 && innerHeight >= innerWidth;
     // Frame Bobert above the bottom sheet without lowering the camera into the hills.

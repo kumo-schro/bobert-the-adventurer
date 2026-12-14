@@ -21,7 +21,7 @@ const stone = ['smash', 'slam', 'ice'];
 export const FIELD_GUIDE = {
   gelationusSlime: entry(coast, jelly, 'Wait for the jelly to squash down. Step out of the circle and strike where it lands.',
     'Watch for a long stripe between flops. Dodge sideways to miss the rush.'),
-  spider: entry(coast, ['slash', 'fire'], 'The web lands right where you stood when the circle appeared. Walk out of it, then close in before the spider can scuttle away.'),
+  spider: entry(coast, ['slash', 'fire'], 'The web lands right where you stood when the circle appeared. Walk out, then close in. A second spider circles first and aims its web after the first one falls.'),
   blueSlime: entry(coast, jelly, 'Watch the little hops. Back up when it squashes down, then rush in after the splash.'),
 
   shark: entry(sea, ['thrust', 'storm'], 'The fin points straight down the path of a charge. Swim across that path and turn to catch the shark as it passes.'),
@@ -31,17 +31,17 @@ export const FIELD_GUIDE = {
   kraken: entry(sea, ['slash', 'storm'], 'A raised tentacle marks the start of a slam. Swim out of the circle, then rush in while the arm is down.',
     'When the water lights up in a cross, swim between the arms.'),
   gargoyle: entry(sea, ['smash', 'bolt'], 'The statues on the tower can fly. Step off the glowing spot, then turn to face the one diving at you.'),
-  charibdis: entry(sea, ['thrust', 'storm'], 'Swim away from the whirlpool. Turn back the moment the water settles and get a few hits in.',
-    'The spray spreads into a fan. From farther away you can slip through the gaps.'),
+  charibdis: entry(sea, ['thrust', 'storm'], 'Swim through the outer gold hoop, then the inner mint one to stop the whirlpool early. Or keep your distance until the water settles.',
+    'The hoops switch sides. Circle past the fan of spray, then ride the current in through both hoops.'),
 
   flyTrap: entry(vines, ['slash', 'fire'], 'Those teeth look scary, but the jaws are soft inside. Strike while they’re open and back away before they snap.'),
   snake: entry(vines, ['slash', 'ice'], 'The snake lines up a straight dash through the grass. Let it come to you, step aside and catch its tail.'),
   gorilla: entry(vines, ['kick', 'fire'], 'The shock wave fans out in front. Run past one shoulder while the gorilla winds up and kick from the side.'),
   frog: entry(vines, ['thrust', 'bolt'], 'Watch the patch of ground in front of its nose. Step out of that narrow strip and strike between hops.'),
-  panther: entry(vines, ['thrust', 'storm'], 'Keep a little space so you can see the pounce coming. Sidestep the stripe and turn to strike when the paws land.'),
+  panther: entry(vines, ['thrust', 'storm'], 'Keep a little space so you can see the pounce coming. Sidestep the stripe and turn to strike when the paws land. If another panther circles, watch where it springs next.'),
   masterOak: entry(vines, ['kick', 'arrow'], 'Get close while Oak charges his staff. When he starts to spin, give him room.',
     'Watch for a wave from his staff. The middle of the circle is safe.'),
-  viniac: entry(vines, ['slash', 'fire'], 'Keep circling the big flower. The thorns come down where you were standing. Turn in for a quick hit between slams.',
+  viniac: entry(vines, ['slash', 'fire'], 'Keep circling the big flower. Lure two red circles close enough to overlap. Dodge both and the vines tie themselves in a knot!',
     'The roots draw a cross. Run diagonally into a gap.'),
 
   masterJackson: entry(sea, ['spin'], 'Hold attack while Jackson draws back his practice sword. Release your spin just as he jabs, or catch him as he recovers.',
@@ -51,7 +51,7 @@ export const FIELD_GUIDE = {
   magmaSlime: entry(fire, ['smash', 'ice'], 'The red ring burns around the slime. Step inside the ring to hit the soft center.'),
   obsidianGolem: entry(fire, stone, 'Watch both fists. Jump as they come down or roll out of the circle, then hit the stone before the fists rise again.'),
   velizar: entry(fire, ['ice', 'thrust'], 'When his mouth glows, run to the side. Stay there through the flames and strike when he’s out of breath.',
-    'After a blast, look for two fireballs. Stand between their shadows.'),
+    'Stand between the two fireballs, then dodge the dragon’s shadow or jump at the last moment. Strike as he lands.'),
 
   sandCrab: entry(deep, ['smash', 'storm'], 'The pincers leave two marks in the sand. Stand between them, then step in and crack the shell.'),
   anglerfish: entry(deep, ['arrow', 'storm'], 'See the light out in front? That’s the lure. Hit it while it glows, then get out of the way of the lunge.'),
@@ -59,7 +59,7 @@ export const FIELD_GUIDE = {
     'A ring of sand follows the slam. Move close to her shell.'),
 
   kingStuart: entry(castle, ['spin', 'slam'], 'Get behind the shield or spin past it. When he sweeps, dodge toward his back and strike as he lowers his guard.',
-    'The King calls for help and starts charging. Step off the stripe and turn to face the guards.'),
+    'Let a guard get between you and the charging King. Step aside as he rushes past. They’ll both fall!'),
   tulaneGuard: entry(castle, ['kick', 'bash', 'storm'], 'Move sideways when a guard lines up a thrust. A kick or shield bash can make room to get back to the King.'),
   royalSlime: entry(castle, jelly, 'A royal splat leaves a little lane between two puddles. Hold your ground in the lane, then jab when the puddles fade.'),
 
@@ -88,13 +88,13 @@ export const FIELD_GUIDE = {
 
   wisp: entry(dream, ['bolt', 'spirit'], 'Wisps float right up to you. Move inside the ring of light and pop the wisp before it drifts away.'),
   thomage: entry(dream, ['spirit', 'arrow'], 'Roll through the fan of stars and run clear of the runes. When his feet touch down, get close and hit him while he rests.',
-    'The spells come faster. Turn the camera to find him again after he vanishes.'),
+    'He copies your steps into golden rings. Run beneath him, then keep moving. His own trail will pull him to the ground.'),
 
   rimehare: entry(snow, ['thrust', 'fire'], 'Watch the ears dip. Step off the ice track, or stop the charge with a well-timed thrust.'),
   bellwing: entry(snow, ['arrow', 'spirit'], 'When the bird raises its tail, leave the marked spot. An arrow can bring the bird down to the snow.'),
-  theHush: entry(snow, ['fire', 'spirit'], 'First, slip inside the ring and dodge the falling snow. Next, dodge the cross and strike from the gap between the gusts.',
-    'The final stage adds a ring to every attack. Stay inside the ring and step diagonally off the crossing paths.'),
+  theHush: entry(snow, ['fire', 'spirit'], 'Slip inside the ring, then dodge the cross. Stand on the gold star for the last note. Each time you answer, the owl bows a little longer.',
+    'Watch for the ring and crossing paths together. The star keeps you safe even in red. Answer three times to bring the music back.'),
   thornhart: entry('Bloomwake', ['slash', 'fire'], 'Dodge the roots and put a blossom behind you. Step aside when his charge lane appears.', 'Stand between the twin roots, then step sideways as he lowers his antlers.'),
   sunscale: entry('Sunspire', ['smash', 'ice'], 'Dodge across the charge and turn to follow the tail.', 'His stinger sweeps back down the charge lane. Stay off to one side until the tail lands.'),
-  shadowWard: entry('Sunspire', ['spirit', 'thrust'], 'Step out of the stripe. Strike the stuck blade to break a seal.', 'Move diagonally through the cross. Watch for two cuts before breaking the last seal.'),
+  shadowWard: entry('Sunspire', ['spirit', 'thrust'], 'Step off the stripe or hold the gold star on the last note. Ward can then stop one more cut. Hit the stuck blade to break a seal.', 'Go diagonally through the cross. The last seal takes two dodges. Answer on the star to save a shield for the second cut.'),
 };

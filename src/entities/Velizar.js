@@ -38,6 +38,7 @@ export class Velizar extends Monster {
     this.state = 'walk';
     this.timer = 0;
     this.biteCooldown = 0;
+    this.fireballs = true;
     this.facing = Math.PI;
     this.walkPhase = 0;
     this.buildModel();
@@ -171,7 +172,54 @@ export class Velizar extends Monster {
     this.flames.visible = false;
   }
 
-  get signatureMove() { return { shape: 'twins', hint: 'Fireballs! Stay in the gap' }; }
+  get signatureMove() { return { shape: 'twins', chain: 'flight', hint: 'Fireballs! Stay in the gap' }; }
+
+  // Leave the safe lane open through the first impact. Mark a new landing
+  // site only after the player has had a chance to duck between the embers.
+  followUp(move) {
+    if (move.chain !== 'flight' || this.stats.diveRadius <= 0) return;
+    const p = this.game.player.object3d.position;
+    const aim = p.clone().sub(this.home).setY(0);
+    const reach = this.echo ? this.game.arena.center.radius - this.radius - 1 : this.stats.stayNear;
+    aim.clampLength(0, reach).add(this.home);
+    if (this.game.isWalkable && !this.game.isWalkable(aim.x, aim.z, this.radius)) return;
+    const dir = aim.clone().sub(this.object3d.position).setY(0).normalize();
+    this.facing = Math.atan2(dir.x, dir.z);
+    this.game.sound?.play('sweep', { pitch: .5 });
+    return { shape: 'target', aim, dir, hint: 'Dive! Clear the shadow or jump', radius: this.stats.diveRadius, windup: this.stats.diveWindup };
+  }
+
+  get cameraLift() {
+    return this.special?.shape === 'target' ? this.object3d.position.y - this.special.origin.y : 0;
+  }
+
+  // The editor, ranged attacks and the camera follow the same flight arc.
+  dive(move) {
+    const flight = THREE.MathUtils.clamp(1 - move.time / move.windup, 0, 1);
+    const pos = this.object3d.position;
+    const target = move.zones[0].center;
+    pos.lerpVectors(move.origin, target, THREE.MathUtils.smoothstep(flight, 0, 1));
+    pos.y += 4 * flight * (1 - flight) * this.stats.diveHeight;
+    this.velocity.set(0, 0, 0);
+  }
+
+  walk(dt, game) {
+    if (this.special?.shape !== 'target') return super.walk(dt, game);
+    this.dive(this.special);
+    const p = this.object3d.position;
+    if (this.special.released) {
+      game.cameraRig?.shake(.36);
+      game.sound?.play('thump', { pitch: .6 });
+      game.particles?.burst(p, { count: 44, colors: this.colors, size: .27, speed: 9, life: .6 });
+    } else if (game.elapsed % .05 < dt) {
+      game.particles?.burst(p, { count: 4, colors: this.colors, size: .22, speed: 4, life: .43 });
+    }
+  }
+
+  recover(move, completed) {
+    super.recover(move, completed);
+    if (move.shape === 'target' && completed) this.rest = attackTime(this.stats.diveRest);
+  }
 
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
@@ -301,7 +349,11 @@ export class Velizar extends Monster {
     this.warning.rotation.z = this.facing - Math.PI / 2; // the red cone points where he is facing
     this.walkPhase += dt * (this.moving ? 4 : 0);
     this.legs.forEach((leg, i) => (leg.rotation.x = Math.sin(this.walkPhase + (i % 3 ? Math.PI : 0)) * 0.4));
-    const flap = this.awake ? Math.sin(game.elapsed * (this.state === 'windup' ? 9 : 2.5)) * 0.35 : 0.5;
+    const dive = this.special?.shape === 'target' ? this.special.progress : null;
+    const flap = dive != null ? Math.sin(dive * Math.PI * 5) * .8 - .15
+      : this.awake ? Math.sin(game.elapsed * (this.state === 'windup' ? 9 : 2.5)) * 0.35 : 0.5;
+    const pitch = dive != null ? -.4 * Math.sin(dive * Math.PI * 2) : 0;
+    this.body.rotation.x += (pitch - this.body.rotation.x) * (1 - Math.exp(-16 * dt));
     this.wings[0].rotation.z = flap;
     this.wings[1].rotation.z = -flap;
     this.tail.rotation.y = Math.sin(game.elapsed * 1.5) * 0.3;
