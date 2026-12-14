@@ -263,10 +263,10 @@ export const ISLE_SHOPS = {
   smith: shopkeeper('Greta', { village: 'Emberbrook' }),
 };
 
-// Bellhaven's quests and neighbors on the frozen lake.
+// Starhaven's quests and neighbors on the frozen lake.
 export const FROST = {
   puffins: quest('puffins'),
-  frostBells: quest('frostBells'),
+  aurora: quest('frostBells'),
   hush: quest('hush'),
   lumi: shopkeeper('Lumi'),
   fenn: person('Fenn', 'angler'),

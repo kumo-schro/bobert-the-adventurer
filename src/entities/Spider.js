@@ -1,3 +1,4 @@
+import { spiderModel } from '../models/worldArt.js';
 import * as THREE from 'three';
 import { Monster } from './Monster.js';
 import { part } from '../models/character.js';
@@ -15,6 +16,7 @@ export class Spider extends Monster {
   }
 
   buildModel() {
+    if (spiderModel(this.body, this.legs, this.species === 'amberSpider')) return;
     const purple = this.species === 'amberSpider' ? '#992e57' : '#5b3a8c';
     const dark = '#2b1d40';
     part(this.body, [0.7, 0.42, 0.8], purple, [0, 0.45, -0.15]); // abdomen

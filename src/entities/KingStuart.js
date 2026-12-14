@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part, createCharacter, poseWalk } from '../models/character.js';
+import { createCharacter, poseWalk } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { LOOKS } from '../models/people.js';
 import { monsterStats } from '../data/db.js';
 
@@ -34,7 +35,6 @@ export class KingStuart extends Monster {
     this.timer = attackTime(S.firstSweepDelay);
     this.walkPhase = 0;
     this.calledGuards = false;
-    this.blocked = 0;
     this.warning = new THREE.Mesh(new THREE.CircleGeometry(1, 24, -SWEEP_ANGLE, SWEEP_ANGLE * 2), warningMaterial);
     this.warning.rotation.x = -Math.PI / 2;
     this.warning.position.y = 0.06;
@@ -65,8 +65,6 @@ export class KingStuart extends Monster {
     const pos = this.object3d.position;
     game.sound?.play('block');
     game.particles?.burst(new THREE.Vector3(pos.x + Math.sin(this.facing) * 0.6, pos.y + 1.2, pos.z + Math.cos(this.facing) * 0.6), { count: 12, colors: ['#ffffff', '#ffe66b'], speed: 4, size: 0.1, life: 0.3 });
-    this.blocked++;
-    if (this.blocked === 1 || this.blocked % 6 === 0) game.questLog?.toast('CLANG! His shield guards his front...');
   }
 
   /** Arrows from the front are blocked too; a Sky Strike comes down on every side at once. */
@@ -114,6 +112,8 @@ export class KingStuart extends Monster {
     this.timer = attackTime(S.rest);
   }
 
+  get signatureMove() { return { shape: 'line', rush: true, hint: 'Shield charge! Step aside' }; }
+
   think(dt, game, toPlayer) {
     const want = Math.atan2(toPlayer.x, toPlayer.z);
     const turn = Math.atan2(Math.sin(want - this.facing), Math.cos(want - this.facing));
@@ -121,7 +121,7 @@ export class KingStuart extends Monster {
     this.moving = 0;
     if (this.state === 'walk') {
       if (this.backOffTime > 0) return; // a charge can end within sweep range
-      if (this.enraged && this.chargeNext && this.timer <= 0 && this.tryMove(toPlayer, { shape: 'line', rush: true, hint: 'Shield charge! Step aside' })) {
+      if (this.enraged && this.chargeNext && this.timer <= 0 && this.tryMove(toPlayer, this.signatureMove)) {
         this.chargeNext = false;
         return;
       }
@@ -216,9 +216,11 @@ export class TulaneGuard extends Monster {
     this.walkPhase = 0;
   }
 
+  get signatureMove() { return { shape: 'line' }; }
+
   think(dt, game, toPlayer) {
     const chasing = this.chasing(toPlayer, GUARD.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, { shape: 'line' })) return;
+    if (chasing && this.tryMove(toPlayer, this.signatureMove)) return;
     const speed = chasing ? GUARD.speed : 0;
     this.velocity.x = chasing ? toPlayer.x * speed : 0;
     this.velocity.z = chasing ? toPlayer.z * speed : 0;

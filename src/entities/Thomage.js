@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part as effectPart } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('thomage'); // his numbers (spells, how high he floats...): src/data/monsters.json
@@ -51,11 +52,11 @@ class StarBolt extends Entity {
 
 /** A glowing rune on the ground: it fills up, then erupts. */
 class RuneCircle extends Entity {
-  constructor(at, damage) {
+  constructor(at, damage, radius, warning) {
     super();
     this.damage = damage;
-    this.timer = this.warning = attackTime(S.runeWarning);
-    this.radius = S.runeRadius;
+    this.timer = this.warning = warning;
+    this.radius = radius;
     this.object3d.position.copy(at);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(this.radius - 0.18, this.radius, 32), runeMaterial());
     this.fill = new THREE.Mesh(new THREE.CircleGeometry(this.radius, 32), runeMaterial());
@@ -126,6 +127,9 @@ export class Thomage extends Monster {
     this.spot = new THREE.Vector3(x, y + S.hover, z);
     this.object3d.position.set(x, y + S.hover, z);
     this.buildModel();
+    this.armL.removeFromParent();
+    this.batchBody();
+    this.body.add(this.armL);
   }
 
   get angry() {
@@ -147,7 +151,7 @@ export class Thomage extends Monster {
     part(b, [0.14, 1.2, 0.05], TRIM, [0, 1.0, 0.49]);
     // Head, beard, glowing eyes
     part(b, [0.6, 0.6, 0.6], SKIN, [0, 2.0, 0]);
-    part(b, [0.5, 0.45, 0.2], BEARD, [0, 1.65, 0.28]);
+    part(b, [0.5, 0.45, 0.2], BEARD, [0, 1.65, 0.28], { profile: 'Beard' });
     for (const s of [-1, 1]) part(b, [0.12, 0.08, 0.04], '#ff5ec4', [s * 0.14, 2.05, 0.31], { emissive: '#ff5ec4' }).material.emissiveIntensity = 1.5;
     // Pointy hat with stars
     part(b, [0.95, 0.12, 0.95], ROBE_DARK, [0, 2.32, 0]);
@@ -162,10 +166,10 @@ export class Thomage extends Monster {
     b.add(this.staffArm);
     part(this.staffArm, [0.28, 0.75, 0.28], ROBE, [0, -0.3, 0]);
     part(this.staffArm, [0.12, 2.6, 0.12], '#5a3a22', [0.08, 0.1, 0.25]);
-    this.orb = part(this.staffArm, [0.4, 0.4, 0.4], ORB, [0.08, 1.45, 0.25], { emissive: ORB });
+    this.orb = effectPart(this.staffArm, [0.4, 0.4, 0.4], ORB, [0.08, 1.45, 0.25], { emissive: ORB });
     this.orb.material.emissiveIntensity = 0.6;
     // A wispy trail under the robe (he floats)
-    this.trail = part(b, [0.7, 0.5, 0.6], '#7b4dff', [0, -0.25, 0], { emissive: '#7b4dff' });
+    this.trail = effectPart(b, [0.7, 0.5, 0.6], '#7b4dff', [0, -0.25, 0], { emissive: '#7b4dff' });
     this.trail.material.transparent = true;
     this.trail.material.opacity = 0.5;
   }
@@ -190,6 +194,11 @@ export class Thomage extends Monster {
   get battleHint() {
     if (this.state === 'cast') return this.spell === 'bolts' ? 'Star fan! Roll through' : 'Runes! Leave the circles';
     return this.state === 'descend' ? 'He’s landing! Get close' : (this.knowsWeakness && 'Use arrows or wait for him to land');
+  }
+
+  castGlow(t) {
+    this.orb.material.emissiveIntensity = 0.6 + t * 3;
+    this.orb.scale.setScalar(1 + t * 0.6);
   }
 
   interrupt() {
@@ -247,9 +256,7 @@ export class Thomage extends Monster {
       }
     } else if (this.state === 'cast') {
       // The staff glows brighter and brighter, then the spell goes off.
-      const t = 1 - this.timer / this.castTime;
-      this.orb.material.emissiveIntensity = 0.6 + t * 3;
-      this.orb.scale.setScalar(1 + t * 0.6);
+      this.castGlow(1 - this.timer / this.castTime);
       if (game.elapsed % 0.08 < dt) {
         game.particles?.burst(this.orb.getWorldPosition(new THREE.Vector3()), { count: 2, colors: ['#ff8fe0', '#ffffff'], speed: 2, size: 0.1, life: 0.3 });
       }
@@ -300,29 +307,29 @@ export class Thomage extends Monster {
     const p = game.player.object3d.position;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const dir = target.sub(from).normalize();
-    const count = this.angry ? S.angryBolts : S.bolts;
+    const count = this.angry ? this.stats.angryBolts : this.stats.bolts;
     const spread = 0.28;
     for (let i = 0; i < count; i++) {
       const a = (i - (count - 1) / 2) * spread;
-      const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(S.boltSpeed);
+      const v = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), a).multiplyScalar(this.stats.boltSpeed);
       this.summon(game, new StarBolt(from.clone(), v, this.damage));
     }
     game.sound?.play('bow', { volume: 1.2 });
   }
 
   /** Rune circles around you (one right under your feet): get out before they erupt! */
-  castRunes(game) {
+  castRunes(game, warning = attackTime(this.stats.runeWarning), random = Math.random) {
     const p = game.player.object3d.position;
     const spots = [[0, 0]];
-    const count = this.angry ? S.angryRunes : S.runes;
+    const count = this.angry ? this.stats.angryRunes : this.stats.runes;
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + Math.random();
+      const a = (i / count) * Math.PI * 2 + random();
       spots.push([Math.cos(a) * 3.4, Math.sin(a) * 3.4]);
     }
     for (const [dx, dz] of spots) {
       const at = new THREE.Vector3(p.x + dx, this.ground, p.z + dz);
       if (Math.hypot(at.x - this.arena.x, at.z - this.arena.z) > 13) continue; // only on the island
-      this.summon(game, new RuneCircle(at, this.damage));
+      this.summon(game, new RuneCircle(at, this.damage, this.stats.runeRadius, warning));
     }
     game.sound?.play('magic');
   }

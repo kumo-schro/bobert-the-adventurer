@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { part } from '../models/character.js';
+import { mergeParts, part } from '../models/character.js';
+import { part as sculpt } from '../entities/creaturePart.js';
 import { Chest } from '../entities/Chest.js';
 import { createRng } from '../utils/random.js';
 
@@ -101,102 +102,154 @@ export class LanternRing extends Entity {
   }
 }
 
-const BELLS = [
-  { size: 1.1, pitch: 0.5 },
-  { size: 0.85, pitch: 0.67 },
-  { size: 0.65, pitch: 0.84 },
-  { size: 0.48, pitch: 1.12 },
-];
-
-/**
- * The Bell Frame (by Hollowmere): four bells of different sizes hang from a wooden frame, all
- * mixed up. Ring them from the biggest (the deepest) to the smallest (the highest). Wrong? They
- * all stop, and you start again.
- */
-export class BellFrame extends Entity {
+// The old save key stays "bells". A moon moth carries a spark from one
+// flower to the next. The whole trail works in daylight and without sound.
+export class MoonGrove extends Entity {
   constructor({ x, z }) {
     super();
     this.center = { x, z };
     this.questPosition = new THREE.Vector3(x, 0, z);
-    this.active = false;
-    this.solved = false;
-    this.next = 0;
-    const order = [2, 0, 3, 1]; // which bell hangs where (left to right)
-    const wood = '#6b4423';
-    part(this.object3d, [0.4, 4.2, 0.4], wood, [x - 4.4, 2.1, z]);
-    part(this.object3d, [0.4, 4.2, 0.4], wood, [x + 4.4, 2.1, z]);
-    part(this.object3d, [9.4, 0.4, 0.5], wood, [x, 4.3, z]);
-    this.bells = order.map((b, slot) => {
-      const def = BELLS[b];
-      const bx = x - 3.3 + slot * 2.2;
-      const bell = new THREE.Group();
-      bell.position.set(bx, 4.1, z);
-      part(bell, [0.06, 0.4, 0.06], '#3b3b3b', [0, -0.2, 0]);
-      const s = def.size;
-      part(bell, [s * 0.6, s * 0.35, s * 0.6], '#d9a63a', [0, -0.4 - s * 0.17, 0]);
-      part(bell, [s, s * 0.6, s], '#e0b44a', [0, -0.4 - s * 0.6, 0]);
-      part(bell, [s * 1.15, s * 0.15, s * 1.15], '#c9912a', [0, -0.4 - s * 0.95, 0]);
-      this.object3d.add(bell);
-      return { rank: b, ...def, x: bx, z: z + 1.4, group: bell, swing: 0 };
+    this.flowers = [[-3, 2], [2, -3], [-3, -2], [3, 2]].map(([dx, dz], i) => {
+      const stem = new THREE.Group();
+      this.object3d.add(stem);
+      stem.position.set(x + dx, 0, z + dz);
+      // Build a layered rosette on a bed of indigo leaves. The leaves
+      // merge into the static base. Only the corolla and light move.
+      sculpt(stem, [1.76, .16, 1.76], '#344264', [0, .06, 0]);
+      sculpt(stem, [1.48, .18, 1.48], '#80b3ae', [0, .14, 0]);
+      sculpt(stem, [.16, 1.04, .16], '#389888', [0, .6, 0]);
+      const bloom = new THREE.Group();
+      stem.add(bloom);
+      bloom.position.y = 1.12;
+      for (let n = 0; n < 8; n++) {
+        const a = n * Math.PI / 4;
+        const leaf = sculpt(stem, [.4, .16, 1.16], n % 2 ? '#367880' : '#235073',
+          [.57 * Math.sin(a), .39, .57 * Math.cos(a)]);
+        leaf.rotation.set(-.46, a, 0, 'YXZ');
+        const lobe = sculpt(bloom, [.46, .2, .86], n % 2 ? '#d49aff' : '#8adfff',
+          [.48 * Math.sin(a), .06, .48 * Math.cos(a)]);
+        lobe.rotation.set(-.52, a, 0, 'YXZ');
+        const inner = sculpt(bloom, [.25, .14, .55], '#fff6cf',
+          [.31 * Math.sin(a), .21, .31 * Math.cos(a)]);
+        inner.rotation.set(-.85, a, 0, 'YXZ');
+      }
+      const core = sculpt(stem, [.41, .46, .41], '#ffeec4', [0, 1.36, 0], { emissive: '#ffcf6d' });
+      core.material.emissiveIntensity = 0;
+      mergeParts(stem);
+      return { x: x + dx, z: z + dz, i, bloom, core };
     });
-  }
-
-  onAdd(game) {
-    game.colliders.push({ x: this.center.x - 4.4, z: this.center.z, radius: 0.35, sound: 'wood' }, { x: this.center.x + 4.4, z: this.center.z, radius: 0.35, sound: 'wood' });
+    // A broken ring of moon phases is visible from the village road.
+    const border = new THREE.Group();
+    border.position.set(x, 0, z);
+    this.object3d.add(border);
+    for (let i = 0; i < 32; i++) {
+      if (i % 8 === 0) continue;
+      const a = i * Math.PI / 16;
+      const stone = sculpt(border, [1, .12, .64], '#39436d', [5.75 * Math.sin(a), .04, 5.75 * Math.cos(a)]);
+      stone.rotation.y = a;
+      const disc = sculpt(border, [.45, .07, .45], '#ffda91', [stone.position.x, .125, stone.position.z]);
+      if (i % 8 !== 4) {
+        const offset = (4 - i % 8) * .115;
+        sculpt(border, [.44, .045, .44], '#39436d',
+          [disc.position.x + Math.cos(a) * offset, .155, disc.position.z - Math.sin(a) * offset]);
+      }
+    }
+    mergeParts(border);
+    this.moth = new THREE.Group();
+    this.moth.scale.setScalar(1.55);
+    this.object3d.add(this.moth);
+    part(this.moth, [.11, .14, .5], '#ffcd75', [0, 0, 0], { emissive: '#fff5ab' });
+    this.wings = [-1, 1].map(side => {
+      const wing = new THREE.Group();
+      this.moth.add(wing);
+      part(wing, [.43, .07, .3], '#fff7aa', [side * .21, 0, .09], { emissive: '#ffbb44' });
+      part(wing, [.29, .06, .23], '#b8feff', [side * .17, 0, -.16], { emissive: '#84eaff' });
+      return wing;
+    });
+    this.next = 0;
   }
 
   activate() {
     this.active = true;
     this.solved = false;
     this.next = 0;
+    const { x, z } = this.center;
+    this.moth.position.set(x, 2, z);
   }
 
-  ring(game, bell) {
-    bell.swing = 1;
-    game.sound?.play('note', { pitch: bell.pitch, volume: 1.6 });
-    game.sound?.play('note', { pitch: bell.pitch * 2, volume: 0.6 });
-    if (bell.rank !== this.next) {
-      this.next = 0;
-      game.sound?.play('deny');
-      game.questLog?.toast('Clang! That was the wrong bell. Start again!');
+  saveProgress() {
+    return { moonflowers: this.next };
+  }
+
+  loadProgress(saved) {
+    this.next = THREE.MathUtils.clamp(saved?.moonflowers ?? 0, 0, this.flowers.length - 1);
+    const { x, z } = this.flowers[this.next];
+    this.moth.position.set(x, 2, z);
+  }
+
+  wake(game, flower) {
+    if (flower.i !== this.next) {
+      game.questLog.toast('Watch where the golden moth lands.');
       return;
     }
     this.next++;
-    game.particles?.burst(new THREE.Vector3(bell.x, 3.4, this.center.z), { count: 12, colors: ['#ffe08a', '#ffffff'], speed: 3, size: 0.12 });
-    if (this.next === this.bells.length) this.finish(game);
+    game.sound.play('swish', { pitch: .85 + .15 * this.next });
+    game.particles.burst(new THREE.Vector3(flower.x, 1, flower.z), {
+      count: 16, colors: ['#ffe08a', '#a3ffff'], speed: 2.4, gravity: -1, life: .6,
+    });
+    if (this.next === this.flowers.length) this.finish(game);
   }
 
   finish(game, { quiet = false } = {}) {
     this.solved = true;
-    if (!quiet) game.questLog?.toast('The bells ring out together! A treasure chest appeared!');
-    this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z + 3.5 }, ['#ffe08a', '#e0b44a', '#ffffff'], quiet));
+    this.next = this.flowers.length;
+    if (!quiet) game.questLog.toast('All four moonflowers opened! Look beneath the moth.');
+    this.onSolved?.(treasure(game, this.center, ['#ffe08a', '#9ae9ff', '#ffffff'], quiet));
   }
 
   update(dt, game) {
-    for (const b of this.bells) {
-      b.swing *= Math.exp(-2 * dt);
-      b.group.rotation.x = Math.sin(game.elapsed * 9) * 0.35 * b.swing;
+    const p = game.player.object3d.position;
+    this.object3d.visible = p.distanceToSquared(this.questPosition) < 75 ** 2;
+    if (!this.object3d.visible) return;
+    const target = this.flowers[this.next] ?? this.center;
+    this.moth.visible = !!this.active;
+    const t = game.effects.reduced ? 0 : game.elapsed;
+    const m = this.moth.position;
+    const dx = target.x - m.x, dz = target.z - m.z;
+    const k = 1 - Math.exp(-4 * dt);
+    m.x += dx * k;
+    m.z += dz * k;
+    m.y = 2.55 + .16 * Math.sin(t * 4) + Math.min(1, Math.hypot(dx, dz) * .24);
+    if (dx * dx + dz * dz > .01) this.moth.rotation.y = Math.atan2(dx, dz);
+    this.wings[0].rotation.z = -.38 - .65 * Math.sin(t * 21);
+    this.wings[1].rotation.z = -this.wings[0].rotation.z;
+    for (const f of this.flowers) {
+      const open = f.i < this.next;
+      const scale = open ? 1.32 : f === target && this.active ? .94 : .64;
+      const width = f.bloom.scale.x + (scale - f.bloom.scale.x) * (1 - Math.exp(-9 * dt));
+      f.bloom.scale.set(width, 2 - width, width);
+      f.core.material.emissiveIntensity = open ? .8 : this.active && f === target ? .65 + .4 * Math.sin(t * 5) : 0;
     }
     if (!this.active || this.solved) return;
-    offerNearest(game, this.bells, 1.3, () => 'Press T to ring the bell', (b) => this.ring(game, b));
+    offerNearest(game, this.flowers, 1.9, () => 'Press T to wake a moonflower', f => this.wake(game, f));
   }
 }
 
-const CHIMES = [
+const EMBERS = [
   { name: 'red', color: '#ff4d4d', pitch: 0.75 },
   { name: 'yellow', color: '#ffd23f', pitch: 0.89 },
   { name: 'green', color: '#5fd35a', pitch: 1 },
   { name: 'blue', color: '#3f8cff', pitch: 1.19 },
 ];
-const CHIME_LENGTH = 5; // how many steps in the tune
+const EMBER_LENGTH = 5; // how many steps in the sequence
 const PLATE_HALF = 0.85;
 
 /**
- * The Chime Stones (by Emberbrook): four colored stones round a pillar. Touch the pillar and the
- * stones light up in a tune, one after another. Then step on them in the same order. A mistake?
+ * The Ember Stones (by Emberbrook): four colored stones round a pillar. Touch the pillar and the
+ * stones light up in a sequence, one after another. Then step on them in the same order. A mistake?
  * Touch the pillar to watch again.
  */
-export class ChimeStones extends Entity {
+export class EmberStones extends Entity {
   constructor({ x, z }, seed) {
     super();
     this.center = { x, z };
@@ -207,8 +260,8 @@ export class ChimeStones extends Entity {
     part(this.object3d, [0.9, 1.8, 0.9], '#a8a39a', [x, 0.9, z]);
     this.gem = part(this.object3d, [0.5, 0.5, 0.5], '#ffffff', [x, 2.1, z], { emissive: '#ffffff' });
     this.gem.material.emissiveIntensity = 0.4;
-    this.plates = CHIMES.map((c, i) => {
-      const a = (i / CHIMES.length) * Math.PI * 2 + Math.PI / 4;
+    this.plates = EMBERS.map((c, i) => {
+      const a = (i / EMBERS.length) * Math.PI * 2 + Math.PI / 4;
       const px = x + Math.sin(a) * 3.2;
       const pz = z + Math.cos(a) * 3.2;
       part(this.object3d, [2, 0.1, 2], '#7d8088', [px, 0.05, pz]);
@@ -225,8 +278,8 @@ export class ChimeStones extends Entity {
   activate() {
     this.active = true;
     this.solved = false;
-    this.tune = Array.from({ length: CHIME_LENGTH }, () => this.rng.int(0, CHIMES.length - 1));
-    for (let i = 1; i < this.tune.length; i++) if (this.tune[i] === this.tune[i - 1]) this.tune[i] = (this.tune[i] + 1) % CHIMES.length; // (no stone twice in a row)
+    this.tune = Array.from({ length: EMBER_LENGTH }, () => this.rng.int(0, EMBERS.length - 1));
+    for (let i = 1; i < this.tune.length; i++) if (this.tune[i] === this.tune[i - 1]) this.tune[i] = (this.tune[i] + 1) % EMBERS.length; // (no stone twice in a row)
     this.next = 0;
     this.playing = null;
     this.standingOn = null;
@@ -234,7 +287,7 @@ export class ChimeStones extends Entity {
 
   light(game, plate) {
     plate.glow = 1;
-    game.sound?.play('note', { pitch: plate.pitch, volume: 1.3 });
+    game.sound?.play('fire', { pitch: plate.pitch, volume: .7 });
   }
 
   plateUnder(p) {
@@ -251,7 +304,7 @@ export class ChimeStones extends Entity {
     this.gem.material.emissiveIntensity = this.active && !this.solved ? 0.4 + Math.sin(game.elapsed * 3) * 0.3 : 0.1;
     if (!this.active || this.solved) return;
 
-    // Playing the tune: one stone every 0.7 s.
+    // Playing the sequence: one stone every 0.7 s.
     if (this.playing) {
       this.playing.timer -= dt;
       if (this.playing.timer <= 0) {
@@ -282,7 +335,7 @@ export class ChimeStones extends Entity {
     if (plate.i !== this.tune[this.next]) {
       this.next = 0;
       game.sound?.play('deny');
-      game.questLog?.toast('Wrong stone! Touch the pillar to watch the tune again.');
+      game.questLog?.toast('Wrong stone! Touch the pillar to watch the sequence again.');
       return;
     }
     this.next++;
@@ -291,7 +344,7 @@ export class ChimeStones extends Entity {
 
   finish(game, { quiet = false } = {}) {
     this.solved = true;
-    if (!quiet) game.questLog?.toast('You played the whole tune! A treasure chest appeared!');
-    this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z - 5 }, CHIMES.map((c) => c.color), quiet));
+    if (!quiet) game.questLog?.toast('You woke the fire! A treasure chest appeared!');
+    this.onSolved?.(treasure(game, { x: this.center.x, z: this.center.z - 5 }, EMBERS.map((c) => c.color), quiet));
   }
 }

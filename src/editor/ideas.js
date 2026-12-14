@@ -22,6 +22,11 @@ function enqueue(task) {
   return queue;
 }
 let draft = '';
+// Feedback is an editable draft. Preserve anything the owner already typed.
+export function draftIdea(message) {
+  draft = draft ? draft + '\n\n' + message : message;
+  location.hash = '#/ideas';
+}
 let replies = {}; // id -> answer being typed
 let showAllDone = false;
 let problem = '';

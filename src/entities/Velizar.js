@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 import { HEART } from '../config.js';
 
@@ -41,6 +41,7 @@ export class Velizar extends Monster {
     this.facing = Math.PI;
     this.walkPhase = 0;
     this.buildModel();
+    this.batchBody();
     this.buildFlames();
   }
 
@@ -170,6 +171,8 @@ export class Velizar extends Monster {
     this.flames.visible = false;
   }
 
+  get signatureMove() { return { shape: 'twins', hint: 'Fireballs! Stay in the gap' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     if (!this.awake) {
@@ -183,7 +186,7 @@ export class Velizar extends Monster {
     this.biteCooldown -= dt;
     this.moving = 0;
     const inFront = Math.abs(turn) < 0.8 && toPlayer.dist < S.biteRange && !toPlayer.playerDown;
-    if (this.state === 'walk' && this.enraged && this.fireballs && this.tryMove(toPlayer, { shape: 'twins', hint: 'Fireballs! Stay in the gap' })) {
+    if (this.state === 'walk' && this.enraged && this.fireballs && this.tryMove(toPlayer, this.signatureMove)) {
       this.fireballs = false;
       return;
     }

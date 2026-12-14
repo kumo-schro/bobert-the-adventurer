@@ -55,7 +55,7 @@ test('a spider aims at the old spot, leaves time to escape, then rests', async (
     t.step(2, () => spider.special);
     t.step();
     return document.querySelector('.foe-tip').textContent;
-  })).toContain('slash');
+  })).not.toContain('slash');
 });
 
 test('boss warnings change with the stage and clear on defeat or knockout', async ({ page }) => {
@@ -163,7 +163,7 @@ test('follow the warnings across a hill, dodge the panther’s tail and walk bet
       const start = t.step(3, () => m.special);
       t.step(); // The HUD reads the new attack on its next frame.
       const tip = document.querySelector('.foe-tip');
-      const warned = start && tip.getBoundingClientRect().width > 0 && tip.textContent.includes(m.special.hint);
+      const warned = start && tip.getBoundingClientRect().width > 0 && tip.textContent === '!';
       // A steep half-step used to cover parts of the warning. Sample the
       // actual drawn triangles, including the part crossing the hillside.
       let buried = false;
@@ -198,7 +198,7 @@ test('follow the warnings across a hill, dodge the panther’s tail and walk bet
       t.step(2, () => m.special !== first);
       t.step();
       const hint = document.querySelector('.foe-tip');
-      if (!m.special || !hint.getBoundingClientRect().width || !hint.textContent.includes(m.special.hint)) return false;
+      if (!m.special || !hint.getBoundingClientRect().width || hint.textContent !== '!') return false;
       if (first.group.parent || m.opportunity || !marked(1.65, 0)) return false;
       return walk(4.5, 0).arrived;
     });
@@ -341,4 +341,118 @@ test('Jackson and King Stuart leave room after both a regular attack and a rush'
     });
   });
   for (const round of rounds) expect.soft(round).toEqual({ regular: true, rush: true, next: true });
+});
+
+test('the artifact slime leaps at the old mark and lands in reach of a counter', async ({ page }) => {
+  await openGame(page);
+  const result = await page.evaluate(async () => {
+    const { Slime } = await import('/src/entities/Slime.js');
+    const { test: t, player } = game;
+    const x = -20, z = 30;
+    t.teleport(x, z);
+    const boss = game.add(Slime.boss({ x, z: z - 4 }));
+    const pos = boss.object3d.position;
+    const hp = player.health;
+    if (!t.step(3, () => boss.special)) return { warned: false };
+    const mark = boss.special;
+    t.render();
+    t.hold('right');
+    const cleared = t.step(1, () => !mark.zones[0].hits(player.object3d.position));
+    t.releaseAll();
+    const jumped = t.step(1, () => !boss.onGround && boss.special === mark && pos.z > mark.origin.z);
+    const landed = t.step(2, () => boss.opportunity) && boss.onGround && mark.zones[0].hits(pos);
+    const safe = player.health === hp;
+    t.face(pos.x, pos.z);
+    t.press('swing');
+    const counter = t.step(1, () => boss.health < boss.maxHealth && boss.opportunity);
+    return { cleared, jumped, landed, safe, counter };
+  });
+  expect(result).toEqual({ cleared: true, jumped: true, landed: true, safe: true, counter: true });
+});
+
+test('stage two bosses change the safe ground before leaving a real opening', async ({ page }) => {
+  await openGame(page);
+  const rounds = await page.evaluate(async () => {
+    const { SeasonBoss } = await import('/src/entities/SeasonBoss.js');
+    const { AmberColossus } = await import('/src/entities/IsleBosses.js');
+    const { DB } = await import('/src/data/db.js');
+    const { test: t, player } = game;
+    DB.monsters.all.stats.phaseAt.value = 1;
+    const { x, z } = game.spring.arena;
+    return ['thornhart', 'sunscale', 'amberColossus'].map(id => {
+      t.teleport(x, z);
+      const spot = { x, z: z - 8 };
+      const boss = game.add(id === 'amberColossus' ? new AmberColossus(spot) : new SeasonBoss(id, spot));
+      const health = player.health;
+      if (!t.step(4, () => boss.special)) return { id, warned: false };
+      const first = boss.special;
+      const across = id === 'thornhart' ? 0 : id === 'sunscale' ? 4 : 3;
+      const ahead = id === 'amberColossus' ? 3 : 0;
+      t.walkTo(x + across, z - ahead, { within: .2, seconds: 1 });
+      t.step(3, () => boss.special !== first);
+      const second = boss.special;
+      if (!second || first.group.parent || boss.opportunity) return { id, followUp: false };
+      const marked = (move, dx, dz) => move.zones.some(zone => zone.hits({ x: x + dx, z: z - dz }));
+      const escaped = !marked(first, across, ahead);
+      let changed;
+      if (id === 'thornhart') {
+        changed = marked(second, 0, 0) && !marked(second, 3, 0);
+        t.walkTo(x + 3, z, { within: .2, seconds: 1 });
+      } else if (id === 'sunscale') {
+        // The stinger sweeps back through the old charge lane.
+        const end = first.origin.clone().addScaledVector(first.dir, first.range);
+        changed = marked(second, 0, 0) && !marked(second, across, ahead) && second.dir.dot(first.dir) < 0 &&
+          end.distanceTo(second.origin) < .01;
+      } else {
+        changed = marked(second, across, ahead);
+        // Slip back across the original crack.
+        t.walkTo(x, z - ahead, { within: .35, seconds: 1 });
+      }
+      const rested = t.step(3, () => boss.opportunity) && !second.group.parent &&
+        (id !== 'thornhart' || boss.downTimer > 0);
+      game.remove(boss);
+      return { id, escaped, changed, rested, safe: player.health === health };
+    });
+  });
+  for (const round of rounds) expect.soft(round).toEqual({ id: round.id, escaped: true, changed: true, rested: true, safe: true });
+});
+
+test('a jump clears a low splash but a raised web still catches you', async ({ page }) => {
+  await openGame(page);
+  const result = await page.evaluate(async () => {
+    const { Spider } = await import('/src/entities/Spider.js');
+    const { monsterStats } = await import('/src/data/db.js');
+    const { test: t, player } = game;
+    const { x, z } = game.spring.arena;
+    return ['spider', 'amberSpider'].map(id => {
+      t.teleport(x, z);
+      const spider = game.add(new Spider({ x, z: z - 4 }, monsterStats(id)));
+      const hp = player.health;
+      if (!t.step(2, () => spider.special?.time < .3)) return { warned: false };
+      t.press('jump');
+      t.step(1, () => spider.rest > 0);
+      const airborne = !player.onGround;
+      const hurt = player.health < hp;
+      t.step(1);
+      game.remove(spider);
+      return { airborne, hurt };
+    });
+  });
+  expect(result).toEqual([{ airborne: true, hurt: false }, { airborne: true, hurt: true }]);
+});
+
+test('leaving a clearing cancels a second strike and its warning', async ({ page }) => {
+  await openGame(page);
+  const result = await page.evaluate(async () => {
+    const { SeasonBoss } = await import('/src/entities/SeasonBoss.js');
+    const { test: t } = game;
+    const { x, z } = game.spring.arena;
+    t.teleport(x, z + 8);
+    const stag = game.add(new SeasonBoss('thornhart', { x, z }));
+    t.step(4, () => stag.special?.rushTime);
+    const warning = stag.special?.group;
+    t.teleport(x, z + stag.arenaRadius + 1);
+    return { warned: !!warning, canceled: !stag.special && !warning?.parent && !stag.rest };
+  });
+  expect(result).toEqual({ warned: true, canceled: true });
 });

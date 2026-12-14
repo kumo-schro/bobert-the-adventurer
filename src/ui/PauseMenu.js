@@ -74,8 +74,9 @@ export class PauseMenu extends Entity {
     const p = game.player;
     const touch = !!game.touchControls;
     const touchLabels = {
-      jump: 'Jump', dodge: 'Swirl', swing: p.classDef.attackLabel, shield: 'Shield',
+      jump: 'Jump', dodge: 'Swirl', swing: p.casts && p.sparkOnly ? 'Spark' : p.classDef.attackLabel, shield: 'Shield',
       bow: 'Bow', power: 'Star', eat: 'Apple', interact: 'Use', quests: 'Quests',
+      lock: 'Lock', cycleTarget: 'Next', ultimate: 'Ult',
     };
     const key = (action) => `<kbd>${touch ? touchLabels[action] : keyName(game.input.bindings[action][0])}</kbd>`;
     // Level, xp, and everything levelling up has given Bobert so far: boosts, and abilities (in gold).
@@ -106,6 +107,10 @@ export class PauseMenu extends Entity {
       [key('dodge'), p.hasDreamDash ? 'Dream Dash · hold to run' : 'Roll · hold to run'],
       p.knowsPerfectDodge && [key('dodge'), 'Roll through a hit: Perfect Dodge!'],
       [touch ? key('swing') : `${key('swing')} <kbd>Click</kbd>`, `Tap ${p.moves.length} times for a combo`],
+      [key('lock'), 'Lock on or release'],
+      [key('cycleTarget'), 'Switch targets while locked on'],
+      [key('ultimate'), 'Ultimate move when charged'],
+      p.ownedWeapons.length > 1 && [touch ? '<kbd>‹ Gear ›</kbd>' : `${key('quickPrev')} ${key('quickNext')}`, 'Change gear'],
       p.knowsSpin && [key('swing'), 'Hold, then let go: spin attack'],
       p.knowsSkyStrike && [key('swing'), 'In the air: Sky Strike'],
       p.hasShield && [key('shield'), 'Hold to block'],
@@ -114,7 +119,11 @@ export class PauseMenu extends Entity {
       [key('eat'), 'Eat food'],
       [key('interact'), 'Talk · open · use'],
       !touch && [key('weapons'), 'Pick your weapon'],
-      ['<kbd>Drag</kbd>', touch ? 'Look around' : 'Look around · scroll to zoom'],
+      ['<kbd>Drag</kbd>', 'Look around'],
+      !touch && [`${key('camLeft')} ${key('camRight')}`, 'Turn left or right'],
+      !touch && [`${key('tiltUp')} ${key('tiltDown')}`, 'Tilt up or down'],
+      !touch && [`${key('zoomOut')} ${key('zoomIn')}`, 'Zoom out or in'],
+      !touch && [key('camBehind'), 'Center the camera'],
       touch && ['<kbd>Pinch</kbd>', 'Zoom in or out'],
       touch && ['<kbd>2 fingers</kbd>', 'Tap to look ahead of Bobert'],
       [key('quests'), 'All your quests'],
@@ -130,7 +139,7 @@ export class PauseMenu extends Entity {
           </div>
           <div class="pause-buttons">
             <button class="primary" data-choice="resume">Resume</button>
-            <button data-choice="save">Save &amp; load</button>
+            ${game.practice ? '<button data-choice="retry">Restart practice</button>' : '<button data-choice="save">Save &amp; load</button>'}
             <button data-choice="map">Map</button>
             <button data-choice="weapons">Weapons</button>
             <button data-choice="guide">Field guide</button>
@@ -164,6 +173,7 @@ export class PauseMenu extends Entity {
     else if (choice === 'map') this.openChild(game.map);
     else if (choice === 'guide') this.openChild(game.guide);
     else if (choice === 'weapons') this.openChild(game.weaponBag);
+    else if (choice === 'retry') location.reload();
     else if (choice === 'save') this.openChild(game.saveMenu);
     else if (choice === 'look') this.openChild(game.customizer);
     else if (choice === 'controls') this.openChild(game.controlsMenu);

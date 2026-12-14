@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { attackSurface } from './attackSurface.js';
+import { attackSurface, warningFill } from './attackSurface.js';
 import { colliderAt } from '../core/collision.js';
 import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
 const ALL = monsterStats('all');
+export const IMPACT_FLASH = .15;
 
 // Some ordinary moves use just a footprint. Give them the same short
 // dodge cue as a boss attack, even before the guide has a page for them.
@@ -30,6 +31,7 @@ export class MonsterMove {
     this.hint = hint ?? dodge[shape];
     this.shape = shape;
     this.owner = owner;
+    this.chain = move.chain;
     this.origin = owner.object3d.position.clone();
     this.dir = new THREE.Vector3(toPlayer.x, 0, toPlayer.z);
     this.windup = Math.max(Number.EPSILON, windup);
@@ -39,12 +41,11 @@ export class MonsterMove {
     this.contactReach = radius;
     this.swimming = owner.game.player.swimming;
     this.zones = [];
-    this.fill = new THREE.MeshBasicMaterial({ color: '#ff3829', transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    this.fill.forceSinglePass = true;
+    this.fill = warningFill();
     this.edge = new THREE.LineBasicMaterial({ color: '#fff3a2', transparent: true, depthWrite: false });
     this.group = new THREE.Group();
     owner.object3d.add(this.group);
-    const aim = owner.game.player.object3d.position;
+    const aim = move.aim ?? owner.game.player.object3d.position;
     const angle = Math.atan2(toPlayer.x, toPlayer.z);
     const half = range / 2;
     switch (shape) {
@@ -93,6 +94,8 @@ export class MonsterMove {
       default:
         throw new Error('Unknown attack shape ' + shape);
     }
+    // The Hush's final stage has one warning and one hit even where zones overlap.
+    if (move.outerRing) this.circle(this.origin, range, Math.max(0, range - radius));
     this.align();
   }
 
@@ -108,9 +111,15 @@ export class MonsterMove {
           point(i, outer, true), point(i + 1, outer, false), point(i + 1, inner, true), point(i, inner, false),
         ])
       : [Array.from({ length: n }, (_, i) => point(i, outer, true))];
-    attackSurface(this, pieces);
+    const span = Math.max(.001, outer - inner);
+    attackSurface(this, pieces, (sweep, i, px, pz) => {
+      sweep[i] = (px - x) / span;
+      sweep[i + 1] = (pz - z) / span;
+      sweep[i + 2] = inner / span;
+    });
     this.zones.push({
       center: this.onSurface(x, z),
+      low: true,
       band: inner > 0 ? (inner + outer) / 2 : 0,
       hits: p => {
         const d = Math.hypot(p.x - x, p.z - z);
@@ -124,7 +133,10 @@ export class MonsterMove {
     const point = (u, v) => ({ x: x + u * cos + v * sin, z: z - u * sin + v * cos, rim: true });
     const points = fan ? [point(0, -half)] : [point(-radius, -half), point(radius, -half)];
     points.push(point(radius, half), point(-radius, half));
-    attackSurface(this, [points]);
+    attackSurface(this, [points], (sweep, i, px, pz) => {
+      const v = ((px - x) * sin + (pz - z) * cos) / half;
+      sweep[i] = this.shape === 'wire' || this.shape === 'cross' ? v : (v + 1) / 2;
+    });
     this.zones.push({
       center: this.onSurface(x, z),
       hits: p => {
@@ -141,20 +153,23 @@ export class MonsterMove {
     return new THREE.Vector3(x, y, z);
   }
 
+  get progress() {
+    const t = 1 - Math.max(0, this.time) / this.windup;
+    return t * t * (2 - t);
+  }
+
   align() {
-    this.group.position.copy(this.origin).sub(this.owner.object3d.position);
-    const progress = 1 - Math.max(0, this.time) / this.windup;
-    this.fill.opacity = 0.36 + progress * 0.34;
-    this.edge.opacity = 0.8 + Math.sin(progress * Math.PI * 5) * 0.2;
+    (this.flash ?? this.group).position.copy(this.origin).sub(this.owner.object3d.position);
+    if (this.fadeTime != null) return;
+    this.fill.uniforms.progress.value = this.progress;
+    this.edge.opacity = .72 + .28 * this.progress;
   }
 
   update(dt) {
-    const { owner, origin } = this;
+    const { owner } = this;
     const game = owner.game;
-    const player = game.player;
-    const p = player.object3d.position;
-    const pos = owner.object3d.position;
     this.time -= dt;
+    if (owner.boss && this.time <= .2 && this.time + dt > .2) game.sound?.play('click', { volume: 1.4 });
     // A charge may run off a ledge. Keep gravity working during the rush.
     owner.velocity.x = owner.velocity.z = 0;
     if (owner.flying || owner.aquatic) owner.velocity.y = 0;
@@ -174,24 +189,60 @@ export class MonsterMove {
         } else game.particles?.burst(zone.center, { count: 22, colors: owner.colors, speed: 6, size: 0.18, life: 0.45 });
       }
     }
-    if (this.rushTime) {
+    if (this.rushTime && dt > 0) {
       // Walk/swim physics still apply. A rush hurts only when the monster reaches you.
-      const speed = this.range / this.rushTime / owner.speedScale;
+      // Only count the portion of this frame inside the rush. Both ends
+      // can fall between ticks, especially on a slow device.
+      const to = THREE.MathUtils.smoothstep(-this.time, 0, this.rushTime);
+      const from = THREE.MathUtils.smoothstep(-this.time - dt, 0, this.rushTime);
+      const speed = (to - from) * this.range / (dt * owner.speedScale);
       owner.velocity.x = this.dir.x * speed;
       owner.velocity.z = this.dir.z * speed;
     }
+  }
+
+  // Resolve after world collisions so the last step counts and the
+  // next warning starts at the actual landing spot.
+  resolve() {
+    if (!this.released) return;
+    const { owner, origin } = this;
+    const game = owner.game;
+    const player = game.player;
+    const p = player.object3d.position;
+    const pos = owner.object3d.position;
     const reached = !this.rushTime || Math.hypot(p.x - pos.x, p.z - pos.z) < owner.radius + this.contactReach;
+    // A ring can overlap an upright attack. Check each zone individually.
     const clear = !player.swimming && p.y - game.heightAt(p.x, p.z) > ALL.jumpClearance;
-    if (!this.hit && reached && !clear && this.zones.some((zone) => zone.hits(p))) {
+    if (!this.hit && reached && this.zones.some(zone => (!zone.low || !clear) && zone.hits(p))) {
       this.hit = true;
       player.takeDamage(game, owner.power, origin.x, origin.z);
     }
-    if (this.time <= -this.rushTime) owner.finishMove();
+    if (this.time <= -this.rushTime && owner.special === this) owner.finishMove();
+  }
+
+  // Retire the warning immediately. Reuse its two buffers for a brief,
+  // harmless impact flash, even when the next warning has already begun.
+  fade(dt = 0) {
+    if (this.fadeTime == null) {
+      this.fadeTime = IMPACT_FLASH;
+      this.flash = new THREE.Group();
+      this.flash.add(...this.group.children.slice());
+      this.group.removeFromParent();
+      this.owner.object3d.add(this.flash);
+    }
+    this.fadeTime -= dt;
+    if (this.fadeTime <= 0) {
+      this.dispose();
+      this.owner.afterglow = null;
+    } else {
+      this.fill.uniforms.flash.value = this.edge.opacity = this.fadeTime / IMPACT_FLASH;
+    }
   }
 
   dispose() {
-    this.group.removeFromParent();
-    for (const mesh of this.group.children) mesh.geometry.dispose();
+    const group = this.flash ?? this.group;
+    group.removeFromParent();
+    for (const mesh of group.children) mesh.geometry.dispose();
     this.fill.dispose();
     this.edge.dispose();
   }

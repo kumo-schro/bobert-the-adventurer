@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RELIEF, reliefUniforms, ensureFullRelief } from './relief/ReliefMaterial.js';
 import { SKY } from '../config.js';
 import { QUALITY, displayQuality, initialLevel, pixelRatio, saveDisplay } from './displaySettings.js';
+import { warningFill } from '../entities/attackSurface.js';
 import { DreamInk } from './DreamInk.js';
 
 // How the world is drawn: the relief blocks' shared uniforms, the sky's light (an environment map
@@ -295,7 +296,13 @@ export class Graphics {
    * contain thousands of different colours, but they share just a handful of programs. */
   async prepare() {
     const { renderer, scene, camera, foliage } = this.game;
-    if (this.game.lowPower || !renderer.extensions.has('KHR_parallel_shader_compile')) return;
+    if (!renderer.extensions.has('KHR_parallel_shader_compile')) return;
+    // Request the attack shader before the first wind-up. Retaining a single
+    // material keeps the GPU program cached between fights. The loading
+    // screen never waits for it, even on the low-power path.
+    this.warningSample = new THREE.Mesh(new THREE.BufferGeometry(), warningFill());
+    renderer.compileAsync(this.warningSample, camera, scene);
+    if (this.game.lowPower) return;
     this.updateEnvironment(0);
     this.updateLights();
     const samples = new THREE.Group();

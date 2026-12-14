@@ -1,3 +1,5 @@
+import { loadWorldArt } from './models/worldArt.js';
+import { loadCharacterArt } from './models/characterArt.js';
 import * as THREE from 'three';
 import { Game } from './core/Game.js';
 import { initializeRelief, reliefUniforms } from './core/relief/ReliefMaterial.js';
@@ -22,7 +24,7 @@ import { FireIsland } from './world/FireIsland.js';
 import { Tulane } from './world/Tulane.js';
 import { SeasonIsland } from './world/SeasonIsland.js';
 import { Seasons } from './quest/seasons.js';
-import { PuffinQuest, BellQuest, HushQuest } from './quest/frostQuests.js';
+import { PuffinQuest, AuroraQuest, HushQuest } from './quest/frostQuests.js';
 import { LanternFair } from './quest/LanternFair.js';
 import { ARENA, EchoArena } from './world/EchoArena.js';
 import { WindRoad } from './world/WindRoad.js';
@@ -34,6 +36,9 @@ import { Underwater } from './world/Underwater.js';
 import { DreamWorld, DreamPortal } from './world/Dream.js';
 import { Wisp } from './entities/Wisp.js';
 import { Inn } from './world/Inn.js';
+import { LostConstellation } from './world/LostConstellation.js';
+import { StormCache } from './world/StormCache.js';
+import { TrailCamps } from './world/TrailCamps.js';
 import { Village } from './world/Village.js';
 import { CavePath } from './world/CavePath.js';
 import { Cave } from './world/Cave.js';
@@ -66,8 +71,6 @@ import { Shop } from './ui/Shop.js';
 import { QuestLog } from './ui/QuestLog.js';
 import { StatusBar } from './ui/StatusBar.js';
 import { ControlsMenu } from './ui/ControlsMenu.js';
-import { DebugMenu } from './ui/DebugMenu.js';
-import { CHECKPOINTS } from './checkpoints.js';
 import { Suggestions } from './ui/Suggestions.js';
 import { SaveMenu } from './ui/SaveMenu.js';
 import { PauseMenu } from './ui/PauseMenu.js';
@@ -76,7 +79,6 @@ import { FloatingText } from './ui/FloatingText.js';
 import { FieldGuide } from './ui/FieldGuide.js';
 import { BossBar } from './ui/BossBar.js';
 import { MapScreen } from './ui/MapScreen.js';
-import { Tips } from './ui/Tips.js';
 import { TouchControls } from './ui/TouchControls.js';
 import { Customizer, storedLook } from './ui/Customizer.js';
 import { ClassPicker } from './ui/ClassPicker.js';
@@ -112,9 +114,18 @@ import { IsleHuntQuest, IsleCollectQuest, IslePuzzleQuest, IsleBossQuest, Dungeo
 import { SlimeKing, BatQueen, AmberColossus } from './entities/IsleBosses.js';
 import { FORGE_SHOP, WEAPON_RACK, WEAPON_BAG, BAKERY_SHOP, BOAT_MENU, DREAM_SHRINE, BARRETT_SHOP, PIP_SHOP, FINN_TRIPS, WINSTON_TRIPS, ISLE_SMITH, isleMarket, smithShop, buffShop } from './shops.js';
 import { VILLAGE, SEA, PLACES, JACKSON, CLASSES, CHEATS, ISLE, SEED, TULANE, DUNGEONS } from './config.js';
-import { monsterStats } from './data/db.js';
+import { monsterStats, editorPractice } from './data/db.js';
+
+const params = new URLSearchParams(location.search);
+if (!CHEATS && params.has('practice') && !editorPractice) {
+  // The editor may have been locked or closed since the last practice run.
+  // Take the player back to that scene's unlock screen, never a real save.
+  location.replace('/editor.html?practiceEnded=1#/review/' + encodeURIComponent(params.get('practice')));
+}
 
 const game = new Game(document.getElementById('app'));
+const worldArt = loadWorldArt();
+const characterArt = loadCharacterArt();
 const reliefReady = initializeRelief(game.lowPower);
 
 // Let the browser present progress and start the relief worker. A single long
@@ -165,6 +176,7 @@ cellar.trapdoor = trapdoor;
 const cave = game.add(new Cave());
 const stoneCircle = game.add(new StoneCircle());
 ground.shape(game); // hills, now the flat places (village, roads, dock, cave...) are known
+await Promise.all([worldArt, characterArt]);
 const flowers = game.add(new Flowers());
 game.add(new Gathering()); // boulders (before the forest, so trees grow around them)
 const forest = game.add(new Forest());
@@ -175,7 +187,6 @@ if (!game.lowPower) game.add(new Foliage());
 else lush.grassFar.value = 0; // (and no shade under grass that isn't there)
 
 // On real GPUs the driver can compile common shaders while JS builds distant islands.
-const params = new URLSearchParams(location.search);
 const testing = CHEATS && params.has('test');
 if (!testing || params.has('profile')) game.prepare();
 
@@ -482,11 +493,12 @@ const strolling = { x: 0, z: 0, radius: VILLAGE.wanderRadius };
 const gemsQuest = new FindGemsQuest(game, { requires: afterMerchant });
 const huntQuest = new SlimeHuntQuest(game, { requires: afterMerchant });
 const puzzleQuest = new RainbowStonesQuest(game, { circle: stoneCircle, requires: afterMerchant });
+const camps = game.add(new TrailCamps());
 const villagers = [
   {
     name: SIDE_QUESTS.gems.giver,
     look: LOOKS.kid,
-    at: [6, 5],
+    position: camps.dig.spot,
     quests: [
       gemsQuest,
       new FindGemsQuest(game, {
@@ -506,7 +518,7 @@ const villagers = [
   {
     name: SIDE_QUESTS.hunt.giver,
     look: LOOKS.farmer,
-    at: [-6, 4],
+    position: camps.farm.spot,
     quests: [
       huntQuest,
       new FindGemsQuest(game, {
@@ -525,13 +537,13 @@ const villagers = [
   {
     name: SIDE_QUESTS.puzzle.giver,
     look: LOOKS.elder,
-    at: [-4, -6],
+    position: camps.grove.spot,
     quests: [puzzleQuest, new RainbowStonesQuest(game, { circle: stoneCircle, reverse: true, after: puzzleQuest, delay: LATER })],
   },
   {
     name: SIDE_QUESTS.stone.giver,
     look: LOOKS.villager,
-    at: [5, -4],
+    position: camps.spring.spot,
     quests: [
       new FindGemsQuest(game, {
         id: 'wellStones',
@@ -546,10 +558,11 @@ const villagers = [
     ],
   },
 ];
-// Each villager has a house to go to bed in at night.
-villagers.forEach((v, i) => {
-  game.add(new Npc({ ...v, position: { x: v.at[0], z: v.at[1] }, wander: strolling, home: houses[i].door }));
-});
+// A traveler can still turn in a quest by the flag after dark.
+for (const v of villagers) {
+  const giver = game.add(new Npc({ ...v, facing: Math.atan2(-v.position.x, -v.position.z) }));
+  giver.camp = v.position; // the collecting trails stay here even after Pip opens his shop
+}
 // Pip collects crystals. Show him the mystery crystal and he tells you about Old Man Keegan, then
 // sells you crystals from his collection (after that, his shop opens unless he has a quest to talk about).
 const pip = game.entities.find((e) => e.name === SIDE_QUESTS.gems.giver);
@@ -558,8 +571,13 @@ crystalQuest.pip = pip;
 /** Pip opens his crystal shop on the plaza for good: from now on he works at his stall. */
 pip.openShop = () => {
   pip.crystalShown = true;
-  pip.wander = null;
+  pip.home = houses[0].door;
   pip.post = { x: village.pipShopSpot.x, z: village.pipShopSpot.z, facing: village.pipShopFacing };
+  // Put him behind the counter while his shop screen covers the move.
+  const { x, z, facing } = pip.post;
+  pip.object3d.position.set(x, game.heightAt(x, z), z);
+  pip.model.root.rotation.y = facing;
+  pip.collider.move(x, z, game.colliders);
 };
 pip.onInteract = (g) => {
   if (!g.player.hasCrystal) return false; // just his quests until then
@@ -789,16 +807,16 @@ const isleQuests = {
   },
   Hollowmere: (q, v) => {
     const bats = new IsleHuntQuest(game, { id: 'nightBats', story: q.nightBats, count: 5, what: 'night bats in the meadow', match: (m) => m.isNightBat, near: meadowNear(v), reward: 60 });
-    const bells = new IslePuzzleQuest(game, { id: 'bells', story: q.bells, puzzle: pathIsle.puzzles.bells, objective: 'Ring the old bells, from the deepest voice to the smallest', after: bats, reward: 40 });
-    const queen = new IsleBossQuest(game, { id: 'batQueen', story: q.batQueen, make: () => new BatQueen(v.bossSpot), objective: 'Defeat Duskwing the Bat Queen past Hollowmere', after: bells, reward: ISLE.batQueen.reward });
-    return [bats, bells, queen];
+    const grove = new IslePuzzleQuest(game, { id: 'bells', story: q.bells, puzzle: pathIsle.puzzles.bells, objective: 'Follow the moon moth to wake four flowers in the meadow', after: bats, reward: 40 });
+    const queen = new IsleBossQuest(game, { id: 'batQueen', story: q.batQueen, make: () => new BatQueen(v.bossSpot), objective: 'Defeat Duskwing the Bat Queen past Hollowmere', after: grove, reward: ISLE.batQueen.reward });
+    return [bats, grove, queen];
   },
   Emberbrook: (q, v) => {
     // Bram asks you to stop the Amber Colossus straight away (the ground is shaking!), then has a job and a puzzle.
     const colossus = new IsleBossQuest(game, { id: 'colossus', story: q.colossus, make: () => new AmberColossus(v.bossSpot), objective: 'Defeat the Amber Colossus past Emberbrook. When the ground glows red, run!', reward: ISLE.colossus.reward });
     const acorns = new IsleCollectQuest(game, { id: 'goldenAcorns', story: q.goldenAcorns, count: 6, island: pathIsle, village: v, itemName: 'golden acorn', after: colossus, reward: 60 });
-    const chimes = new IslePuzzleQuest(game, { id: 'chimes', story: q.chimes, puzzle: pathIsle.puzzles.chimes, objective: 'Touch the pillar, then step on the chime stones in the same order', after: acorns, reward: 40 });
-    return [colossus, acorns, chimes];
+    const embers = new IslePuzzleQuest(game, { id: 'chimes', story: q.chimes, puzzle: pathIsle.puzzles.chimes, objective: 'Touch the pillar, then step on the ember stones in the same order', after: acorns, reward: 40 });
+    return [colossus, acorns, embers];
   },
 };
 for (const v of [mapleVillage, hollowVillage, emberVillage]) {
@@ -837,9 +855,9 @@ game.ida = game.add(new Npc({ name: DUNGEON_TEXT.ida.name, look: LOOKS.explorer,
 game.fair = new LanternFair(game, dungeonQuests);
 game.add(new Npc({ name: 'Pella', look: LOOKS.lamplighter, position: freeSpotNear(pathIsle.hall.x + 7, pathIsle.hall.z - 5), facing: Math.PI, quest: game.fair }));
 
-// Bellhaven. A lost flock, three bells and the voice behind the echo.
+// Starhaven. A lost flock, three trails and the light under the ice.
 const puffins = new PuffinQuest(game);
-const frostBells = new BellQuest(game, puffins);
+const frostBells = new AuroraQuest(game, puffins);
 const hush = new HushQuest(game, frostBells);
 const mira = game.add(new Npc({ name: 'Mira', look: LOOKS.keeper, position: frost.miraSpot, facing: Math.PI, quest: puffins }));
 const tavi = game.add(new Npc({ name: 'Tavi', look: LOOKS.bellmaker, position: frost.taviSpot, facing: 2.25, quests: [frostBells, hush] }));
@@ -856,6 +874,8 @@ game.add(new CavePath());
 game.seasons = game.add(new Seasons(game, ward));
 
 // UI after the characters, so the key that closes a dialog doesn't also swing the sword.
+game.add(new LostConstellation());
+game.stormCache = game.add(new StormCache());
 game.add(new Dialog());
 game.add(new CrystalMenu());
 game.add(forgeShop);
@@ -874,10 +894,13 @@ game.add(new QuestLog());
 game.add(new StatusBar());
 game.guide = new FieldGuide(game);
 game.add(new BossBar()); // a big health bar while you fight a boss
-game.add(new Tips()); // how-to-play tips, each once, when they're useful
 game.add(new TouchControls()); // a stick and buttons on phones and tablets
 game.add(new ControlsMenu());
-const debugMenu = CHEATS ? game.add(new DebugMenu()) : null; // `: cheats and story checkpoints (only when running locally)
+let debugMenu;
+if (import.meta.env.DEV) {
+  const { DebugMenu } = await import('./ui/DebugMenu.js');
+  debugMenu = game.add(new DebugMenu());
+}
 game.add(new Suggestions()); // /: click on something and suggest a change
 const saveMenu = game.add(new SaveMenu()); // name and save your adventure, or load one
 const customizer = game.add(new Customizer()); // P: pick how Bobert looks
@@ -918,21 +941,29 @@ frost.placeTreasure(game); // keep saved chest indices stable
 
 // Opened with ?checkpoint=... (from the debug menu)? Jump to that point in the story
 // (add &class=mage to try it as another class). Only when running locally (CHEATS).
-const checkpoint = CHEATS && CHECKPOINTS.some((c) => c.id === params.get('checkpoint')); // (an unknown one: the title screen, as usual)
-if (checkpoint && CLASSES[params.get('class')]) player.setClass(params.get('class'));
+const checkpoint = debugMenu?.hasCheckpoint();
+const practice = (CHEATS || editorPractice) && params.has('practice') ? await import('./review/scenes.js') : null;
+game.practice = practice?.SCENES.find(scene => scene.id === params.get('practice'));
+if ((checkpoint || game.practice) && Object.hasOwn(CLASSES, params.get('class'))) player.setClass(params.get('class'));
 await loadingStep(94, 'Lighting the lanterns…');
-debugMenu?.start();
+if (game.practice) {
+  practice.startScene(game, game.practice.id);
+  const label = document.createElement('div');
+  label.className = 'practice-label';
+  label.textContent = 'Practice · ' + game.practice.label + ' · Saving off';
+  document.body.append(label);
+} else debugMenu?.start();
 // Bobert's look from last time, then a saved game to load (the page reloaded for it), which
 // brings its own look.
 const firstVisit = !storedLook() && !checkpoint;
 customizer.start();
-const loaded = saveMenu.start();
+const loaded = !game.practice && saveMenu.start();
 updateHerald();
 updateWinston();
 // Between the big story quests, the quest log says who to see next (until their quest starts).
 const NEXT_STEPS = [
-  { ready: () => player.visitedFrost, quest: puffins, objective: 'Meet Mira in the orange coat at Bellhaven', who: mira },
-  { ready: () => puffins.stage === 'complete', quest: frostBells, objective: 'Visit Tavi by Bellhaven’s purple cottage', who: tavi },
+  { ready: () => player.visitedFrost, quest: puffins, objective: 'Meet Mira in the orange coat at Starhaven', who: mira },
+  { ready: () => puffins.stage === 'complete', quest: frostBells, objective: 'Visit Tavi by Starhaven’s purple cottage', who: tavi },
   { ready: () => frostBells.stage === 'complete', quest: hush, objective: 'Ask Tavi how to reach the owl roost', who: tavi },
   { ready: () => player.visitedIsle && !!player.subclass && (!player.visitedFrost || hush.stage === 'complete'), quest: game.fair, objective: 'Find Pella with her little lantern at the Hall of Paths', who: game.fair.giver },
   { ready: () => mainQuest.stage === 'complete', quest: crystalQuest, objective: 'Captain Finn at the dock is looking for a brave swimmer', who: dockFinn },
@@ -957,12 +988,13 @@ game.onStoryStep = () => {
   else game.questLog.remove('next');
 };
 game.onStoryStep();
+if (game.practiceQuest) game.questLog.track(game.practiceQuest);
 // Restore the player's choice after all offers have been registered. Older
 // saves and duels that restart on load can use the normal story suggestion.
 if (loaded?.tracked && game.questLog.entries.has(loaded.tracked)) game.questLog.track(loaded.tracked);
 // Otherwise, the title screen. A new adventure starts by picking a class, then how Bobert looks
 // (the first time), then the intro in Tulane Kingdom.
-if (!loaded && !checkpoint) {
+if (!loaded && !checkpoint && !game.practice) {
   titleScreen.open({
     onNew: () => {
       classPicker.open({

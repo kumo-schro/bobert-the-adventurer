@@ -51,9 +51,9 @@ deepLights = \fixed c' {
   R1. | r1 b'4\pp( g'4) | r1 a'4\pp( g'4) | R1. |
 }
 
-% A struck fifth rings under the first breath, then answers only
+% A soft piano fifth lingers under the first breath, then answers only
 % at the edges of the phrases.
-deepBells = \fixed c' {
+deepCurrent = \fixed c' {
   <c g>2.\p r2. | R1. | r2. a4\pp( e2) | R1. |
   R1.*4 |
   R1.*3 | r2. <dis' a'>2.\p |
@@ -92,7 +92,7 @@ deepMusic = <<
   \new Staff \with \flute \with { midiMinimumVolume = #0.04 midiMaximumVolume = #0.65 }
     { \deepTime \tempo "As if suspended" 4 = 80 \deepFlute }
   \new Staff \with \celesta \with { midiMaximumVolume = #0.94 } { \deepTime \deepLights }
-  \new Staff \with \vibraphone { \deepTime \deepBells }
+  \new Staff \with \piano \with { midiMaximumVolume = #0.73 } { \deepTime \deepCurrent }
   \new Staff \with \voiceOohs \with { midiMaximumVolume = #0.85 } { \deepTime \deepVoices }
   \new Staff \with \harp { \deepTime \deepHarp }
   \new Staff \with \haloPad { \deepTime \deepHalo }

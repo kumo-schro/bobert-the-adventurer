@@ -1,3 +1,4 @@
+import { CombatFocus } from './CombatFocus.js';
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { pushOut, colliderAt } from '../core/collision.js';
@@ -12,7 +13,7 @@ import { keyName } from '../controls.js';
 import { SwordTrail } from './SwordTrail.js';
 import { COMBOS, alternate, reaction, chooseMove, weatherBonus, element } from './combat.js';
 import { MOVES, poseAt } from './swordMoves.js';
-import { HEART, healthText, PLAYER, CLASSES, DEFAULT_CLASS, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, SHIELD_BASH } from '../config.js';
+import { HEART, healthText, PLAYER, CLASSES, DEFAULT_CLASS, DAY, BOLT, FORGE, FOOD, BOW, SEA, DREAM, BUFFS, SKY_STRIKE, DODGE, MAGIC, CRYSTALS, SHIELD_BASH } from '../config.js';
 import { emptyEffects, resolveEffects, xpForNext, pendingChoice } from '../leveling.js';
 import { monsterStats } from '../data/db.js';
 
@@ -81,7 +82,7 @@ export class Player extends Entity {
   constructor({ x = 0, z = 0 } = {}) {
     super();
     this.spawn = new THREE.Vector3(x, 0, z);
-    this.model = createCharacter();
+    this.model = createCharacter({ adventurer: true });
     this.model.dyeable = true;
     mergeParts(this.model.root, { dyeable: true });
     this.model.armR.rotation.order = 'YXZ'; // so the sword arm can sweep sideways (rotation.y)
@@ -195,8 +196,10 @@ export class Player extends Entity {
     this.queuedSwing = false;
     this.reactionTime = this.volleyTime = this.exposedTime = 0;
     this.swingId = 0;
-    this.castsLeft = this.maxCasts; // a mage's bolts before the magic has to rest (see BOLT in config.js)
-    this.castRest = 0; // seconds since the last bolt
+    this.bookUse = {};
+    this.ultimateCharge = 0;
+    this.combat = new CombatFocus(this);
+
     this.drawing = false; // pulling the bowstring back
     this.charge = 0; // seconds the string has been pulled
     this.shootTimer = 0; // > 0 just after an arrow flies
@@ -263,12 +266,13 @@ export class Player extends Entity {
     const special = reaction(this);
     if (special) return special.name;
     const gap = this.game.elapsed - this.lastSwingEnd;
-    if (!this.comboStep && !this.move.finisher && gap >= DELAY && gap < COMBO_WINDOW && (!this.casts || this.castsLeft > 0)) return alternate(this).name;
+    if (!this.comboStep && !this.move.finisher && gap >= DELAY && gap < COMBO_WINDOW && (!this.casts || !this.sparkOnly || this.game.windmill.active)) return alternate(this).name;
     return this.volleyTime > 0 ? 'Volley' : '';
   }
 
   /** A teleport, a new loadout or getting hurt ends the combo, including buffered inputs. */
   resetCombat() {
+    this.combat.cancelQueue();
     this.attackTimer = this.spinCharge = this.lungeTimer = this.bashTimer = this.dodgeTimer = 0;
     this.dashHits.clear();
     this.bashed?.clear();
@@ -278,7 +282,10 @@ export class Player extends Entity {
     this.lastSwingEnd = this.lastShieldTap = -99;
     this.castTarget = null;
     this.cancelDraw();
-    if (this.trail) this.trail.points.length = 0;
+    if (this.trail) {
+      this.trail.points.length = 0;
+      this.trail.mesh.visible = false;
+    }
     for (const spirit of this.familiars) spirit.target = null;
   }
 
@@ -330,7 +337,6 @@ export class Player extends Entity {
     this.equipped[this.class] = id;
     this.equipWeapon();
     this.resetCombat();
-    this.castsLeft = Math.min(this.castsLeft, this.maxCasts);
     return true;
   }
 
@@ -371,7 +377,6 @@ export class Player extends Entity {
     this.showArmor();
     this.refreshLevelStats(); // (a royal treasure only works for the class it was made for)
     this.resetCombat();
-    this.castsLeft = this.maxCasts;
     this.move = this.moves[0];
     this.equipWeapon();
     this.makeShield();
@@ -459,7 +464,6 @@ export class Player extends Entity {
     this.levelHealth = this.fx.health;
     this.maxHealth += change;
     this.health = Math.min(this.maxHealth, Math.max(Math.min(HEART, this.health), this.health + Math.max(0, change)));
-    this.castsLeft = Math.min(this.castsLeft, this.maxCasts);
   }
 
   /** A critical hit does double damage. Rolled once for every swing or cast (see fx.crit). */
@@ -503,7 +507,7 @@ export class Player extends Entity {
    */
   useSmite(game, monster, attack = this.swingId) {
     const smite = this.smite;
-    if (!smite || monster.outsideArena) return 0;
+    if (!smite || monster.outsideArena || monster.sealBound) return 0;
     // (From level 5: each attack that lands counts once, however many monsters it hits; the 10th smites.)
     if (smite.byHits && this.smiteCountedSwing !== attack) {
       this.smiteCountedSwing = attack;
@@ -952,6 +956,7 @@ export class Player extends Entity {
 
   /** Rolled through an attack at the last moment: time slows down, and the next swing is a counter. */
   perfectDodge(game) {
+    this.combat.gain(24);
     this.perfectThisRoll = true;
     this.counterTimer = DODGE.counterTime;
     this.invulnerable = Math.max(this.invulnerable, 0.4);
@@ -980,7 +985,6 @@ export class Player extends Entity {
     this.swimming = false;
     this.boat = null;
     this.health = this.maxHealth;
-    this.castsLeft = this.maxCasts;
     this.object3d.position.copy(this.spawn);
     this.velocity.set(0, 0, 0);
     this.model.root.rotation.x = 0;
@@ -1015,6 +1019,7 @@ export class Player extends Entity {
     const { input, camera } = game;
     const pos = this.object3d.position;
     this.updateFamiliars(game);
+    this.combat.update(dt, game);
     this.stunTimer = Math.max(0, this.stunTimer - dt);
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.sinceHurt += dt;
@@ -1031,7 +1036,7 @@ export class Player extends Entity {
     }
 
     // Health slowly comes back when you stay out of trouble (not while the game is paused, or in a menu).
-    const paused = game.isUiOpen();
+    const paused = game.uiWasOpen || game.isUiOpen();
     if (this.health < this.maxHealth && this.sinceHurt > PLAYER.regenDelay) {
       if (!paused) this.regenTimer += dt;
       if (this.regenTimer >= PLAYER.regenInterval / this.regenSpeed) {
@@ -1044,7 +1049,6 @@ export class Player extends Entity {
     // A mage's magic slowly comes back by itself (once there's a conduit to hold it).
     if (!paused) {
       if (this.hasConduit && this.classDef.magicRegen) this.magic = Math.min(MAGIC.max, this.magic + this.classDef.magicRegen * dt);
-      this.restCasts(dt, game);
     }
 
     if (paused) {
@@ -1088,7 +1092,7 @@ export class Player extends Entity {
       this.animateSailing(game);
       return;
     }
-    if (controls && input.hit('dodge') && moving) this.tryRoll(game);
+    if (controls) this.combat.dodge(dt, game, _move);
     if (rollHeld && moving && !this.rolling && this.onGround) this.running = true;
 
     let speed = this.running ? RUN_SPEED : WALK_SPEED;
@@ -1156,8 +1160,7 @@ export class Player extends Entity {
       this.startSkyStrike(game);
     } else if (free && (swingPressed || this.queuedSwing)) {
       if (!this.casts) this.startSwing(game);
-      else if (this.castsLeft > 0) this.startCast(game);
-      else this.magicSpent(game, swingPressed);
+      else this.startCast(game);
     } else if (free && this.hasBow && input.hit('bow')) {
       this.startDraw(game);
     }
@@ -1283,19 +1286,19 @@ export class Player extends Entity {
   }
 
   /** Shift: roll the way you're moving. Nothing can hurt you mid-roll. */
-  tryRoll(game) {
+  tryRoll(game, direction) {
     if (this.rolling || this.dodgeCooldown > 0 || this.swimming || this.shielding || this.skyStriking) return;
     if (this.inStrike) return; // committed to the swing
     if (!this.onGround && this.coyote === 0) return;
-    const len = Math.hypot(_move.x, _move.z);
+    const len = Math.hypot(direction.x, direction.z);
     if (len < 0.1) return;
     const dash = this.hasDreamDash;
     const speed = dash ? DREAM.dashSpeed : DODGE.speed;
     this.dodgeLength = dash ? DREAM.dashTime : DODGE.time;
     this.dodgeTimer = this.dodgeLength;
-    this.rollDir = Math.atan2(_move.x, _move.z);
+    this.rollDir = Math.atan2(direction.x, direction.z);
     this.model.root.rotation.y = this.rollDir;
-    this.velocity.set((_move.x / len) * speed, this.velocity.y > 0 ? this.velocity.y : 0, (_move.z / len) * speed);
+    this.velocity.set((direction.x / len) * speed, this.velocity.y > 0 ? this.velocity.y : 0, (direction.z / len) * speed);
     // Cancel whatever we were doing.
     this.attackTimer = 0;
     this.spinning = false;
@@ -1337,7 +1340,6 @@ export class Player extends Entity {
       this.splash(game, 30);
       game.sound?.play('splash');
       this.splashes = (this.splashes ?? 0) + 1;
-      if (this.splashes <= 2) game.questLog?.toast('Splash! To get out, swim back to the dock or a beach.', { icon: '🌊' });
     } else if (this.swimming && onLand) {
       this.swimming = false;
       pos.y = Math.max(pos.y, game.heightAt(pos.x, pos.z));
@@ -1372,7 +1374,7 @@ export class Player extends Entity {
 
   tryEat(game) {
     if (!this.food.length) {
-      game.questLog?.toast('No food! Hana the baker sells some in the village.');
+      game.questLog?.toast('No food!');
       return;
     }
     const eaten = this.eat(game);
@@ -1418,6 +1420,7 @@ export class Player extends Entity {
       const dz = mp.z - pos.z;
       const dist = Math.hypot(dx, dz) - m.radius;
       if (dist > range || Math.abs(mp.y - pos.y) > tall + m.radius) continue;
+      if (m === this.combat.target) return m;
       const ahead = (dx * Math.sin(facing) + dz * Math.cos(facing)) / (Math.hypot(dx, dz) || 1);
       if (ahead < -0.2 && dist > this.reach + 1) continue; // behind us, unless it's close enough to turn and hit
       const score = dist * (1.6 - ahead); // closer and more in front is better
@@ -1461,6 +1464,7 @@ export class Player extends Entity {
       const dz = m.object3d.position.z - pos.z;
       const dist = Math.hypot(dx, dz);
       if (m.hidden || m.health <= 0 || dist > BOW.range || dist < 0.01 || Math.abs(m.object3d.position.y - pos.y) > m.radius + 10) continue;
+      if (m === this.combat.target) { target = m; break; }
       if ((dx * Math.sin(angle) + dz * Math.cos(angle)) / dist < AIM_CONE) continue;
       if (dist < bestDist) {
         target = m;
@@ -1535,13 +1539,12 @@ export class Player extends Entity {
     game.sound?.play(sound, { pitch: this.move.finisher ? 0.8 : 1 + this.comboStep * 0.12 });
   }
 
-  // The three notes come from the Bellhaven towers. Time them to a strike
-  // or the release of a spell so a cancelled swing never plays the chord.
-  playComboNote(game) {
+  // Time the gust to impact so a cancelled swing never stirs the feather.
+  comboEffects(game) {
     const practicing = game.windmill.active;
     game.windmill.beat(this);
     if (!this.weapon.ultimate) return;
-    if (!practicing) game.sound.play('note', { pitch: game.frost.bells[this.comboStep].pitch, volume: .75 });
+    if (!practicing) game.sound.play('dash', { pitch: .78 + this.comboStep * .23, volume: .48 });
     if (!this.move.aurora) return;
     const at = this.object3d.position.clone();
     const angle = this.model.root.rotation.y;
@@ -1560,7 +1563,7 @@ export class Player extends Entity {
 
   /** Sparks trace a wide move's edge. The Sage and Dragon can reach beyond their fists. */
   releaseStrike(game) {
-    this.playComboNote(game);
+    this.comboEffects(game);
     const { move } = this;
     const pos = this.object3d.position;
     if (move.arc === 180) {
@@ -1599,7 +1602,10 @@ export class Player extends Entity {
    * every third bolt is a big one.
    */
   startCast(game) {
+    const continuing = this.continuingSpell;
+    this.spark = this.sparkOnly;
     this.startCombo(game);
+    this.spendCharge = !this.spark && !continuing;
     let facing = this.model.root.rotation.y;
     if (_move.lengthSq() > 0) facing = Math.atan2(_move.x, _move.z);
     this.castTarget = this.aimTarget(game, Math.min(this.weapon.range, Math.max(BOLT.aim, this.weapon.range - 3)), facing, 12);
@@ -1613,7 +1619,11 @@ export class Player extends Entity {
 
   /** The bolt leaves the staff, straight at the monster we aimed at (or straight ahead). */
   castBolt(game) {
-    this.playComboNote(game);
+    // The practice ring plays the tune without firing a real shot or
+    // spending a charge. The final note can end practice immediately.
+    const practicing = game.windmill.active;
+    this.comboEffects(game);
+    if (practicing) return;
     const pos = this.object3d.position;
     let angle = this.model.root.rotation.y;
     const target = this.castTarget?.health > 0 && game.monsters.includes(this.castTarget) ? this.castTarget : null;
@@ -1627,6 +1637,12 @@ export class Player extends Entity {
     const ahead = Math.min(0.8, gap * 0.5);
     const start = new THREE.Vector3(pos.x + Math.sin(angle) * ahead, pos.y + 1.35, pos.z + Math.cos(angle) * ahead);
     const counter = this.counterSwing === this.swingId;
+    if (this.spark) {
+      // Even a mage with a single empty book can finish a fight.
+      game.add(new MagicBolt(start, MagicBolt.aim(start, aimAt, angle), Math.max(1, Math.ceil(this.attackDamage / 3))));
+      game.sound?.play('bolt', { volume: .55, pitch: 1.4 });
+      return;
+    }
     const big = !!this.move.big;
     const magic = this.boltMagic; // a fire mage's bolts explode, a frost mage's freeze, and so on
     const damage = (this.attackDamage + (counter ? this.counterBonus : 0)) * (this.critSwing ? 2 : 1);
@@ -1656,9 +1672,9 @@ export class Player extends Entity {
       game.sound?.play(school ?? 'bolt', { volume: big ? 1.3 : 1, pitch: big ? .8 : this.move.fan ? 1.2 : 1 });
     }
     if (big) game.cameraRig?.shake(0.12);
-    // That's one bolt used. After the last one the magic has to rest (restCasts).
-    this.castRest = 0;
-    if (--this.castsLeft <= 0) {
+    if (!this.spendCharge) return;
+    this.bookUse[this.weapon.id] = { spent: this.spent + 1, at: this.game.dayNight.time };
+    if (!this.castsLeft) {
       game.sound?.play('click', { volume: 0.9, pitch: 0.6 });
       game.particles?.burst(start, { count: 10, colors: ['#8a8fa8', '#c9cbe0'], speed: 1.5, size: 0.09, life: 0.6, gravity: -1.5 });
     }
@@ -1713,39 +1729,32 @@ export class Player extends Entity {
     if (w.chain) chainLightning(game, monster, w.chain, this.attackDamage, ['#b98cff', '#ffffff', '#7af0ff']);
   }
 
-  /** Seconds until a mage can cast again (0 unless every bolt has been used). */
+  // Time is a fraction of the day. Dawn refreshes the whole library. Shorter
+  // recovery perks can also restore a book before dawn, even when put away.
+  get spent() {
+    const record = this.bookUse[this.weapon.id];
+    if (!record) return 0;
+    return (this.game.dayNight.time - record.at) * DAY.length >= this.castRestTime ? 0 : record.spent;
+  }
+
+  get castsLeft() {
+    return Math.max(0, this.maxCasts - this.spent);
+  }
+
+  get continuingSpell() {
+    // Rare books pay once for a whole chain, including its finisher.
+    return this.weapon.casts <= 2 && !this.spark && this.comboStep + 1 < this.moves.length &&
+      (this.isAttacking || this.game.elapsed - this.lastSwingEnd < COMBO_WINDOW);
+  }
+
+  get sparkOnly() {
+    return !this.castsLeft && !this.continuingSpell;
+  }
+
   get castCooldown() {
-    return this.castsLeft > 0 ? 0 : Math.max(0, this.castRestTime - this.castRest);
-  }
-
-  /**
-   * A mage's bolts come back, all at once, after BOLT.cooldown seconds without casting: that's
-   * the wait once they've all been used, and resting that long before then tops them up too.
-   */
-  restCasts(dt, game) {
-    if (this.castsLeft >= this.maxCasts) {
-      this.castsLeft = this.maxCasts; // the editor can change the book you have open
-      return;
-    }
-    this.castRest += dt;
-    if (this.castRest < this.castRestTime) return;
-    const spent = this.castsLeft <= 0;
-    this.castsLeft = this.maxCasts;
-    if (!spent || !this.casts || this.dead) return;
-    // Ready again: the staff sparkles.
-    game.sound?.play('charged', { volume: 0.8 });
-    const tip = this.sword.getWorldPosition(new THREE.Vector3());
-    game.particles?.burst(tip, { count: 12, colors: this.boltMagic.colors ?? ['#b98cff', '#ffffff', '#7af0ff'], speed: 2.5, size: 0.1, life: 0.45, gravity: -1 });
-  }
-
-  /** The attack button while the magic is resting: nothing to cast. */
-  magicSpent(game, pressed) {
-    this.queuedSwing = false;
-    if (!pressed) return;
-    game.sound?.play('click', { volume: 0.5, pitch: 0.6 });
-    if (this.toldAboutRest) return;
-    this.toldAboutRest = true; // once each time the game is opened
-    game.questLog?.toast(`Your magic needs a rest after ${this.maxCasts} bolts. It comes back in a few seconds!`, { icon: '🪄', seconds: 5 });
+    if (this.castsLeft) return 0;
+    const time = this.game.dayNight.time;
+    return Math.max(0, Math.min((1 - time) * DAY.length, this.castRestTime - (time - this.bookUse[this.weapon.id].at) * DAY.length));
   }
 
   /** Sky Strike (Master Oak's second move): dive straight down with the overhead swing. */
@@ -1803,6 +1812,7 @@ export class Player extends Entity {
 
   /** Called by a monster when our sword connects: sparks, a tiny pause and a shake. */
   swordHit(game, monster) {
+    if (monster.sealBound && !monster.opportunity) return; // Ward has his own deflection effect
     const m = monster.object3d.position;
     const finisher = this.move.finisher && !this.spinning;
     game.particles?.burst(new THREE.Vector3(m.x, m.y + Math.max(0.6, monster.radius), m.z), {
@@ -1950,7 +1960,7 @@ export class Player extends Entity {
     }
     if (this.burstCooldown > 0) return;
     if (this.magic < MAGIC.burstCost) {
-      game.questLog?.toast('Not enough magic! Defeat monsters to fill your conduit.', { icon: '🔮' });
+      game.questLog?.toast('Not enough magic!', { icon: '🔮' });
       game.statusBar?.needMagic();
       return;
     }
@@ -2062,7 +2072,8 @@ export class Player extends Entity {
 
     // Face the way we're going (but not mid-swing or mid-roll: the swing aims, the roll commits).
     // With the shield up, face the nearest monster instead, so the shield is between you.
-    const threat = this.shielding ? this.nearestMonster(game, 8) : null;
+    const locked = controls && !this.rolling && !this.isAttacking && !this.usingBow && this.combat.target;
+    const threat = locked || (this.shielding ? this.nearestMonster(game, 8) : null);
     if (threat) {
       const tp = threat.object3d.position;
       turnToward(this.model, Math.atan2(tp.x - this.object3d.position.x, tp.z - this.object3d.position.z), dt, 16);
@@ -2070,7 +2081,7 @@ export class Player extends Entity {
       turnToward(this.model, Math.atan2(this.velocity.x, this.velocity.z), dt, 14);
     }
 
-    armL.rotation.z = 0;
+    armL.rotation.y = armL.rotation.z = 0;
     armR.rotation.z = 0;
     this.model.head.rotation.y = 0;
 
@@ -2190,7 +2201,7 @@ export class Player extends Entity {
       const t = this.swingProgress;
       const p = poseAt(this.move, t, _pose);
       // Blend in at the very start and back out at the end, so the walk animation flows into it.
-      const w = Math.min(1, t / 0.06) * (t > 0.8 ? 1 - THREE.MathUtils.smoothstep(t, 0.8, 1) : 1);
+      const w = THREE.MathUtils.smoothstep(t, 0, .1) * (t > 0.8 ? 1 - THREE.MathUtils.smoothstep(t, 0.8, 1) : 1);
       const mix = (from, to) => from + (to - from) * w;
       armR.rotation.x = mix(armR.rotation.x, p.armRx);
       armR.rotation.y = mix(armR.rotation.y, p.armRy);
@@ -2204,17 +2215,45 @@ export class Player extends Entity {
       this.sword.rotation.x = this.weaponRest + (Math.PI - 0.15 - this.weaponRest) * p.blade * w;
     } else {
       armL.rotation.y = 0;
-      if (this.running && this.onGround) pose.rotation.x = 0.18; // lean into a run
+      if (this.onGround && !this.swimming && !this.skating && !this.rolling) {
+        // Let the feet set the rhythm. Start and stop the lean with actual
+        // speed, and turn the leading shoulder into a locked-on sidestep.
+        const stride = THREE.MathUtils.smoothstep(horizontal, .2, RUN_SPEED);
+        const side = (this.velocity.x * Math.cos(facing) - this.velocity.z * Math.sin(facing)) / RUN_SPEED;
+        pose.rotation.x = .18 * stride;
+        pose.rotation.z = -.13 * THREE.MathUtils.clamp(side, -1, 1) + .028 * stride * Math.sin(this.walkPhase);
+        pose.position.y = .055 * stride * Math.sin(this.walkPhase) ** 2;
+        if (!this.usingBow && !this.shielding) {
+          const breath = Math.sin(game.elapsed * 2.8) * (1 - stride);
+          pose.position.y += .014 * breath;
+          armR.rotation.x += .038 * breath;
+          armL.rotation.x += .028 * breath;
+        }
+      }
     }
     if (this.rolling) {
       // A forward roll: tuck in and flip head over heels around the middle of the body.
       const t = 1 - this.dodgeTimer / this.dodgeLength;
-      const a = (this.hasDreamDash ? 0.25 : 1) * THREE.MathUtils.smoothstep(t, 0, 1) * Math.PI * 2;
-      const c = 0.55; // height of the middle of the body
-      pose.rotation.set(a, 0, 0);
-      pose.position.set(0, c - c * Math.cos(a) - 0.15 * Math.sin(t * Math.PI), -c * Math.sin(a));
-      armL.rotation.x = armR.rotation.x = -1.2;
-      legL.rotation.x = legR.rotation.x = -1.3;
+      // Ease the limbs back to their moving pose before steering returns.
+      // A dash leans into flight and settles instead of ending a quarter-turn
+      // face down and snapping upright on the next frame.
+      const tuck = THREE.MathUtils.smoothstep(t, 0, .23) * (1 - THREE.MathUtils.smoothstep(t, .65, 1));
+      if (this.hasDreamDash) {
+        pose.rotation.set(.74 * tuck, 0, 0);
+        pose.position.set(0, .08 * tuck, -.32 * tuck);
+        armL.rotation.x = THREE.MathUtils.lerp(armL.rotation.x, .93, tuck);
+        armR.rotation.x = THREE.MathUtils.lerp(armR.rotation.x, -1.82, tuck);
+        legL.rotation.x = THREE.MathUtils.lerp(legL.rotation.x, -.62, tuck);
+        legR.rotation.x = THREE.MathUtils.lerp(legR.rotation.x, .64, tuck);
+      } else {
+        const a = THREE.MathUtils.smoothstep(t, 0, 1) * Math.PI * 2;
+        const c = .72;
+        pose.rotation.set(a, 0, 0);
+        pose.position.set(0, c - c * Math.cos(a) + .08 * tuck, -c * Math.sin(a));
+        for (const limb of [armL, armR, legL, legR]) {
+          limb.rotation.x = THREE.MathUtils.lerp(limb.rotation.x, -1.28, tuck);
+        }
+      }
     }
     // A little squash when landing from a jump.
     this.landTimer = Math.max(0, this.landTimer - dt);

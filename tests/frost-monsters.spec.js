@@ -1,9 +1,9 @@
 import { test, expect, openGame } from './helpers.js';
 
-test('sidestep a skate trail, trip the hare with a thrust, and ring the Bellwing down with an arrow', async ({ page }) => {
+test('sidestep a skate trail, trip the hare with a thrust, and bring the Frostkite down with an arrow', async ({ page }) => {
   await openGame(page, { checkpoint: 'geared-up' });
   const result = await page.evaluate(async () => {
-    const { Rimehare, Bellwing } = await import('/src/entities/FrostMonsters.js');
+    const { Rimehare, Frostkite } = await import('/src/entities/FrostMonsters.js');
     const p = game.player;
     const t = game.test;
     t.teleport(-20, 30);
@@ -28,7 +28,7 @@ test('sidestep a skate trail, trip the hare with a thrust, and ring the Bellwing
     game.remove(hare);
     t.step(1);
 
-    const bird = t.spawn(Bellwing, { distance: 4 });
+    const bird = t.spawn(Frostkite, { distance: 4 });
     const pos = bird.object3d.position;
     const high = pos.y;
     t.step(2, () => bird.special);

@@ -43,9 +43,9 @@ test('sail with Winston, skate over the lake and leave the snow behind on the vo
   expect(trip).toEqual({ sailed: true, snow: 'snow', glided: true, stopped: true, home: 'home', weather: 'rain' });
 });
 
-test('guide the puffins, finish a bell tune after reloading, defeat The Hush and glide', async ({ page }) => {
+test('guide the puffins, skate the aurora trails across a reload, defeat The Hush and glide', async ({ page }) => {
   await openGame(page, { checkpoint: 'frost' });
-  // At the wrong house, the bellmaker should point to Mira in his own words.
+  // At the wrong house, Tavi should point to Mira in his own words.
   const directions = await page.evaluate(() => {
     const t = game.test;
     t.closeMenus();
@@ -75,16 +75,17 @@ test('guide the puffins, finish a bell tune after reloading, defeat The Hush and
     t.hopNear(q.giver.object3d.position, 3);
     t.talkTo(q.giver);
     t.closeDialog();
-    const bell = q.bells.at(-1);
-    t.hopNear(bell.questPosition, 3);
-    t.walkTo(bell.questPosition.x, bell.questPosition.z, { within: 1.5 });
-    const ready = () => game.dialog.promptLabel.textContent.includes('Ring now');
-    t.step(4, ready);
-    t.press('interact');
-    return { strikes: bell.strikes, stage: q.stage };
+    const trail = q.trails.at(-1);
+    const last = trail.gates.at(-1);
+    t.hopNear(last, 5);
+    t.walkTo(last.x, last.z);
+    const skipped = trail.crossed;
+    const gate = trail.gates[0];
+    t.hopNear(gate, 5);
+    t.walkTo(gate.x, gate.z);
+    return { skipped, crossed: trail.crossed, stage: q.stage };
   });
-  expect(first.stage).toBe('active');
-  expect(first.strikes).toBeGreaterThan(0);
+  expect(first).toEqual({ skipped: 0, crossed: 1, stage: 'active' });
   const { before, after } = await saveAndLoad(page);
   expect(after.quests.frostBells).toEqual(before.quests.frostBells);
   const roost = await page.evaluate(() => {
@@ -92,16 +93,15 @@ test('guide the puffins, finish a bell tune after reloading, defeat The Hush and
     t.closeMenus();
     game.player.godMode = true;
     const q = game.quests.frostBells;
-    for (const bell of q.bells) {
-      t.hopNear(bell.questPosition, 3);
-      t.walkTo(bell.questPosition.x, bell.questPosition.z, { within: 1.5 });
-      for (let i = 0; !bell.done && i < 5; i++) {
-        t.step(5, () => game.dialog.promptLabel.textContent.includes('Ring now'));
-        t.press('interact');
-        t.step(.4);
+    for (const trail of q.trails) {
+      t.hopNear(trail.gates[trail.crossed], 5);
+      for (const gate of trail.gates.slice(trail.crossed)) {
+        if (!game.frost.onIce(gate.x, gate.z)) return { onSnow: gate };
+        t.walkTo(gate.x, gate.z, { run: true, seconds: 5 });
       }
+      if (!trail.done || !trail.ribbon.visible) return { missed: trail.name, crossed: trail.crossed };
     }
-    if (q.stage !== 'turnIn') return { bells: q.bells.map(b => b.strikes) };
+    if (q.stage !== 'turnIn') return { trails: q.saveProgress() };
     t.playQuest(q);
     const boss = game.quests.hush;
     t.talkTo(boss.giver);
@@ -127,15 +127,20 @@ test('guide the puffins, finish a bell tune after reloading, defeat The Hush and
     game.player.godMode = true;
     const boss = game.quests.hush;
     if (!boss.boss || boss.stage !== 'active') return { atRoost: false, stage: boss.stage };
+    t.step(.1);
+    const sky = game.quests.frostBells.trails.every(r => r.done && r.ribbon.visible);
+    const awake = boss.chick?.object3d.visible && !boss.chick.asleep;
     const run = t.playQuest(boss);
     t.step(.6);
     t.hold('jump');
     const gliding = t.step(1.4, () => game.player.gliding);
     t.release('jump');
     t.step(.85);
-    return { gliding, landed: game.player.onGround && !game.player.gliding, ...run };
+    return { sky, settled: !!(awake && boss.chick.asleep), gliding, landed: game.player.onGround && !game.player.gliding, ...run };
   });
   expect(final.done, JSON.stringify(final)).toBe(true);
+  expect(final.sky).toBe(true);
+  expect(final.settled).toBe(true);
   expect(final.gliding && final.landed).toBe(true);
   const forms = await page.evaluate(() => {
     const p = game.player;

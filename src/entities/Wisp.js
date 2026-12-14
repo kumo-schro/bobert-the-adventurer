@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, afterSeconds, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('wisp'); // its numbers: src/data/monsters.json
@@ -21,11 +21,14 @@ export class Wisp extends Monster {
     part(this.body, [0.5, 0.3, 0.5], '#c8a8ff', [0, 0, 0], { emissive: '#b47dff' }).material.emissiveIntensity = 0.6; // wispy tail
     for (const s of [-1, 1]) part(this.body, [0.14, 0.18, 0.04], '#2a1a4a', [s * 0.15, 0.6, 0.36]); // eyes
     part(this.body, [0.2, 0.08, 0.04], '#2a1a4a', [0, 0.38, 0.36]); // mouth
+    this.batchBody();
   }
 
   get strongestAttack() {
     return { damage: this.damage, cooldown: attackTime(S.retreat), windup: 0 };
   }
+
+  get signatureMove() { return { shape: 'ring' }; }
 
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
@@ -33,7 +36,7 @@ export class Wisp extends Monster {
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, S.notice);
-    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'ring' })) return;
+    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, this.signatureMove)) return;
     let goal;
     if (!chasing) goal = this.home.clone().add(new THREE.Vector3(Math.sin(game.elapsed + this.phase) * 2, Math.sin(game.elapsed * 1.3) * 0.5, Math.cos(game.elapsed + this.phase) * 2));
     else if (this.retreatTimer > 0) goal = pos.clone().add(new THREE.Vector3(-toPlayer.x * 3, 1.5, -toPlayer.z * 3));

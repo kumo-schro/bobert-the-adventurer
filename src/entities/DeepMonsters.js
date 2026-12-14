@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 import { HEART } from '../config.js';
 
@@ -52,12 +52,14 @@ export class SandCrab extends Monster {
     this.batchBody();
   }
 
+  get signatureMove() { return { shape: 'twins' }; }
+
   think(dt, game, toPlayer) {
     let dirX;
     let dirZ;
     let speed = CRAB.speed;
     if (this.chasing(toPlayer, CRAB.notice, !game.player.swimming)) {
-      if (this.tryMove(toPlayer, { shape: 'twins' })) return;
+      if (this.tryMove(toPlayer, this.signatureMove)) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
       this.faceAngle = Math.atan2(dirX, dirZ);
@@ -302,6 +304,8 @@ export class GiantCrab extends Monster {
     this.cooldown = attackTime(CLAWDIA.slamCooldown);
   }
 
+  get signatureMove() { return { shape: 'ring', hint: 'Sand wave! Get close' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const speedUp = this.angry ? CLAWDIA.angryWindup : 1;
@@ -333,7 +337,7 @@ export class GiantCrab extends Monster {
         break;
     }
     this.facing = Math.atan2(toPlayer.x, toPlayer.z);
-    if (this.enraged && this.cooldown <= 0 && this.sand && this.tryMove(toPlayer, { shape: 'ring', hint: 'Sand wave! Get close' })) {
+    if (this.enraged && this.cooldown <= 0 && this.sand && this.tryMove(toPlayer, this.signatureMove)) {
       this.sand = false;
       return;
     }

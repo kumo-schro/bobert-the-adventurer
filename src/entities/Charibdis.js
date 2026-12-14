@@ -3,7 +3,7 @@ import { Entity } from '../core/Entity.js';
 import { Monster, attackTime } from './Monster.js';
 import { Shark } from './Shark.js';
 import { Eel } from './Eel.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('charibdis'); // its numbers (whirlpool, bite, spit...): src/data/monsters.json
@@ -75,8 +75,11 @@ export class Charibdis extends Monster {
     this.biteWindup = 0; // > 0 while the mouth is wide open, about to bite
     this.biteCooldown = attackTime(S.firstBiteDelay);
     this.spitTimer = attackTime(S.spitEvery);
-    this.shieldToastAt = -99;
     this.buildModel();
+    // The pupils blink individually. Keep them out of the body batch.
+    for (const pupil of this.pupils) pupil.removeFromParent();
+    this.batchBody();
+    this.fish.add(...this.pupils);
     this.buildWhirlpool();
   }
 
@@ -261,10 +264,6 @@ export class Charibdis extends Monster {
     if (this.whirling && S.shieldedWhileSpinning) {
       const pos = this.object3d.position;
       game.particles?.burst(pos.clone().setY(pos.y + 1.5), { count: 12, colors: ['#ffffff', '#bfe6ff'], speed: 5, size: 0.14, life: 0.5 });
-      if (game.elapsed - this.shieldToastAt > 4) {
-        this.shieldToastAt = game.elapsed;
-        game.questLog?.toast('The spinning water protects Charibdis! Wait for the whirlpool to stop.');
-      }
       return;
     }
     super.hit(game, toPlayer, damage, how);
@@ -276,7 +275,7 @@ export class Charibdis extends Monster {
     this.phaseTimer = S.onSeconds;
     this.tickTimer = S.tickSeconds;
     this.whirlpool.visible = true;
-    if (announce) game.questLog?.toast('The whirlpool is back! Swim out of it!');
+    if (announce) game.questLog?.toast('The whirlpool is back!');
   }
 
   stopWhirlpool() {

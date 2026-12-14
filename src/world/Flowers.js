@@ -1,3 +1,4 @@
+import { meadowBatches } from '../models/worldArt.js';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { createRng } from '../utils/random.js';
@@ -8,7 +9,7 @@ const PETALS = ['#ff4d6d', '#ffd23f', '#ffffff', '#c77dff', '#4cc9f0', '#ff8fab'
 const STEM = '#2f9e44';
 const TUFT = '#3fa73a';
 
-/** Little voxel flowers and grass tufts sprinkled over the meadow. */
+/** Little flowers and grass tufts sprinkled over the meadow. */
 export class Flowers extends Entity {
   constructor({ count = WORLD.flowerCount } = {}) {
     super();
@@ -19,6 +20,7 @@ export class Flowers extends Entity {
     const rng = createRng(SEED + 2);
     // These tiny, separate stems and petals share one cube. Baking every
     // face would use more memory and hide almost no internal faces.
+    const meadow = meadowBatches();
     const patches = new Map();
     const r = game.terrain.radius;
 
@@ -28,6 +30,12 @@ export class Flowers extends Entity {
       const z = rng.range(-r, r);
       if (!game.terrain.isGrass(x, z, 1) || game.isReserved(x, z)) continue;
       placed++;
+      if (meadow) {
+        const flower = rng.chance(.45);
+        const tint = flower ? vary(rng.pick(PETALS), rng).multiplyScalar(.76).addScalar(.24) : null;
+        meadow.place(x, game.heightAt(x, z), z, flower, rng.range(.74, 1.32), tint);
+        continue;
+      }
       const cx = Math.floor(x / 24), cz = Math.floor(z / 24);
       const key = cx * 100003 + cz;
       if (!patches.has(key)) patches.set(key, new VoxelBuilder());
@@ -49,6 +57,7 @@ export class Flowers extends Entity {
       }
     }
 
+    meadow?.build(this.object3d);
     for (const b of patches.values()) this.object3d.add(b.build({ castShadow: false }));
   }
 

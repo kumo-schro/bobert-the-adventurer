@@ -14,7 +14,7 @@
 %   1-4    Intro: the harp spins alone over a low F.
 %   5-12   A: first violins spin; the bass sinks F - E - Eb - D (Fm, C/E, Ab/Eb, Bdim7/D).
 %   13-20  A': flute and celesta spin an octave higher; the horns sing Thomage's sly tune
-%          over Db - C - Bb - C; glockenspiel star bolts.
+%          over Db - C - Bb - C; marimba star bolts.
 %   21-28  B: he casts faster. Horns drag Bobert's Theme down in whole steps (Db, B, A minor, G7);
 %          trombones join the bass; timpani, crash.
 %   29-32  He sinks down, tired: no spinning, only the dream bass, voices and a celesta clock.
@@ -84,7 +84,7 @@ percM = \drummode {
   cymc4\mp r r2 | R1*3 |
 }
 
-glockM = {
+marimbaM = {
   R1*12 |
   r2 c'''8-.\mp f'''-. aes'''-. r | R1 | r2 bes''8-. e'''-. g'''-. r | R1 | r2 des'''8-. f'''-. bes'''-. r | R1*3 |
   r2 aes''8-.\mf des'''-. f'''-. r | R1 | r2 fis''8-. b''-. dis'''-. r | R1 | r2 e''8-. a''-. c'''-. r | R1 | r2 f''8-. b''-. d'''-. r | R1 |
@@ -176,7 +176,7 @@ music = <<
   >>
   \new Staff \with \timpani { \global \timpaniM }
   \new DrumStaff \with \percussion { \percM }
-  \new Staff \with \glockenspiel { \global \glockM }
+  \new Staff \with \marimba { \global \transpose c' c \marimbaM }
   \new Staff \with \celesta { \global \celestaM }
   \new Staff \with \harp { \global \harpM }
   \new Staff \with \voiceOohs { \global \voicesM }

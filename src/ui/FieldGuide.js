@@ -90,8 +90,7 @@ export class FieldGuide {
     if (victory) this.won.add(id);
   }
 
-  // Meeting a foe unlocks its page. Reading that page (or hearing a
-  // villager's advice) is what makes its weaknesses appear in battle.
+  // Keep the discovery record even when combat tips are off.
   learn(id) {
     this.seen.add(id);
     this.studied.add(id);
@@ -189,7 +188,7 @@ export class FieldGuide {
           <p>${tell}</p>
           ${later ? `<p><b>Later in the fight</b> · ${later}</p>` : ''}
           <aside><b></b> ${fieldAdvice(this.game.player, weakTo)}</aside>`
-        : `<p>${clues[region]}</p><aside>Meet a monster, then read its page to see its weaknesses in battle. Win the fight to earn a gold star.</aside>`}
+        : `<p>${clues[region]}</p><aside>Meet a monster to unlock its page and study its weaknesses here. Win the fight to earn a gold star.</aside>`}
       </div>`;
     page.querySelector('h3').textContent = known ? nameOf(id) : 'Where to look';
     if (known) page.querySelector('aside b').textContent = this.game.player.weapon.name;

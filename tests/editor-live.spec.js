@@ -165,3 +165,30 @@ test('a slow autosave cannot replace the next edit', async ({ page }) => {
   await expect(box).toHaveValue('Latest');
   expect(edits).toEqual(['First', 'Latest']);
 });
+
+test('practice opens only from the unlocked editor and never exposes game debug tools', async ({ page }) => {
+  test.skip(!!process.env.GAME_URL, 'Isolated production build only.');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.goto('/?practice=aurora&class=monk&test&checkpoint=aurora');
+  await expect(page.getByText(/Practice ended/)).toBeVisible({ timeout: 10000 });
+  const { connect } = site();
+  await connect(page);
+  await page.goto('/editor.html#/review/aurora');
+  await page.getByLabel('Editor password').fill(password);
+  await page.getByText('Unlock editor').click();
+  await page.getByLabel('Practice class').selectOption('monk', { timeout: 5000 });
+  const popup = page.waitForEvent('popup');
+  await page.getByText('Play scene').click();
+  const practice = await popup;
+  await expect(practice.locator('.practice-label')).toContainText(/windmill/i, { timeout: 60000 });
+  await expect(practice.locator('body')).not.toHaveClass(/title-open/);
+  await expect(practice.locator('.debug-menu')).toHaveCount(0);
+  expect(await practice.evaluate(() => !!window.game)).toBe(false);
+  expect(practice.url()).toContain('class=monk');
+  await page.reload();
+  await practice.reload();
+  await expect(practice.getByText(/Practice ended/)).toBeVisible();
+  await expect(practice.locator('.title')).toHaveCount(0);
+  await practice.close();
+});

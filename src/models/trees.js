@@ -1,3 +1,7 @@
+import { treeBatches } from './worldArt.js';
+import { VoxelBuilder } from '../core/VoxelBuilder.js';
+import { barkMaterial, leafMaterial } from '../core/textures.js';
+import { lifted } from '../world/terrain.js';
 import { vary } from '../utils/color.js';
 
 // Each tree function writes voxels into `parts.trunk` and `parts.leaves` (two VoxelBuilders,
@@ -6,8 +10,15 @@ import { vary } from '../utils/color.js';
 
 const TRUNK = '#8a5a35';
 
+// Each call to vary consumes three random samples. Skip the color work
+// when the trees are already painted in Blender.
+function paint(builder, x, y, z, color, rng, amount) {
+  if (builder) builder.add(x, y, z, vary(color, rng, amount));
+  else { rng.next(); rng.next(); rng.next(); }
+}
+
 function trunk(b, x, z, height, color, rng) {
-  for (let y = 0; y < height; y++) b.add(x, y + 0.5, z, vary(color, rng));
+  for (let y = 0; y < height; y++) paint(b, x, y + 0.5, z, color, rng);
 }
 
 function blob(b, x, baseY, z, radius, palette, rng, { squash = 1, extras } = {}) {
@@ -20,7 +31,7 @@ function blob(b, x, baseY, z, radius, palette, rng, { squash = 1, extras } = {})
         const onSurface = dist > (radius - 1.2) ** 2;
         let color = rng.pick(palette);
         if (extras && onSurface && rng.chance(extras.chance)) color = rng.pick(extras.colors);
-        b.add(x + dx, baseY + dy + 0.5, z + dz, vary(color, rng, 0.05));
+        paint(b, x + dx, baseY + dy + 0.5, z + dz, color, rng, 0.05);
       }
     }
   }
@@ -46,14 +57,34 @@ export function pineTree({ trunk: t, leaves }, x, z, rng) {
     for (let dx = -r; dx <= r; dx++) {
       for (let dz = -r; dz <= r; dz++) {
         if (r > 1 && Math.abs(dx) === r && Math.abs(dz) === r) continue; // round the corners
-        leaves.add(x + dx, y + 0.5, z + dz, vary(rng.pick(palette), rng));
+        paint(leaves, x + dx, y + 0.5, z + dz, rng.pick(palette), rng);
       }
     }
     y += 1;
   }
-  leaves.add(x, y + 0.5, z, vary(palette[0], rng));
+  paint(leaves, x, y + 0.5, z, palette[0], rng);
   return { radius: 0.8 };
 }
 
 // Weighted list: repeat an entry to make it more common.
 export const TREE_KINDS = [oakTree, oakTree, oakTree, pineTree, pineTree];
+
+// Run the same seeded recipes for both styles. Every trunk, collision and
+// gathering node stays in place when loading saves or switching art.
+export function forestBuilder() {
+  const batches = treeBatches();
+  const trunk = batches ? null : new VoxelBuilder();
+  const leaves = batches ? null : new VoxelBuilder();
+  return {
+    place(x, y, z, rng) {
+      const kind = rng.pick(TREE_KINDS);
+      if (batches) batches.place(kind === pineTree, x, y, z);
+      return kind(batches ? {} : { trunk: lifted(trunk, y), leaves: lifted(leaves, y) }, x, z, rng);
+    },
+    build(parent, trunkChunk = 48, leafChunk = 48) {
+      if (batches) return batches.build(parent);
+      parent.add(trunk.build({ merge: true, chunk: trunkChunk, material: barkMaterial }),
+        leaves.build({ merge: true, chunk: leafChunk, material: leafMaterial }));
+    },
+  };
+}

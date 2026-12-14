@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
 import { MonsterMove, clearPath } from './MonsterMove.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 // The fire island's monsters. Their numbers are in src/data/monsters.json.
@@ -44,13 +44,15 @@ export class EmberBat extends Monster {
     return { damage: this.damage, cooldown: attackTime(BAT.retreat), windup: 0 };
   }
 
+  get signatureMove() { return { shape: 'twins' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const p = game.player.object3d.position;
     this.retreatTimer -= dt;
     const target = new THREE.Vector3(p.x, p.y + 1, p.z);
     const chasing = this.chasing({ ...toPlayer, dist: pos.distanceTo(target) }, BAT.notice);
-    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, { shape: 'twins' })) return;
+    if (chasing && this.retreatTimer <= 0 && this.tryMove(toPlayer, this.signatureMove)) return;
     let goal;
     if (!chasing) {
       // Flutter in circles around the roost.
@@ -89,11 +91,13 @@ export class MagmaSlime extends Monster {
     this.batchBody();
   }
 
+  get signatureMove() { return { shape: 'ring' }; }
+
   think(dt, game, toPlayer) {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
     const chasing = this.chasing(toPlayer, MAGMA.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, { shape: 'ring' })) return;
+    if (chasing && this.tryMove(toPlayer, this.signatureMove)) return;
     const a = Math.random() * Math.PI * 2;
     const dirX = chasing ? toPlayer.x : Math.cos(a) * 0.4;
     const dirZ = chasing ? toPlayer.z : Math.sin(a) * 0.4;
@@ -162,6 +166,10 @@ export class ObsidianGolem extends Monster {
     return this.stats.poundRadius;
   }
 
+  get pound() {
+    return { shape: 'pound', hint: 'Pound! Jump or roll', radius: this.poundRadius, range: this.poundRadius };
+  }
+
   /** (For monsterXp) the pound. */
   get strongestAttack() {
     return { damage: this.damage, cooldown: attackTime(this.stats.poundCooldown), windup: attackTime(this.stats.poundWindup) };
@@ -187,8 +195,7 @@ export class ObsidianGolem extends Monster {
       // The close pound and ranged quake have independent cooldowns. Only
       // quake advances a guardian's sequence of ranged attacks.
       this.velocity.set(0, 0, 0);
-      const pound = { shape: 'pound', hint: 'Pound! Jump or roll', radius: this.poundRadius, range: this.poundRadius };
-      this.special = new MonsterMove(this, toPlayer, pound, attackTime(this.stats.poundWindup), 0);
+      this.special = new MonsterMove(this, toPlayer, this.pound, attackTime(this.stats.poundWindup), 0);
       return;
     }
     const speed = chasing && toPlayer.dist > 1.5 ? this.stats.speed : 0;

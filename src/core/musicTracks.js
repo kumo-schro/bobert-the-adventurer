@@ -79,7 +79,7 @@ export const MUSIC_TRACKS = {
     "bpm": 112.0
   },
   "frost": {
-    "title": "Bells Across the Ice",
+    "title": "Sky Under Ice",
     "url": "music/frost.m4a",
     "loopStart": 0.5,
     "loopEnd": 90.5,

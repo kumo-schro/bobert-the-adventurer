@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { part } from './character.js';
+import { tailoredPart as part } from './character.js';
 
 const GOLD = '#ffc93c';
 const AURORA_GOLD = '#ffcf63';
@@ -279,6 +279,7 @@ export function createHat(kind = 'wizard') {
     if (kind === 'tiger') for (const x of [-0.2, 0.2]) part(hat, [0.05, 0.13, 0.03], '#2b1d10', [x, 0.5, 0.325]); // stripes
     return hat;
   }
+  hat.userData.coversHair = true;
   if (kind === 'knight') {
     const steel = '#b9c2cc';
     part(hat, [0.7, 0.28, 0.7], steel, [0, 0.64, 0]); // dome
@@ -340,6 +341,7 @@ export function createHat(kind = 'wizard') {
     part(hat, [0.08, 0.2, 0.14], '#ffe66b', [-0.3, 1.26, -0.26], { emissive: '#ffe66b' });
     return hat;
   }
+  hat.userData.brim = true;
   const { cloth, band, star } = WIZARD_HATS[kind] ?? WIZARD_HATS.wizard;
   part(hat, [0.92, 0.07, 0.92], cloth, [0, 0.72, 0]); // brim
   part(hat, [0.66, 0.12, 0.66], band, [0, 0.81, 0], { emissive: band }); // band

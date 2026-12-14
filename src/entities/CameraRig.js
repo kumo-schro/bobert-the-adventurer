@@ -47,6 +47,9 @@ export class CameraRig extends Entity {
 
   /** Jump straight to the target (after a teleport), looking from behind it. */
   snap() {
+    this.shakeAmount = 0;
+    this.manualUntil = 0;
+    this.recenter = false;
     this.yaw = this.target.model.root.rotation.y + Math.PI;
     this.focus.copy(this.target.object3d.position);
     this.hillDistance = null;
@@ -77,6 +80,22 @@ export class CameraRig extends Entity {
     let fz = t.z;
     let wantedZoom = this.distance;
     let wantedTilt = this.pitch;
+    const enemy = this.target.combat?.target;
+    if (enemy && !game.isUiOpen()) {
+      const m = enemy.object3d.position;
+      const dx = m.x - t.x, dz = m.z - t.z;
+      const separation = Math.hypot(dx, dz);
+      if (turn) this.manualUntil = game.elapsed + .75;
+      if (separation > .8 && !(game.elapsed < this.manualUntil)) {
+        this.recenter = false;
+        const angle = wrapAngle(Math.atan2(-dx, -dz) - this.yaw);
+        this.yaw += THREE.MathUtils.clamp(angle * (1 - Math.exp(-6 * dt)), -4 * dt, 4 * dt);
+      }
+      const weight = Math.min(.3, 4 / Math.max(1, separation));
+      fx += dx * weight;
+      fz += dz * weight;
+      wantedZoom = Math.max(this.distance, separation * .65 + enemy.radius);
+    }
 
     const speaker = game.dialog?.isOpen ? game.dialog.focus : null;
     if (speaker) {

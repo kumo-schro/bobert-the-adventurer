@@ -29,7 +29,7 @@ const NAMES = {
   Jungle: 'the jungle',
   FrostReach: 'the ice island',
   Rimehare: 'a Rimehare',
-  Bellwing: 'a Bellwing',
+  Frostkite: 'a Frostkite',
   TheHush: 'The Hush',
   Flowers: 'the flowers',
   Mountains: 'the mountains far away',

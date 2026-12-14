@@ -1,6 +1,5 @@
 import './BossBar.css';
 import { Vector3 } from 'three';
-import { FIELD_GUIDE } from '../data/fieldGuide.js';
 import { monsterStats } from '../data/db.js';
 import { Entity } from '../core/Entity.js';
 
@@ -18,13 +17,15 @@ export class BossBar extends Entity {
     this.el = document.createElement('div');
     this.el.className = 'boss-bar hidden';
     this.el.innerHTML = `
-      <div class="boss-name"></div>
+      <div class="boss-heading"><span class="boss-name"></span><span class="boss-pace" hidden></span></div>
       <div class="boss-track">
         <div class="boss-trail"></div>
         <div class="boss-fill"></div>
         <div class="boss-mark"></div><div class="boss-mark hidden"></div>
       </div>
-      <div class="boss-message"><span class="boss-stage"></span><span class="boss-hint"></span></div>`;
+      <div class="boss-message"><span class="boss-stage"></span><span class="boss-hint"></span><span class="boss-timing" hidden></span></div>`;
+    this.timing = this.el.querySelector('.boss-timing');
+    this.pace = this.el.querySelector('.boss-pace');
     this.marks = this.el.querySelectorAll('.boss-mark');
     this.stageEl = this.el.querySelector('.boss-stage');
     this.hintEl = this.el.querySelector('.boss-hint');
@@ -70,16 +71,15 @@ export class BossBar extends Entity {
       game.guide.record(meeting);
       this.lastSeen = meeting;
     } else if (!meeting) this.lastSeen = null;
-    if (!best && near && !game.isUiOpen()) this.showWeakness(game, near);
+    if (!best && near && !game.isUiOpen()) this.showTiming(game, near);
     else this.tip.classList.toggle('hidden', true);
     return best;
   }
 
   /** One cue over the nearest foe keeps a swarm from filling the screen. */
-  showWeakness(game, monster) {
+  showTiming(game, monster) {
     const warning = monster.special?.hint;
-    const counter = monster.knowsWeakness ? FIELD_GUIDE[monster.species].counter : '';
-    if (!monster.opportunity && !warning && !counter) {
+    if (!monster.opportunity && !warning) {
       this.tip.classList.toggle('hidden', true);
       if (this.tip.textContent) this.tip.textContent = '';
       return;
@@ -88,7 +88,7 @@ export class BossBar extends Entity {
     v.y += monster.healthBar.position.y + 0.3;
     v.project(game.camera);
     this.tip.classList.toggle('hidden', v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1);
-    const hint = monster.opportunity || (warning && counter ? `${warning}\n${counter}` : warning || counter);
+    const hint = warning ? '!' : '…';
     this.tip.classList.toggle('warning', !!warning);
     if (this.tip.textContent !== hint) this.tip.textContent = hint;
     this.tip.classList.toggle('opening', !!monster.opportunity);
@@ -101,11 +101,29 @@ export class BossBar extends Entity {
     game.bossBar = this;
   }
 
+  // Simulated time keeps these cues in sync through a pause, hit stop or
+  // a perfect dodge. Some custom openings have no timer, so show text alone.
+  showTimingBar(boss, opening) {
+    const move = boss.special;
+    const remaining = opening ? Math.max(boss.downTimer, boss.rest) : 0;
+    if (remaining > (this.lastRemaining ?? 0)) this.windowLength = remaining;
+    this.lastRemaining = remaining;
+    const warning = move?.time > 0;
+    const visible = warning || remaining > 0;
+    if (this.timing.hidden === visible) this.timing.hidden = !visible;
+    if (!visible) return;
+    const fraction = warning ? 1 - move.time / move.windup : remaining / this.windowLength;
+    this.timing.style.transform = 'scaleX(' + Math.max(0, Math.min(1, fraction)) + ')';
+  }
+
   update(dt, game) {
     if (game.player.dead) this.tip.classList.toggle('hidden', true);
     const boss = game.player.dead ? null : this.findBoss(game);
     if (boss !== this.boss) {
       this.boss = boss;
+      this.lastRemaining = 0;
+      this.timing.hidden = true;
+      this.pace.hidden = true;
       this.trail = boss ? Math.max(0, boss.health / boss.maxHealth) : 1;
       if (boss) {
         this.nameEl.textContent = boss.boss;
@@ -119,13 +137,21 @@ export class BossBar extends Entity {
     if (!boss) return;
     const number = boss.stage ?? (boss.enraged ? 2 : 1);
     const stage = `Stage ${number}` + (boss.echo ? ` · ${boss.echo.elapsed.toFixed(1)} s` : '');
-    const hint = boss.special?.hint || boss.opportunity || boss.battleHint || (boss.knowsWeakness && FIELD_GUIDE[boss.species]?.counter) || '';
+    const pace = boss.echo?.pace;
+    if (pace) {
+      if (this.pace.hidden) this.pace.hidden = false;
+      if (this.pace.textContent !== pace) this.pace.textContent = pace;
+      this.pace.classList.toggle('ahead', !!boss.echo.ahead);
+    }
+    const opening = !boss.special && boss.opportunity;
+    this.showTimingBar(boss, opening);
+    const hint = boss.special?.hint || opening || '';
     if (stage !== this.stageEl.textContent) {
       this.stageEl.textContent = stage;
       this.el.classList.toggle('enraged', number > 1);
     }
     if (hint !== this.hintEl.textContent) this.hintEl.textContent = hint;
-    this.el.classList.toggle('opening', !!boss.opportunity && !boss.special);
+    this.el.classList.toggle('opening', !!opening);
     const boundaries = boss.stageThresholds;
     this.marks[0].style.left = `${(boundaries?.[0] ?? ALL.phaseAt) * 100}%`;
     this.marks[1].classList.toggle('hidden', !boundaries?.[1]);

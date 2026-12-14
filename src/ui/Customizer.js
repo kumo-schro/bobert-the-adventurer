@@ -79,7 +79,7 @@ export class Customizer extends Entity {
   set(changes) {
     this.wear({ ...this.look, ...changes });
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.look));
+      if (!this.game.practice) localStorage.setItem(STORAGE_KEY, JSON.stringify(this.look));
     } catch {
       // storage blocked: the look lasts for this visit
     }

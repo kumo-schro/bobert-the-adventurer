@@ -37,6 +37,8 @@ function form(label, field, action) {
 export function welcome(root, unlock) {
   put(root, h('main.welcome', null,
     h('a', { href: '/' }, '← Back to Bobert'),
+    new URLSearchParams(location.search).has('practiceEnded') &&
+      h('p.banner', { role: 'status' }, 'Practice ended. Unlock the editor to play this scene again. Your adventure is safe.'),
     h('section.panel', null,
       h('div.eyebrow', null, 'Bobert the Adventurer'),
       h('h1', null, 'Share an idea'),

@@ -149,9 +149,21 @@ export class StatusBar extends Entity {
     this.magicEl.animate(this.effects.reduced ? [{ opacity: .45 }, { opacity: 1 }] : SHAKE, 350);
   }
 
-  /** Quick fade from black (used when going down the trapdoor and back up). */
+  depart(destination, seconds) {
+    this.transition?.cancel();
+    this.fadeEl.textContent = destination;
+    this.transition = this.fadeEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: seconds * 1000, easing: 'ease-in', fill: 'forwards',
+    });
+  }
+
+  // Cancel any previous effect, including two moves in one frame on boat loads.
   fade() {
-    this.fadeEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-out' });
+    this.transition?.cancel();
+    this.transition = this.fadeEl.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: this.effects.reduced ? 150 : 450, easing: 'ease-out',
+    });
+    this.transition.onfinish = () => { this.fadeEl.textContent = ''; };
   }
 
   showDefeated(on) {
@@ -249,11 +261,11 @@ export class StatusBar extends Entity {
     const keys = game.input.bindings;
     const volley = this.shownFollow === 'Volley';
     this.roll.update(keys, 'roll', p.hasDreamDash ? 'Dash' : 'Roll', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
-    const attack = p.classDef.attackLabel;
-    const resting = p.casts && p.castsLeft <= 0;
+    const attack = p.casts && p.sparkOnly ? 'Spark' : p.classDef.attackLabel;
+    const resting = p.casts && p.sparkOnly;
     this.attack.update(keys, p.classDef.weaponIcon, p.knowsSpin ? `${attack} · hold` : attack, {
       hot: p.counterTimer > 0 || (this.shownFollow && !volley),
-      off: resting,
+      off: false,
       badge: p.casts && !resting ? p.castsLeft : '',
       cooldown: resting ? p.castCooldown / p.castRestTime : 0,
     });

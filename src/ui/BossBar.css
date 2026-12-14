@@ -118,3 +118,35 @@ body.in-cutscene .foe-tip,
 body.title-open .foe-tip {
   display: none;
 }
+
+.boss-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.boss-heading .boss-name { margin-bottom: 0; }
+.boss-pace {
+  padding: 3px 7px;
+  border-radius: 8px;
+  color: #ffe795;
+  background: #182036e8;
+  font: 700 13px/1.2 var(--heading);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.boss-pace.ahead { color: #8affcc; }
+.boss-message { position: relative; max-width: 100%; }
+.boss-timing {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  transform-origin: left;
+  background: #ff8b68;
+}
+.opening .boss-timing { background: #8affcc; }
+@media (max-width: 930px) {
+  .boss-heading { flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
+  .boss-pace { font-size: 11px; }
+}

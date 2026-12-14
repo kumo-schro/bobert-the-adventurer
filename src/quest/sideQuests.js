@@ -15,7 +15,6 @@ import { createMysteryCrystal, createKey } from '../models/gear.js';
 import { RAINBOW } from '../world/StoneCircle.js';
 import { createRng } from '../utils/random.js';
 import { SEED, PLACES, JACKSON, SKY_STRIKE, VELIZAR, THOMAGE, DEEP } from '../config.js';
-import { keyName } from '../controls.js';
 import { SIDE_QUESTS } from '../story.js';
 
 /**
@@ -43,17 +42,19 @@ export class FindGemsQuest extends Quest {
     this.gems = [];
   }
 
-  /** A random spot on the grass (away from the village) or on the beach. */
+  /** Follow the local landscape. Shells trace a coastal arc around the dock. */
   randomSpot(rng) {
     const { game } = this;
+    const camp = this.giver.camp;
     if (this.where === 'beach') {
-      const a = rng.range(0, Math.PI * 2);
+      const a = Math.atan2(camp.z, camp.x) + rng.range(-.52, .52);
       const edge = game.terrain.edgeRadius(Math.cos(a), Math.sin(a));
       const d = edge - 3;
       return { x: Math.cos(a) * d, z: Math.sin(a) * d };
     }
-    const r = game.terrain.radius;
-    return { x: rng.range(-r, r), z: rng.range(-r, r) };
+    const a = rng.range(0, Math.PI * 2);
+    const r = rng.range(9, 65);
+    return { x: camp.x + r * Math.cos(a), z: camp.z + r * Math.sin(a) };
   }
 
   spotIsGood(x, z) {
@@ -63,7 +64,7 @@ export class FindGemsQuest extends Quest {
     } else if (Math.hypot(x, z) < 30 || !game.terrain.isGrass(x, z, 3) || game.isReserved(x, z, 2)) {
       return false;
     }
-    if (game.colliders.some((c) => c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 1.5)) return false;
+    if (game.colliders.some((c) => !c.moving && c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 1.5)) return false;
     return !this.gems.some((g) => Math.hypot(g.object3d.position.x - x, g.object3d.position.z - z) < 18);
   }
 
@@ -209,7 +210,7 @@ export class CrystalQuest extends Quest {
     game.player.hasCrystal = true;
     // Pip (the crystal collector) knows where it goes. After he's seen it, it's off to the trapdoor.
     if (this.pip && !this.pip.crystalShown) {
-      game.questLog.set('trapdoor', { title: 'The Old Trapdoor', objective: 'Show the mystery crystal to Pip in the village', target: this.pip });
+      game.questLog.set('trapdoor', { title: 'The Old Trapdoor', objective: 'Show the mystery crystal to Pip just north of the dock', target: this.pip });
     } else this.pointToTrapdoor();
     this.trapdoor.onOpen = () => game.questLog.set('trapdoor', {
       title: 'The Old Trapdoor',
@@ -416,7 +417,7 @@ export class OakDuelQuest extends DuelQuest {
 
   onFinish() {
     this.game.player.knowsSpin = true;
-    this.game.questLog.toast('You learned the SPIN ATTACK! Hold the attack button, then let go.', { seconds: 6, icon: '🌀' });
+    this.game.questLog.toast('You learned the SPIN ATTACK!', { seconds: 6, icon: '🌀' });
   }
 }
 
@@ -439,7 +440,7 @@ export class JacksonDuelQuest extends DuelQuest {
 
   onFinish() {
     this.game.player.knowsPerfectDodge = true;
-    this.game.questLog.toast(`You learned the PERFECT DODGE! Roll (${keyName(this.game.input.bindings.dodge[0] ?? 'ShiftLeft')}) through an attack just as it hits, then strike back.`, { seconds: 6, icon: '🌀' });
+    this.game.questLog.toast(`You learned the PERFECT DODGE!`, { seconds: 6, icon: '🌀' });
   }
 }
 
@@ -629,7 +630,7 @@ export class SkyStrikeQuest extends Quest {
   onStart() {
     const { game } = this;
     game.player.knowsSkyStrike = true;
-    game.questLog.toast('You learned the SKY STRIKE! Jump, then swing in the air.', { seconds: 6, icon: '⚡' });
+    game.questLog.toast('You learned the SKY STRIKE!', { seconds: 6, icon: '⚡' });
     this.posts = [];
     for (let i = 0; i < SKY_STRIKE.posts; i++) {
       const a = Math.PI * 0.75 + (i - 1) * 1.2;

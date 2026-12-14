@@ -1,4 +1,4 @@
-import { applyLook, part } from './character.js';
+import { applyLook, tailoredPart as part } from './character.js';
 
 // Outfits for the townsfolk. Each entry is the colors for createCharacter() plus a
 // `decorate(model)` that adds hats, beards, aprons... Add new looks here.
@@ -27,11 +27,10 @@ export const LOOKS = {
   merchant: {
     colors: { skin: '#f1c27d', shirt: '#7b3fd1', pants: '#3b2a5a', shoes: '#4a2f1a', hair: '#d9d9d9' },
     decorate({ head, root }) {
-      part(head, [0.9, 0.08, 0.9], '#1f6f78', [0, 0.72, 0]); // brim
-      part(head, [0.56, 0.36, 0.56], '#1f6f78', [0, 0.94, 0]); // crown
-      part(head, [0.58, 0.08, 0.58], '#ffc93c', [0, 0.8, 0], { emissive: '#ffc93c' }); // band
-      part(head, [0.5, 0.3, 0.08], '#e8e8e8', [0, 0.08, 0.33]); // beard
-      part(head, [0.3, 0.12, 0.08], '#e8e8e8', [0, -0.12, 0.33]);
+      part(head, [0.9, 0.08, 0.9], '#1f6f78', [0, 0.68, 0]); // brim
+      part(head, [0.56, 0.36, 0.56], '#1f6f78', [0, 0.9, 0]); // crown
+      part(head, [0.58, 0.08, 0.58], '#ffc93c', [0, 0.76, 0], { emissive: '#ffc93c' }); // band
+      part(head, [0.5, 0.41, 0.1], '#e8e8e8', [0, 0.025, 0.33], { profile: 'Beard' }); // beard
       part(head, [0.3, 0.06, 0.04], '#e8e8e8', [0, 0.2, 0.34]); // mustache
       part(root, [0.56, 0.7, 0.3], '#8a5a35', [0, 1.1, -0.34]); // backpack
       part(root, [0.64, 0.18, 0.18], '#c0392b', [0, 1.5, -0.36]); // bedroll
@@ -42,7 +41,7 @@ export const LOOKS = {
     colors: { skin: '#d9a066', shirt: '#4a4a4a', pants: '#3b2f2a', shoes: '#2b2b2b', hair: '#2b1d14' },
     decorate({ head, root }) {
       part(root, [0.66, 0.78, 0.06], '#7a4a24', [0, 1.02, 0.2]); // leather apron
-      part(head, [0.5, 0.22, 0.08], '#2b1d14', [0, 0.1, 0.33]); // short beard
+      part(head, [0.5, 0.22, 0.08], '#2b1d14', [0, 0.1, 0.33], { profile: 'Beard' }); // short beard
       part(head, [0.66, 0.1, 0.1], '#ff7a2a', [0, 0.5, 0.3]); // headband
     },
   },
@@ -68,7 +67,7 @@ export const LOOKS = {
     decorate({ head, root }) {
       part(head, [0.62, 0.1, 0.62], '#d9293f', [0, 0.5, 0]); // red headband
       part(head, [0.1, 0.26, 0.06], '#d9293f', [0.12, 0.42, -0.34]); // its tails
-      part(head, [0.24, 0.3, 0.08], '#e8e8e8', [0, -0.06, 0.33]); // a long thin white beard
+      part(head, [0.24, 0.3, 0.08], '#e8e8e8', [0, -0.06, 0.33], { profile: 'Beard' }); // a long thin white beard
       part(head, [0.36, 0.06, 0.04], '#e8e8e8', [0, 0.18, 0.33]); // moustache
       part(root, [0.68, 0.14, 0.42], '#d9293f', [0, 0.82, 0]); // red sash
       part(root, [0.7, 0.55, 0.4], '#9aa3ad', [0, 0.55, 0]); // the robe
@@ -120,7 +119,7 @@ export const LOOKS = {
       part(head, [0.66, 0.2, 0.66], '#2b3a55', [0, 0.68, 0]); // captain's hat
       part(head, [0.7, 0.06, 0.4], '#1d1d1d', [0, 0.6, 0.2]); // hat brim
       part(head, [0.16, 0.12, 0.04], '#ffc93c', [0, 0.72, 0.34], { emissive: '#ffc93c' }); // anchor badge
-      part(head, [0.56, 0.32, 0.08], '#e6e6e6', [0, 0.06, 0.33]); // bushy beard
+      part(head, [0.56, 0.32, 0.08], '#e6e6e6', [0, 0.06, 0.33], { profile: 'Beard' }); // bushy beard
       part(head, [0.12, 0.12, 0.04], '#1d1d1d', [0.13, 0.33, 0.31]); // eye patch
       part(head, [0.6, 0.03, 0.02], '#1d1d1d', [0, 0.42, 0.31]);
     },
@@ -139,7 +138,7 @@ export const LOOKS = {
     decorate(model) {
       applyLook(model, { hairStyle: 'curly' });
       const { head, root } = model;
-      part(head, [0.56, 0.5, 0.1], '#f2f2f2', [0, -0.02, 0.33]); // long white beard
+      part(head, [0.56, 0.5, 0.1], '#f2f2f2', [0, -0.02, 0.33], { profile: 'Beard' }); // long white beard
       part(head, [0.4, 0.3, 0.1], '#f2f2f2', [0, -0.35, 0.33]);
       part(head, [0.2, 0.25, 0.1], '#f2f2f2', [0, -0.6, 0.33]);
       part(head, [0.5, 0.06, 0.05], '#f2f2f2', [0, 0.45, 0.32]); // bushy eyebrows
@@ -183,7 +182,7 @@ export const LOOKS = {
       part(head, [0.66, 0.16, 0.66], '#ffcf3f', [0, 0.66, 0]); // crown
       for (const [x, z] of [[-0.25, 0.25], [0.25, 0.25], [0, 0.3], [-0.25, -0.25], [0.25, -0.25]]) part(head, [0.12, 0.2, 0.08], '#ffcf3f', [x, 0.82, z]);
       part(head, [0.1, 0.1, 0.04], '#d9293f', [0, 0.68, 0.34]); // a ruby
-      part(head, [0.5, 0.3, 0.1], '#8a5a2b', [0, 0.06, 0.33]); // a big beard
+      part(head, [0.5, 0.3, 0.1], '#8a5a2b', [0, 0.06, 0.33], { profile: 'Beard' }); // a big beard
       part(root, [0.7, 1.3, 0.12], '#c0392b', [0, 0.85, -0.25]); // royal cape
       part(root, [0.72, 0.16, 0.42], '#f2f2f2', [0, 1.45, 0]); // fur collar
     },
@@ -235,9 +234,9 @@ export const LOOKS = {
   ward: {
     colors: { skin: '#d9a066', shirt: '#b8322a', pants: '#4a3a2a', shoes: '#3a2a1a', hair: '#6b3f1d' },
     decorate({ head, root, handR }) {
-      part(head, [0.66, 0.2, 0.66], '#3f7a45', [0, 0.64, 0]); // wool hat
+      part(head, [0.83, 0.25, 0.8], '#3f7a45', [0, 0.64, 0]); // wool hat
       part(head, [0.2, 0.16, 0.2], '#f2f2f2', [0, 0.82, 0]); // its bobble
-      part(head, [0.6, 0.36, 0.1], '#6b3f1d', [0, 0.02, 0.32]); // big beard
+      part(head, [0.6, 0.36, 0.1], '#6b3f1d', [0, 0.02, 0.32], { profile: 'Beard' }); // big beard
       part(root, [0.64, 0.1, 0.38], '#2b2b2b', [0, 0.78, 0]); // belt
       for (const x of [-0.16, 0.16]) part(root, [0.08, 0.5, 0.38], '#7a1f1a', [x, 1.1, 0.01]); // checked shirt
       part(handR, [0.08, 1.1, 0.08], '#8a5a35', [0, 0.35, 0.1]); // an axe
@@ -267,7 +266,7 @@ export const LOOKS = {
   zach: {
     colors: { skin: '#e8c29a', shirt: '#3b5f9e', pants: '#2b3a55', shoes: '#5e3b22', hair: '#f2f2f2' },
     decorate({ head, root, handR }) {
-      part(head, [0.5, 0.42, 0.12], '#f2f2f2', [0, 0.02, 0.33]); // long white beard
+      part(head, [0.5, 0.42, 0.12], '#f2f2f2', [0, 0.02, 0.33], { profile: 'Beard' }); // long white beard
       part(head, [0.3, 0.3, 0.1], '#f2f2f2', [0, -0.3, 0.33]);
       part(head, [0.66, 0.1, 0.66], '#ffd23f', [0, 0.5, 0]); // golden headband
       part(root, [0.7, 0.75, 0.42], '#3b5f9e', [0, 0.5, 0]); // the robe reaches down to his feet
@@ -363,7 +362,7 @@ export const LOOKS = {
     colors: { skin: '#c99a6b', shirt: '#5a7a32', pants: '#4a3a28', shoes: '#3b2a1a', hair: '#3fae3a' },
     decorate(model) {
       const { head, root, handR } = model;
-      part(head, [0.56, 0.45, 0.1], '#3fae3a', [0, 0.02, 0.33]); // leafy beard
+      part(head, [0.56, 0.45, 0.1], '#3fae3a', [0, 0.02, 0.33], { profile: 'Beard' }); // leafy beard
       part(head, [0.36, 0.3, 0.1], '#2e8b3a', [0, -0.3, 0.33]);
       for (const x of [-0.3, 0, 0.3]) part(head, [0.16, 0.2, 0.16], '#ffd23f', [x, 0.72, 0.1]); // crown of little flowers
       part(root, [0.72, 1.1, 0.42], '#4a6a2a', [0, 0.95, 0]); // mossy robe

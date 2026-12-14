@@ -1,10 +1,7 @@
 import { Entity } from '../core/Entity.js';
-import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { barkMaterial, leafMaterial } from '../core/textures.js';
 import { createRng } from '../utils/random.js';
-import { TREE_KINDS } from '../models/trees.js';
+import { forestBuilder } from '../models/trees.js';
 import { SEED, WORLD } from '../config.js';
-import { lifted } from './terrain.js';
 
 /**
  * Scatters trees evenly across the grass (at least `spacing` apart, so there's room to walk
@@ -20,7 +17,7 @@ export class Forest extends Entity {
   onAdd(game) {
     const { count, spacing, clearRadius } = this.options;
     const rng = createRng(SEED + 1);
-    const parts = { trunk: new VoxelBuilder(), leaves: new VoxelBuilder() };
+    const parts = forestBuilder();
     const r = game.terrain.radius;
 
     for (let attempt = 0; attempt < count * 60 && this.trees.length < count; attempt++) {
@@ -32,15 +29,13 @@ export class Forest extends Entity {
       if (this.trees.some((t) => Math.hypot(t.x - x, t.z - z) < spacing)) continue;
 
       const y = game.heightAt(x, z); // (on a hill, maybe)
-      const { radius } = rng.pick(TREE_KINDS)({ trunk: lifted(parts.trunk, y), leaves: lifted(parts.leaves, y) }, x, z, rng);
+      const { radius } = parts.place(x, y, z, rng);
       const tree = { x, z, radius, sound: 'wood' };
       this.trees.push(tree);
       game.colliders.push(tree);
       game.gathering?.addNode({ kind: 'wood', x, z, radius });
     }
 
-    const trunks = parts.trunk.build({ merge: true, chunk: 48, material: barkMaterial });
-    const leaves = parts.leaves.build({ merge: true, chunk: 48, material: leafMaterial });
-    this.object3d.add(trunks, leaves);
+    parts.build(this.object3d);
   }
 }

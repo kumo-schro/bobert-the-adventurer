@@ -51,11 +51,19 @@ function migrate(data, version) {
     if (q.stone) q.wellStones = { stage: q.stone.stage };
   }
   if (version <= 2 && data.player.health !== undefined) data.player.health *= HEART;
+  // Active contracts in older saves already let the player through the door.
+  for (const [id, q] of Object.entries(data.quests ?? {})) {
+    if (id.startsWith('dungeon-') && q.stage === 'active' && q.progress === undefined) q.progress = { key: [0, 1, 2] };
+  }
+  // Older saves had no charge meters. Start with fresh books and an empty ultimate.
+  data.player.bookUse ??= {};
+  data.player.ultimateCharge ??= 0;
   return data;
 }
 
 /** Save the game under `name`. A save with the same name is replaced. Returns the save. */
 export function saveGame(game, name) {
+  if (game.practice) return;
   const saves = listSaves();
   const old = saves.find((s) => s.name.toLowerCase() === name.toLowerCase());
   const save = {
@@ -102,6 +110,7 @@ export function applyPendingLoad(game) {
 // ---- What goes into a save ----
 
 const PLAYER_FIELDS = [
+  'bookUse', 'ultimateCharge', 'auroraTrials', 'starMemories', 'stormCache',
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'visitedFrost', 'subclassBow',
@@ -229,6 +238,7 @@ function applyPlayer(game, saved) {
   if (saved.armor) p.giveArmor();
   p.maxHealth += (saved.heartCrystals ?? 0) * CRYSTALS.heart.health; // Pip's heart crystals
   for (const f of PLAYER_FIELDS) if (saved[f] !== undefined) p[f] = saved[f];
+  if (game.constellation.complete) p.maxHealth += HEART;
   const health = p.health;
   p.refreshLevelStats(); // the health, speed and so on that the levels give (adds to maxHealth)
   p.health = Math.min(health, p.maxHealth);

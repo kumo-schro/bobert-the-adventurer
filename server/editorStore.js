@@ -6,7 +6,10 @@ export const editorStore = {
   async read(name) {
     const result = await get(`editor/${name}.json`, { access: 'private', useCache: false });
     if (!result) return { data: {} };
-    return { data: await new Response(result.stream).json(), version: result.blob.etag };
+    // A compressed GET may prefix the origin tag with W/. Conditional
+    // writes use the original quoted tag, just as an uncompressed GET does.
+    const version = result.blob.etag.replace(/^W\//, '');
+    return { data: await new Response(result.stream).json(), version };
   },
   async write(name, data, version) {
     try {

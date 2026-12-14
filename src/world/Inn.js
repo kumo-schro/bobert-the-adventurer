@@ -15,7 +15,7 @@ const keepsakes = {
   velizar: ['Pocket dragon', 'Face the dragon in his lair on Fire Island.', 'A warm spot for your socks after a long swim.', 'velizar'],
   king: ['The royal crown', 'Follow the road through Tulane to the castle and face the king.', 'A little reminder of the day the gates opened for you again.', 'kingStuart'],
   fair: ['A light from home', 'Light all three lamps at the Hall of Paths, then return to Pella.', 'One lantern stayed behind. It’s been burning ever since.'],
-  hush: ['Keeper of bells', 'Bring music back to Bellhaven and visit the roost at the far end of the lake.', 'Give it a little tap. Do you hear all three bells?', 'theHush'],
+  hush: ['Sky feather', 'Free the light beneath the lake and climb to the owl’s roost.', 'It still stirs in the wind, even here indoors.', 'theHush'],
   birds: ['The seventh note', 'Learn the tune from all seven songbirds. Your first singer is by the village well.', 'Every morning the little flock sings its way around the world.'],
 };
 
@@ -243,8 +243,8 @@ export class Inn extends Entity {
     const found = this.owned.includes(id);
     if (tapped && found) {
       const { game } = this;
-      const sounds = { slime: 'squish', tower: 'ice', charibdis: 'splash', vine: 'boing', thomage: 'spirit', velizar: 'fire', king: 'coin', fair: 'magic' };
-      const notes = id === 'birds' ? game.trail.flock : id === 'hush' ? game.frost.bells : [];
+      const sounds = { slime: 'squish', tower: 'ice', charibdis: 'splash', vine: 'boing', thomage: 'spirit', velizar: 'fire', king: 'coin', fair: 'magic', hush: 'dash' };
+      const notes = id === 'birds' ? game.trail.flock : [];
       const slot = this.room.slots.find(s => s.id === id);
       this.jingle = { slot, time: 0, notes, next: 0 };
       if (!notes.length) game.sound.play(sounds[id], { volume: .65 });
@@ -262,7 +262,7 @@ export class Inn extends Entity {
     this.game.redraw = true;
   }
 
-  // Ring the same notes heard at the roost, or replay this save’s own flock
+  // Replay this save’s own flock
   // in discovery order. Use the menu clock so leaving also stops the tune.
   play(dt) {
     const j = this.jingle;

@@ -1,5 +1,10 @@
-import { loadBindings, saveBindings } from '../controls.js';
+import { bindable, loadControls, presetBindings, PRESETS, saveControls } from '../controls.js';
+import { moveMenuFocus } from '../ui/menuKeys.js';
 
+// Standard gamepad button order. Both sticks work independently of keyboard remaps.
+const BUTTONS = ['jump', 'dodge', 'swing', 'interact', 'shield', 'bow', 'lock', 'power',
+  'weapons', 'Escape', 'camBehind', 'cycleTarget', 'ultimate', 'eat', 'quickPrev', 'quickNext'];
+const stick = value => Math.abs(value) > .2 ? (Math.abs(value) - .2) * 1.25 * Math.sign(value) : 0;
 const HOLD_MS = 250; // a press longer than this is a hold, not a click
 const BLOCKED_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
 
@@ -11,7 +16,14 @@ const BLOCKED_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Arr
  */
 export class Input {
   constructor(element) {
-    this.bindings = loadBindings();
+    this.layouts = loadControls();
+    this.touchKeys = new Set();
+    this.padKeys = new Set();
+    this.padAxes = {};
+    this.padMask = this.ignorePad = 0;
+    this.checkPad = true;
+    window.addEventListener('gamepadconnected', () => this.checkPad = true);
+    window.addEventListener('gamepaddisconnected', () => this.checkPad = true);
     this.keys = new Set();
     this.pressed = new Set(); // keys that went down this frame
     this.drag = { dx: 0, dy: 0, active: false };
@@ -26,12 +38,24 @@ export class Input {
     window.addEventListener('keydown', (e) => {
       if (typing(e)) return;
       if (BLOCKED_KEYS.has(e.code)) e.preventDefault();
+      // A menu might have consumed the original press, e.g. Enter on Resume.
+      if (e.repeat) return;
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('focus', () => {
+      this.blurred = false;
+      this.checkPad = true;
+    });
     window.addEventListener('blur', () => {
+      this.blurred = true;
+      this.padKeys.clear();
+      this.padAxes = {};
+      this.ignorePad = 0xffff;
+      this.neutralStick = true;
       this.keys.clear();
+      this.touchKeys.clear();
       this.cancelPointers();
       this.endFrame();
     });
@@ -77,9 +101,10 @@ export class Input {
     element.addEventListener('pointermove', (e) => {
       const p = track(e);
       if (!p || (this.drag.touch && !this.touchCamera)) return;
-      if (pointers.size === 1 && !twoFingerTap) {
-        this.drag.dx += e.clientX - p.x;
-        this.drag.dy += e.clientY - p.y;
+      // Tiny trackpad motion during a tap must not also turn the camera.
+      if (pointers.size === 1 && !twoFingerTap && this.holdBroken) {
+        this.drag.dx += (e.clientX - p.x) * this.layouts.sensitivity;
+        this.drag.dy += (e.clientY - p.y) * this.layouts.sensitivity;
       }
       p.x = e.clientX;
       p.y = e.clientY;
@@ -100,15 +125,16 @@ export class Input {
         return;
       }
       if (this.drag.active) return;
-      const held = performance.now() - this.downAt > HOLD_MS;
-      if (twoFingerTap && !held && this.touchCamera) {
+      // A stationary pair only means recenter. Time limits for a held
+      // attack must not drop this gesture when the browser is busy.
+      if (twoFingerTap && this.touchCamera) {
         this.drag.dx = this.drag.dy = 0;
         this.pressed.add(this.bindings.camBehind[0]);
       }
       // Only a left click counts as a click (it swings the sword); other buttons just look around.
       if (!this.holdBroken && this.drag.button === 0) {
         this.clicked = true;
-        this.clickHeld = held; // a long press (it can let go of a spin attack)
+        this.clickHeld = performance.now() - this.downAt > HOLD_MS; // a long press (it can let go of a spin attack)
         this.clickX = e.clientX; // where on the screen (for picking things to suggest changes to)
         this.clickY = e.clientY;
       }
@@ -126,6 +152,72 @@ export class Input {
     );
   }
 
+  get preset() { return this.layouts.preset; }
+  get bindings() { return this.layouts[this.preset]; }
+
+  /** Poll only when connected or just after a connection change. Browsers can
+   * withhold the API on school-managed devices or in embedded pages. */
+  beginFrame(game) {
+    if (this.blurred || (!this.checkPad && !this.padConnected)) return;
+    this.checkPad = false;
+    let pad;
+    try {
+      pad = navigator.getGamepads?.().find(p => p?.connected && p.mapping === 'standard');
+    } catch { /* Keyboard and touch still work. */ }
+    this.padConnected = !!pad;
+    this.padKeys.clear();
+    if (!pad) {
+      this.padMask = this.ignorePad = 0;
+      this.padAxes = {};
+      return;
+    }
+
+    const menu = game.ui.find(m => m.isOpen);
+    let mask = 0;
+    for (let i = 0; i < BUTTONS.length; i++) if (pad.buttons[i]?.pressed) mask |= 1 << i;
+    const pressed = mask & ~this.padMask;
+    this.padMask = mask;
+    this.ignorePad &= mask;
+    if (menu) {
+      this.ignorePad = mask; // held controls must be released before returning to play
+      this.padAxes = {};
+      this.neutralStick = true;
+      if (pressed & ((1 << 9) | (1 << 1))) {
+        if (typeof menu.cancel === 'function') menu.cancel();
+        else this.pressed.add('Escape');
+      }
+      else if (pressed & 0xf000) {
+        if (menu.el) moveMenuFocus(menu.el, !!(pressed & ((1 << 12) | (1 << 14))));
+      } else if (pressed & 1) {
+        const el = document.activeElement;
+        if (menu.el?.contains(el) && el.matches('button:enabled')) el.click();
+        else this.pressed.add('Enter');
+      }
+      return;
+    }
+
+    for (let i = 0; i < BUTTONS.length; i++) {
+      const bit = 1 << i;
+      if (!(mask & bit) || (this.ignorePad & bit)) continue;
+      const action = BUTTONS[i];
+      const code = action === 'Escape' ? action : this.bindings[action][0];
+      this.padKeys.add(code);
+      if (pressed & bit) this.pressed.add(code);
+    }
+    const x = stick(pad.axes[0]), y = stick(pad.axes[1]);
+    const pan = stick(pad.axes[2]), tilt = stick(pad.axes[3]);
+    if (this.neutralStick && (x || y || pan || tilt)) return;
+    this.neutralStick = false;
+    this.padAxes.right = Math.max(0, x);
+    this.padAxes.left = Math.max(0, -x);
+    this.padAxes.forward = Math.max(0, -y);
+    this.padAxes.back = Math.max(0, y);
+    this.padAxes.camRight = Math.max(0, pan);
+    this.padAxes.camLeft = Math.max(0, -pan);
+    this.padAxes.tiltUp = Math.max(0, tilt);
+    this.padAxes.tiltDown = Math.max(0, -tilt);
+  }
+
   cancelPointers() {
     this.pointers.clear();
     this.drag.active = false;
@@ -136,7 +228,7 @@ export class Input {
 
   // A tap can still advance dialogue, but a gesture can't carry across a menu.
   setTouchCamera(enabled) {
-    if (enabled !== this.touchCamera && this.drag.touch) this.cancelPointers();
+    if (enabled !== this.touchCamera) this.cancelPointers();
     this.touchCamera = enabled;
   }
 
@@ -155,9 +247,10 @@ export class Input {
     return this.wasPressed(...this.bindings[action]);
   }
 
-  /** -1, 0 or 1 from two actions (like 'left' and 'right'). */
+  /** Signed direction, with analog camera and movement on a controller. */
   axisOf(negative, positive) {
-    return (this.held(positive) ? 1 : 0) - (this.held(negative) ? 1 : 0);
+    return (this.held(positive) ? 1 : this.padAxes[positive] || 0) -
+      (this.held(negative) ? 1 : this.padAxes[negative] || 0);
   }
 
   /**
@@ -165,23 +258,35 @@ export class Input {
    * instead (a swap), so no action is ever left without a key.
    */
   rebind(action, code) {
-    const old = this.bindings[action] ?? [];
+    if (!bindable(code) || !Object.hasOwn(this.bindings, action)) return;
+    const old = this.bindings[action];
     for (const [id, keys] of Object.entries(this.bindings)) {
       if (id === action || !keys.includes(code)) continue;
       const rest = keys.filter((k) => k !== code);
       this.bindings[id] = rest.length ? rest : old.filter((k) => k !== code).slice(0, 1);
     }
     this.bindings[action] = [code];
-    saveBindings(this.bindings);
+    saveControls(this.layouts);
   }
 
-  resetBindings(defaults) {
-    this.bindings = defaults;
-    saveBindings(this.bindings);
+  selectPreset(name) {
+    if (!PRESETS.includes(name)) return;
+    this.layouts.preset = name;
+    saveControls(this.layouts);
+  }
+
+  resetBindings() {
+    this.layouts[this.preset] = presetBindings(this.preset);
+    saveControls(this.layouts);
+  }
+
+  setSensitivity(value) {
+    this.layouts.sensitivity = value;
+    saveControls(this.layouts);
   }
 
   isDown(...codes) {
-    return codes.some((c) => this.keys.has(c));
+    return codes.some(c => this.keys.has(c) || this.touchKeys.has(c) || this.padKeys.has(c));
   }
 
   wasPressed(...codes) {

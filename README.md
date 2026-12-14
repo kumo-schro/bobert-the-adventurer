@@ -1,6 +1,6 @@
 # Bobert the Adventurer
 
-A colorful voxel adventure game for the web built with [Three.js](https://threejs.org) and [Vite](https://vite.dev).
+An island adventure with Blender characters and voxel terrain, built with [Three.js](https://threejs.org) and [Vite](https://vite.dev).
 
 ```bash
 npm install
@@ -12,21 +12,31 @@ npm run check    # build + tests + a check of the production build (run before d
 
 ## Playing
 
+The default **Laptop** layout works entirely from the keyboard. Open **Pause → Controls** to adjust the trackpad sensitivity, change keys or switch to **Classic**. Players with saved custom keys keep them in Classic. Each layout remembers its own settings.
+
 - Walk or swim with **WASD** or the arrow keys. Jump with **Space**. Tap **Shift** to roll, or hold it to run. Hold run on the blue ice in Frostreach to skate.
-- Press **Return** or click to attack. Tap again to chain moves. For a different second move, pause after the first tap until the gold cue appears. Try both at the windmill on the way from the merchant to the mountain cave.
+- Press **H** or **Enter**, or tap the trackpad, to attack. Tap again to chain moves. For a different second move, pause after the first tap until the gold cue appears. Try both at the windmill on the way from the merchant to the mountain cave.
 - Hold **J** to block. Shoot the bow with **K**, holding to charge the power bow. **L** uses Star Burst once you have a conduit. **F** eats food. **B** opens the bag and shows your weapon’s moves.
-- **T** talks, opens and uses things. **Tab** opens the list of quests. Select a job to follow its arrow. **M** opens the map. **Esc** pauses and lets you change controls, graphics, sound and music. **P** opens the outfit preview. **O** toggles sound and **/** opens suggestions.
-- Drag to turn the camera, or use **Q/E** to turn and **R/G** to tilt. **C** centers it behind Bobert. Scroll or use **-/=** to zoom. On a touch screen, drag the world to look around, pinch to zoom and tap with two fingers to center the view behind Bobert. You can keep one thumb on the stick while you look around.
+- Press **V** to lock onto a foe or release it. **X** switches targets. Move sideways to circle, or tap **Shift** without moving to dodge backward. Press **1** or **2** to cycle through owned gear. Classic uses the bracket keys.
+- Hits and perfect dodges charge **U**. The warrior knocks enemies back with Earthbreaker, the mage freezes a group with Winter Star and the monk heals and shields Bobert with Lotus Guard.
+- **T** or **I** talks, opens and uses things. **Tab** opens the list of quests. Select a job to follow its arrow. **M** opens the map. **Esc** pauses and lets you change controls, graphics, sound and music. **P** opens the outfit preview. **O** toggles sound and **/** opens suggestions.
+- Use **Q/E** to turn, **R/G** to tilt, **C** to center and **−/=** to zoom. You can also drag with one finger while holding the trackpad down. On a touch screen, drag the world to look around, pinch to zoom and tap with two fingers to center the view behind Bobert. You can keep one thumb on the stick while you look around.
 
 **The mountain cave** has two lanterns and a green slime sign above the entrance. Follow the green drops to the slime pool or explore the side passages. The map tracks which of the three chests you’ve opened.
 
-**Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. A monster’s weak spot and recovery cue tell you when to hit back. Bosses change moves as their health drops.
+**Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. The bright line shows how close a hit is. Jump over low ground effects or step out of a stripe. Ordinary enemies show **!** before a strike and **…** while resting. The boss bar names the move and shows when to counter. Weaknesses are in the Field Guide. Bosses change moves as their health drops.
 
 Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait to learn how to dodge, which attacks work and what your current gear can do. A star marks a victory. Pick a question mark for a clue about where to look next.
 
+**Beyond Crestview.** After helping the merchant, follow the colored flags to four friends. Look for Pip by the dock, Jonah at the cabbage patch, Elda near the rainbow stones and Julian on the Willowby lane. Check on the copper flower when it rains. On other islands, watch for a trail of starlight and check the map for a local clue. Catch a star at the top of its arc with **T** or tap its prompt.
+
 **Crestview Inn** has a purple roof by the village well. Press **T** to go inside. Rest until morning or dusk, tap a trophy to hear it play or check an empty spot for a clue. You can put a favorite on the stand outside. Resting keeps your last save crystal as your return point.
 
-**After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. A songbird by the well in Crestview starts a separate hunt across the islands.
+**After Tulane**, free Winston, sail to Amberfall and pick a path at the Hall. Race through the eight hoops, then meet Pella to help with the Lantern Fair. The three villages and Ida’s three expeditions each light one window at the Hall. Finish any one of those six and speak to Winston on the south beach to sail to Frostreach. Begin with Mira’s missing puffins. Then skate through the glowing arches to free the northern lights. A songbird by the well in Crestview starts a separate hunt across the islands.
+
+**Dungeon keys and quest gear.** Eight quests now give equipment. If you already have the reward, you earn double coins. Each of Ida’s dungeon contracts includes a hunt for three key fragments. The quest arrow points to the next piece.
+
+**Blood Moon.** Nights 8, 9 and 10 of each ten-day cycle bring a red sky and tougher monsters outdoors. Rest until morning to skip the rest of that night.
 
 **Rematch a boss** at the Echo Arena, west of the beach road. Any Amberfall crystal can take you there. Press **T** at the drum and choose a rival you’ve beaten. Try for a personal best with each path or a star for winning without taking a hit. Leave the ring to stop. Saving during practice puts you back at the drum with your original supplies.
 
@@ -58,12 +68,22 @@ npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
 - The local editor still manages local files. With `BLOB_READ_WRITE_TOKEN` in the environment or `.env.local`, `node scripts/ideas.mjs` also lists approved online ideas and owner requests. Use their `web-…` IDs for the same commands as local ideas. Pending submissions stay out of all CLI lists.
 - Set a long random `EDITOR_PASSWORD` as a sensitive production variable in Vercel, then redeploy to activate or rotate it. The password is checked on every private request and kept only in the open editor tab. Without it the online API is disabled and the game uses its built-in values. Never put the password in a client variable or source file.
 
-**Debug menu:** only when the game runs locally (`npm run dev`): **`** (the key above Tab) opens it. The website (a production build) has no debug menu, no `?checkpoint=` jumps and no `game` in the console, so players can't cheat (see `CHEATS` in `src/config.js`). Use it to jump to any chapter of the story (each chapter in `story.md` lists its checkpoint), or use cheats: switch class or subclass, coins, magic, healing, can't-get-hurt mode, day/night, and teleports. You can also open the game at a checkpoint directly, like `http://localhost:5173/?checkpoint=charibdis`.
+### Review a change
+
+Open [Review](http://localhost:5173/editor.html#/review) in the local editor or unlock the website editor and choose **Review**. Search for a name, place or line. The list includes story checkpoints, camps, hidden discoveries, puzzles, boss fights, scenery and the game database.
+
+- **Try a scene.** Pick a class and choose **Play scene**. Keep the editor open. The new tab uses your current draft numbers and words. Pause and choose **Restart practice** to pick up another edit. The practice label means the game leaves adventure saves alone. Closing the tab ends practice. If the website editor has locked, restarting takes you back to the unlock screen.
+- **Inspect a move.** Open a monster, character or weapon. Drag to turn it or use the arrow keys. Use + and − to zoom. Pick an action, slow it down, scrub or step one frame at a time. Try [Ward’s double cut](http://localhost:5173/editor.html#/monsters/shadowWard?action=Double+cut&at=2.8&speed=0.25). Clips show individual movements and marked attack areas. Use a practice scene for timing against Bobert, summons and the full encounter.
+- **Check the words.** Open **Preview dialogue** and flip through the current draft. Sample values let you try names and numbers in the text without replacing the placeholders in the database.
+- **Leave feedback.** Pause at a frame and choose **Give feedback**. **Copy feedback** includes the action, time, settings and a link to that frame. The link uses whatever stats the recipient has loaded. **Draft idea** adds the note to the Ideas input. Check it and choose **Add idea** to submit it. Unsent notes last until you reload or lock the editor.
+- **Track progress.** Choose **Mark reviewed** or **Needs work** yourself. The verdicts belong to this browser. **Changed** finds entries edited since the verdict. A build that changes shared game code or art can flag a whole group for another look. The **Changes** tab still shows field-by-field edits against the last commit or deployed release.
+
+**Local debug menu.** Press the key above Tab (backtick) while running `npm run dev`. Search the same practice scenes as the editor and press Enter to launch the first match with your current class. The cheats below the list affect the current run. For a local story checkpoint with saving enabled, open a URL such as `http://localhost:5173/?checkpoint=charibdis`. Production keeps the debug menu, direct checkpoint jumps and console game access disabled.
 
 **Classes** change the moves you start with and who runs the forge. Each adventure remembers the class you picked.
 
 - **Warriors** start with 6 health. Chain close attacks, block with a shield and learn to use a bow. Visit the Blacksmith for weapons and armor.
-- **Mages** start with 3 health. Aim toward a foe to fire a bolt, then keep tapping for the book’s finishing spell. Watch the Magic button for the number of casts left before a rest. The Bookseller sells spell books and a ward for blocking. A mage who finds the conduit regenerates magic.
+- **Mages** start with 3 health. Aim toward a foe to fire a bolt, then keep tapping for the book’s finishing spell. Every book has its own charges. Switch books to keep casting, or use a weaker Spark until sunrise. The Book of Meteors holds two combos and the Book of Starfall holds one. Practice at the windmill is free. The Bookseller sells spell books and a ward for blocking. A mage who finds the conduit regenerates magic.
 - **Monks** start with 5 health. Chain punches and kicks, learn new techniques from the Mentor and block with the Iron Guard. A monk’s health comes back twice as fast.
 
 **Weapons and paths.** Each class has 17 weapons, books or techniques, with a distinct sequence of two to four attacks for each. Buy gear from the appropriate teacher, win trophies from bosses or visit the royal armory. The bag and the forge rack show each combo. Choose a path for free in Amberfall. Changing a path or class later costs 300 coins.
@@ -74,11 +94,15 @@ npm run profile -- --places=road,fight,roost --frames=300 --out=/tmp/bobert.json
 
 **Make your own combo.** Press **B** or open **Pause → Weapons**. Choose **Edit combo**, pick a tap, then pick its move. You can repeat moves. **Save combo** keeps that order on this weapon in this adventure. **Reset** brings back the original order. Thrusts reach farther for ⅓ less damage. Slashes trade reach for ⅓ more damage. A sweep covers a wide arc at normal reach and damage. Wait a beat after the first tap to keep using your alternate attack.
 
-**Ultimate weapon.** Defeat The Hush in Frostreach and return to Tavi in Bellhaven. Open the bag to equip the Aurora gear. Three quick taps play the bell tune and unleash a different finisher for each class. The blade sweeps around you, the staff sends out five piercing rays and the gauntlets launch a freezing comet. Old adventures that finished Tavi’s quest already have all three.
+**Ultimate weapon.** Defeat The Hush in Frostreach and return to Tavi in Starhaven. Open the bag to equip the Aurora gear. Three quick taps unfurl the owl’s wings and unleash a different finisher for each class. The blade sweeps around you, the staff sends out five piercing rays and the gauntlets launch a freezing comet. Old adventures that finished Tavi’s quest already have all three.
+
+To reforge the Aurora, collect 12 sparks of Yore and defeat four empowered guardians at the Echo Arena. Each first victory pays 2,500 gold. Buy Starsteel for 10,000 gold from Master Cinder. If you spend some of the money, repeat a trial for 1,000 gold.
 
 For a local practice run, try the [blade](http://localhost:5173/?checkpoint=aurora&class=warrior), [staff](http://localhost:5173/?checkpoint=aurora&class=mage) or [gauntlets](http://localhost:5173/?checkpoint=aurora&class=monk) at the windmill. The [Weapons database](http://localhost:5173/editor.html#/weapons) has shortcuts to all three forms.
 
 Weapon numbers live in `src/data/weapons.json`. Looks and availability are in `src/config.js`. Attacks and follow-ups are in `src/entities/combat.js`, with poses in `src/entities/swordMoves.js`. The local debug menu can grant every weapon. To jump to the Hall as a mage, open `?checkpoint=isle&class=mage`. Use `?checkpoint=fair` or `?checkpoint=frost` to test the later adventures.
+
+**Blender art.** The two libraries load alongside the world. Open `?art=classic` to compare the original models. [Character art](art/v2/characters/README.md) and [world art](art/v2/world/README.md) explain how to rebuild them.
 
 **Field guide art.** The 48 portraits use the game’s models. After changing a monster’s appearance or the order in `src/data/fieldGuide.js`, run `node scripts/guide-portraits.mjs` and commit the updated `public/guide/portraits.webp`. The game fetches the sheet on demand. In the monster editor, the shared Echo Arena health setting gives early opponents time to use their second stage against late-game gear. Set it to zero to keep their original health.
 
@@ -110,7 +134,8 @@ src/
   story.js             Hooks the dialogue up to the game (the words are in data/dialogue.json)
   data/                The game database: monsters.json, weapons.json, dialogue.json, characters.json and
                        db.js (how the game reads them). Edit them in editor.html
-  editor/              The database editor (/editor.html, local and online)
+  editor/              The database editor, review list and lazy 3D previews (/editor.html)
+  review/scenes.js     Practice scenes shared by the editor and local debug menu
   shops.js             What each shop sells (forge, bakery, and the shops in Tulane and Amberfall)
   leveling.js          Levelling up: xp, boosts and abilities
   controls.js          Every control and its default keys (players can change them)
@@ -133,7 +158,8 @@ src/
                        (Keegan's room under the trapdoor), DayNight (lighting cycle),
                        Gathering (boulders), Jungle (the jungle island), FireIsland (volcano, lava, Velizar's lair), Tulane (the castle: intro and last boss, and Winston's cage),
                        PathIsle (Amberfall: the Hall of Paths, the shrines, the villages, and choosing a subclass),
-                       FrostReach (ice lake, Bellhaven and the roost), Weather, WindRoad, EchoArena, CavePath, Trail,
+                       FrostReach (ice lake, Starhaven and the roost), Weather, WindRoad, EchoArena, CavePath, Trail,
+                       TrailCamps, LostConstellation, StormCache,
                        terrain (hills and cliffs for every island: Heightfield, withLobes),
                        Underwater (seabed + underwater/dream look), Dream (dream dimension + portal)
   entities/            Player, Npc (townsfolk), Monster (base) -> Slime, Spider, Shark, Eel (and
@@ -145,7 +171,7 @@ src/
                        sideQuests (find things, hunt, puzzle, deliveries, crystal, Charibdis, jungle,
                        the masters' duels, the Viniac, dream quests, Velizar), LanternFair, frostQuests
   saves.js             Saved games in the browser (what's saved, and setting a fresh game up from a save)
-  models/              Voxel model recipes: trees, buildings, character, people (outfits), gear
+  models/              Blender libraries and classic recipes for trees, buildings, people and gear
   ui/                  TitleScreen, PauseMenu (Esc), FieldGuide, MapScreen (M), Dialog (+ "Press T" prompts), QuestLog (quest tracker
                        + toasts), StatusBar (health, magic, coins, and the action bar), BossBar,
                        FloatingText (damage numbers), Shop, ControlsMenu, DebugMenu (only when running locally), Suggestions

@@ -63,7 +63,7 @@ export class Boat extends Entity {
     this.built = true;
     this.object3d.visible = true;
     game.particles?.burst(this.object3d.position.clone().setY(1), { count: 50, colors: ['#a0522d', '#ffffff', '#ffd23f'], speed: 6, size: 0.18 });
-    game.questLog.toast('You built a boat! Press T to get in.', { icon: '⛵' });
+    game.questLog.toast('You built a boat!', { icon: '⛵' });
   }
 
   get boarded() {
@@ -76,7 +76,7 @@ export class Boat extends Entity {
     player.swimming = false;
     player.velocity.set(0, 0, 0);
     this.heading = player.model.root.rotation.y;
-    game.questLog.toast('All aboard! Steer with the move keys. Press T for the boat map, or near land to get out.');
+    game.questLog.toast('All aboard!');
   }
 
   /** Step out onto the nearest bit of land (or the dock). */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeCharacter, dressCharacter, trimGeometry } from './characterArt.js';
 import { ReliefMaterial } from '../core/relief/ReliefMaterial.js';
 
 const boxCache = new Map();
@@ -41,6 +42,24 @@ export function part(parent, [w, h, d], color, [x, y, z], { emissive } = {}) {
   return mesh;
 }
 
+/** A Blender trim profile shaped to a hat, cuff or held accessory. */
+export function tailoredPart(parent, size, color, pos, { emissive, profile } = {}) {
+  const geometry = trimGeometry(size[0], size[2], profile);
+  if (!geometry) return part(parent, size, color, pos, { emissive });
+  const material = new THREE.MeshStandardMaterial({ color, roughness: .73 });
+  if (emissive) {
+    material.emissive.set(emissive);
+    material.emissiveIntensity = .25;
+  }
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.userData.trim = true;
+  mesh.scale.fromArray(size);
+  mesh.position.fromArray(pos);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
 function pivot(parent, [x, y, z]) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
@@ -49,7 +68,7 @@ function pivot(parent, [x, y, z]) {
 }
 
 /**
- * Builds a blocky character facing +Z with its feet at y = 0.
+ * Builds a character facing +Z with its feet at y = 0.
  * Limbs are wrapped in pivot groups so they can swing from the hip/shoulder.
  * Facing +Z, the character's right side is -X.
  * handR / handL are empty groups to attach held items to.
@@ -60,7 +79,12 @@ export function createCharacter({
   pants = '#3d5afe',
   shoes = '#2b2b2b',
   hair = '#6b3e1f',
+  adventurer = false,
 } = {}) {
+  const model = makeCharacter({ skin, shirt, pants, shoes, hair }, adventurer);
+  if (model) return model;
+
+  // Classic rig for offline fallback and the art comparison switch.
   const root = new THREE.Group();
   // Each part remembers what it's made of (skin, shirt...), so applyLook() can recolor it.
   const tagged = (role, ...args) => {
@@ -167,6 +191,7 @@ function buildHair(group, style, color) {
  * pants, shoes } (any of them). Parts added later, like armor or held gear, aren't touched.
  */
 export function applyLook(model, look) {
+  if (model.palette) return dressCharacter(model, look);
   if (look.hairStyle && look.hairStyle !== model.hairStyle && HAIR_STYLES[look.hairStyle]) {
     buildHair(model.hair, look.hairStyle, look.hair ?? model.hairColor);
     if (model.dyeable) mergeParts(model.hair, { dyeable: true });
@@ -216,7 +241,7 @@ const normalMatrix = new THREE.Matrix3();
 // All boxes passed here are indexed. Bake their transforms directly into the
 // final buffers. Cloning every box and merging its attributes afterwards was
 // expensive when loading a whole island's worth of people and creatures.
-function joinBoxes(boxes, dyes) {
+function joinBoxes(boxes, dyes, withRelief = true) {
   let vertices = 0, faces = 0;
   for (const box of boxes) {
     vertices += box.geometry.attributes.position.count;
@@ -225,7 +250,7 @@ function joinBoxes(boxes, dyes) {
   const position = new Float32Array(vertices * 3);
   const normals = new Float32Array(vertices * 3);
   const colors = new Float32Array(vertices * 3);
-  const relief = new Float32Array(vertices * 4);
+  const relief = withRelief ? new Float32Array(vertices * 4) : null;
   const indices = vertices > 65535 ? new Uint32Array(faces) : new Uint16Array(faces);
   let v = 0, j = 0;
   for (const box of boxes) {
@@ -242,8 +267,10 @@ function joinBoxes(boxes, dyes) {
       normal.fromBufferAttribute(data.normal, i).applyNormalMatrix(normalMatrix);
       normal.toArray(normals, v * 3);
       corner.fromBufferAttribute(data.position, i).applyMatrix3(rotation);
-      corner.toArray(relief, v * 4);
-      relief[v * 4 + 3] = 15 + 16 * (normal.y > .5 ? layers.x : normal.y < -.5 ? layers.z : layers.y);
+      if (relief) {
+        corner.toArray(relief, v * 4);
+        relief[v * 4 + 3] = 15 + 16 * (normal.y > .5 ? layers.x : normal.y < -.5 ? layers.z : layers.y);
+      }
       corner.add(box.position).toArray(position, v * 3);
     }
   }
@@ -252,7 +279,7 @@ function joinBoxes(boxes, dyes) {
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geometry.setAttribute('aRelief', new THREE.BufferAttribute(relief, 4));
+  if (relief) geometry.setAttribute('aRelief', new THREE.BufferAttribute(relief, 4));
   return geometry;
 }
 
@@ -268,27 +295,34 @@ export function mergeParts(root, { flashable = false, dyeable = false } = {}) {
   const groups = [root];
   root.traverse((o) => o !== root && !o.isMesh && groups.push(o));
   for (const group of groups) {
-    const plain = group.children.filter(
+    const candidates = group.children.filter(
       (m) =>
         m.isMesh &&
         m.visible &&
         m.geometry.index &&
         m.children.length === 0 &&
-        m.material?.isReliefMaterial &&
+        (m.material?.isReliefMaterial || m.userData.trim) &&
         !m.material.merged &&
         !m.material.transparent &&
         !m.material.map &&
         m.material.emissive.getHex() === 0,
     );
-    if (plain.length < 2) continue;
-    const dyes = dyeable ? [] : null;
-    const merged = new THREE.Mesh(joinBoxes(plain, dyes), flashable ? mergedMaterial.clone() : mergedMaterial);
-    if (dyes?.length) merged.userData.dyes = dyes;
-    merged.castShadow = true;
-    for (const m of plain) {
-      group.remove(m);
-      m.material.dispose();
+    if (candidates.length < 2) continue;
+    // Keep classic boxes and smooth Blender trim in their own material batches.
+    for (const trim of [false, true]) {
+      const plain = candidates.filter(m => !!m.userData.trim === trim);
+      if (plain.length < 2) continue;
+      const dyes = dyeable ? [] : null;
+      const material = trim ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .73 })
+        : flashable ? mergedMaterial.clone() : mergedMaterial;
+      const merged = new THREE.Mesh(joinBoxes(plain, dyes, !trim), material);
+      if (dyes?.length) merged.userData.dyes = dyes;
+      merged.castShadow = true;
+      for (const m of plain) {
+        group.remove(m);
+        m.material.dispose();
+      }
+      group.add(merged);
     }
-    group.add(merged);
   }
 }

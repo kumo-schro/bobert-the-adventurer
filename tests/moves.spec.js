@@ -4,7 +4,7 @@ test('the Weapons tab lists each class and lets us change stats without losing t
   await page.goto('/editor.html#/weapons');
   await expect(page.locator('.tab.active')).toHaveText('Weapons');
   await page.locator('.aurora-links').getByText('Aurora Staff').click();
-  await expect(page.getByRole('link', { name: /Try at the windmill/ })).toHaveAttribute('href', /checkpoint=aurora&class=mage/);
+  await expect(page.getByRole('button', { name: /Try at the windmill/ })).toBeEnabled(); // a real draft launch is covered in editor-review.spec.js
   await page.locator('.tab', { hasText: 'Weapons' }).click();
   for (const weapon of ['Book of Sparks', 'Open Hand', 'Bow', 'Wooden-Handled Sword']) {
     await page.locator('.grid td.name a', { hasText: weapon }).first().click();
@@ -304,8 +304,7 @@ test('each weapon, book and technique plays the sequence shown in the bag', asyn
       p.setClass(cls);
       for (const w of p.classDef.weapons) {
         p.giveWeapon(w.id);
-        // Refill if the previous book needed a rest.
-        if (p.casts) t.step(p.castRestTime + 1, () => p.castsLeft >= p.moves.length);
+        // Each newly opened book has its own charges.
         const item = WEAPON_BAG.items(p).find(item => item.using);
         const moves = [];
         for (let i = 0; i < p.moves.length; i++) {
@@ -411,8 +410,7 @@ test('learn a combo on the cave path, come back for the late beat and earn one r
     if (!yard) return { active: false };
     const spot = yard.pad;
     t.teleport(spot.x, spot.z);
-    // The fast trip skipped the walk home, when the staff would recharge.
-    t.step(p.castRestTime + .2, () => p.castsLeft === p.maxCasts);
+    const remaining = p.castsLeft;
     const tracked = game.questLog.tracked;
     const coins = p.coins;
     t.press('interact');
@@ -420,9 +418,9 @@ test('learn a combo on the cave path, come back for the late beat and earn one r
       t.press('swing');
       t.step(2, () => !p.isAttacking);
     }
-    return { active: yard.active, combo: yard.progress, stayed: game.questLog.tracked === tracked, coins: p.coins - coins };
+    return { active: yard.active, free: p.castsLeft === remaining, combo: yard.progress, stayed: game.questLog.tracked === tracked, coins: p.coins - coins };
   });
-  expect(first).toEqual({ active: true, combo: 1, stayed: true, coins: 0 });
+  expect(first).toEqual({ active: true, free: true, combo: 1, stayed: true, coins: 0 });
   await saveAndLoad(page);
   const end = await page.evaluate(() => {
     const t = game.test, p = game.player, yard = game.windmill;

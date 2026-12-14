@@ -1,0 +1,57 @@
+.modal.controls-menu {
+  width: min(690px, 100% - 24px);
+}
+
+.controls-menu .controls-options,
+.controls-menu .controls-options > div,
+.controls-menu .pad-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.controls-menu .controls-options {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.controls-menu .controls-options button,
+.controls-menu .modal-header button {
+  font-size: 14px;
+  padding: 7px 10px;
+}
+
+.controls-menu button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+
+.controls-menu .pad-row {
+  justify-content: space-between;
+  padding: 9px;
+  background: white;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.controls-menu .pad-row b {
+  font-family: var(--heading);
+  text-align: right;
+}
+
+.controls-menu .control-keys { flex-wrap: wrap; justify-content: flex-end }
+.controls-menu .control-keys kbd { overflow-wrap: anywhere; max-width: 9em }
+.controls-menu .controls-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 626px) {
+  .controls-menu .controls-list { grid-template-columns: 1fr }
+  .modal.controls-menu { padding: 13px; gap: 8px }
+}
+
+@media (max-height: 450px) {
+  .modal.controls-menu { padding: 12px; gap: 6px; max-height: calc(100% - 14px) }
+  .controls-menu .modal-message { font-size: 13px; padding: 5px 9px }
+  .controls-menu .modal-footer button { font-size: 14px; padding: 8px 12px }
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part, mergeParts } from '../models/character.js';
+import { mergeParts } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 // The jungle's monsters: giant Venus fly traps, snakes, gorillas, frogs and panthers, the Viniac,
@@ -127,12 +128,14 @@ export class Snake extends Monster {
     part(this.segments[0], [0.04, 0.02, 0.18], '#ff4d6d', [0, 0, 0.42]); // tongue
   }
 
+  get signatureMove() { return { shape: 'line', rush: true }; }
+
   think(dt, game, toPlayer) {
     let dirX;
     let dirZ;
     let speed = SNAKE.speed;
     if (this.chasing(toPlayer, SNAKE.notice, !game.player.swimming)) {
-      if (this.tryMove(toPlayer, { shape: 'line', rush: true })) return;
+      if (this.tryMove(toPlayer, this.signatureMove)) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
     } else {
@@ -261,11 +264,13 @@ export class Frog extends Monster {
     this.batchBody();
   }
 
+  get signatureMove() { return { shape: 'line' }; }
+
   think(dt, game, toPlayer) {
     this.hopTimer -= dt;
     if (!this.onGround || this.hopTimer > 0) return;
     const chasing = this.chasing(toPlayer, FROG.notice, !game.player.swimming);
-    if (chasing && this.tryMove(toPlayer, { shape: 'line' })) return;
+    if (chasing && this.tryMove(toPlayer, this.signatureMove)) return;
     const a = Math.random() * Math.PI * 2;
     const dirX = chasing ? toPlayer.x : Math.cos(a) * 0.4;
     const dirZ = chasing ? toPlayer.z : Math.sin(a) * 0.4;
@@ -472,6 +477,8 @@ export class Vine extends Monster {
     this.slamTimer = attackTime(VINE.slamEvery);
   }
 
+  get signatureMove() { return { shape: 'cross', hint: 'Roots! Move diagonally' }; }
+
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0; // rooted
     const awake = this.chasing(toPlayer, VINE.notice, !game.player.swimming);
@@ -479,7 +486,7 @@ export class Vine extends Monster {
     if (this.volley >= VINE.slams) {
       if (this.slams.length) return;
       this.volley = 0;
-      if (this.enraged && awake && this.tryMove(toPlayer, { shape: 'cross', hint: 'Roots! Move diagonally' })) return;
+      if (this.enraged && awake && this.tryMove(toPlayer, this.signatureMove)) return;
       this.rest = attackTime(VINE.volleyRest);
       return;
     }
@@ -586,10 +593,12 @@ export class OakFighter extends Monster {
     this.spinTimer = this.charge = 0;
   }
 
+  get signatureMove() { return { shape: 'ring', hint: 'Staff wave! Stay close' }; }
+
   think(dt, game, toPlayer) {
     this.velocity.x = this.velocity.z = 0;
     if (this.spinTimer > 0) return; // busy spinning
-    if (this.enraged && this.wave && this.tryMove(toPlayer, { shape: 'ring', hint: 'Staff wave! Stay close' })) {
+    if (this.enraged && this.wave && this.tryMove(toPlayer, this.signatureMove)) {
       this.wave = false;
       return;
     }

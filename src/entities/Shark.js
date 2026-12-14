@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { monsterStats } from '../data/db.js';
 
 const S = monsterStats('shark'); // its numbers: src/data/monsters.json
@@ -24,6 +24,7 @@ export class Shark extends Monster {
     this.patrolRadius = 6 + Math.random() * 3;
     this.retreatTimer = 0;
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) a bite, then it swims off. */
@@ -51,6 +52,8 @@ export class Shark extends Monster {
     part(this.tail, [0.1, 0.95, 0.32], dark, [0, 0.1, -0.68]); // tail fin
   }
 
+  get signatureMove() { return { shape: 'line', rush: true }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const player = game.player;
@@ -63,7 +66,7 @@ export class Shark extends Monster {
       dirX = -toPlayer.x;
       dirZ = -toPlayer.z;
     } else if (this.chasing(toPlayer, S.notice, player.swimming)) {
-      if (this.tryMove(toPlayer, { shape: 'line', rush: true })) return;
+      if (this.tryMove(toPlayer, this.signatureMove)) return;
       dirX = toPlayer.x;
       dirZ = toPlayer.z;
       speed = S.speed;

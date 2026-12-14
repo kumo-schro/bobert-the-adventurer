@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Monster, attackTime } from './Monster.js';
-import { part } from '../models/character.js';
+import { part } from './creaturePart.js';
 import { SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 
@@ -48,6 +48,7 @@ export class Kraken extends Monster {
     this.slam = null; // { x, z, timer } while a slam is coming
     this.slamCooldown = attackTime(S.firstSlamDelay);
     this.buildModel();
+    this.batchBody();
   }
 
   /** (For monsterXp) the tentacle slam. */
@@ -105,6 +106,8 @@ export class Kraken extends Monster {
     this.slamCooldown = attackTime(S.slamCooldown);
   }
 
+  get signatureMove() { return { shape: 'cross', hint: 'Tentacles! Swim diagonally' }; }
+
   think(dt, game, toPlayer) {
     const pos = this.object3d.position;
     const player = game.player;
@@ -124,7 +127,7 @@ export class Kraken extends Monster {
     this.velocity.z = dirZ * S.speed;
 
     this.slamCooldown -= dt;
-    if (this.enraged && hunting && !this.slam && this.slamCooldown <= 0 && this.crossNext && this.tryMove(toPlayer, { shape: 'cross', hint: 'Tentacles! Swim diagonally' })) {
+    if (this.enraged && hunting && !this.slam && this.slamCooldown <= 0 && this.crossNext && this.tryMove(toPlayer, this.signatureMove)) {
       this.crossNext = false;
       return;
     }

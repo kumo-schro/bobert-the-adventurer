@@ -342,12 +342,11 @@ export const TECHNIQUES = [
 
 // A mage's magic bolt: tap the attack button and one flies at the nearest monster in front of you.
 // It costs no magic. Every third bolt in a row is a big one that blasts the monster back.
-// You can cast `casts` bolts whenever you like; then the magic is spent and has to rest for
-// `cooldown` seconds before you can cast again. (Stop casting for that long before you run out
-// and they all come back too.) The number left is on the Magic button.
+// Each book has a separate reserve. It recovers after cooldown or at sunrise.
+// A spent book still casts a simple spark without special effects.
 export const BOLT = {
   casts: 9, // bolts before the magic needs a rest
-  cooldown: 4, // seconds the rest takes
+  cooldown: DAY.length, // seconds, or until the next dawn
   speed: 26,
   range: 16, // how far a bolt flies
   aim: 15, // it turns you toward a monster this close
@@ -1147,4 +1146,11 @@ export const COINS = {
 // Drawing (performance). Things further than this from the camera aren't drawn.
 export const RENDER = {
   npcDrawDistance: 110, // townspeople (each one is lots of little parts)
+};
+
+// Charged by landing hits and perfect dodges. Each class spends the meter differently.
+export const ULTIMATES = {
+  warrior: { name: 'Earthbreaker', radius: 6, damage: 3, push: 9, colors: ['#ffb637', '#fff6b3'] },
+  mage: { name: 'Winter Star', radius: 9, damage: 2, push: 2, colors: ['#8eefff', '#c3acff'] },
+  monk: { name: 'Lotus Guard', radius: 5, damage: 2.5, push: 6, colors: ['#70ffc2', '#ffcae5'] },
 };

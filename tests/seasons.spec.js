@@ -97,16 +97,20 @@ for (const [cls, craft, form] of [['warrior', 'blacksmith', 'Blade'], ['monk', '
     expect(prophecy).toContain('Geef');
     expect(prophecy).toContain('Aurora ' + form);
     if (cls !== 'warrior') return;
+    test.setTimeout(240_000);
 
     await talk(page, 'summer.giver');
     await saveAndLoad(page);
     expect((await sail(page, 'summer', 'Bloomwake')).at).toBe('spring');
     await talk(page, 'spring.giver');
     expect((await sail(page, 'spring', 'Sunspire')).at).toBe('summer');
+    await talk(page, 'seasons.master');
+    expect(await page.evaluate(() => !!game.player.reforged)).toBe(false);
+    await forgeTrials(page);
     const before = await page.evaluate(() => game.player.damageWith(game.seasons.aurora));
     await talk(page, 'seasons.master');
     expect(await page.evaluate(() => game.player.attackDamage)).toBeGreaterThan(before);
-    await talk(page, 'seasons.ward');
+    const challenge = await talk(page, 'seasons.ward');
     const lost = await page.evaluate(() => {
       const t = game.test;
       const warned = t.step(4, () => game.seasons.boss?.special);
@@ -116,7 +120,8 @@ for (const [cls, craft, form] of [['warrior', 'blacksmith', 'Blade'], ['monk', '
       return { warned, down, retry: !game.seasons.boss && !game.seasons.ward.hidden };
     });
     expect(lost).toEqual({ warned: true, down: true, retry: true });
-    await talk(page, 'seasons.ward');
+    const retry = await talk(page, 'seasons.ward');
+    expect(retry.length).toBeLessThan(challenge.length);
     await page.evaluate(() => {
       const t = game.test;
       game.player.godMode = true;
@@ -136,4 +141,82 @@ for (const [cls, craft, form] of [['warrior', 'blacksmith', 'Blade'], ['monk', '
     await saveAndLoad(page);
     expect(await page.evaluate(() => game.player.wardFreed && game.seasons.ward.hidden && !game.seasons.homeWard.hidden)).toBe(true);
   });
+}
+
+
+// Use the arrow and the real arena drum. Neither leaving a trial nor visiting
+// Cinder early can pay a bounty, spend gold, or skip part of the ritual.
+async function forgeTrials(page) {
+  const gather = count => page.evaluate(count => {
+    const t = game.test;
+    t.closeMenus();
+    for (let i = 0; i < count; i++) {
+      const pos = game.questLog.entries.get('next').target.object3d.position;
+      t.teleport(pos.x, pos.z);
+      t.step(.2);
+    }
+    return game.player.auroraTrials.found.length;
+  }, count);
+  expect(await gather(5)).toBe(5);
+  await saveAndLoad(page);
+  expect(await gather(7)).toBe(12);
+
+  const rematch = choice => page.evaluate(async choice => {
+    const t = game.test, p = game.player, arena = game.arena;
+    t.closeMenus();
+    const { monsterStats } = await import('/src/data/db.js');
+    const { x, z } = arena.gate;
+    t.teleport(x, z);
+    t.step(.2);
+    const coins = p.coins;
+    t.press('interact');
+    t.pressKey('Digit' + (choice || 1));
+    t.step(.2);
+    const round = arena.round;
+    if (!round) return null;
+    const base = monsterStats(round.id);
+    const harder = round.boss.maxHealth > base.health && round.boss.damage > base.damage;
+    if (choice) {
+      p.godMode = true;
+      t.fight(round.boss, { seconds: 240 });
+    } else {
+      t.teleport(x, z);
+      t.step(2);
+    }
+    t.step(.3);
+    return { harder, wins: p.auroraTrials.wins.length, gold: p.coins - coins, finished: !arena.round };
+  }, choice);
+  expect(await rematch(0)).toEqual({ harder: true, wins: 0, gold: 0, finished: true });
+  for (let i = 1; i <= 4; i++) {
+    expect(await rematch(i)).toEqual({ harder: true, wins: i, gold: 2500, finished: true });
+    if (i === 2) await saveAndLoad(page);
+  }
+  const repeat = await rematch(1);
+  expect(repeat.wins).toBe(4);
+  expect(repeat.gold).toBeGreaterThan(0);
+  expect(repeat.gold).toBeLessThan(2500);
+  expect(await page.evaluate(() => {
+    const { player, questLog, test } = game;
+    const gold = player.coins;
+    const target = () => questLog.entries.get('next').target;
+    // Model spending elsewhere, then earning enough for the purchase again.
+    player.coins -= gold;
+    test.frame();
+    const backToArena = target() !== game.seasons.master;
+    player.addCoins(gold);
+    test.frame();
+    return backToArena && target() === game.seasons.master;
+  })).toBe(true);
+  await talk(page, 'seasons.master');
+  const paid = await page.evaluate(() => {
+    const t = game.test, p = game.player;
+    const before = p.coins;
+    t.pressKey('Digit1');
+    t.pressKey('Digit1');
+    t.closeMenus();
+    p.godMode = false;
+    return before - p.coins;
+  });
+  expect(paid).toBe(10000);
+  await saveAndLoad(page);
 }

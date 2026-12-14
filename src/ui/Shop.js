@@ -52,7 +52,7 @@ export class Shop extends Entity {
       if (button.dataset.index) this.pendingBuy = Number(button.dataset.index);
       if (button.dataset.close) this.pendingClose = true;
     });
-    if (config.key === 'weapons') bindMenuKeys(this);
+    bindMenuKeys(this);
   }
 
   onAdd(game) {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
-import { ashlarTexture, barkMaterial, leafMaterial, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
-import { TREE_KINDS } from '../models/trees.js';
+import { ashlarTexture, texturedVoxelMaterial, grassMaterial, sandMaterial, blockMaterial } from '../core/textures.js';
+import { forestBuilder } from '../models/trees.js';
 import { IsleVillage } from './IsleVillage.js';
 import { Lane } from './Road.js';
 import { lantern, pennants, pierFlag } from './Harbor.js';
@@ -10,7 +10,7 @@ import { createRng, createNoise2D } from '../utils/random.js';
 import { vary } from '../utils/color.js';
 import { SEED, PLACES, SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
-import { Heightfield, withLobes, slopeBuilders, slopeMeshes, lifted, SLOPE_COLORS } from './terrain.js';
+import { Heightfield, withLobes, slopeBuilders, slopeMeshes, SLOPE_COLORS } from './terrain.js';
 import { addWild } from '../entities/Monster.js';
 import { royalSlime } from '../entities/IsleBosses.js';
 import { Panther } from '../entities/JungleMonsters.js';
@@ -196,7 +196,7 @@ export class Tulane extends Entity {
 
   buildTrees(game) {
     const rng = createRng(SEED + 157);
-    const parts = { trunk: new VoxelBuilder(), leaves: new VoxelBuilder() };
+    const parts = forestBuilder();
     const trees = [];
     const { x: X, z: Z } = this.center;
     for (let attempt = 0; attempt < 6000 && trees.length < TREES; attempt++) {
@@ -205,16 +205,12 @@ export class Tulane extends Entity {
       if (!this.isInside(x, z, 5) || this.isKeptClear(x, z)) continue;
       if (trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6)) continue;
       const y = this.field.heightAt(x, z);
-      const { radius } = rng.pick(TREE_KINDS)({ trunk: lifted(parts.trunk, y), leaves: lifted(parts.leaves, y) }, x, z, rng);
+      const { radius } = parts.place(x, y, z, rng);
       const tree = { x, z, radius, sound: 'wood' };
       trees.push(tree);
       game.colliders.push(tree);
     }
-    // Trunks are sparse. Batch more of them together, but keep the dense canopies easy to cull.
-    this.object3d.add(
-      parts.trunk.build({ merge: true, chunk: 72, material: barkMaterial }),
-      parts.leaves.build({ merge: true, chunk: 56, material: leafMaterial }),
-    );
+    parts.build(this.object3d, 72, 56);
   }
 
   /** Winston's cage: iron bars on three sides, and a barred door (with a big gold lock) facing the courtyard. */

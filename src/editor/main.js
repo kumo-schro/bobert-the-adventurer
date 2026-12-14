@@ -4,12 +4,17 @@ import { COINS, LEVELING, CLASSES } from '../config.js';
 import { h, put, growingText } from './dom.js';
 import { ideasView, startIdeas, waitingCount, finishIdeas } from './ideas.js';
 
+import { modelStage } from './modelStage.js';
+import { modelReview, previewDialogue, reviewView } from './review.js';
+import { enablePractice, playButton } from './practice.js';
+
 const FILES = ['monsters', 'weapons', 'dialogue', 'characters'];
 const TABS = [
   ['monsters', 'Monsters'],
   ['weapons', 'Weapons'],
   ['dialogue', 'Dialogue'],
   ['characters', 'Characters'],
+  ['review', 'Review'],
   ['ideas', 'Ideas'],
   ['changes', 'Changes'],
 ];
@@ -218,6 +223,7 @@ window.addEventListener('keydown', (event) => {
 
 /** Note that something was edited: refresh the save button and the little "changed" markers. */
 function edited() {
+  root.querySelector('.model-stage')?.refresh();
   flash = '';
   renderHeader();
   for (const el of root.querySelectorAll('[data-watch]')) el.dispatchEvent(new Event('refresh'));
@@ -318,7 +324,7 @@ function renderView() {
   const content = document.getElementById('content');
   if (!side) return;
   const r = route();
-  const view = { monsters: monstersView, weapons: weaponsView, dialogue: dialogueView, characters: charactersView, ideas: ideasView, changes: changesView }[r.tab];
+  const view = { monsters: monstersView, weapons: weaponsView, dialogue: dialogueView, characters: charactersView, review: (...args) => reviewView(db, ...args), ideas: ideasView, changes: changesView }[r.tab];
   view(r, side, content);
   root.querySelectorAll('nav.tabs a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === link(r.tab)));
 }
@@ -414,7 +420,7 @@ function statCell(id, key, file = 'monsters') {
       stat.value = n;
       refreshWas();
       edited();
-    }, file === 'weapons' ? weaponField(key, m) : {}),
+    }, file === 'weapons' ? weaponField(key, m) : { min: 0 }),
     was,
   );
   refreshWas();
@@ -460,6 +466,11 @@ function monsterOverview(content) {
   );
 }
 
+function preview(file, id) {
+  const stage = file === 'monsters' && id === 'all' ? null : modelStage(file, id, db[file].data[id], monsters);
+  return modelReview(db, file, id, stage);
+}
+
 function monsterDetail(id, content) {
   const m = monsters()[id];
   const chips = h('div.chips');
@@ -487,6 +498,7 @@ function monsterDetail(id, content) {
       chips,
       m.code ? h('div.code', { title: 'Where it lives in the code' }, m.code) : null,
     ),
+    preview('monsters', id),
     h(
       'section.panel',
       null,
@@ -525,7 +537,7 @@ function statsPanel(file, id) {
       stat.value = v;
       edited();
     };
-    const field = file === 'weapons' ? weaponField(key, m) : { 'aria-label': label };
+    const field = file === 'weapons' ? weaponField(key, m) : { 'aria-label': label, min: 0 };
     if (key === 'attackSpeed') field.min = 0.01;
     const input =
       typeof stat.value === 'boolean'
@@ -548,7 +560,12 @@ function statsPanel(file, id) {
   return h(
     'section.panel',
     null,
-    h('h2', null, 'Stats'),
+    h('div.review-row', null, h('h2', null, 'Stats'),
+      watch(h('button.ghost.small.undo-stats', { onclick: () => {
+        m.stats = clone(saved[id].stats);
+        edited();
+        renderView();
+      } }, 'Undo stat edits'), () => ({ unsaved: !same(m.stats, saved[id].stats) }))),
     h('table.stats', null, h('thead', null, h('tr', null, h('th', null, 'Stat'), h('th', null, 'Value'), h('th', { title: 'The number in the last commit' }, 'Was'), h('th'))), h('tbody', null, rows)),
   );
 }
@@ -561,8 +578,8 @@ const WEAPON_FIELDS = {
   reach: ['Reach', 'Extra blocks a swing reaches. For spell books this affects the spin.', 0],
   speed: ['Speed', 'How fast you swing or cast. 1 is normal, 1.5 is 50% faster.', 0.1, 'any', 3],
   knockback: ['Push', 'How hard you push monsters away. 1 is normal.', 0],
-  casts: ['Bolts', 'Casts before a rest. A spray of bolts counts as one cast.', 1, 1],
-  cooldown: ['Rest', 'Seconds to recover all your casts.', 0],
+  casts: ['Bolts', 'Charges per book. Books with one or two charges spend one per combo. A spray counts once.', 1, 1],
+  cooldown: ['Rest', 'Seconds until a book refills. All books also refill at dawn.', 0],
   range: ['Range', 'How far a bolt or arrow flies in blocks.', 0.1],
   price: ['Price', 'Coins at the forge.', 0, 1],
   heal: ['Healing', 'Health back for beating a monster. 3 gives 1 health.', 0, 1],
@@ -605,8 +622,9 @@ function weaponsView({ id }, side, content) {
     const w = data[id];
     const form = ultimates.find(u => u.id === id);
     put(content, h('div.page-head', null, h('div.eyebrow', null, form ? 'Ultimate weapon · ' + w.area : w.area), h('h1', null, w.name),
-      form && h('p.lede', null, form.ultimate, ' ', h('a', { href: `/?checkpoint=aurora&class=${w.area.toLowerCase()}`, target: '_blank' }, 'Try at the windmill ↗')),
+      form && h('p.lede', null, form.ultimate, ' ', playButton('aurora', () => w.area.toLowerCase(), 'Try at the windmill ↗')),
       h('p.lede', null, import.meta.env.PROD ? 'Save, then reload the game to see your changes.' : 'Save to change the weapon in the game, even when Bobert is already using it.')),
+      preview('weapons', id),
       statsPanel('weapons', id));
     return;
   }
@@ -671,6 +689,7 @@ function dialogueCard(id, { showSpeaker = true } = {}) {
     const unsaved = !same(entry, saved);
     const differs = !!base && !same(entry, base);
     put(actions,
+      h('button.ghost.small', { onclick: () => previewDialogue(db, id) }, 'Preview dialogue'),
       unsaved && saved ? h('button.ghost.small', { onclick: () => restore(saved) }, 'Undo unsaved changes') : '',
       differs ? h('button.ghost.small', { title: `In the last commit: ${JSON.stringify(base.lines ?? base.text)}`, onclick: () => restore(base) }, 'Put back the last commit') : '',
     );
@@ -901,6 +920,7 @@ function characterDetail(name, content) {
           }, 'Delete this card')
         : null,
     ),
+    preview('characters', name),
     h('section.panel', null, fields),
     h('h2.group-title', null, ids.length ? `Everything ${name} says (${ids.length})` : `${name} has no lines yet`),
     h('div.cards', null, ids.map((id) => dialogueCard(id, { showSpeaker: false }))),
@@ -979,6 +999,7 @@ function changesView(_, side, content) {
 async function start() {
   await load();
   await startIdeas(renderHeader);
+  enablePractice(db);
   renderAll();
 }
 

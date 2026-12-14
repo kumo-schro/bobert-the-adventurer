@@ -14,7 +14,7 @@ import { Gorilla, Panther } from '../entities/JungleMonsters.js';
 import { ObsidianGolem } from '../entities/FireMonsters.js';
 import { dressHall } from '../quest/LanternFair.js';
 import { IsleVillage } from './IsleVillage.js';
-import { LanternRing, BellFrame, ChimeStones } from './IslePuzzles.js';
+import { LanternRing, MoonGrove, EmberStones } from './IslePuzzles.js';
 import { SEED, PLACES, SEA, ISLE, CLASSES } from '../config.js';
 import { AMBERFALL } from '../story.js';
 import { lines, fill, monsterStats } from '../data/db.js';
@@ -306,8 +306,8 @@ export class PathIsle extends Entity {
     const [maple, hollow, ember] = this.villages;
     this.puzzles = {
       lanterns: game.add(new LanternRing(maple.puzzleSpot)),
-      bells: game.add(new BellFrame(hollow.puzzleSpot)),
-      chimes: game.add(new ChimeStones(ember.puzzleSpot, SEED + 333)),
+      bells: game.add(new MoonGrove(hollow.puzzleSpot)),
+      chimes: game.add(new EmberStones(ember.puzzleSpot, SEED + 333)),
     };
     this.buildPillars(game);
     this.buildTrees(game);
@@ -320,7 +320,7 @@ export class PathIsle extends Entity {
     const p = game.player;
     p.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
-    if (!p.visitedIsle) game.questLog?.toast(`${ISLE.name}! Run through the gold rings to reach the Hall of Paths.`, { seconds: 6, icon: '🧭' });
+    if (!p.visitedIsle) game.questLog?.toast(`${ISLE.name}`, { seconds: 6, icon: '🧭' });
     p.visitedIsle = true;
     this.updateQuest(game);
   }

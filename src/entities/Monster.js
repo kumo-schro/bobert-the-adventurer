@@ -21,7 +21,7 @@ export const coinsFor = (monster) => (monster.noCoins ? 0 : Math.max(1, Math.rou
 export const magicPoints = (monster) => Math.max(1, Math.round((monster.maxHealth + monster.damage) / HEART / 4));
 
 /** How long to wait between attacks, sped up by the "all" monsters' attack speed (use it for every attack timer). */
-export const attackTime = (seconds) => seconds / ALL.attackSpeed;
+export const attackTime = (seconds, speed = ALL.attackSpeed) => seconds / speed;
 
 const MONSTER_STEP_UP = 0.6; // the tallest step a walking monster can climb (a half block, like Bobert)
 /** Time between touches that hurt (the same for every monster). */
@@ -224,6 +224,7 @@ export class Monster extends Entity {
 
   onRemove(game) {
     this.finishMove(false);
+    this.afterglow?.dispose();
     if (this.batched || this.echo || this.disposeOnRemove) disposeModel(this.object3d);
     const i = game.colliders.indexOf(this.collider);
     if (i !== -1) game.colliders.splice(i, 1);
@@ -244,12 +245,12 @@ export class Monster extends Entity {
 
   /** How much health this monster's attacks take (more at night). */
   get power() {
-    return this.damage + (this.game?.dayNight?.isNight ? ALL.nightDamage : 0);
+    return this.damage + (this.game?.weather?.bloodMoon ? ALL.bloodMoonDamage : 0) + (this.game?.dayNight?.isNight ? ALL.nightDamage : 0);
   }
 
   /** Movement speed multiplier (faster at night). */
   get speedScale() {
-    return this.game?.dayNight?.isNight ? ALL.nightSpeed : 1;
+    return this.game?.dayNight?.isNight ? ALL.nightSpeed * (this.game.weather?.bloodMoon ? ALL.bloodMoonSpeed : 1) : 1;
   }
 
   /**
@@ -316,13 +317,17 @@ export class Monster extends Entity {
   finishMove(completed = true) {
     if (!this.special) return;
     const move = this.special;
-    move.dispose();
+    if (completed) {
+      this.afterglow?.dispose();
+      this.afterglow = move;
+      move.fade();
+    } else move.dispose();
     this.velocity.set(0, 0, 0);
     // A second strike gets a fresh warning at the landing spot. Cancelling a
     // move (a knockdown, defeat or travel) cancels the entire chain.
     const next = completed && this.followUp?.(move);
     if (next) {
-      this.special = new MonsterMove(this, move.dir, next, attackTime(next.windup), 0);
+      this.special = new MonsterMove(this, next.dir ?? move.dir, next, attackTime(next.windup), attackTime(ALL.rushTime));
       return;
     }
     this.special = null;
@@ -394,8 +399,9 @@ export class Monster extends Entity {
     this.object3d.visible = d2 < ALL.drawDistance ** 2 || !!this.boss;
     const far = d2 > ALL.asleepDistance ** 2;
     // Sleeping monsters on other islands need no menu checks or combat updates.
-    if (far && !this.special && !this.backOffTime && !this.provoked && !this.aggro && !this.whileFarAway) return;
+    if (far && !this.special && !this.afterglow && !this.backOffTime && !this.provoked && !this.aggro && !this.whileFarAway) return;
     if (game.isUiOpen()) return; // monsters wait politely while you read
+    if (this.afterglow) this.afterglow.fade(far ? Infinity : dt);
     if (far) {
       this.finishMove(false);
       this.backOffTime = 0;
@@ -412,7 +418,7 @@ export class Monster extends Entity {
     if (this.specialCooldown > 0) this.specialCooldown -= dt;
     if (this.rest > 0) this.rest -= dt;
     if (this.downTimer > 0) this.downTimer = Math.max(0, this.downTimer - dt);
-    if (this.special && (player.dead || player.boat || player.swimming !== this.special.swimming || dist > ALL.giveUpDistance)) this.finishMove(false);
+    if (this.special && (player.dead || player.boat || player.swimming !== this.special.swimming || dist > ALL.giveUpDistance || this.outsideArena)) this.finishMove(false);
     if (this.downTimer > 0) {
       this.velocity.x = this.velocity.z = 0;
       if (this.flying) {
@@ -440,7 +446,9 @@ export class Monster extends Entity {
     if (this.echo) game.arena.contain(this);
     // A collision or arena boundary can move us onto a different step.
     if (!this.flying && !this.aquatic) this.settleOnGround(game);
+    if (this.stunTimer <= 0 || this.boss) this.special?.resolve();
     this.special?.align();
+    this.afterglow?.align();
     this.collider.move(pos.x, pos.z, this.flying ? null : game.colliders);
 
     // Sword slashes (each swing counts once, and one swing can hit lots of monsters)
@@ -479,19 +487,26 @@ export class Monster extends Entity {
     this.flashTimer -= dt;
     this.setFlash(this.flashTimer > 0);
 
-    this.animate(dt, game);
+    this.animatePose(dt, game);
     // Let walkers turn before stopping. A retreat step lasts one frame even
     // in midair. Keep the momentum of ordinary hops, flight and knockbacks.
     const grounded = !this.flying && !this.aquatic && this.onGround;
     if ((steppedBack || grounded) && this.stunTimer <= 0) this.velocity.x = this.velocity.z = 0;
+  }
+
+  animatePose(dt, game) {
+    this.animate(dt, game);
     // Crouch before releasing a move. Fall sideways when the player knocks us over.
     if (!this.special && this.downTimer <= 0 && !this.pose.rotation.z && this.pose.scale.y === 1) return;
     const fall = this.downTimer > 0 ? 1 : 0;
     this.pose.rotation.z += (fall * 1.35 - this.pose.rotation.z) * (1 - Math.exp(-16 * dt));
     if (!fall && this.pose.rotation.z < 0.001) this.pose.rotation.z = 0;
     this.pose.position.y = Math.sin(this.pose.rotation.z) * this.radius * 0.6;
-    const crouch = this.special && !this.special.released ? 1 - this.special.time / this.special.windup : 0;
-    this.pose.scale.y = 1 - crouch * 0.38;
+    const crouch = this.special && !this.special.released ? this.special.progress : 0;
+    const rebound = this.afterglow || this.special?.released ? .11 : 0;
+    const target = 1 - crouch * .38 + rebound;
+    this.pose.scale.y += (target - this.pose.scale.y) * (1 - Math.exp(-22 * dt));
+    if (target === 1 && Math.abs(1 - this.pose.scale.y) < .001) this.pose.scale.y = 1;
   }
 
   walk(dt, game) {
@@ -581,7 +596,7 @@ export class Monster extends Entity {
     this.provoked = true;
     const weak = this.weakTo.includes(how.kind) || this.weakTo.includes(how.element);
     const open = !!this.opportunity;
-    if (weak) damage += ALL.weakBonus;
+    if (weak && !how.seal) damage += ALL.weakBonus;
     if (open) damage += ALL.openingBonus;
     const heavy = how.finisher || how.kind === 'bash' || how.kind === 'slam' || (open && how.kind === 'kick');
     const topple = this.steadyTimer <= 0 && (how.counter || (heavy && (!this.boss || open)));
@@ -593,9 +608,10 @@ export class Monster extends Entity {
     const frozen = this.frozenUntil > game.elapsed;
     const knockback = frozen ? 0 : power * ALL.knockbackScale;
     this.health -= damage;
+    if (!how.ultimate) game.player.combat.gain(how.finisher || how.counter ? 15 : 8);
     game.guide?.record(this, this.health <= 0);
     this.lastHitAt = game.elapsed;
-    const cue = topple && this.health > 0 ? 'Down! ' : weak && this.knowsWeakness ? 'Weak spot! ' : open ? 'Open! ' : '';
+    const cue = topple && this.health > 0 ? 'Down! ' : '';
     game.floatText?.(this.object3d.position.clone().setY(this.object3d.position.y + this.radius * 2 + 0.8), cue + healthText(damage), cue ? 'perfect' : damage >= 3 * HEART ? 'big' : 'damage');
     if (!frozen) {
       this.flashTimer = 0.15;
@@ -633,6 +649,18 @@ export class Monster extends Entity {
       life: 1.4,
     });
     game.hitStop?.(this.boss ? 0.25 : 0.07);
+    if (this.boss) {
+      // A rising crown of sparks stays visible after the debris falls.
+      // Use the pooled particles so this leaves no lights or timers behind.
+      game.cameraRig?.shake(.24);
+      const spark = where.clone();
+      const glitter = { count: 2, colors: ['#fff6b4', '#ffbc47', '#ffffff'], speed: 1.3, size: .13, up: 2.4, gravity: -1, life: 1.25 };
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6;
+        spark.set(where.x + this.radius * Math.cos(angle), where.y + .35, where.z + this.radius * Math.sin(angle));
+        game.particles?.burst(spark, glitter);
+      }
+    }
     game.sound?.play('defeat');
     const player = game.player;
     // A paladin (and some weapons) get a little health back for every monster beaten.

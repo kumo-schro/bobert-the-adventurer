@@ -4,6 +4,8 @@ import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { FROST } from '../story.js';
 import { Quest } from './Quest.js';
 import { IsleBossQuest } from './isleQuests.js';
+import { part } from '../entities/creaturePart.js';
+import { mergeParts } from '../models/character.js';
 import { TheHush } from '../entities/FrostMonsters.js';
 
 const SCARVES = ['#ff5151', '#ffce29', '#19dec6'];
@@ -142,149 +144,207 @@ export class PuffinQuest extends Quest {
   }
 }
 
-const MELODIES = [[0], [-.62, .62], [.64, 0, -.64]];
+// One strip per run. Its lower edge traces a bright thread, the upper edge
+// fades into the sky. Grow the strip toward the roost as the last arch lifts.
+function northernLight(start, roost, color) {
+  const position = [], tint = [], index = [];
+  const light = new THREE.Color(color);
+  const steps = 54;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps, arc = Math.sin(u * Math.PI);
+    const wave = Math.sin(u * 16 + start.x);
+    const x = start.x + (roost.x - start.x) * u + wave * arc * 6;
+    const z = start.z + (roost.z - start.z) * u;
+    // Keep the bright hem below the skyline in the normal trailing camera.
+    const y = start.y + 1.5 + 3.4 * u + arc * (2.7 + wave * 1.15);
+    const height = 3.7 + Math.sin(i * 2.6) + Math.cos(i * .6) * 1.5;
+    position.push(x, y, z, x, y + .48, z, x, y + height, z);
+    tint.push(1, 1, 1, .85 * arc, light.r, light.g, light.b, arc, light.r, light.g, light.b, 0);
+    const n = i * 3;
+    if (i) index.push(n - 3, n, n + 1, n - 3, n + 1, n - 2, n - 2, n + 1, n + 2, n - 2, n + 2, n - 1);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 4));
+  geometry.setIndex(index);
+  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+  }));
+}
 
-/** Each tower has a physical clapper and target. The windows get more forgiving
- * with missed attempts. There is no time limit and a miss never loses a note. */
-class Bell extends Entity {
-  constructor(def, i, quest) {
+function iceArch() {
+  const points = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = i * Math.PI / 12;
+    points.push(new THREE.Vector3(2.65 * Math.cos(a), 4.1 * Math.sin(a), 0));
+  }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 24, .19, 6);
+}
+
+class AuroraTrail extends Entity {
+  constructor(def, quest, arch) {
     super();
-    const { x, z, color } = def;
-    this.name = def.name;
-    this.index = i;
+    const { game } = quest;
     this.quest = quest;
-    this.score = MELODIES[i];
-    this.pitch = def.pitch;
-    this.strikes = this.misses = this.wait = this.phase = 0;
-    const f = this.object3d;
-    this.questPosition = f.position.set(x, quest.game.heightAt(x, z), z);
-    f.rotation.y = Math.atan2(quest.game.frost.center.x - x, quest.game.frost.center.z - z);
-    const b = new VoxelBuilder();
-    for (const side of [-1, 1]) {
-      b.box(2.45 * side, 2.6, 0, .48, 5.2, .58, '#653642');
-      b.box(2.45 * side, .31, 0, 1, .62, 1.12, '#385073');
-      b.box(2.45 * side, 4.45, 0, .62, .95, .69, color);
-      b.box(2.45 * side, 4.81, 0, .7, .14, .76, '#ffc563');
+    this.name = def.name;
+    this.color = def.color;
+    this.crossed = 0;
+    this.gates = def.gates.map(({ x, z }) => new THREE.Vector3(x, game.heightAt(x, z), z));
+    this.arches = this.gates.map((gate, i) => {
+      const from = this.gates[i - 1] ?? (this.gates.length === 3 ? game.frost.harbor : game.frost.center);
+      const mesh = new THREE.Mesh(arch, new THREE.MeshBasicMaterial({ color: this.color }));
+      mesh.position.copy(gate);
+      mesh.rotation.y = Math.atan2(gate.x - from.x, gate.z - from.z);
+      this.object3d.add(mesh);
+      return mesh;
+    });
+    this.star = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      part(this.star, [.16, 1.19, .16], '#fff89c', [0, 0, 0]).rotation.z = i * Math.PI / 3;
     }
-    for (let j = 0; j < 4; j++) {
-      const span = 6.55 - j * 1.25;
-      b.box(0, 5.3 + j * .45, 0, span, .51, 1.73, j ? color : '#382b48');
-      b.box(0, 5.6 + j * .45, 0, span, .23, 1.9, '#e4f4ff');
-    }
-    b.box(0, 4.1, 0, .24, 2.24, .22, '#3c3143');
-    b.box(0, 4, 0, 1.25, 1.45, 1.25, '#e49c3b');
-    b.box(0, 3.39, 0, 1.71, .67, 1.71, '#daa44d');
-    b.box(0, 3.05, 0, 2.08, .36, 2.08, '#ffe070');
-    b.box(0, 1.12, -.29, 4.48, .23, .4, '#27354f');
-    f.add(b.build({ merge: true }));
-    this.pointer = new THREE.Group();
-    this.pointer.position.y = 3.25;
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(.13, 1.95, .13), new THREE.MeshLambertMaterial({ color: '#372b48' }));
-    arm.position.y = -.97;
-    this.pointer.add(arm);
-    this.weight = new THREE.Mesh(new THREE.BoxGeometry(.45, .45, .45), new THREE.MeshBasicMaterial({ color }));
-    this.weight.position.y = -1.92;
-    this.pointer.add(this.weight);
-    f.add(this.pointer);
-    this.mark = new THREE.Mesh(new THREE.BoxGeometry(.86, .16, .75), new THREE.MeshBasicMaterial({ color: '#ffce54' }));
-    f.add(this.mark);
-    this.crown = new THREE.Mesh(new THREE.OctahedronGeometry(.61), new THREE.MeshBasicMaterial({ color }));
-    this.crown.position.y = 7.73;
-    f.add(this.crown);
-    this.nightLight = new THREE.PointLight(color, 0, 9, 2);
-    this.nightLight.position.y = 3.6;
-    f.add(this.nightLight);
+    part(this.star, [.46, .46, .17], '#ffffff', [0, 0, .04]).rotation.z = Math.PI / 4;
+    mergeParts(this.star, { flashable: true });
+    this.star.children[0].material.emissive.set('#ffbb45');
+    this.ribbon = northernLight(this.gates.at(-1), game.frost.roost, this.color);
+    this.object3d.add(this.star, this.ribbon);
+    this.object3d.visible = false;
   }
 
-  onAdd(game) {
-    for (const side of [-1, 1]) {
-      const v = new THREE.Vector3(side * 2.45, 0, 0).applyQuaternion(this.object3d.quaternion).add(this.questPosition);
-      game.colliders.push({ x: v.x, z: v.z, radius: .39, sound: 'wood' });
-    }
-    game.cameraBlockers.push(this.object3d);
-  }
+  get done() { return this.crossed === this.gates.length; }
+  get questPosition() { return this.gates[this.crossed]; }
 
-  get done() {
-    return this.strikes >= this.score.length;
-  }
-
-  ring(game, ready) {
-    if (this.wait > 0) return;
-    this.wait = .36;
-    if (!this.done && !ready) {
-      this.misses++;
-      game.sound.play('wood');
-      game.floatText(this.questPosition.clone().addScaledVector(UP, 3), 'Wait for gold', 'alert');
-      return;
-    }
-    game.sound.play('note', { pitch: this.pitch, volume: 1 });
-    game.particles.burst(this.questPosition.clone().addScaledVector(UP, 3), { count: 24, colors: ['#ffe459', '#fffbdb'], gravity: -1, size: .12, speed: 4, life: 1 });
-    if (this.done) return;
-    this.misses = 0;
-    this.strikes++;
-    this.quest.guide();
+  cross(game) {
+    const gate = this.questPosition;
+    this.crossed++;
+    this.lift = 0;
+    game.sound.play(this.done ? 'spirit' : 'dash', { pitch: .85 + .16 * this.crossed });
+    game.particles.burst(gate, { colors: [this.color, '#ffffff'], count: 24, size: .15, speed: 4, gravity: -4, life: .9 });
+    game.floatText(gate.clone().addScaledVector(UP, 3), this.done ? this.name + ' freed!' : 'Follow the star!', 'perfect');
+    this.quest.guide(this);
   }
 
   update(dt, game) {
-    const d = this.questPosition.distanceToSquared(game.player.object3d.position);
-    this.object3d.visible = d < 132 ** 2;
+    const { stage } = this.quest;
+    const p = game.player.object3d.position;
+    this.object3d.visible = stage !== 'offer' && this.gates.at(-1).distanceToSquared(p) < 140 ** 2;
     if (!this.object3d.visible) return;
-    const active = this.quest.stage === 'active';
-    const solved = this.done || ['turnIn', 'complete'].includes(this.quest.stage);
-    if (solved) this.strikes = this.score.length;
-    this.crown.visible = solved;
-    this.nightLight.intensity = solved ? 22 : 0;
-    this.pointer.visible = active || solved;
-    this.mark.visible = active && !solved;
-    if (d > 35 ** 2 || game.isUiOpen() || game.player.dead) return;
-    this.wait = Math.max(0, this.wait - dt);
-    this.phase += dt * (1.72 + .13 * this.index);
-    const a = Math.sin(this.phase) * .95;
-    const goal = this.score[this.strikes] ?? 0;
-    const tolerance = .34 + Math.min(.32, this.misses * .085);
-    const ready = Math.abs(a - goal) < tolerance;
-    this.mark.position.set(Math.sin(goal) * 1.92, .91, .06);
-    this.pointer.rotation.z = solved ? .13 * Math.sin(this.phase * 2) : a;
-    this.weight.material.color.set(solved ? '#76ffe3' : ready ? '#ffe235' : '#9bb8ea');
-    this.crown.rotation.y += dt;
-    if (d > 3.2 ** 2 || (!active && !solved)) return;
-    const action = solved ? `play the ${this.name}` : this.wait > 0 ? 'listen…' : ready ? 'Ring now!' : 'wait for gold';
-    const count = solved ? '' : ` · ${this.strikes}/${this.score.length}`;
-    // Mirror the clapper on the prompt. You can come from either side of
-    // the tower, and the character sometimes blocks the view of the weight.
-    const meter = solved ? null : {
-      value: (a + .95) / 1.9, start: Math.max(0, (goal - tolerance + .95) / 1.9),
-      end: Math.min(1, (goal + tolerance + .95) / 1.9), ready: ready && this.wait <= 0,
-    };
-    game.dialog.offerInteraction(`Press T to ${action}${count}`, Math.sqrt(d), () => this.ring(game, ready), meter);
+    // Completed and ready-to-hand-in saves have no per-gate progress.
+    if (stage !== 'active') this.crossed = this.gates.length;
+    if (!this.done && !game.player.dead && !game.isUiOpen() && game.player.onGround &&
+        game.frost.onIce(p.x, p.z) && p.distanceToSquared(this.questPosition) < 2.45 ** 2) this.cross(game);
+
+    this.lift = Math.min(1, (this.lift ?? 1) + dt * 1.9);
+    const t = game.elapsed;
+    this.star.visible = !this.done;
+    if (!this.done) {
+      this.star.position.copy(this.questPosition);
+      if (this.crossed > 0 && this.lift < 1) {
+        const ease = this.lift ** 2 * (3 - 2 * this.lift);
+        this.star.position.lerpVectors(this.gates[this.crossed - 1], this.questPosition, ease);
+        this.star.position.y += Math.sin(ease * Math.PI) * 1.5;
+      }
+      this.star.position.y += 2.6 + .2 * Math.sin(t * 3);
+      this.star.quaternion.copy(game.camera.quaternion);
+      this.star.rotateZ(t * .85);
+    }
+    for (let i = 0; i < this.arches.length; i++) {
+      const arch = this.arches[i];
+      const releasing = i === this.crossed - 1 && this.lift < 1;
+      arch.visible = i >= this.crossed || releasing;
+      if (!arch.visible) continue;
+      arch.material.color.set(i > this.crossed ? '#5165ab' : this.color);
+      arch.scale.setScalar(releasing ? 1 - this.lift ** 2 : 1);
+      arch.position.y = this.gates[i].y + (releasing ? 6 * this.lift : 0);
+    }
+    this.ribbon.visible = this.done;
+    if (this.done) {
+      const geo = this.ribbon.geometry;
+      geo.setDrawRange(0, 12 * Math.floor(geo.index.count / 12 * this.lift));
+      this.ribbon.position.y = .55 * Math.sin(t * 1.2 + this.gates[0].x);
+    }
   }
 }
 
-export class BellQuest extends Quest {
+export class AuroraQuest extends Quest {
   constructor(game, after) {
-    super(game, { id: 'frostBells', ...FROST.frostBells, reward: 120, requires: () => after.stage === 'complete' });
-    this.bells = game.frost.bells.map((def, i) => game.add(new Bell(def, i, this)));
+    // Keep the original ID and the three progress counters (1, 2 and 3
+    // checkpoints) so a half-finished run resumes at the equivalent arch.
+    super(game, { id: 'frostBells', ...FROST.aurora, reward: 120, requires: () => after.stage === 'complete' });
+    const arch = iceArch();
+    this.trails = game.frost.trails.map(def => game.add(new AuroraTrail(def, this, arch)));
   }
 
   onStart() {
     this.guide();
   }
 
-  guide() {
-    const remaining = this.bells.filter(b => !b.done);
-    if (!remaining.length) return this.readyToTurnIn('Three notes answer from the owl roost.');
+  guide(current) {
+    const remaining = this.trails.filter(t => !t.done);
+    if (!remaining.length) return this.readyToTurnIn('The northern lights lead to the owl roost!');
     const p = this.game.player.object3d.position;
-    this.setObjective(`Ring when the weight turns gold · ${this.bells.length - remaining.length}/3 bells`,
-      () => remaining.reduce((near, b) => b.questPosition.distanceToSquared(p) < near.questPosition.distanceToSquared(p) ? b : near));
+    this.setObjective(`Skate through the starred arches · ${this.trails.length - remaining.length}/3 trails`, () => {
+      if (current && !current.done) return current;
+      return remaining.reduce((near, t) => t.questPosition.distanceToSquared(p) < near.questPosition.distanceToSquared(p) ? t : near);
+    });
   }
 
   saveProgress() {
-    return this.bells.map(b => b.strikes);
+    return this.trails.map(t => t.crossed);
   }
 
   loadProgress(progress) {
-    this.bells.forEach((b, i) => b.strikes = progress[i] ?? 0);
-    this.guide();
+    this.trails.forEach((t, i) => t.crossed = progress[i] ?? 0);
+    this.guide(this.trails.find(t => t.crossed && !t.done));
+  }
+}
+
+// A tiny lookout in a nest by the roost. Her eyes close as soon as the star
+// comes free, even before the player returns to Starhaven for the reward.
+export class Owlet extends Entity {
+  constructor(game, quest) {
+    super();
+    this.quest = quest;
+    const roost = game.frost.roost;
+    const x = roost.x - 7, z = roost.z + 13;
+    const root = this.object3d;
+    root.position.set(x, game.heightAt(x, z), z);
+    root.rotation.y = Math.PI;
+    for (let i = 0; i < 9; i++) {
+      const a = i * Math.PI * 2 / 9;
+      part(root, [1, .52, .43], i % 2 ? '#815271' : '#ac7251', [Math.sin(a), .21, Math.cos(a)]).rotation.y = a;
+    }
+    this.head = new THREE.Group();
+    this.head.position.y = .94;
+    root.add(this.head);
+    part(root, [1.46, 1.36, 1.27], '#a3afe2', [0, .84, 0]);
+    part(this.head, [1.8, 1.17, 1.42], '#d8e6ff', [0, .52, 0]);
+    part(this.head, [.28, .32, .3], '#ffaf39', [0, .28, .8]).rotation.x = -.48;
+    this.eyes = new THREE.Group();
+    this.eyes.position.y = .56;
+    this.head.add(this.eyes);
+    for (const s of [-1, 1]) {
+      part(this.head, [.39, .63, .4], '#949fea', [.63*s, 1.14, 0]).rotation.z = -.58*s;
+      part(this.head, [.86, .88, .34], '#fffbec', [.43*s, .51, .61]);
+      part(this.eyes, [.38, .49, .18], '#1c2953', [.41*s, 0, .82]);
+      part(this.eyes, [.1, .13, .07], '#ffffff', [.41*s - .07, .09, .92]);
+    }
+    mergeParts(root);
+  }
+
+  get asleep() {
+    return this.quest.stage === 'turnIn' || this.quest.stage === 'complete';
+  }
+
+  update(dt, game) {
+    const root = this.object3d;
+    const p = game.player.object3d.position;
+    root.visible = root.position.distanceToSquared(p) < 54 ** 2;
+    if (!root.visible) return;
+    const t = game.elapsed, ease = 1 - Math.exp(-5 * dt);
+    this.head.rotation.y += ((this.asleep ? 0 : Math.atan2(root.position.x - p.x, root.position.z - p.z) * .5) - this.head.rotation.y) * ease;
+    this.head.rotation.x += ((this.asleep ? .43 : .08 * Math.sin(t * 3)) - this.head.rotation.x) * ease;
+    this.head.position.y = .94 + .04 * Math.sin(t * 2);
+    this.eyes.scale.y += ((this.asleep ? .14 : 1) - this.eyes.scale.y) * ease;
   }
 }
 
@@ -293,11 +353,12 @@ export class HushQuest extends IsleBossQuest {
     super(game, {
       id: 'hush', story: FROST.hush, reward: 250, after,
       make: () => new TheHush(game.frost.roost),
-      objective: 'Free the notes from The Hush in the northern roost',
+      objective: 'Free the last light from The Hush at the northern roost',
     });
     // The crystal just outside the roost saves the trip. Start the fight
     // with a fresh owl on Continue, even if Tavi is across the lake.
     this.restartsWhenLoaded = false;
+    this.chick = game.add(new Owlet(game, this));
   }
 
   onFinish() {

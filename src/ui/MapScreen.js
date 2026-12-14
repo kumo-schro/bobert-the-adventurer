@@ -121,7 +121,10 @@ export class MapScreen extends Entity {
     const r = this.region();
     this.el.querySelector('.map-key').innerHTML = r?.id === 'cave'
       ? '<i class="map-chest"></i>Treasure' : '<i class="save"></i>Save crystal';
-    this.el.querySelector('.map-trail').textContent = r?.dungeon ? 'The gold bars are closed gates. Green rooms are clear.' : game.trail.hint(r?.id);
+    const trail = this.el.querySelector('.map-trail');
+    trail.textContent = r?.dungeon ? 'The gold bars are closed gates. Green rooms are clear.' : game.trail.hint(r?.id);
+    const memory = game.constellation.hint(r?.id);
+    if (memory) trail.append(document.createElement('br'), memory);
     this.el.querySelector('.map-title').textContent = r ? r.name : 'No map down here!';
     this.el.querySelector('.map-hint').innerHTML = game.touchControls ? 'Tap to close' : `<kbd>${keyName(game.input.bindings.map?.[0] ?? 'KeyM')}</kbd> or <kbd>Esc</kbd> close`;
     ctx.clearRect(0, 0, SIZE, SIZE);
@@ -271,11 +274,11 @@ export class MapScreen extends Entity {
     }
     if (r.id === 'frost') {
       const f = game.frost;
-      this.label(r, f.harbor.x, f.harbor.z, 'Bellhaven');
+      this.label(r, f.harbor.x, f.harbor.z, 'Starhaven');
       this.label(r, f.taviSpot.x, f.taviSpot.z, 'Tavi');
       this.label(r, f.winstonSpot.x, f.winstonSpot.z, 'Winston');
       this.label(r, f.roost.x, f.roost.z, 'Owl roost');
-      for (const b of f.bells) this.label(r, b.x, b.z, b.name, b.color);
+      for (const b of f.trails) this.label(r, b.x, b.z, b.name, b.color);
     }
     if (r.id === 'deep' && game.deep) {
       this.label(r, game.deep.wreckSpot.x, game.deep.wreckSpot.z, 'Sunken ship');
@@ -327,6 +330,7 @@ export class MapScreen extends Entity {
       game.dock && { x: game.dock.end, z: game.dock.z, label: 'Dock' },
       { ...PLACES.cave, label: 'Cave' },
       { ...PLACES.stoneCircle, label: 'Stones' },
+      { ...PLACES.slimeMeadow, label: 'Cabbage patch' },
       { ...PLACES.towerIsland, label: 'Tower' },
       { ...PLACES.charibdisCave, label: 'Sea cave' },
       game.quests?.deep && game.quests.deep.stage !== 'offer' && { ...PLACES.deepDive, label: 'The Deep' },

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { keyName } from '../controls.js';
 import { Entity } from '../core/Entity.js';
 import { VoxelBuilder } from '../core/VoxelBuilder.js';
 import { texturedVoxelMaterial } from '../core/textures.js';
@@ -10,7 +9,7 @@ import { vary } from '../utils/color.js';
 import { PLACES, SEED, SEA } from '../config.js';
 import { monsterStats } from '../data/db.js';
 import { addWild } from '../entities/Monster.js';
-import { Rimehare, Bellwing } from '../entities/FrostMonsters.js';
+import { Rimehare, Frostkite } from '../entities/FrostMonsters.js';
 import { Chest } from '../entities/Chest.js';
 
 const POWDER = texturedVoxelMaterial({ layers: 'powder' });
@@ -52,10 +51,12 @@ export class FrostReach extends Entity {
     this.nest = at(6, -58);
     this.roost = at(0, 59);
     this.roostSave = at(8, 41);
-    this.bells = [
-      { ...at(-48, 3), name: 'Pine Bell', color: '#31e3ae', pitch: 1 },
-      { ...at(48, 7), name: 'Tide Bell', color: '#5fbdff', pitch: 2 ** (4 / 12) },
-      { ...at(-7, 34), name: 'Crown Bell', color: '#ed94ef', pitch: 2 ** (7 / 12) },
+    // Each trail ends at a permanent landmark, also used by the map and the forge.
+    const trail = (name, color, ...gates) => ({ name, color, gates, ...gates.at(-1) });
+    this.trails = [
+      trail('Pine Run', '#29f3ad', at(-37, 7)),
+      trail('Tide Run', '#46deff', at(19, 3), at(36, 0)),
+      trail('Crown Run', '#ff8cf6', at(-9, 1), at(1, 11), at(-8, 24)),
     ];
     this.floes = [at(-18, -12), at(21, -6), at(5, 16)];
     this.caches = [at(55, -33), at(-54, 35), at(32, 60), at(-42, -33)];
@@ -78,15 +79,22 @@ export class FrostReach extends Entity {
       const lake = (dx / 32) ** 2 + (dz / 29) ** 2;
       const channel = (dx / 44) ** 2 + ((dz - 4 - Math.sin(dx * .14) * 4) / 8) ** 2;
       const d = Math.min(lake, channel) + ripple;
+      // Leave a broad landing even where the channel narrows or ripples.
+      if (this.trails.some(t => (t.x - wx) ** 2 + (t.z - wz) ** 2 < 5 ** 2)) {
+        this.ice[f.index(wx, wz)] = 1;
+        return true;
+      }
       if (d < 1 && !this.floes.some(s => Math.hypot(s.x - wx, s.z - wz) < 2.8 + ripple * 5)) this.ice[f.index(wx, wz)] = 1;
       return d < 1.23;
     }, { x0: x - 51, x1: x + 51, z0: z - 37, z1: z + 37 });
     f.keepFlatAlong(this.arrive, this.roost, 6);
-    f.keepFlatAlong(this.bells[0], this.bells[1], 7);
+
     for (const h of this.cabins) f.keepFlat(h.x, h.z, 9);
     f.keepFlat(this.arrive.x, this.arrive.z, 14);
     f.keepFlat(this.harbor.x, this.harbor.z, 18);
-    for (const b of this.bells) f.keepFlat(b.x, b.z, 9);
+    for (const { gates } of this.trails) for (const gate of gates) {
+      f.keepFlat(gate.x, gate.z, 6);
+    }
     for (const c of this.caches) f.keepFlat(c.x, c.z, 3);
     f.keepFlat(this.roost.x, this.roost.z, 20);
     f.keepFlat(this.roostSave.x, this.roostSave.z, 5);
@@ -112,12 +120,12 @@ export class FrostReach extends Entity {
     return this.ice[this.field.index(x, z)] === 1;
   }
 
-  // Keep the view across the lake clear and leave room for the bell towers.
+  // Keep the view across the lake clear and leave room for the aurora trails.
   reserved(x, z, margin = 0) {
     const dx = x - this.center.x, dz = z - this.center.z;
     return Math.abs(dx) < 5 + margin || (dz < -28 && Math.abs(dx) < 20 + margin) ||
       Math.hypot(dx, dz - 59) < 21 + margin || this.onIce(x, z) ||
-      this.bells.some(b => Math.hypot(b.x - x, b.z - z) < 9 + margin) ||
+      this.trails.some(b => Math.hypot(b.x - x, b.z - z) < 9 + margin) ||
       this.caches.some(c => Math.hypot(c.x - x, c.z - z) < 3 + margin) ||
       this.floes.some(c => Math.hypot(c.x - x, c.z - z) < 4 + margin) ||
       (Math.abs(dx) < 52 + margin && Math.abs(dz - 5) < 9 + margin);
@@ -167,14 +175,14 @@ export class FrostReach extends Entity {
   stockWilds(game) {
     const rng = createRng(SEED + 412);
     const taken = [];
-    for (const [id, Kind] of [['rimehare', Rimehare], ['bellwing', Bellwing]]) {
+    for (const [id, Kind] of [['rimehare', Rimehare], ['bellwing', Frostkite]]) {
       const count = monsterStats(id).count;
       for (let i = 0, tries = 0; i < count && tries < 600; tries++) {
         const x = this.center.x + rng.range(-59, 59);
         const z = this.center.z + rng.range(-35, 35);
         const d = Math.hypot(x - this.center.x, z - this.center.z);
         if (d < 17 || d > 64 || Math.abs(x - this.center.x) < 7) continue;
-        if (this.bells.some(b => Math.hypot(b.x - x, b.z - z) < 9)) continue;
+        if (this.trails.some(t => t.gates.some(g => Math.hypot(g.x - x, g.z - z) < 9))) continue;
         if (this.floes.some(p => Math.hypot(p.x - x, p.z - z) < 8)) continue;
         if (game.colliders.some(c => c.radius && Math.hypot(c.x - x, c.z - z) < c.radius + 1.5)) continue;
         if (taken.some(p => Math.hypot(p.x - x, p.z - z) < 12)) continue;
@@ -196,18 +204,13 @@ export class FrostReach extends Entity {
         count: 2, speed: .55, colors: ['#d0d9ed', '#afb8d7'], life: 2.4, gravity: -1, size: .35,
       });
     }
-    if (!this.told && this.onIce(p.x, p.z)) {
-      this.told = true;
-      const run = game.touchControls ? 'the roll button' : keyName(game.input.bindings.dodge[0]);
-      game.questLog.toast(`Hold ${run} to skate. Let go to slow down or turn.`, { icon: '⛸️', seconds: 5 });
-    }
   }
 
   travel(game) {
     game.player.boat = null;
     game.player.visitedFrost = true;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
-    game.questLog.toast(game.quests.puffins.stage === 'offer' ? 'Bellhaven · Look for Mira in the orange coat.' : 'Bellhaven · Frostreach', { icon: '❄️', seconds: 6 });
+    game.questLog.toast('Starhaven · Frostreach', { icon: '❄️', seconds: 6 });
     game.onStoryStep?.();
   }
 }

@@ -11,7 +11,7 @@
 const npc = (game, name) => game.entities.find((e) => e.name === name);
 
 /** Mark a quest finished without its side effects (nothing spawned, no reward). */
-function skipQuest(game, quest) {
+export function skipQuest(game, quest) {
   if (quest.stage === 'complete') return;
   quest.stage = 'complete';
   quest.completedAt = game.elapsed - 9999; // long ago, so the next quest in a chain is ready
@@ -422,7 +422,7 @@ export const CHECKPOINTS = [
   },
   {
     id: 'frost',
-    label: '32. Frostreach · Bellhaven',
+    label: '32. Frostreach · Starhaven',
     setup(game) {
       skipQuest(game, game.fair);
       game.player.visitedIsle = true;
@@ -449,7 +449,7 @@ export const CHECKPOINTS = [
       const p = game.player;
       p.winTrophies(game, 'hush', { quiet: true });
       p.useWeapon(p.classDef.weapons.find(w => w.ultimate).id);
-      p.castsLeft = p.maxCasts;
+      p.bookUse = {};
     },
     place(game) {
       const pad = game.windmill.pad;
@@ -461,7 +461,7 @@ export const CHECKPOINTS = [
 ];
 
 /** Set the game up as it would be at checkpoint `id` (on a freshly loaded game). */
-export function applyCheckpoint(game, id) {
+export function applyCheckpoint(game, id, { quiet = false } = {}) {
   const index = CHECKPOINTS.findIndex((c) => c.id === id);
   if (index === -1) return false;
   // A practice shortcut tries gear on a fresh character. No skipped
@@ -470,6 +470,6 @@ export function applyCheckpoint(game, id) {
   for (let i = first; i <= index; i++) CHECKPOINTS[i].setup(game);
   CHECKPOINTS[index].place(game);
   game.dayNight.time = 0.1; // start in the morning
-  game.questLog.toast(`Debug: ${CHECKPOINTS[index].label}`);
+  if (!quiet) game.questLog.toast(`Debug: ${CHECKPOINTS[index].label}`);
   return true;
 }

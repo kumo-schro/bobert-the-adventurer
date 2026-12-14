@@ -382,7 +382,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -406,7 +406,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -433,7 +433,7 @@
         "value": 12
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -460,7 +460,7 @@
         "value": 6
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -487,7 +487,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 30
@@ -514,7 +514,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -547,7 +547,7 @@
         "value": 12
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -571,10 +571,10 @@
         "value": 0.6
       },
       "casts": {
-        "value": 5
+        "value": 2
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -601,7 +601,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -628,7 +628,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -655,7 +655,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -685,7 +685,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -712,7 +712,7 @@
         "value": 12
       },
       "cooldown": {
-        "value": 3
+        "value": 300
       },
       "range": {
         "value": 16
@@ -736,7 +736,7 @@
         "value": 9
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -769,7 +769,7 @@
         "value": 11
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 16
@@ -796,10 +796,10 @@
         "value": 0.8
       },
       "casts": {
-        "value": 7
+        "value": 1
       },
       "cooldown": {
-        "value": 4
+        "value": 300
       },
       "range": {
         "value": 30
@@ -829,7 +829,7 @@
         "value": 12
       },
       "cooldown": {
-        "value": 3
+        "value": 300
       },
       "range": {
         "value": 32
