@@ -325,14 +325,14 @@ export const BOAT_MENU = {
         description: 'Follow the warm currents to the volcano island.',
         price: 0,
         buttonLabel: 'Set sail',
-        buy: () => {
+        buy: () => game.sail('Fire Island', () => {
           boat.sailTo(game, fire.center.x, fire.center.z - fire.edgeRadius(0, -1) - 8, 0);
           fire.arrived(game);
           game.questLog.toast('You sailed to the fire island! It is hot here...');
-        },
+        }),
       });
     }
-    if (!inJungleSea) {
+    if (game.player.visitedJungle && !inJungleSea) {
       list.push({
         action: true,
         name: 'Sail to the jungle',
@@ -340,10 +340,10 @@ export const BOAT_MENU = {
         description: 'Follow the sea currents all the way to the jungle island.',
         price: 0,
         buttonLabel: 'Set sail',
-        buy: () => {
+        buy: () => game.sail('The Jungle', () => {
           boat.sailTo(game, jungle.center.x, jungle.center.z + jungle.edgeRadius(0, 1) + 8, Math.PI);
           game.questLog.toast('You sailed to the jungle island!');
-        },
+        }),
       });
     }
     list.push({
@@ -353,16 +353,16 @@ export const BOAT_MENU = {
       description: 'Back to Captain Finn\'s dock on the home island.',
       price: 0,
       buttonLabel: 'Set sail',
-      buy: () => {
+      buy: () => game.sail('Finn’s Dock', () => {
         boat.sailTo(game, boat.mooring.x, boat.mooring.z, -Math.PI / 2);
         game.questLog.toast('Home to the dock!');
-      },
+      }),
     });
     list.push({
       action: true,
       name: 'Hop out and swim',
       icon: '🌊',
-      description: 'Jump over the side. (Your boat waits right here.)',
+      description: 'Dive to fight sea bosses. Your boat waits here, or call it back at Finn’s dock.',
       price: 0,
       buttonLabel: 'Splash!',
       buy: () => boat.hopOut(game),
@@ -371,7 +371,7 @@ export const BOAT_MENU = {
       action: true,
       name: 'Keep exploring',
       icon: '🧭',
-      description: 'Steer with the move keys. Hold Shift to go faster.',
+      description: 'Hold Sail for speed. Send a bow wave, or brace on gold for a tailwind.',
       price: 0,
       buttonLabel: 'OK',
       buy: () => {},

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "recommendations": "node scripts/pull-recommendations.mjs",
     "test": "playwright test --project game",
+    "test:quick": "node scripts/test-quick.mjs",
     "check": "vite build && playwright test --project game && npm run check:build",
     "check:build": "LIVE=build playwright test --project live",
     "check:live": "GAME_URL=https://bobert-the-adventurer.vercel.app playwright test --project live",

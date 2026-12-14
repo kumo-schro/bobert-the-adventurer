@@ -161,6 +161,18 @@ export class TouchControls extends Entity {
     if (hidden) return this.suspend();
     this.el.classList.toggle('hidden', false);
     const { swing, shield, bow, power, eat, interact, lock, cycleTarget, ultimate, quickPrev, quickNext } = this.buttons;
+    const aboard = !!p.boat;
+    if (aboard !== this.aboard) {
+      this.aboard = aboard;
+      const { jump, dodge } = this.buttons;
+      this.el.classList.toggle('sailing', aboard);
+      for (const button of [jump, lock, cycleTarget, ultimate, quickPrev, quickNext]) button.classList.toggle('hidden', aboard);
+      swing.setAttribute('aria-label', aboard ? 'Bow wave' : 'Attack');
+      shield.setAttribute('aria-label', aboard ? 'Brace' : 'Block');
+      dodge.setAttribute('aria-label', aboard ? 'Hold Sail' : 'Roll');
+      dodge.innerHTML = aboard ? '<span>Sail</span>' : icon('roll');
+      shield.innerHTML = aboard ? '<span>Brace</span>' : icon('shield');
+    }
     const locked = !!p.combat?.target;
     if (this.locked !== locked) {
       this.locked = locked;
@@ -180,26 +192,29 @@ export class TouchControls extends Entity {
       ultimate.style.setProperty('--charged', charge + '%');
       ultimate.classList.toggle('ready', charge >= 100);
     }
-    if (p.classDef.weaponIcon !== this.attackIcon) {
-      this.attackIcon = p.classDef.weaponIcon;
+    const attackIcon = aboard ? 'wave' : p.classDef.weaponIcon;
+    if (attackIcon !== this.attackIcon) {
+      this.attackIcon = attackIcon;
       swing.innerHTML = `${icon(this.attackIcon)}<span class="touch-count hidden"></span>`;
       this.count = swing.querySelector('.touch-count');
       this.countText = null;
     }
     // Running out of charges leaves Spark available.
-    const text = !p.casts ? '' : p.sparkOnly ? 'Spark' : String(p.castsLeft);
+    const text = aboard || !p.casts ? '' : p.sparkOnly ? 'Spark' : String(p.castsLeft);
     this.count.classList.toggle('hidden', !text);
     if (this.countText !== text) {
       this.countText = text;
       this.count.textContent = text;
     }
-    shield.classList.toggle('hidden', !p.hasShield);
-    bow.classList.toggle('hidden', !p.hasBow);
-    power.classList.toggle('hidden', !p.hasConduit);
-    eat.classList.toggle('hidden', !p.food.length);
+    shield.classList.toggle('hidden', !aboard && !p.hasShield);
+    shield.classList.toggle('ready', !!p.boat?.surf.ready);
+    swing.classList.toggle('resting', !!p.boat?.surf.waveCooldown);
+    bow.classList.toggle('hidden', aboard || !p.hasBow);
+    power.classList.toggle('hidden', aboard || !p.hasConduit);
+    eat.classList.toggle('hidden', aboard || !p.food.length);
     interact.classList.toggle('hidden', game.dialog.promptEl.classList.contains('hidden'));
     const next = game.statusBar.shownFollow;
-    swing.classList.toggle('ready', !!next && next !== 'Volley');
+    swing.classList.toggle('ready', !aboard && !!next && next !== 'Volley');
     bow.classList.toggle('ready', next === 'Volley');
   }
 }

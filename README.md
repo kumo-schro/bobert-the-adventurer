@@ -6,6 +6,7 @@ An island adventure with Blender characters and voxel terrain, built with [Three
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build into dist/
+npm run test:quick -- travel   # focused checks for sailing, crossings and recovery
 npm test         # play-tests the game in a headless browser (see tests/README.md)
 npm run check    # build + tests + a check of the production build (run before deploying)
 ```
@@ -26,11 +27,17 @@ The default **Laptop** layout works entirely from the keyboard. Open **Pause →
 
 **Fights** reward attention to movement and timing. Watch for the shape and direction of the next attack. Step into a ring, jump a wave or dodge to the side of a rush. The bright line shows how close a hit is. Jump over low ground effects or step out of a stripe. Ordinary enemies show **!** before a strike and **…** while resting. The boss bar names the move and shows when to counter. Weaknesses are in the Field Guide. Bosses change moves as their health drops.
 
+**Pause → How to play** shows the controls for where you are, including the skiff. Use **Find equipped** in a long gear bag to jump to the weapon in hand.
+
 Open **Pause → Field guide** to see the monsters you’ve met. Pick a portrait to learn how to dodge, which attacks work and what your current gear can do. A star marks a victory. Pick a question mark for a clue about where to look next.
 
 **Beyond Crestview.** After helping the merchant, follow the colored flags to four friends. Look for Pip by the dock, Jonah at the cabbage patch, Elda near the rainbow stones and Julian on the Willowby lane. Listen to Pip’s glass, guide the Minnow through the tide gates, bounce a slime off a fence and get the waterwheel turning. Check on the copper flower when it rains. Jump beside a pinwheel to fly the fish kites. On other islands, watch for a trail of starlight and check the map for a local clue. Catch a star at the top of its arc with **T** or tap its prompt.
 
 **The fourth beat.** Watch the prince’s hands in the opening. Open **M → Fourth beat** to follow one clue at a time. If a carving asks for a move you haven’t learned, come back later. Watch the stars to play with the sound off.
+
+**Beyond the wheel.** Return to Julian after turning the waterwheel. Follow the stream to Cascade Garden and turn the seven stones so both giant flowers drink at once. Try the fork again after the garden blooms.
+
+**Sailing.** Bring Finn the tower crystal. At the end of his dock, press **T** to build a skiff for 20 coins and again to board. Hold **Shift** for full sail. Press **H** to send a bow wave toward sharks and eels. When the ring around you turns gold, tap **J** to send the hit back and get a tailwind, or steer clear. **T** steps ashore near land and opens the chart farther out. Dive to fight sea bosses. Call the skiff back at Finn’s dock for free. Finn takes you to the jungle the first time.
 
 **Reef songs.** Follow the dotted currents on the map. Swim or sail between pairs of coral pipes to play the route, then try it backwards. Look south of the dock on a rainy day or at night for a ghost ship.
 
@@ -86,7 +93,7 @@ Open [Review](http://localhost:5173/editor.html#/review) in the local editor or 
 
 **Local debug menu.** Press the key above Tab (backtick) while running `npm run dev`. Search the same practice scenes as the editor and press Enter to launch the first match with your current class. The cheats below the list affect the current run. For a local story checkpoint with saving enabled, open a URL such as `http://localhost:5173/?checkpoint=charibdis`. Production keeps the debug menu, direct checkpoint jumps and console game access disabled.
 
-**Try the new scenes locally.** Start at [Pip’s camp](http://localhost:5173/?practice=camp-pip), [the ghost ship](http://localhost:5173/?practice=moonwake), [the split log](http://localhost:5173/?practice=verse-wood) or [the jungle flower](http://localhost:5173/?practice=verse-vine). Jump ahead to the [wind mosaic](http://localhost:5173/?practice=yore-leaf), [ice keys](http://localhost:5173/?practice=yore-ice) or [Echo Encore](http://localhost:5173/?practice=encore). Practice leaves your saves alone.
+**Try the new scenes locally.** Try [Sail the sunrise](http://localhost:5173/?practice=sail) or [Cascade Garden](http://localhost:5173/?practice=cascade-garden). Start at [Pip’s camp](http://localhost:5173/?practice=camp-pip), [the ghost ship](http://localhost:5173/?practice=moonwake), [the split log](http://localhost:5173/?practice=verse-wood) or [the jungle flower](http://localhost:5173/?practice=verse-vine). Jump ahead to the [wind mosaic](http://localhost:5173/?practice=yore-leaf), [ice keys](http://localhost:5173/?practice=yore-ice) or [Echo Encore](http://localhost:5173/?practice=encore). Practice leaves your saves alone.
 
 **Classes** change the moves you start with and who runs the forge. Each adventure remembers the class you picked.
 

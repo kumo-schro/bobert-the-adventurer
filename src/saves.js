@@ -51,6 +51,11 @@ function migrate(data, version) {
     if (q.stone) q.wellStones = { stage: q.stone.stage };
   }
   if (version <= 2 && data.player.health !== undefined) data.player.health *= HEART;
+  // Earlier saves and checkpoints could skip the flag on Finn's first lesson.
+  const lesson = data.quests?.crystal?.stage;
+  if (data.player.hasCrystal || data.player.visitedJungle || ['active', 'turnIn', 'complete'].includes(lesson)) {
+    data.player.canSwimFromBeach = true;
+  }
   // Active contracts in older saves already let the player through the door.
   for (const [id, q] of Object.entries(data.quests ?? {})) {
     // Old camp pickups give the same share of progress in their new puzzles.
@@ -114,7 +119,7 @@ export function applyPendingLoad(game) {
 // ---- What goes into a save ----
 
 const PLAYER_FIELDS = [
-  'bookUse', 'ultimateCharge', 'auroraTrials', 'starMemories', 'stormCache', 'verses',
+  'bookUse', 'ultimateCharge', 'auroraTrials', 'starMemories', 'stormCache', 'verses', 'cascadeGarden',
   'coins', 'health', 'food', 'buffs', 'heartCrystals', 'hasConduit', 'magic', 'swiftCrystal', 'seaCrystal', 'luckyCrystal',
   'visitedFire', 'visitedTulane', 'knowsSpin', 'knowsSkyStrike', 'knowsPerfectDodge', 'hasDoubleJump', 'hasDreamDash',
   'hasDreamHeal', 'hasCrystal', 'hasKey', 'visitedJungle', 'canSwimFromBeach', 'winstonFreed', 'visitedIsle', 'visitedFrost', 'subclassBow',
@@ -327,8 +332,7 @@ function applyWorld(game, world) {
 
 function placePlayer(game, saved) {
   const { x, y, z } = saved.position;
-  game.teleport(x, z, { y, facing: saved.facing });
-  game.player.swimming = saved.swimming && !saved.inBoat;
+  game.teleport(x, z, { y, facing: saved.facing, swimming: saved.swimming && !saved.inBoat });
   if (saved.inBoat && game.boat.built) {
     const boat = game.boat;
     if (!boat.placedFromSave) {

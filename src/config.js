@@ -1105,11 +1105,15 @@ export const DEEP = {
   reward: 150, // coins from the merchant
 };
 
-// The sailboat: unlocked once you've been to the jungle, built at the dock.
+// Finn's dock, after the mystery crystal.
 export const BOAT = {
-  price: 60, // coins
-  speed: 9,
-  fastSpeed: 14,
+  price: 20, // coins
+  speed: 12,
+  fastSpeed: 20,
+  waveDelay: .9,
+  waveReach: 16,
+  brace: .52, // last half-second of the incoming wake
+  tailwind: 3, // seconds of extra speed after a brace
 };
 
 // Saved games (press Esc in the game). Bump `version` after a big change to the game:

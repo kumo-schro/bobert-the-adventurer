@@ -15,14 +15,14 @@ const DAYTIME = {
 };
 const NIGHTTIME = {
   top: '#060b2b',
-  middle: '#14205a',
-  horizon: '#2e3570',
+  middle: '#253e81',
+  horizon: '#66588f',
   sun: '#e8eeff', // the moon
   sunLight: '#9fb4ff',
   hemiSky: '#869bda',
   hemiGround: '#505b83',
 };
-const DUSK = '#ff9a6b';
+const DUSK = '#ff9963';
 const NIGHTFALL = 0.555; // a little more day than night
 
 const _a = new THREE.Color();
@@ -53,7 +53,8 @@ export class DayNight extends Entity {
   rest(morning) {
     const { game } = this;
     if (morning) game.weather.newDay();
-    this.time = morning ? .08 : .66;
+    this.time = morning ? .028 : .59;
+    if (game.graphics) game.graphics.envAge = Infinity;
     game.statusBar.fade();
     game.sound.play('magic', { pitch: morning ? 1.2 : .8 });
   }
@@ -79,14 +80,23 @@ export class DayNight extends Entity {
       : Math.min(this.time, NIGHTFALL - this.time);
     this.daylight = THREE.MathUtils.smoothstep(light, -0.05, 0.05);
     const n = this.nightness;
-    const dusk = Math.max(0, 1 - Math.abs(this.daylight - 0.5) * 2.5); // peaks halfway between day and night
+    const dusk = 1 - THREE.MathUtils.smoothstep(Math.abs(light - .012), .012, .092);
 
     const { sky, lighting } = game;
     if (sky) {
       const u = sky.uniforms;
-      mix(DAYTIME.top, NIGHTTIME.top, n, u.topColor.value);
-      mix(DAYTIME.middle, NIGHTTIME.middle, n, u.middleColor.value).lerp(_a.set(DUSK), dusk * 0.25);
-      mix(DAYTIME.horizon, NIGHTTIME.horizon, n, u.horizonColor.value).lerp(_a.set(DUSK), dusk * 0.6);
+      // The eastern tower on Finn's route really does point toward sunrise.
+      // Keep the two arcs continuous where day and night meet, even on rest.
+      const phase = this.isNight ? 1 + (this.time - NIGHTFALL) / (1 - NIGHTFALL) : this.time / NIGHTFALL;
+      const east = Math.cos(phase * Math.PI), height = Math.sin(phase * Math.PI);
+      u.sunDirection.value.set(east, .86 * height, .29 + .23 * height).normalize();
+      u.moonDirection.value.set(-east, -.86 * height, .29 - .23 * height).normalize();
+      u.daylight.value = this.daylight;
+      u.gold.value = dusk;
+      const evening = this.time > .28 && this.time < .78;
+      mix(DAYTIME.top, NIGHTTIME.top, n, u.topColor.value).lerp(_a.set('#332774'), dusk * .86);
+      mix(DAYTIME.middle, NIGHTTIME.middle, n, u.middleColor.value).lerp(_a.set(evening ? '#965db2' : '#726eb7'), dusk * .86);
+      mix(DAYTIME.horizon, NIGHTTIME.horizon, n, u.horizonColor.value).lerp(_a.set(evening ? '#ff8252' : '#ffaf79'), dusk);
       mix(DAYTIME.sun, NIGHTTIME.sun, n, u.sunColor.value);
       sky.stars.material.opacity = THREE.MathUtils.smoothstep(n, 0.5, 0.9);
       game.scene.fog?.color.copy(u.horizonColor.value);
@@ -98,7 +108,8 @@ export class DayNight extends Entity {
       mix(DAYTIME.hemiSky, NIGHTTIME.hemiSky, n, lighting.hemi.color);
       mix(DAYTIME.hemiGround, NIGHTTIME.hemiGround, n, lighting.hemi.groundColor);
     }
-    cloudMaterial.emissiveIntensity = 0.05 + 0.3 * this.daylight;
+    cloudMaterial.emissive.copy(sky.uniforms.horizonColor.value);
+    cloudMaterial.emissiveIntensity = 0.08 + 0.28 * this.daylight;
 
     if (this.isNight !== this.wasNight) {
       if (this.wasNight !== undefined) {

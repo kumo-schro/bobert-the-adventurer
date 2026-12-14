@@ -1,8 +1,47 @@
 # Tests
 
-`npm test` plays the game in headless Chromium. Tests check what the player can do and see.
+During development, run the tests for the part of the game you're changing. Save the full
+`npm run check` for major checkpoints and deployment. Tests check what the player can do and see.
 For example, a stronger attack should deal more damage, so tuning its damage in the editor
 doesn't require changing the test.
+
+## Quick runs
+
+| Command | What runs |
+|---|---|
+| `npm run test:quick -- --help` | Show all area names and individual specs. |
+| `npm run test:quick -- input saves --list` | List the selected cases without starting Vite or Chromium. |
+| `npm run test:quick -- input saves` | Run controls, laptop and saves together. Each spec runs once even when areas overlap. |
+| `npm run test:quick -- moves -g "combo timing"` | Run one matching case. The filter is a Playwright regular expression. |
+| `npm run test:quick -- simulation` | Check collision, particles and labels in Node without Vite or Chromium. |
+| `npm run test:quick` | Run a short smoke check covering simulation, targeting, gear, save/load, weather, art and the arena. |
+
+Pick areas by hand (`input`, `menus`, `combat`, `bosses`, `arena`, `camps`, `travel`, `graphics`, `studio`,
+`smoke`) or use exact local spec names from the table below. Both `moves` and `tests/moves.spec.js`
+work. Combine the affected specs for a change that crosses systems. If you're unsure where to
+start, run smoke and use `--help` to find the relevant specs. Unknown names and filters that
+match nothing fail the command.
+
+Quick runs use up to two Playwright workers. Each test keeps its own browser context. Each run
+gets its own local port, Vite cache, Ideas file and temporary results. Use `--port 6265` to pin
+the port when debugging. File watching and hot reload are off, so rerun after edits. For more
+Playwright options or to keep failure artifacts, use `npm test -- tests/moves.spec.js`.
+
+## Check a crossing visually
+
+Use the installed Chromium, Playwright and the game's fixed frame driver. These commands run locally with a fresh browser profile. They never open a player's save.
+
+```bash
+node scripts/scenery.mjs --places=dawn,noon,dusk,moon,frost,storm,village
+node scripts/scenery.mjs --places=sail,garden
+node scripts/scenery.mjs --places=shore --stride=8
+```
+
+Open `test-results/scenery/shore.html` beside its PNGs. Play the crossing or drag the slider. The two lines show the height of the camera and Bobert’s feet in blocks. Check the waterline, the first splash and the return to shore. Every 60 Hz step is recorded in `shore.json`, including the view mode and water fade. The stride only changes how many frames are drawn. Use `--stride=1` for every frame, `--software` for the low-power renderer or `--out=/tmp/shore` to keep a capture outside the test results.
+
+For a code change, use `npm run test:quick -- coast v3-crossings` to check jumps, zoom, camera shake and the lift. The broader `travel` group includes those cases, sailing, songs and save stones. For speed measurements use the profiler below. Screenshots wait for the GPU and are unsuitable for timing.
+
+## Coverage
 
 | File | What it checks |
 |---|---|
@@ -11,6 +50,9 @@ doesn't require changing the test.
 | `v2.spec.js` | Target lock, backsteps, ultimate charge, gear switching, spellbook saves, passing dawn in the arena, Blood Moon nights and Blender placement parity. |
 | `v3-combat.spec.js` | Follow timed gear cues, cancel a song, aim past walls, pass a lock to the next attacker, finish ranged Monk tunes and preview poses in the editor. Check the shoulder view on a phone. |
 | `v3-encounters.spec.js` | Paired hunters, whirlpool hoops, tangled vines, nightmare runes, the dragon’s dive, the king’s charge, the owl’s missing music, Ward’s shield and boss warnings. |
+| `v3-cascade.spec.js` | Follow Julian’s stream, split the water, reload one bloom and verify both the one-time prize and repeatable fountain. |
+| `v3-sail.spec.js` | Build and recall the skiff, follow story gates, use touch and a controller, dodge a wake, send a bow wave and brace against an attack. Check that buffs count down at sea and pause on the chart. |
+| `v3-crossings.spec.js` | Ride the lift to open water, try to jump immediately and check the return fade covers the first frame. |
 | `v3-camps.spec.js` | Play the glass, moor the Minnow, bounce the slime and turn the waterwheel. Check touch, old pickup saves, partial progress and rewards across classes. |
 | `v3-land.spec.js`, `v3-sea.spec.js` | Check villagers, footsteps, pinwheels, light and reduced motion. Ride a current, continue a reef song after a save, rescue the ghost ship and sail to the jungle. |
 | `v3-travel.spec.js` | Check every stone’s landing, travel between worlds, recover after a knockout, keep the last stone from an older save and cancel a blocked landing. Check the unlock at Finn’s dock. |
@@ -28,7 +70,7 @@ doesn't require changing the test.
 | `frost.spec.js` | Sail both ways, skate, check local snowfall, guide Mira’s flock, save midway through a skating trail, resume from the roost crystal, fight the owl, glide and collect the Aurora gear for every class. |
 | `frost-monsters.spec.js` | Dodge and interrupt the Rimehare, shoot the Frostkite down and track The Hush's attack patterns through all three stages. |
 | `world.spec.js` | Visit islands and dungeons, check that people and objects stand on the ground and walk away from each arrival point. Snakes face their prey and follow hills after collision handling. Flyers clear hills and round the tower stairs without getting stuck or passing through stone. Zooming out in the Deep keeps the wreck and cliff transparent, shrines fade out of the way and treasure lands on slopes. |
-| `coast.spec.js` | Check the guards stay apart, paving has one surface, swimmers wade ashore and eels turn away. |
+| `coast.spec.js` | Check the guards stay apart, paving has one surface, swimmers wade ashore and eels turn away. Jump from different coasts, back into the shallows and take a hit at the waterline. |
 | `streaming.spec.js` | Travel between distant islands, verify landing height and repeatable scenery, and check that old geometry, the dream screen and muted music are released. |
 | `rendering.spec.js` | Exercise adaptive graphics, the smaller texture bake and foliage changes when tiles load or leave. |
 | `simulation.spec.js` | Check collision cache boundaries, particle reuse and combat labels on a small canvas. |
@@ -38,7 +80,7 @@ doesn't require changing the test.
 | `dungeons.spec.js` | Follow the arrow through all three dungeons from Ida's quest to the treasure. Save completed rooms, restart a fight after a knockout and check the brazier timer while reading the map. |
 | `trail.spec.js` | Follow songbird clues without changing the tracked quest. Gifts persist after loading, songs can replay and the inn trophy plays the whole flock in discovery order. Check the mobile shelf, keyboard focus, saved outdoor display and a clear doorway after sleeping at the inn. |
 | `saves.spec.js` | Use Tab and Space to navigate saved games. Save at a crystal and use Continue with a new weapon. Reload a levelled knight, a boat trip, a swim, a solved puzzle, a duel and earlier versions' saves. |
-| `editor.spec.js` | Check the debug menu link and open editor tabs. Live edits affect existing and new monsters, the equipped weapon and arrows. Turn Gloopus’s splitting off and back on during the fight. Ideas save as you type and reflect changes from the command line. The test uses `test-results/ideas.json` for ideas. |
+| `editor.spec.js` | Check the debug menu link and open editor tabs. Live edits affect existing and new monsters, the equipped weapon and arrows. Turn Gloopus’s splitting off and back on during the fight. Ideas save as you type and reflect changes from the command line. The test uses a separate Ideas file. |
 | `arena-pace.spec.js` | Follow a boss warning through pause and recovery. Replay against the best time, save a slower round without losing the record, load an older record and check that retries preserve Yore shortcuts. |
 | `editor-review.spec.js` | Review a dialogue draft, try placeholders, check changed verdicts and carry feedback into Ideas. Reopen an exact frame, inspect scenery and try draft stats at the windmill without touching story saves. |
 | `model-stage.spec.js`, `editor-boss.spec.js` | Pose every supported model, scrub moves forward and backward, check warnings and hit areas against draft timings, and release previews on navigation. |
@@ -46,12 +88,11 @@ doesn't require changing the test.
 | `editor-live.spec.js` | Check the anonymous form and the password gate. The built editor runs against the real API handler with isolated storage to test approvals, rejections, delayed saves and changes in the game. A production practice tab requires an unlocked opener and returns to the unlock screen when that session ends. The website check only reads from the live API. |
 | `live.spec.js` | On the production build or real website, start a warrior adventure, skip the intro, follow the arrow and start the merchant's quest with clicks and keys. |
 
-## Commands
+## Full checks and deployment
 
 - `npm test -- --list` lists the local cases without launching a browser.
-- `npm test -- tests/moves.spec.js -g "combo timing"` runs just the combo test. Omit `-g "combo timing"` to run that file.
-- `npm test` runs the local suite. The production check runs separately.
-- `npm run check` builds, runs the local suite and runs the live tests on the fresh production build. Run it before calling a change done.
+- `npm test` runs the full local suite in headless Chromium and Node. The production check runs separately.
+- `npm run check` builds, runs the full local suite and runs the live tests on the fresh production build.
 - `npm run ship` runs `scripts/ship.sh` on main with the game committed. It checks, pushes, deploys and tests the website, rolling back if the website test fails.
 - `npm run check:live` runs the live tests on the real website.
 

@@ -41,6 +41,7 @@ import { Wisp } from './entities/Wisp.js';
 import { Inn } from './world/Inn.js';
 import { LostConstellation } from './world/LostConstellation.js';
 import { StormCache } from './world/StormCache.js';
+import { CascadeGarden } from './world/CascadeGarden.js';
 import { TrailCamps } from './world/TrailCamps.js';
 import { Village } from './world/Village.js';
 import { CavePath } from './world/CavePath.js';
@@ -143,11 +144,11 @@ await loadingStep(8, 'Planting the village gardens…');
 
 // Background
 game.add(new Sky());
-game.add(new Lighting());
-game.add(new Mountains());
-game.add(new Water());
-game.add(new Clouds());
 game.add(new DayNight());
+game.add(new Lighting());
+game.mountains = game.add(new Mountains());
+game.add(new Water());
+game.clouds = game.add(new Clouds());
 
 // The island. Ground comes first, then places that reserve their space (dock, village, road,
 // cave mountain, stone circle), then scenery that fills in around them.
@@ -302,7 +303,7 @@ const winstonTrips = new Shop(WINSTON_TRIPS);
 WINSTON_TRIPS.game = game;
 BARRETT_SHOP.game = game;
 BOAT_MENU.game = game;
-game.add(new Boat(dock, boatMenu)); // built at the end of the dock once you've been to the jungle
+game.add(new Boat(dock, boatMenu)); // Build at the dock after bringing Finn the tower crystal.
 game.add(new SeaWays());
 
 // Townsfolk. The merchant waits at the market stall with the main quest; the villagers
@@ -873,6 +874,8 @@ game.seasons = game.add(new Seasons(game, ward));
 game.add(new LostConstellation());
 game.add(new Refrain());
 game.stormCache = game.add(new StormCache());
+const wellKeeper = game.entities.find(e => e.name === SIDE_QUESTS.stone.giver && e.camp);
+game.cascadeGarden = game.add(new CascadeGarden(wellKeeper.quests[0]));
 game.add(new Dialog());
 game.add(new CrystalMenu());
 game.add(forgeShop);

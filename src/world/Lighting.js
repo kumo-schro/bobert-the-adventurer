@@ -6,8 +6,8 @@ const SUN_DISTANCE = 150;
 
 // The shadow camera's sideways and up directions (it looks along the sunlight). Moving the
 // shadow square only in whole texels along these keeps shadow edges from shimmering.
-const SUN_RIGHT = new THREE.Vector3(0, 1, 0).cross(SKY.sunDirection).normalize();
-const SUN_UP = SKY.sunDirection.clone().cross(SUN_RIGHT).normalize();
+const SUN_RIGHT = new THREE.Vector3();
+const SUN_UP = new THREE.Vector3();
 const _center = new THREE.Vector3();
 const _forward = new THREE.Vector3();
 const _tint = new THREE.Color();
@@ -32,6 +32,7 @@ export class Lighting extends Entity {
     const sun = new THREE.DirectionalLight('#fff3dc', 2.65);
     sun.position.copy(SKY.sunDirection).multiplyScalar(SUN_DISTANCE);
     this.sun = sun;
+    this.direction = SKY.sunDirection.clone();
     sun.castShadow = true;
     this.setShadowDetail(0);
     sun.shadow.bias = -0.0004;
@@ -95,6 +96,14 @@ export class Lighting extends Entity {
   update(_dt, game) {
     const p = game.player?.object3d.position;
     if (!p) return;
+    // Blend the shadow caster through twilight instead of flipping a shadow
+    // across Bobert when the moon takes over. Low light still clears the hills.
+    const { sunDirection, moonDirection, daylight } = game.sky.uniforms;
+    const dir = this.direction.lerpVectors(moonDirection.value, sunDirection.value, daylight.value);
+    dir.y = .42 + .62 * dir.y;
+    dir.normalize();
+    SUN_RIGHT.set(dir.z, 0, -dir.x).normalize();
+    SUN_UP.crossVectors(dir, SUN_RIGHT);
     // Centered a little ahead of the player, in the direction the camera faces.
     game.camera.getWorldDirection(_forward).setY(0);
     if (_forward.lengthSq() > 1e-6) _forward.normalize().multiplyScalar(this.reach * 0.45);
@@ -102,9 +111,9 @@ export class Lighting extends Entity {
     // Snap to whole shadow-map texels (seen from the sun), so the shadows don't shimmer as it moves.
     const r = Math.round(_center.dot(SUN_RIGHT) / this.texel) * this.texel;
     const u = Math.round(_center.dot(SUN_UP) / this.texel) * this.texel;
-    const f = _center.dot(SKY.sunDirection);
-    _center.copy(SUN_RIGHT).multiplyScalar(r).addScaledVector(SUN_UP, u).addScaledVector(SKY.sunDirection, f);
+    const f = _center.dot(dir);
+    _center.copy(SUN_RIGHT).multiplyScalar(r).addScaledVector(SUN_UP, u).addScaledVector(dir, f);
     this.sun.target.position.copy(_center);
-    this.sun.position.copy(SKY.sunDirection).multiplyScalar(SUN_DISTANCE).add(_center);
+    this.sun.position.copy(dir).multiplyScalar(SUN_DISTANCE).add(_center);
   }
 }

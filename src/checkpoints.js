@@ -88,6 +88,7 @@ export const CHECKPOINTS = [
     id: 'crystal-quest',
     label: "6. Captain Finn's mystery crystal",
     setup(game) {
+      game.player.canSwimFromBeach = true; // Fast-forward through Finn's first lesson, too.
       if (game.quests.crystal.stage === 'offer') game.quests.crystal.start();
     },
     place(game) {

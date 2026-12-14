@@ -21,6 +21,19 @@ import { dirtMaterial, cliffTexture, texturedVoxelMaterial } from '../core/textu
 
 const rockMaterial = texturedVoxelMaterial(cliffTexture);
 
+/** How far offshore are we? Expand the collision coastline until it
+ * reaches the point. Open ocean takes just the first check. */
+export function shoreDistance(game, { x, z }, limit) {
+  let near = 0, far = limit;
+  if (!game.isWalkable(x, z, -far)) return far;
+  while (far - near > .01) {
+    const mid = (near + far) / 2;
+    if (game.isWalkable(x, z, -mid)) far = mid;
+    else near = mid;
+  }
+  return far;
+}
+
 /** The usual colors for a hillside: grass on top (the island's own), then earth, then rock. */
 export const SLOPE_COLORS = {
   side: ['#8a6a45', '#7d5f3d', '#94744d'],

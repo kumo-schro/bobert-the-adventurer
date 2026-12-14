@@ -49,6 +49,20 @@ test('a dream crystal remembers the return trip, even after a save, and a knocko
 
 test('the tower route is discovered on foot but stays shut until Finn gives back the crystal', async ({ page }) => {
   await openGame(page, { checkpoint: 'crystal-quest' });
+  const view = await page.evaluate(() => {
+    const { test: t, dock, cellar, player } = game;
+    // Fast-forwarding past Finn's swimming lesson should leave beaches open.
+    const z = dock.z + 21;
+    let x = game.terrain.radius;
+    while (!game.terrain.isInside(x, z)) x--;
+    t.teleport(x - 1, z, { facing: Math.PI / 2 });
+    t.walkTo(x + 7, z, { seconds: 2 });
+    const swam = player.swimming;
+    const clear = !cellar.object3d.visible; // No giant fog-colored box behind the tower.
+    t.teleport(cellar.arrive.x, cellar.arrive.z);
+    return { swam, clear, inside: cellar.object3d.visible };
+  });
+  expect(view).toEqual({ swam: true, clear: true, inside: true });
   const menu = await page.evaluate(() => {
     const t = game.test;
     const c = game.savePoints.find(s => s.name.includes('tower')).object3d.position;

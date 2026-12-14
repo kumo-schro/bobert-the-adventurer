@@ -32,7 +32,7 @@ export class SaveMenu extends Entity {
       <div class="modal-header"><div class="modal-title">Saved games</div></div>
       <p class="modal-message save-message" role="status"></p>
       <form class="save-new">
-        <input class="save-name" aria-label="Save name" maxlength="30" placeholder="Name your save (like: Bobert's big adventure)" />
+        <input class="save-name" aria-label="Save name" maxlength="30" placeholder="Name your adventure" />
         <button type="submit" class="primary">Save</button>
       </form>
       <div class="save-list"></div>
@@ -150,12 +150,13 @@ export class SaveMenu extends Entity {
       return;
     }
     const sure = (id, action) => this.confirming?.id === id && this.confirming.action === action;
+    const scroll = this.listEl.scrollTop;
     this.listEl.innerHTML = saves
       .map((s, index) => {
         const ok = canLoad(s);
         const details = `save-details-${index}`;
         return `
-        <div class="shop-item save-row${ok ? '' : ' obsolete'}">
+        <div class="shop-item save-row${ok ? '' : ' obsolete'}${this.confirming?.id === s.id ? ' confirming' : ''}">
           <div class="shop-info" id="${details}">
             <div class="shop-name">${esc(s.name)}</div>
             <div class="shop-desc">${ok ? `${esc(s.summary)} · ${when(s.savedAt)}` : 'Made with an older version of the game, so it can’t be loaded.'}</div>
@@ -165,6 +166,7 @@ export class SaveMenu extends Entity {
         </div>`;
       })
       .join('');
+    this.listEl.scrollTop = this.confirming ? scroll : 0;
     if (this.confirming?.action === 'load') this.messageEl.textContent = this.loadOnly ? 'Click again to load it.' : 'Anything you haven’t saved yet will be lost. Click again to load.';
     if (this.confirming?.action === 'delete') this.messageEl.textContent = 'Click again to delete it for good.';
   }

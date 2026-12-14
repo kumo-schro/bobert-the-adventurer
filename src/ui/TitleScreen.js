@@ -38,7 +38,14 @@ export class TitleScreen extends Entity {
     this.latest = latest;
     this.el.innerHTML = `
       <div class="title-inner">
-        <div class="title-logo">
+        <div class="title-logo" role="heading" aria-level="1">
+          <svg class="title-compass" viewBox="0 0 240 48" fill="none" aria-hidden="true">
+            <path fill="#ffde8a" d="M0 29L97 27V30ZM240 29L143 27V30Z"/>
+            <path stroke="#fff4c4" stroke-width="2" d="M100 27A20 20 0 0 1 140 27"/>
+            <path fill="#72eddd" d="M92 15l5 6-8-2zm56 0-5 6 8-2zM82 21l-4-5 4-5 4 5zm76 0-4-5 4-5 4 5z"/>
+            <path fill="#fff4c4" d="M120 0l5 20 15 6-15 4-5 18-5-18-15-4 15-6z"/>
+            <path fill="#ef993e" d="M120 0l5 20-5 6-5 4-15-4h20v22l5-18 15-4h-20z"/>
+          </svg>
           <div class="title-small">The legend of</div>
           <div class="title-big">Bobert</div>
           <div class="title-sub">the Adventurer</div>

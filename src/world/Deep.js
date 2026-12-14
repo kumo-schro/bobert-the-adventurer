@@ -113,7 +113,7 @@ export class DeepWorld extends Entity {
   /** The bubble lift: back up to the surface where you dived. */
   swimUp(game) {
     const { x, z } = PLACES.deepDive;
-    game.teleport(x + 3, z, { facing: Math.PI });
+    game.teleport(x + 3, z, { y: SEA.level - SEA.swimDepth, facing: Math.PI, swimming: true });
     game.sound?.play('splash');
     game.questLog?.toast('Up, up, up... back to the surface!', { icon: '🫧' });
   }

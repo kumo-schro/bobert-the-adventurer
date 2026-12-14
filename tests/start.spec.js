@@ -25,7 +25,8 @@ test(`a new adventure as a ${cls}: title, class, look, intro, then home`, async 
   }
   await page.keyboard.press('Space');
   await step(0.2);
-  await page.locator('[data-done]').filter({ visible: true }).click();
+  await expect(page.locator('.class-card.chosen')).toBeFocused();
+  await page.keyboard.press('Enter');
   await step(0.5);
   const customizer = page.locator('.customizer');
   await customizer.locator('[data-part="hairStyle"][data-value="curly"]').click();

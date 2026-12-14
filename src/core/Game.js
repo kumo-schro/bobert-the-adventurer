@@ -150,7 +150,7 @@ export class Game {
   }
 
   /** Move the player somewhere else instantly (down a trapdoor...), with a quick fade. */
-  teleport(x, z, { y = null, facing } = {}) {
+  teleport(x, z, { y = null, facing, swimming = false } = {}) {
     const player = this.player;
     player.combat.clear();
     player.resetCombat();
@@ -159,14 +159,20 @@ export class Game {
     // Spirits may already have a new target on the first frame after a trip.
     for (const spirit of player.familiars) spirit.object3d.position.set(x, player.object3d.position.y + 2, z);
     player.velocity.set(0, 0, 0);
-    player.swimming = player.gliding = player.skating = player.running = false;
+    player.swimming = swimming;
+    player.gliding = player.skating = player.running = false;
     player.prone = player.landTimer = player.jumpBuffer = player.coyote = player.stunTimer = 0;
-    player.onGround = player.object3d.position.y <= this.heightAt(x, z) + .01;
+    player.onGround = !swimming && player.object3d.position.y <= this.heightAt(x, z) + .01;
     this.slowMoTimer = this.hitStopTimer = 0;
     if (facing !== undefined) player.model.root.rotation.y = facing;
     player.animate(0, false, this);
     this.cameraRig?.snap();
+    if (this.graphics) this.graphics.envAge = Infinity;
     this.statusBar?.fade();
+    // Interactions can move Bobert after the scenery has already updated.
+    // Keep the curtain opaque until the destination gets a full frame.
+    this.arrivalFade = this.statusBar?.transition;
+    this.arrivalFade?.pause();
   }
 
   resize() {
@@ -197,6 +203,7 @@ export class Game {
     const dt = Math.min((now - this._last) / 1000, 0.05);
     this._last = now;
     this.advance(dt);
+    if (this.arrivalFade) return;
     // Paused menus are HTML. A static backdrop can stay on the canvas until a change.
     const still = this.pauseMenu?.isOpen || this.guide?.isOpen || this.inn?.isOpen;
     if (still && this.pausedFrame && !this.redraw) {
@@ -223,6 +230,7 @@ export class Game {
 
   /** One frame of the game (everything but drawing it). Tests call this directly, see testing/TestDriver.js. */
   advance(dt) {
+    const arrival = this.arrivalFade;
     // A menu selection belongs to the menu for the entire frame, even
     // if its handler closes it before the player processes the same key.
     this.uiWasOpen = this.isUiOpen();
@@ -257,6 +265,10 @@ export class Game {
     // capture and release gestures independently of the on-screen stick.
     this.input.setTouchCamera(!this.isUiOpen());
     this.input.endFrame();
+    if (arrival && arrival === this.arrivalFade) {
+      this.arrivalFade = null;
+      if (arrival.playState === 'paused') arrival.play();
+    }
   }
 
   advanceWorld(dt) {

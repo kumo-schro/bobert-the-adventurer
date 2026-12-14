@@ -137,7 +137,8 @@ test('saving at a crystal, then Continue on the title screen, with a new sword i
     return game.saveMenu.isOpen;
   });
   expect(asked, 'the crystal asks for a name').toBe(true);
-  await page.locator('.save-name').fill('Crystal test');
+  const saveName = 'W'.repeat(30); // Long names must leave room for Load and Delete.
+  await page.locator('.save-name').fill(saveName);
   await page.locator('.save-new button[type="submit"]').click();
   const before = await page.evaluate(async () => {
     game.test.step(0.2);
@@ -159,17 +160,18 @@ test('saving at a crystal, then Continue on the title screen, with a new sword i
   await press('Tab'); // Load
   const load = page.locator('.save-menu [data-load]');
   await expect(load).toBeFocused();
+  expect(await page.locator('.save-row .shop-name').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await press('Enter');
   await expect(load).toHaveText('Sure? Load');
   await expect(load).toBeFocused();
   await Promise.all([page.waitForURL(/\?test$/), page.keyboard.press('Enter')]);
   await page.waitForFunction(() => window.game?.test, null, { timeout: 60_000 });
-  expect(await page.evaluate(() => game.saveName)).toBe('Crystal test');
+  expect(await page.evaluate(() => game.saveName)).toBe(saveName);
   // Come back later: the title screen's Continue carries on from the save.
   await page.goto('/?test');
   await page.waitForFunction(() => window.game?.test, null, { timeout: 60_000 });
   await page.evaluate(() => game.test.step(0.5));
-  await expect(page.locator('[data-choice="continue"]')).toContainText('Crystal test');
+  await expect(page.locator('[data-choice="continue"]')).toContainText(saveName);
   await press('Shift+Tab'); // Load a saved game
   await press('Space');
   await expect(load).toBeFocused();
@@ -220,6 +222,9 @@ for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith('.json'))) {
       return describeSave(game);
     });
     expect(now).toEqual(expected);
+    if (save.data.player.hasCrystal || save.data.player.visitedJungle) {
+      expect(await page.evaluate(() => game.player.canSwimFromBeach)).toBe(true);
+    }
   });
 }
 

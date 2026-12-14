@@ -205,8 +205,7 @@ export class EchoArena extends Entity {
       p.ultimateCharge = 0;
     }
     p.stunTimer = p.invulnerable = 0;
-    game.teleport(x, z - 8, { y: sea ? SEA.level - SEA.swimDepth : null, facing: 0 });
-    p.swimming = sea;
+    game.teleport(x, z - 8, { y: sea ? SEA.level - SEA.swimDepth : null, facing: 0, swimming: sea });
     boss.echo = round;
     boss.aggro = true;
     if (trial || (run && run.splits.length === run.cup.foes.length - 1)) empowerEcho(boss);

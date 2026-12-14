@@ -167,19 +167,29 @@ test('pause shows current shortcuts and holding Enter to resume cannot keep atta
   await page.keyboard.up('Enter');
   expect.soft(await page.evaluate(() => game.player.isAttacking || game.isUiOpen())).toBe(false);
   await page.evaluate(() => game.test.pressKey('Escape'));
+  const shortcuts = page.getByRole('button', { name: 'How to play' });
+  await expect(shortcuts).toBeVisible();
+  await shortcuts.click();
+  await page.evaluate(() => game.test.frame());
+  await expect(help.first()).toBeVisible();
   expect(await help.filter({ hasText: 'Lock' }).locator('kbd').allTextContents()).toContain('Y');
   expect(await help.filter({ hasText: 'Zoom' }).locator('kbd').allTextContents()).toEqual(['-', '=']);
+  await page.evaluate(() => game.test.pressKey('Escape'));
+  await expect(shortcuts).toBeFocused();
+  await expect(help.first()).toBeHidden();
 });
 
 test('Tab and Enter select shop items beyond the number keys', async ({ page }) => {
   await openGame(page);
   await page.evaluate(async () => {
     const { Shop } = await import('/src/ui/Shop.js');
+    let lastBought = false;
     const shop = game.add(new Shop({
       title: 'Market', greeting: 'Welcome',
       items: () => Array.from({ length: 12 }, (_, i) => ({
         name: 'Item ' + i, icon: '', description: '', price: 0,
-        buy: () => {}, bought: 'Selected item ' + i,
+        owned: i === 11 && lastBought,
+        buy: () => { if (i === 11) lastBought = true; }, bought: 'Selected item ' + i,
       })),
     }));
     shop.open();
@@ -190,6 +200,11 @@ test('Tab and Enter select shop items beyond the number keys', async ({ page }) 
   await page.keyboard.press('Enter');
   await page.evaluate(() => game.test.frame());
   await expect(page.locator('.shop:not(.hidden) .modal-message')).toHaveText('Selected item 10');
+  await expect(page.locator('.shop:not(.hidden) [data-index="10"]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => game.test.frame());
+  await expect(page.locator('.shop:not(.hidden) [data-close]')).toBeFocused();
 });
 
 test('a nearby villager cannot steal the tracked merchant prompt as Bobert approaches', async ({ page }) => {

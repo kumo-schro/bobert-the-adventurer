@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { CAMERA } from '../config.js';
+import { CAMERA, SEA } from '../config.js';
 import { cameraFade } from '../core/textures.js';
+import { shoreDistance } from '../world/terrain.js';
 
 const _dir = new THREE.Vector3();
 
@@ -53,6 +54,8 @@ export class CameraRig extends Entity {
     this.yaw = this.target.model.root.rotation.y + Math.PI;
     this.focus.copy(this.target.object3d.position);
     this.hillDistance = null;
+    this.shoreLift = 0;
+    this.belowSurface = false;
     this.update(0, this.game);
   }
 
@@ -180,11 +183,29 @@ export class CameraRig extends Entity {
     const before = this.hillDistance ?? clear; // (nothing yet, or just snapped: straight there)
     this.hillDistance = clear < before ? clear : THREE.MathUtils.damp(before, clear, 4, dt);
     camera.position.copy(this.focus).addScaledVector(_dir, this.hillDistance);
+    // Keep the sightline clear of the beach while diving. Lift over the
+    // lip instead of snapping forward to the water's edge, then ease down
+    // as soon as there's open water behind Bobert.
+    const coast = this.shoreSlope * this.hillDistance;
+    const previousLift = this.shoreLift ?? 0;
+    this.shoreLift = dt === 0 ? coast : previousLift + THREE.MathUtils.clamp(
+      THREE.MathUtils.damp(previousLift, coast, 10, dt) - previousLift, -16 * dt, 16 * dt);
+    camera.position.y += this.shoreLift;
     // Never inside a hill: stay a little above the ground under the camera.
     if (game.isWalkable(camera.position.x, camera.position.z)) {
       const ground = game.hillHeightAt(camera.position.x, camera.position.z) + 0.8;
       if (camera.position.y < ground) camera.position.y = ground;
+    } else if (player.swimming && camera.position.y < 1.2) {
+      // When backing onto a beach the lens gets there first. Clear the
+      // underwater sand before the ground clamp takes over.
+      const away = shoreDistance(game, camera.position, 5);
+      const lip = game.dock?.heightAt(camera.position.x, camera.position.z, -away) ?? 0;
+      const floor = THREE.MathUtils.lerp(lip + .8, SEA.level - SEA.swimDepth, THREE.MathUtils.smoothstep(away, .5, 5));
+      camera.position.y = Math.max(camera.position.y, floor);
     }
+    // A wave and a swimmer both bob. Aiming along the horizon should not
+    // switch the entire sky and fog back and forth with each ripple.
+    this.belowSurface = player.swimming && camera.position.y < SEA.level + (this.belowSurface ? .12 : -.12);
     camera.lookAt(this.focus);
     cameraFade.focus.value.copy(this.focus); // fade foreground scenery without moving the camera
     if (this.shakeAmount > 0.001) {
@@ -193,17 +214,31 @@ export class CameraRig extends Entity {
       camera.position.y += (Math.random() - 0.5) * s;
       this.shakeAmount *= Math.exp(-14 * dt);
     }
+    // Impacts can shake the view, but only aiming can cross the surface.
+    if (player.swimming) {
+      const y = camera.position.y;
+      camera.position.y = this.belowSurface ? Math.min(y, SEA.level - .07) : Math.max(y, SEA.level + .07);
+    }
   }
 
   /** How far back the camera can go along _dir before the ground (a hill or a cliff) gets in the way. */
   clearOfHills(game, distance) {
+    this.shoreSlope = 0;
     const steps = Math.ceil(distance / 0.75);
-    for (let i = 2; i <= steps; i++) {
+    // Keep clearing the hills after the swimmer steps ashore. Look two
+    // samples past the lens to anticipate the first inland terraces.
+    const shore = this.target.swimming || this.shoreLift > .02;
+    const end = shore ? steps + 2 : steps;
+    for (let i = 2; i <= end; i++) {
       const d = (i / steps) * distance;
       const x = this.focus.x + _dir.x * d;
       const z = this.focus.z + _dir.z * d;
       if (!game.isWalkable(x, z)) continue;
-      if (game.hillHeightAt(x, z) + 0.4 > this.focus.y + _dir.y * d) return Math.max(2.5, d - 0.8);
+      const height = game.hillHeightAt(x, z);
+      const slope = (height + .8 - this.focus.y) / Math.min(d, distance);
+      if (shore && slope < .65) {
+        this.shoreSlope = Math.max(this.shoreSlope, slope - _dir.y);
+      } else if (i <= steps && height + .4 > this.focus.y + (_dir.y + this.shoreSlope) * d) return Math.max(2.5, d - .8);
     }
     return distance;
   }

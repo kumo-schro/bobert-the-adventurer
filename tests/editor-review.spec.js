@@ -78,14 +78,23 @@ test('a windmill practice run uses draft numbers only in its own tab', async ({ 
   const damage = page.locator('.stats input').first();
   const before = Number(await damage.inputValue());
   await damage.fill(String(before + 1));
+  // Keep the actual scene and class chosen by the editor. Stop its clock
+  // before startup so we don't boot a second game by navigating the popup.
+  await page.context().addInitScript(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has('practice')) return;
+    url.searchParams.set('test', '');
+    history.replaceState(null, '', url);
+  });
   const popup = page.waitForEvent('popup');
   await page.getByRole('button', { name: /Try at the windmill/ }).click();
   const practice = await popup;
-  await practice.goto('/?practice=aurora&class=mage&test');
   await practice.waitForFunction(() => window.game?.test);
-  expect(await practice.evaluate(() => [game.player.class, game.player.weapon.id, game.player.weapon.damage])).toEqual(['mage', 'auroraStaff', before + 1]);
+  expect(await practice.evaluate(() => [game.practice.id, game.player.class, game.player.weapon.id, game.player.weapon.damage]))
+    .toEqual(['aurora', 'mage', 'auroraStaff', before + 1]);
   await practice.close();
-  await page.getByRole('button', { name: 'Undo stat edits' }).click({ timeout: 4000 });
+  await page.bringToFront();
+  await page.getByRole('button', { name: 'Undo stat edits' }).click();
   await expect(damage).toHaveValue(String(before));
   await expect(page.locator('.status')).toHaveText('All saved');
 });

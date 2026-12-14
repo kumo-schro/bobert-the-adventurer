@@ -3,6 +3,7 @@ import { moveHint, weaponHint } from '../entities/combat.js';
 import { keyName } from '../controls.js';
 import { levelKind, pickedBoost } from '../leveling.js';
 import { performancePanel } from './performance.js';
+import { menuIcon } from './menuArt.js';
 import { bindMenuKeys } from './menuKeys.js';
 
 /**
@@ -39,6 +40,7 @@ export class PauseMenu extends Entity {
 
   open() {
     this.performance = false;
+    this.help = false;
     this.isOpen = true;
     // The world stops updating immediately, including TouchControls.
     this.game.touchControls?.suspend();
@@ -64,7 +66,7 @@ export class PauseMenu extends Entity {
   }
 
   render(focus = this.el.querySelector(':focus')?.dataset.choice) {
-    this.el.setAttribute('aria-label', this.performance ? 'Performance' : 'Paused');
+    this.el.setAttribute('aria-label', this.performance ? 'Performance' : this.help ? 'How to play' : 'Paused');
     this.el.innerHTML = this.performance ? performancePanel(this.game) : this.mainPanel();
     if (focus) this.el.querySelector(`[data-choice="${focus}"]`)?.focus();
   }
@@ -72,13 +74,7 @@ export class PauseMenu extends Entity {
   mainPanel() {
     const game = this.game;
     const p = game.player;
-    const touch = !!game.touchControls;
-    const touchLabels = {
-      jump: 'Jump', dodge: 'Swirl', swing: p.casts && p.sparkOnly ? 'Spark' : p.classDef.attackLabel, shield: 'Shield',
-      bow: 'Bow', power: 'Star', eat: 'Apple', interact: 'Use', quests: 'Quests',
-      lock: 'Lock', cycleTarget: 'Next', ultimate: 'Ult',
-    };
-    const key = (action) => `<kbd>${touch ? touchLabels[action] : keyName(game.input.bindings[action][0])}</kbd>`;
+    if (this.help) return this.helpPanel(p);
     // Level, xp, and everything levelling up has given Bobert so far: boosts, and abilities (in gold).
     const earned = new Map();
     for (let l = 2; l <= p.level; l++) {
@@ -99,9 +95,83 @@ export class PauseMenu extends Entity {
           <div class="xp"><span class="xp-level">Level ${p.level} · ${p.xp} / ${p.xpToNext} xp</span><div class="xp-bar"><div class="xp-fill" style="width:${(p.xp / p.xpToNext) * 100}%"></div></div></div>
           ${chips.length || charm ? `<div class="pause-chips">${charm}${chips.join('')}</div>` : ''}
         </div>`;
+    const { weather, dayNight } = game;
+    const button = (id, name) =>
+      `<button data-choice="${id}"${id === 'resume' ? ' class="primary"' : ''}>${menuIcon(id)}${name}</button>`;
+    const toggle = (id, name, on) =>
+      `<button data-choice="${id}" aria-pressed="${on}">${name} <strong>${on ? 'On' : 'Off'}</strong></button>`;
+    return `
+      <div class="pause-card pause-adventure">
+        <div class="pause-main">
+          <div class="pause-header">
+            <div class="pause-title">Paused</div>
+            <div class="pause-class">${p.className} · Level ${p.level}</div>
+          </div>
+          <div class="pause-buttons pause-quick">
+            ${button('resume', 'Resume')}
+            ${game.practice ? button('retry', 'Restart practice') : button('save', 'Save &amp; load')}
+          </div>
+          <div class="pause-group">Adventure</div>
+          <div class="pause-buttons">
+            ${button('map', 'Map')}
+            ${button('weapons', 'Weapons')}
+            ${button('guide', 'Field guide')}
+            ${button('look', 'Customize')}
+          </div>
+          <div class="pause-group">Settings &amp; help</div>
+          <div class="pause-buttons">
+            ${button('help', 'How to play')}
+            ${button('controls', 'Controls')}
+            ${toggle('sound', 'Sound', !game.sound?.muted)}
+            ${toggle('music', 'Music', !!game.music?.enabled)}
+            <button data-choice="graphics">Graphics <strong>${game.graphics?.qualityLabel ?? 'Auto'}</strong></button>
+            ${button('performance', 'Performance')}
+          </div>
+          <div class="pause-links">
+            <button data-choice="suggest">Suggest a change</button>
+            <a class="game-editor-link" href="/editor.html" target="_blank" rel="noopener">Editor &amp; ideas ↗</a>
+          </div>
+        </div>
+        <div class="pause-profile">
+          <div class="pause-name">Bobert the ${p.className}</div>
+          ${levelBlock}
+          <div class="pause-technique">
+            ${p.boat ? `
+              <strong>At the helm</strong>
+              <span>Hold Sail to catch the wind.</span>
+              Send a bow wave ahead, or brace on the gold flash for a burst of speed.` : `
+              <strong>${p.weapon.name}</strong>
+              <span>${weaponHint(p.weapon, p)}</span>
+              ${moveHint(p)}`}
+          </div>
+          <div class="pause-forecast">
+            <strong>${dayNight.isNight ? 'Night' : 'Day'} ${weather.day}</strong>
+            <span><i class="coin"></i> ${p.coins.toLocaleString('en-US')} ${p.coins === 1 ? 'coin' : 'coins'}</span>
+            <span>Tomorrow at sea · ${weather.forecast(weather.day + 1)}</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  helpPanel(p) {
+    const game = this.game;
+    const touch = !!game.touchControls;
+    const touchLabels = {
+      jump: 'Jump', dodge: 'Swirl', swing: p.casts && p.sparkOnly ? 'Spark' : p.classDef.attackLabel, shield: 'Shield',
+      bow: 'Bow', power: 'Star', eat: 'Apple', interact: 'Use', quests: 'Quests',
+      lock: 'Lock', cycleTarget: 'Next', ultimate: 'Ult',
+    };
+    const key = (action, label = touchLabels[action]) => `<kbd>${touch ? label : keyName(game.input.bindings[action][0])}</kbd>`;
     const moveKeys = ['forward', 'left', 'back', 'right'].map((a) => keyName(game.input.bindings[a]?.[0] ?? '?')).join(' ');
-    const help = [
-      [touch ? '<kbd>Stick</kbd>' : `<kbd>${moveKeys}</kbd>`, 'Move'],
+    const movement = touch ? '<kbd>Stick</kbd>' : `<kbd>${moveKeys}</kbd>`;
+    const controls = p.boat ? [
+      [movement, 'Steer'],
+      [key('dodge', 'Sail'), 'Hold to speed up'],
+      [key('swing', 'Wave'), 'Send a bow wave ahead'],
+      [key('shield', 'Brace'), 'Brace on gold for a tailwind'],
+      [key('interact'), 'Land or open the boat map'],
+    ] : [
+      [movement, 'Move'],
       p.hasFeather && [key('jump'), 'Hold while falling to glide'],
       [key('jump'), p.hasDoubleJump ? 'Jump (again in the air!)' : 'Jump'],
       [key('dodge'), p.hasDreamDash ? 'Dream Dash · hold to run' : 'Roll · hold to run'],
@@ -119,6 +189,9 @@ export class PauseMenu extends Entity {
       [key('eat'), 'Eat food'],
       [key('interact'), 'Talk · open · use'],
       !touch && [key('weapons'), 'Pick your weapon'],
+    ];
+    const help = [
+      ...controls,
       ['<kbd>Drag</kbd>', 'Look around'],
       !touch && [`${key('camLeft')} ${key('camRight')}`, 'Turn left or right'],
       !touch && [`${key('tiltUp')} ${key('tiltDown')}`, 'Tilt up or down'],
@@ -129,40 +202,13 @@ export class PauseMenu extends Entity {
       [key('quests'), 'All your quests'],
       !touch && [key('map'), 'Map'],
     ].filter(Boolean);
-    const sound = game.sound?.muted ? 'Off' : 'On';
     return `
-      <div class="pause-card">
-        <div class="pause-main">
-          <div class="pause-header">
-            <div class="pause-title">Paused</div>
-            <div class="pause-class">${(p.subclassDef ?? p.classDef).icon} Bobert the ${p.className}</div>
-          </div>
-          <div class="pause-buttons">
-            <button class="primary" data-choice="resume">Resume</button>
-            ${game.practice ? '<button data-choice="retry">Restart practice</button>' : '<button data-choice="save">Save &amp; load</button>'}
-            <button data-choice="map">Map</button>
-            <button data-choice="weapons">Weapons</button>
-            <button data-choice="guide">Field guide</button>
-            <button data-choice="look">Customize Bobert</button>
-            <button data-choice="controls">Controls</button>
-            <button data-choice="sound">Sound: ${sound}</button>
-            <button data-choice="music">Music: ${game.music?.enabled ? 'On' : 'Off'}</button>
-            <button data-choice="graphics">Graphics: ${game.graphics?.qualityLabel ?? 'Auto'}</button>
-            <button data-choice="performance">Performance</button>
-            <button data-choice="suggest">Suggest a change</button>
-          </div>
-          <a class="game-editor-link" href="/editor.html" target="_blank" rel="noopener">Editor &amp; ideas ↗</a>
-          ${levelBlock}
-          <div class="pause-technique">
-            <strong>${p.weapon.name}</strong>
-            <span>${weaponHint(p.weapon, p)}</span>
-            ${moveHint(p)}
-          </div>
+      <div class="pause-card pause-help">
+        <div class="pause-header">
+          <div class="pause-title">How to play</div>
+          <button data-choice="back">${touch ? '' : '<kbd>Esc</kbd>'} Back</button>
         </div>
-        <div class="pause-help">
-          <div class="pause-subtitle">How to play</div>
-          <ul>${help.map(([k, what]) => `<li><span class="keys">${k}</span><span>${what}</span></li>`).join('')}</ul>
-        </div>
+        <ul>${help.map(([k, what]) => `<li><span class="keys">${k}</span><span>${what}</span></li>`).join('')}</ul>
       </div>`;
   }
 
@@ -183,9 +229,11 @@ export class PauseMenu extends Entity {
     } else if (choice === 'music') {
       game.music?.toggle();
       this.render();
-    } else if (choice === 'performance' || choice === 'back') {
+    } else if (choice === 'performance' || choice === 'help' || choice === 'back') {
+      const from = this.help ? 'help' : 'performance';
       this.performance = choice === 'performance';
-      this.render(this.performance ? 'back' : 'performance');
+      this.help = choice === 'help';
+      this.render(choice === 'back' ? from : 'back');
     } else if (choice === 'graphics') {
       game.graphics?.cycleQuality();
       this.render(choice);
@@ -214,7 +262,7 @@ export class PauseMenu extends Entity {
     }
     if (this.isOpen) {
       if (this.pending) this.choose(this.pending);
-      else if (input.wasPressed('Escape')) this.performance ? this.choose('back') : this.close();
+      else if (input.wasPressed('Escape')) this.performance || this.help ? this.choose('back') : this.close();
       this.pending = null;
       return;
     }

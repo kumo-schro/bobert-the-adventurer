@@ -39,3 +39,13 @@
 @media (max-width: 530px) {
   body.touch .prompt, body.touch .follow-up { bottom: 232px }
 }
+
+/* The larger jump position becomes Brace. Short labels stay legible on phones. */
+.touch-controls.sailing .touch-buttons .shield {
+  right: 44%;
+  bottom: 0;
+  width: 28%;
+  height: 28%;
+  font-size: clamp(11px, 2vw, 15px);
+}
+.touch-controls.sailing .attack.resting { opacity: .55 }

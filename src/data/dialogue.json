@@ -632,7 +632,8 @@
     "place": "Blue spring on the Willowby lane",
     "when": "Talking to Julian once the mill wheel is turning.",
     "lines": [
-      "Look at it go! Best sound in the world, that first splash in an empty well."
+      "Look at it go! Best sound in the world, that first splash in an empty well.",
+      "Follow the little stream past the wheel. My two giant flowers are growing over there. Trouble is, when one gets a drink, the other gets jealous!"
     ]
   },
   "quest.stone.complete": {
@@ -641,7 +642,7 @@
     "place": "Blue spring on the Willowby lane",
     "when": "Talking to Julian after fixing the spring.",
     "lines": [
-      "Lovely day for a walk! Heard the news? Captain Finn’s looking for a brave swimmer. Try the dock on the east beach."
+      "Seen the Cascade Garden past the wheel? Turn the fork in the stream so both flowers get a drink at once. Then stand back!"
     ]
   },
   "chat.julian": {
@@ -830,7 +831,8 @@
     "lines": [
       "Shiver me timbers! All that light from one little crystal!",
       "Now, where have I seen a lock that shape? Hmm. Try Pip at the sea glass camp just north of the dock. That kid knows crystals.",
-      "Keep it! Now the save stones can send you back to places you’ve visited. Try one on land. Mind that strange arch north of the tower."
+      "Keep it! Now the save stones can send you back to places you’ve visited. Try one on land. Mind that strange arch north of the tower.",
+      "Got sea legs now, eh? There’s a little sailboat for sale at my dock. Even a shark has to duck when you send a wave its way!"
     ]
   },
   "quest.crystal.complete": {
@@ -839,7 +841,7 @@
     "place": "The dock",
     "when": "Talking to Captain Finn after returning the crystal, until you tell Keegan you have defeated Charibdis.",
     "lines": [
-      "Show that crystal to Pip, matey. And if you meet old Keegan, ask him about Charibdis. I won't sail till those waters are safe."
+      "Show that crystal to Pip, matey. And ask old Keegan about Charibdis. You can take the little sailboat out, but I won’t sail for the Jungle till those waters are safe."
     ]
   },
   "chat.max": {

@@ -120,7 +120,7 @@ export class Jungle extends Entity {
   travel(game) {
     game.player.boat = null;
     game.teleport(this.arrive.x, this.arrive.z, { facing: this.arrive.facing });
-    game.player.visitedJungle = true; // now a boat can be built at the dock
+    game.player.visitedJungle = true; // Unlock return trips in Bobert's sailboat.
     game.questLog?.toast('Captain Finn takes you to the jungle island!');
   }
 

@@ -153,6 +153,9 @@ export class Cellar extends Entity {
     if (!p) return;
     const inside = Math.abs(p.x - this.center.x) < HALF_X + 2 && Math.abs(p.z - this.center.z) < HALF_Z + 2;
     this.inside = inside;
+    // The shell surrounds the camera underground. From the eastern sea it
+    // would otherwise cut a rectangular hole in the distant ridgeline.
+    this.object3d.visible = inside;
     if (!inside) return;
     this.fire.intensity = 12 + Math.sin(game.elapsed * 11) * 1.5 + Math.sin(game.elapsed * 5.3) * 1;
 

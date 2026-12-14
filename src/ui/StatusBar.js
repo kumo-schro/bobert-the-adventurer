@@ -1,5 +1,5 @@
 import { Entity } from '../core/Entity.js';
-import { HEART, BUFFS, MAGIC, DREAM, healthText } from '../config.js';
+import { BOAT, HEART, BUFFS, MAGIC, DREAM, healthText } from '../config.js';
 import { battleSong } from '../entities/songbook.js';
 import { keyName } from '../controls.js';
 import { icon } from './icons.js';
@@ -24,17 +24,17 @@ class Slot {
     parent.append(this.el);
   }
 
-  update(bindings, name, label, { off = false, hot = false, badge = '', cooldown = 0 } = {}) {
+  update(bindings, name, label, { off = false, hot = false, badge = '', cooldown = 0, pad = '' } = {}) {
     this.el.classList.toggle('hidden', !name);
     if (!name) return;
     if (this.name !== name) {
       this.name = name;
       this.icon.innerHTML = icon(name);
     }
-    const code = bindings[this.action][0];
+    const code = pad || bindings[this.action][0];
     if (this.code !== code) {
       this.code = code;
-      this.key.textContent = keyName(code);
+      this.key.textContent = pad || keyName(code);
     }
     if (this.caption !== label) {
       this.caption = label;
@@ -241,8 +241,8 @@ export class StatusBar extends Entity {
     }
 
     this.updateCharge(game);
-    const next = hidden || game.isUiOpen() ? '' : p.followUp;
-    const beat = next ? p.beatRemaining : 0;
+    const next = hidden || game.isUiOpen() || p.dead ? '' : p.boat ? p.boat.surf.hint : p.followUp;
+    const beat = next && !p.boat ? p.beatRemaining : 0;
     if (beat) this.follow.style.setProperty('--beat', beat.toFixed(2));
     if (this.shownFollow !== next) {
       this.shownFollow = next;
@@ -252,9 +252,11 @@ export class StatusBar extends Entity {
       document.body.classList.toggle('follow-ready', !!next);
       if (next) {
         const bow = next === 'Volley';
-        const key = keyName(game.input.bindings[bow ? 'bow' : 'swing'][0]);
-        this.followKey.textContent = game.touchControls ? (bow ? 'Bow' : 'Attack') : key;
-        this.followMove.textContent = beat ? '♪ ' + next : next;
+        const action = p.boat ? 'shield' : bow ? 'bow' : 'swing';
+        const key = keyName(game.input.bindings[action][0]);
+        const label = p.boat ? 'Brace' : bow ? 'Bow' : 'Attack';
+        this.followKey.textContent = game.touchControls ? label : p.boat && game.input.padConnected ? 'LB' : key;
+        this.followMove.textContent = game.touchControls && p.boat?.surf.ready ? 'Now!' : beat ? '♪ ' + next : next;
         if (beat && !p.comboStep) game.sound.play('note', { pitch: battleSong(p.weapon).notes[0], volume: .38 });
       }
     }
@@ -266,6 +268,15 @@ export class StatusBar extends Entity {
   updateActions(game) {
     const p = game.player;
     const keys = game.input.bindings;
+    if (p.boat) {
+      const surf = p.boat.surf;
+      const pad = game.input.padConnected;
+      this.roll.update(keys, 'sail', 'Sail · hold', { hot: surf.boost > 0, pad: pad && 'B' });
+      this.attack.update(keys, 'wave', 'Bow wave', { cooldown: surf.waveCooldown / BOAT.waveDelay, pad: pad && 'X' });
+      this.shield.update(keys, 'shield', 'Brace', { hot: surf.ready, pad: pad && 'LB' });
+      for (const slot of [this.bow, this.burst, this.food]) slot.update(keys, null);
+      return;
+    }
     const volley = this.shownFollow === 'Volley';
     this.roll.update(keys, 'roll', p.hasDreamDash ? 'Dash' : 'Roll', { off: p.swimming || p.dodgeCooldown > 0 || p.rolling });
     const attack = p.casts && p.sparkOnly ? 'Spark' : p.classDef.attackLabel;

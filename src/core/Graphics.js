@@ -282,8 +282,10 @@ export class Graphics {
     u.middleColor.value.copy(sky.uniforms.middleColor.value);
     u.horizonColor.value.copy(sky.uniforms.horizonColor.value);
     u.sunColor.value.copy(sky.uniforms.sunColor.value);
+    u.sunDirection.value.copy(this.game.lighting.direction);
     u.groundColor.value.set('#4f6a45').multiplyScalar(0.25 + 0.75 * (this.game.dayNight?.daylight ?? 1));
-    const key = [u.topColor.value, u.horizonColor.value].map((c) => c.getHexString()).join();
+    const key = [u.topColor.value, u.horizonColor.value].map((c) => c.getHexString()).join() +
+      Math.round(u.sunDirection.value.x * 8);
     if (key === this.envKey) return;
     this.envKey = key;
     const old = this.envTarget;
@@ -371,6 +373,7 @@ export class Graphics {
     this.last = now;
     this.watchSpeed(dt);
     reliefUniforms.uTime.value = game.elapsed;
+    reliefUniforms.uSunDirW.value.copy(game.lighting.direction);
     const water = game.water;
     if (water) reliefUniforms.uWaterY.value = water.mesh.position.y;
     reliefUniforms.uUnderwater.value = game.underwater?.under ? 1 : 0;

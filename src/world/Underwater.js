@@ -98,10 +98,10 @@ export class Underwater extends Entity {
     // Pick the view from Bobert's location in roofed spaces. The camera
     // can be well outside their walls after a turn or a long zoom.
     let mode = 'normal';
-    if (game.dream?.contains(cam.x, cam.y, cam.z)) mode = 'dream';
+    if (game.dream?.contains(p.x, p.y, p.z) || game.dream?.contains(cam.x, cam.y, cam.z)) mode = 'dream';
     // Zooming all the way out can put the camera beyond the cliffs while Bobert is still below.
     else if (game.deep?.contains(cam.x, cam.z) || game.deep?.contains(p.x, p.z)) mode = 'deep';
-    else if (game.dungeons?.some((d) => d.contains(cam.x, cam.z))) mode = 'dungeon';
+    else if (game.dungeons?.some((d) => d.contains(p.x, p.z) || d.contains(cam.x, cam.z))) mode = 'dungeon';
     else if (cam.y < surface) mode = 'under';
     else if (game.cave.inside) mode = 'cave';
     else if (game.charibdisCave.inside) mode = 'grotto';
@@ -114,11 +114,9 @@ export class Underwater extends Entity {
       this.object3d.visible = mode !== 'dream';
       document.body.classList.toggle('underwater', mode === 'under' || mode === 'deep');
       // Hide the faraway things you couldn't see from down there (or up there) anyway.
-      for (const name of ['Sky', 'Mountains', 'Clouds']) {
-        const e = game.entities.find((x) => x.constructor.name === name);
-        if (e) e.object3d.visible = !look;
-      }
+      for (const scenery of [game.sky, game.mountains, game.clouds]) scenery.object3d.visible = !look;
       if (water) {
+        water.sunlit.value = !look;
         water.mesh.material.side = mode === 'under' ? THREE.BackSide : THREE.FrontSide; // see the surface from below
         water.object3d.visible = mode === 'normal' || mode === 'under' || mode === 'grotto';
       }

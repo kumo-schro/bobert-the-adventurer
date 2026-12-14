@@ -143,10 +143,11 @@ export class LivingLand extends Entity {
     const yaw = Math.atan2(player.velocity.x, player.velocity.z);
     const side = landing ? 0 : stride % 2 ? .16 : -.16;
     const x = pos.x + side * Math.cos(yaw), z = pos.z - side * Math.sin(yaw);
-    if (!game.isWalkable(x, z) || game.heightAt(x, z) !== pos.y) return;
+    const sea = player.swimming && pos.y <= SEA.level;
+    if (!sea && (!game.isWalkable(x, z) || game.heightAt(x, z) !== pos.y)) return;
     const step = { x, y: pos.y, z, yaw, age: 0, life: .68, phase: stride * 2.4, size: landing ? 1.45 : 1,
-      colors: LITTER[region], kind: 'leaf' };
-    if (kind === 'rain' || kind === 'lightning') step.kind = 'splash';
+      colors: LITTER[region], kind: 'leaf', sea };
+    if (sea || kind === 'rain' || kind === 'lightning') step.kind = 'splash';
     else if (region === 'frost' && game.frost.onIce(x, z)) {
       step.kind = 'skate';
       step.life = 1.5;
@@ -171,7 +172,8 @@ export class LivingLand extends Entity {
   update(dt, game) {
     const { player, weather, effects } = game;
     const p = player.object3d.position;
-    const visible = weather.outside && !player.boat && !player.swimming && !player.dead;
+    // Keep the last footprints and the pinwheels visible from the shallows.
+    const visible = weather.outside && !player.boat && !player.dead;
     this.object3d.visible = visible;
     const stride = Math.floor(player.walkPhase / Math.PI);
     const reset = !visible || this.last.distanceToSquared(p) > 6 ** 2 || this.region !== weather.region;
@@ -181,6 +183,7 @@ export class LivingLand extends Entity {
       this.stride = stride;
       this.grounded = player.onGround;
     }
+    const splashed = !reset && player.swimming && this.last.y > SEA.level && p.y <= SEA.level;
     this.region = weather.region;
     this.last.copy(p);
     if (!visible) return;
@@ -225,8 +228,8 @@ export class LivingLand extends Entity {
     if (this.kites.visible) this.kites.fly(dt, weather, reduced);
 
     if (reduced || game.bossBar.boss || game.arena?.round) this.tracks.length = 0;
-    else if (!busy && player.onGround && !player.rolling && (landed || stride !== this.stride)) {
-      this.step(game, p, stride, landed);
+    else if (!busy && !player.rolling && (splashed || landed || (stride !== this.stride && (player.onGround || player.swimming)))) {
+      this.step(game, p, stride, landed || splashed);
     }
     this.stride = stride;
     const mesh = this.marks;
@@ -234,6 +237,7 @@ export class LivingLand extends Entity {
     for (let i = this.tracks.length - 1; i >= 0; i--) {
       const step = this.tracks[i];
       step.age += dt;
+      if (step.sea) step.y = game.water.mesh.position.y - .055;
       if (step.age >= step.life) this.tracks.splice(i, 1);
       else drawStep(mesh, step);
     }

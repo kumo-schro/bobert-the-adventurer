@@ -45,8 +45,8 @@ export class Dock extends Entity {
     return x > this.start + margin && x < this.end - margin && Math.abs(z - this.z) < HALF_WIDTH - margin;
   }
 
-  heightAt(x, z) {
-    return this.isInside(x, z) ? DECK : null;
+  heightAt(x, z, margin = 0) {
+    return this.isInside(x, z, margin) ? DECK : null;
   }
 
   build() {

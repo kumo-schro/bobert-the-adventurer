@@ -1,18 +1,14 @@
 import * as THREE from 'three';
 import { Entity } from '../core/Entity.js';
-import { pushOut } from '../core/collision.js';
-import { part } from '../models/character.js';
+import { colliderAt, pushOut } from '../core/collision.js';
+import { sailboat } from '../models/Boat.js';
+import { BoatSurf } from './BoatSurf.js';
 import { SEA, BOAT } from '../config.js';
 
 const RADIUS = 1.3;
 const _seat = new THREE.Vector3();
 
-/**
- * Bobert's sailboat. It's unlocked once you've been to the jungle: build it at the end of the
- * dock for BOAT.price coins. Get in (T), steer with the move keys (Shift to go faster), and press T out
- * at sea for the boat map (sail to the jungle, sail home, or hop out and swim). Near land, T gets
- * you out. Sea monsters live underwater, so they can't get you in the boat. Lives at game.boat.
- */
+/** Finn's skiff. Use steps ashore near land and opens the chart in open sea. */
 export class Boat extends Entity {
   constructor(dock, menu) {
     super();
@@ -22,33 +18,31 @@ export class Boat extends Entity {
     this.velocity = new THREE.Vector3();
     this.heading = 0;
     this.object3d.visible = false;
-    this.buildModel();
-  }
-
-  buildModel() {
-    const hull = '#a0522d';
-    const dark = '#6b3a1f';
-    const g = new THREE.Group();
-    this.model = g;
-    this.object3d.add(g);
-    part(g, [2, 0.5, 4.4], hull, [0, 0, 0]); // bottom
-    for (const side of [-1, 1]) part(g, [0.18, 0.7, 4.4], dark, [side * 1.05, 0.4, 0]); // sides
-    part(g, [2.2, 0.7, 0.2], dark, [0, 0.4, -2.2]); // back
-    part(g, [1.4, 0.8, 0.6], hull, [0, 0.45, 2.3]); // pointy front
-    part(g, [0.7, 0.8, 0.4], hull, [0, 0.5, 2.7]);
-    part(g, [1.8, 0.12, 0.5], '#c58b52', [0, 0.45, -0.4]); // seat
-    part(g, [0.15, 4.2, 0.15], dark, [0, 2.2, 0.8]); // mast
-    const sail = part(g, [0.06, 3, 2], '#ffffff', [0, 2.5, -0.2]); // sail
-    sail.castShadow = true;
-    part(g, [0.07, 0.5, 2.02], '#d9293f', [0, 2.2, -0.2]); // red stripe
-    part(g, [0.04, 0.4, 0.6], '#ffd23f', [0, 4.2, 1.1]); // flag
+    this.surf = new BoatSurf();
+    this.spray = 0;
+    const { hull, sail } = sailboat();
+    this.model = hull;
+    this.sail = sail;
+    this.object3d.add(hull);
   }
 
   onAdd(game) {
     this.game = game;
     game.boat = this;
+    game.scene.add(this.surf.art);
     this.mooring = { x: this.dock.end + 2.2, z: this.dock.z + 3.4 };
+    this.moor();
+  }
+
+  onRemove(game) {
+    game.scene.remove(this.surf.art);
+  }
+
+  moor() {
     this.object3d.position.set(this.mooring.x, SEA.level, this.mooring.z);
+    this.velocity.set(0, 0, 0);
+    this.heading = Math.PI / 2;
+    this.surf.reset();
   }
 
   build(game) {
@@ -72,11 +66,18 @@ export class Boat extends Entity {
 
   board(game) {
     const player = game.player;
+    this.velocity.set(0, 0, 0);
+    this.surf.reset();
+    player.resetCombat();
+    player.combat.clear();
     player.boat = this;
-    player.swimming = false;
+    player.swimming = player.onGround = player.gliding = player.skating = false;
+    player.prone = player.coyote = player.jumpBuffer = 0;
     player.velocity.set(0, 0, 0);
     this.heading = player.model.root.rotation.y;
-    game.questLog.toast('All aboard!');
+    player.object3d.position.copy(this.seat());
+    player.animateSailing(game);
+    game.questLog.toast('Send a bow wave or steer out of the ring. Brace on gold for a tailwind!', { icon: '⛵' });
   }
 
   /** Step out onto the nearest bit of land (or the dock). */
@@ -84,8 +85,16 @@ export class Boat extends Entity {
     const player = game.player;
     const spot = this.nearestLand(game);
     if (!spot) return;
-    player.boat = null;
+    this.leave(player);
+    player.onGround = true;
     player.object3d.position.set(spot.x, game.heightAt(spot.x, spot.z), spot.z);
+  }
+
+  leave(player) {
+    this.surf.reset();
+    this.velocity.set(0, 0, 0);
+    player.boat = null;
+    player.swimming = player.onGround = false;
     player.model.root.position.set(0, 0, 0);
     player.velocity.set(0, 0, 0);
   }
@@ -93,8 +102,7 @@ export class Boat extends Entity {
   /** Jump over the side into the sea. */
   hopOut(game) {
     const player = game.player;
-    player.boat = null;
-    player.model.root.position.set(0, 0, 0);
+    this.leave(player);
     const pos = this.object3d.position;
     player.object3d.position.set(pos.x + Math.cos(this.heading) * 2, SEA.level, pos.z - Math.sin(this.heading) * 2);
   }
@@ -103,6 +111,7 @@ export class Boat extends Entity {
   sailTo(game, x, z, heading = 0) {
     this.object3d.position.set(x, SEA.level, z);
     this.heading = heading;
+    this.surf.reset();
     this.velocity.set(0, 0, 0);
     const seat = this.seat();
     game.teleport(seat.x, seat.z, { y: seat.y, facing: heading });
@@ -111,11 +120,13 @@ export class Boat extends Entity {
 
   nearestLand(game) {
     const pos = this.object3d.position;
+    // Most of a voyage is in clear water. Only search along the actual shore.
+    if (!game.isWalkable(pos.x, pos.z, -6)) return null;
     for (let r = 1.5; r <= 4.5; r += 0.5) {
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) {
         const x = pos.x + Math.cos(a) * r;
         const z = pos.z + Math.sin(a) * r;
-        if (game.isWalkable(x, z) && game.heightAt(x, z) < 1) return { x, z };
+        if (game.isWalkable(x, z, .35) && game.heightAt(x, z) < 1 && !colliderAt(x, z, game.colliders)) return { x, z };
       }
     }
     return null;
@@ -140,8 +151,10 @@ export class Boat extends Entity {
 
   /** Called by the player each frame while aboard: steer with the camera-relative move direction. */
   drive(dt, game, move, fast) {
-    const speed = (fast ? BOAT.fastSpeed : BOAT.speed) * (game.seaWays?.speed ?? 1);
-    const k = 1 - Math.exp(-2 * dt);
+    if (game.isUiOpen() || game.uiWasOpen) return this.seat();
+    const wind = this.surf.boost > 0 ? 1.35 : 1;
+    const speed = (fast ? BOAT.fastSpeed : BOAT.speed) * (game.seaWays?.speed ?? 1) * wind;
+    const k = 1 - Math.exp(-(move.lengthSq() ? 4 : 10) * dt);
     this.velocity.x += (move.x * speed - this.velocity.x) * k;
     this.velocity.z += (move.z * speed - this.velocity.z) * k;
     const pos = this.object3d.position;
@@ -154,34 +167,53 @@ export class Boat extends Entity {
     pushOut(pos, RADIUS, game.colliders);
     if (Math.hypot(this.velocity.x, this.velocity.z) > 0.5) {
       const target = Math.atan2(this.velocity.x, this.velocity.z);
-      this.heading += Math.atan2(Math.sin(target - this.heading), Math.cos(target - this.heading)) * (1 - Math.exp(-3 * dt));
+      this.heading += Math.atan2(Math.sin(target - this.heading), Math.cos(target - this.heading)) * (1 - Math.exp(-6 * dt));
+    }
+    if (this.velocity.lengthSq() > 9 && !game.effects.reduced && (this.spray -= dt) <= 0) {
+      this.spray = game.lowPower ? .15 : .075;
+      const colors = this.surf.boost ? ['#ffe77c', '#fffce4'] : ['#8ef8ed', '#e7ffff'];
+      for (const side of [-1, 1]) {
+        const spray = pos.clone();
+        spray.x += 1.08 * side * Math.cos(this.heading) - Math.sin(this.heading);
+        spray.z -= 1.08 * side * Math.sin(this.heading) + Math.cos(this.heading);
+        game.particles.burst(spray, { count: 3, size: .14, speed: 1.6, up: .8, gravity: -5, life: .52, colors });
+      }
     }
     return this.seat();
   }
 
   update(dt, game) {
-    const pos = this.object3d.position;
-    pos.y = SEA.level + Math.sin(game.elapsed * 1.6) * 0.08;
-    this.object3d.rotation.y = this.heading;
-    this.model.rotation.z = Math.sin(game.elapsed * 1.3) * 0.04; // gentle rocking
-
     const player = game.player;
+    const dockDistance = Math.hypot(player.object3d.position.x - this.dock.end, player.object3d.position.z - this.dock.z);
+    if (!this.built) {
+      if (!player.dead && !game.isUiOpen() && (player.hasCrystal || player.visitedJungle) && dockDistance < 4) {
+        game.dialog.offerInteraction(`Press T to build a boat (${BOAT.price} coins)`, dockDistance, () => this.build(game));
+      }
+      return;
+    }
+    const pos = this.object3d.position;
+    pos.y = SEA.level + (game.effects.reduced ? 0 : Math.sin(game.elapsed * 1.6) * .08);
+    this.object3d.rotation.y = this.heading;
+    this.model.rotation.z = game.effects.reduced ? 0 : Math.sin(game.elapsed * 1.3) * .04;
+    this.sail.rotation.y = .52 + (game.effects.reduced ? 0 : Math.sin(game.elapsed * 2.6) * .07);
+    this.surf.art.visible = this.boarded && !player.dead;
     if (player.dead || game.isUiOpen()) return;
     const p = player.object3d.position;
 
     if (this.boarded) {
+      if (!game.uiWasOpen) this.surf.update(dt, game, this);
+      if (player.dead || game.isUiOpen()) return;
       if (this.nearestLand(game)) game.dialog.offerInteraction('Press T to get out of the boat', 0.5, () => this.getOut(game));
-      else game.dialog.offerInteraction('Press T for the boat map', 0.5, () => this.menu.open());
-      return;
-    }
-    if (!this.built) {
-      const d = Math.hypot(p.x - this.dock.end, p.z - this.dock.z);
-      if (player.visitedJungle && d < 4) {
-        game.dialog.offerInteraction(`Press T to build a boat (${BOAT.price} coins)`, d, () => this.build(game));
-      }
+      else game.dialog.offerInteraction('Press T to open the boat map', 0.5, () => this.menu.open());
       return;
     }
     const d = Math.hypot(p.x - pos.x, p.z - pos.z);
-    if (d < 5.6) game.dialog.offerInteraction('Press T to get in the boat', d, () => this.board(game)); // (reachable from where you build it)
+    const moored = pos.x === this.mooring.x && pos.z === this.mooring.z;
+    if (d < 5.6 || (moored && dockDistance < 4)) game.dialog.offerInteraction('Press T to get in the boat', d, () => this.board(game));
+    else if (dockDistance < 4) game.dialog.offerInteraction('Press T to call your boat back', dockDistance, () => {
+      this.moor();
+      game.sound.play('note', { pitch: 1.5 });
+      game.particles.burst(pos, { count: 24, colors: ['#8ef8ed', '#ffffff'], speed: 4, size: .18 });
+    });
   }
 }

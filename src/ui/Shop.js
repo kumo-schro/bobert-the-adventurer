@@ -37,6 +37,7 @@ export class Shop extends Entity {
     this.greeting = config.greeting;
     this.el = document.createElement('div');
     this.el.className = 'modal shop hidden';
+    this.el.setAttribute('role', 'dialog');
     document.body.append(this.el);
     this.isOpen = false;
     // A finger can start scrolling on a buy button. Wait for a completed tap.
@@ -48,6 +49,11 @@ export class Shop extends Entity {
         const weapon = this.game.player.ownedWeapons.find(w => w.id === button.dataset.editCombo);
         if (weapon) this.editor = new ComboEditor(this, weapon);
         return;
+      }
+      if (button.dataset.equipped) {
+        const row = this.el.querySelector('.using');
+        row?.scrollIntoView({ block: 'center' });
+        row?.querySelector('.edit-combo')?.focus({ preventScroll: true });
       }
       if (button.dataset.index) this.pendingBuy = Number(button.dataset.index);
       if (button.dataset.close) this.pendingClose = true;
@@ -131,6 +137,7 @@ export class Shop extends Entity {
   render(opening = false) {
     if (this.editor) return this.editor.render(); // live stat update during an edit
     const scroll = opening ? 0 : this.el.querySelector('.shop-items').scrollTop;
+    const focused = this.el.querySelector('.buy:focus')?.dataset.index;
     const { coins } = this.game.player;
     const button = (item) => {
       if (item.using) return 'Using';
@@ -149,13 +156,15 @@ export class Shop extends Entity {
       </button>`;
     };
     const items = this.items();
-    const anyPrices = items.some((item) => !item.action);
+    const bag = this.config.key === 'weapons';
+    const anyPrices = !bag && items.some((item) => !item.action);
+    const jump = bag && items.length > 3 && items.some(item => item.using);
     this.el.innerHTML = `
       <div class="modal-header">
         <div class="modal-title"></div>
         ${anyPrices ? `<div class="wallet"><span class="coin"></span>${coins}</div>` : ''}
       </div>
-      <p class="modal-message ${this.mood}"></p>
+      <p class="modal-message ${this.mood}" role="status"></p>
       <div class="shop-items">
       ${items
         .map(
@@ -172,10 +181,24 @@ export class Shop extends Entity {
         )
         .join('')}
       </div>
-      <div class="modal-footer"><button class="ghost" data-close="1"><kbd>Esc</kbd> Close</button></div>`;
+      <div class="modal-footer">
+        ${jump ? '<button data-equipped="1">Find equipped</button>' : ''}
+        <button class="ghost" data-close="1"><kbd>Esc</kbd> Close</button>
+      </div>`;
     this.el.querySelector('.modal-title').textContent = this.titleText ?? this.title;
+    this.el.setAttribute('aria-label', this.titleText ?? this.title);
     this.el.querySelector('.modal-message').textContent = this.message;
     if (scroll) this.el.querySelector('.shop-items').scrollTop = scroll;
+    // Preserve keyboard/controller position after buying. A newly equipped
+    // item no longer has an enabled Use button, but its combo can be edited.
+    if (focused !== undefined) {
+      const button = this.el.querySelector(`[data-index="${focused}"]`);
+      const next = button?.disabled ? button.closest('.shop-item').querySelector('.edit-combo') : button;
+      const target = next ?? [...this.el.querySelectorAll('.buy:enabled')].find(b => +b.dataset.index > +focused)
+        ?? this.el.querySelector('[data-close]');
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest' });
+    }
   }
 
   update(_dt, game) {

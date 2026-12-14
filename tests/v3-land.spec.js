@@ -119,7 +119,22 @@ test('the morning light softens and Bloomwake and Sunspire reflect different col
     t.step(.2);
     t.walkTo(game.summer.arrive.x, game.summer.arrive.z + 7);
     const prints = game.livingLand.tracks.some(s => s.kind === 'print');
-    return { gold, distinct: petals.b > hemi.groundColor.b, bloom, prints };
+    const distinct = petals.b > hemi.groundColor.b;
+    // Finn navigates by the sunrise. Check the visible sky and the shadow
+    // light together, including the night after resting on a distant island.
+    const sky = game.sky.uniforms;
+    const east = sky.sunDirection.value.clone();
+    const litFromEast = sun.position.x > sun.target.position.x;
+    game.dayNight.time = .52;
+    t.step(.1);
+    const sunset = east.x > 0 && sky.sunDirection.value.x < 0 && litFromEast && sun.position.x < sun.target.position.x;
+    game.dayNight.rest(false);
+    t.step(.1);
+    const moonrise = sky.sunDirection.value.y < 0 && sky.moonDirection.value.y > 0 && game.sky.stars.material.opacity > 0;
+    game.dayNight.rest(true);
+    t.step(.1);
+    const morning = sky.sunDirection.value.y > 0 && sky.sunDirection.value.x > 0 && sky.moonDirection.value.y < 0;
+    return { gold, distinct, bloom, prints, sunset, moonrise, morning };
   });
-  expect(result).toEqual({ gold: true, distinct: true, bloom: true, prints: true });
+  expect(result).toEqual({ gold: true, distinct: true, bloom: true, prints: true, sunset: true, moonrise: true, morning: true });
 });

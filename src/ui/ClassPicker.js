@@ -2,6 +2,7 @@ import { Entity } from '../core/Entity.js';
 import { CLASSES, DEFAULT_CLASS, PLAYER, ISLE, HEART, healthText } from '../config.js';
 import { moveHint } from '../entities/combat.js';
 import { abilitiesOf } from '../leveling.js';
+import { icon } from './icons.js';
 import { bindMenuKeys } from './menuKeys.js';
 
 const coins = (n) => n.toLocaleString('en-US');
@@ -31,7 +32,14 @@ export class ClassPicker extends Entity {
     this.isOpen = false;
     this.el = document.createElement('div');
     this.el.className = 'modal class-picker hidden';
+    this.el.setAttribute('role', 'dialog');
+    this.el.setAttribute('aria-labelledby', 'class-title');
     bindMenuKeys(this);
+    this.el.addEventListener('keydown', e => {
+      if (!this.isOpen || e.repeat || e.key !== 'Enter' || !e.target.matches('.class-card.chosen')) return;
+      e.preventDefault();
+      this.pendingDone = true;
+    });
     this.el.addEventListener('click', (e) => {
       const button = e.target.closest('button');
       if (button?.dataset.class) this.select(button.dataset.class);
@@ -90,7 +98,9 @@ export class ClassPicker extends Entity {
     this.wear(id);
     this.game.sound?.play('click');
     this.render();
-    this.el.querySelector('.class-card.chosen')?.scrollIntoView({ block: 'nearest' });
+    const card = this.el.querySelector('.class-card.chosen');
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest' });
   }
 
   /** What keeping the chosen one costs: nothing if it's what we had (or we had no subclass yet). */
@@ -159,27 +169,28 @@ export class ClassPicker extends Entity {
     // With lots of choices (a class's subclasses) the cards are short rows, and only the chosen one
     // opens up to show its health and perks.
     const compact = Object.keys(this.choices).length > 3;
-    const card = ([id, c]) => {
+    const details = (id, c) => {
       const health = this.healthWith(c);
-      const chosen = id === this.chosen;
-      const details = `
+      return `
           <span class="class-health" title="${healthText(health)} health">${HEART_SVG.repeat(Math.ceil(health / HEART))}</span>
           <ul><li>${moveHint(id)}</li>${c.perks.map((perk) => `<li>${perk}</li>`).join('')}</ul>`;
+    };
+    const card = ([id, c]) => {
+      const chosen = id === this.chosen;
       if (compact) {
         return `
         <button class="class-card compact${chosen ? ' chosen' : ''}" data-class="${id}" aria-pressed="${chosen}">
           <span class="class-icon">${c.icon}</span>
           <span class="class-text">
             <span class="class-name">${c.name}</span>
-            <span class="class-tagline">${c.tagline}</span>${chosen ? details : ''}
+            <span class="class-tagline">${c.tagline}</span>${chosen ? details(id, c) : ''}
           </span>
         </button>`;
       }
       return `
         <button class="class-card${chosen ? ' chosen' : ''}" data-class="${id}" aria-pressed="${chosen}">
-          <span class="class-icon">${c.icon}</span>
+          <span class="class-icon" aria-hidden="true">${icon(c.weaponIcon)}</span>
           <span class="class-name">${c.name}</span>
-          <span class="class-tagline">${c.tagline}</span>${details}
         </button>`;
     };
     const p = this.game.player;
@@ -188,7 +199,7 @@ export class ClassPicker extends Entity {
     const title = this.forSubclass ? 'Choose your path' : changing ? 'Change your class' : 'Who is Bobert?';
     let message;
     if (!this.forSubclass && changing) message = `Pick a new way to fight. It costs ${changePrice} coins, and then you choose a path for your new class (for free). You have ${coins(p.coins)} coins.`;
-    else if (!this.forSubclass) message = `Pick a fighting style. You can try another class later at the Hall of Paths.`;
+    else if (!this.forSubclass) message = `Pick a fighting style. Try others later at the Hall of Paths.`;
     else if (changing) message = `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! Changing your path costs ${changePrice} coins. You have ${coins(p.coins)} coins.`;
     else message = `Every ${p.classDef.name.toLowerCase()} can walk one of these paths. Try them on! Your first path is free, but changing it later costs ${changePrice} coins.`;
     const cost = this.cost;
@@ -200,9 +211,14 @@ export class ClassPicker extends Entity {
     else if (this.chosen) start = `${this.forSubclass || changing ? 'Become' : 'Start as'} a ${name} <kbd>Enter</kbd>`;
     const canKeep = this.chosen && cost <= p.coins;
     this.el.innerHTML = `
-      <div class="modal-header"><div class="modal-title">${title}</div></div>
+      <div class="modal-header"><div class="modal-title" id="class-title">${title}</div></div>
       <p class="modal-message">${message}</p>
       <div class="class-cards${compact ? ' compact' : ''}">${Object.entries(this.choices).map(card).join('')}</div>
+      ${compact || !this.chosen ? '' : `
+        <div class="class-details" aria-live="polite">
+          <strong>${this.choices[this.chosen].tagline}</strong>
+          ${details(this.chosen, this.choices[this.chosen])}
+        </div>`}
       <div class="modal-footer">
         ${this.canCancel ? '<button class="ghost" data-cancel="1"><kbd>Esc</kbd> Not now</button>' : ''}
         ${this.onChangeClass ? `<button class="ghost" data-switch="1">Change class (${changePrice} coins)</button>` : ''}

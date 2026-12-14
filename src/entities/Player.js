@@ -8,6 +8,7 @@ import { createCharacter, poseWalk, turnToward, part, disposeModel, mergeParts }
 import { createSword, createStaff, createFists, createWraps, createSpellBook, createHat, createShield, createGuard, createWard, createBow, addArmor } from '../models/gear.js';
 import { Arrow } from './Arrow.js';
 import { Boat } from './Boat.js';
+import { shoreDistance } from '../world/terrain.js';
 import { MagicBolt } from './MagicBolt.js';
 import { Familiar } from './Familiar.js';
 import { freezeMonster, burnNearby, chainLightning } from './effects.js';
@@ -37,6 +38,7 @@ const SHIELD_SPEED = 3; // you move slowly while holding the wooden shield up
 const SWIM_SPEED = 4.5;
 const SWIM_FAST = 6.5;
 const SWIM_DEPTH = SEA.swimDepth; // swimming happens underwater
+const WET_SAND = -1; // one block below the dry beach
 const STEP_UP = 0.6; // tallest ledge you can walk up without jumping (stairs are 0.5)
 const JUMP_SPEED = 9;
 const BOUNCE_SPEED = 20; // off a dream bounce mushroom (about 7 high)
@@ -1031,7 +1033,9 @@ export class Player extends Entity {
     // Finn has shown you how, you can wade in from any beach of the home island too.
     if (game.dock?.isInside(pos.x, pos.z)) return true;
     if (this.canSwimFromBeach && game.terrain.isInside(pos.x, pos.z) && Math.hypot(x, z) < SEA.radius) return true;
-    return game.lands.some((land) => land.swimFromShore && land.isInside(pos.x, pos.z) && pos.y < 0.5);
+    // A jump from a beach still starts at sea level. Check the sand under
+    // Bobert instead of blocking him halfway through his jump.
+    return game.lands.some((land) => land.swimFromShore && land.isInside(pos.x, pos.z) && land.heightAt(pos.x, pos.z) < 0.5);
   }
 
   update(dt, game) {
@@ -1079,7 +1083,7 @@ export class Player extends Entity {
       if (!this.drawing) this.volleyTime = Math.max(0, this.volleyTime - dt);
     }
     const controls = !paused && this.stunTimer === 0;
-    this.shielding = controls && this.hasShield && !this.swimming && !this.usingBow && !this.rolling && input.held('shield');
+    this.shielding = controls && this.hasShield && !this.swimming && !this.boat && !this.usingBow && !this.rolling && input.held('shield');
     this.updateShieldBash(dt, game, controls && input.hit('shield'));
     if (this.bashTimer > 0) this.shielding = true; // (the shield stays up all through a bash)
 
@@ -1103,6 +1107,7 @@ export class Player extends Entity {
     if (!rollHeld || !moving) this.running = false;
     if (this.boat) {
       // Sailing: the boat goes where you steer, and you sit in it.
+      if (!paused) this.updateAbilities(dt, game);
       const seat = this.boat.drive(dt, game, _move, rollHeld);
       pos.copy(seat);
       this.velocity.set(0, 0, 0);
@@ -1142,8 +1147,9 @@ export class Player extends Entity {
     }
     this.updateAbilities(dt, game);
     this.lungeTimer = Math.max(0, (this.lungeTimer ?? 0) - dt);
+    const wading = this.swimming && pos.y >= WET_SAND && this.velocity.y === 0;
     if (this.stunTimer === 0 && !this.rolling && !this.skyStriking && this.lungeTimer === 0) {
-      const grip = skating ? 4.5 : this.swimming ? 5 : this.onGround ? 16 : 5;
+      const grip = skating ? 4.5 : this.onGround || wading ? 16 : 5;
       const accel = 1 - Math.exp(-grip * dt);
       this.velocity.x += (_move.x * speed - this.velocity.x) * accel;
       this.velocity.z += (_move.z * speed - this.velocity.z) * accel;
@@ -1151,9 +1157,9 @@ export class Player extends Entity {
 
     // Jumping: a jump pressed just before landing still happens, and you can still jump a moment
     // after running off a ledge.
-    this.coyote = this.onGround ? PLAYER.coyoteTime : Math.max(0, this.coyote - dt);
+    this.coyote = this.onGround || wading ? PLAYER.coyoteTime : Math.max(0, this.coyote - dt);
     this.jumpBuffer = controls && input.hit('jump') ? PLAYER.jumpBuffer : Math.max(0, this.jumpBuffer - dt);
-    if (controls && !this.swimming && this.jumpBuffer > 0 && this.coyote > 0 && !this.rolling) {
+    if (controls && this.jumpBuffer > 0 && this.coyote > 0 && !this.rolling) {
       this.velocity.y = JUMP_SPEED;
       this.onGround = false;
       this.coyote = 0;
@@ -1241,6 +1247,7 @@ export class Player extends Entity {
     if (this.canMoveTo(game, nx, pos.z)) pos.x = nx;
     const nz = pos.z + this.velocity.z * dt;
     if (this.canMoveTo(game, pos.x, nz)) pos.z = nz;
+    const previousHeight = pos.y;
     pos.y += this.velocity.y * dt;
 
     // A Dream Dash goes right through monsters (and hurts them); otherwise they're solid.
@@ -1250,26 +1257,10 @@ export class Player extends Entity {
     // Nothing shoves us off the land (a golem pinning us to a dungeon wall would drop us in the "sea").
     if (!this.swimming && !game.isWalkable(pos.x, pos.z) && game.isWalkable(beforeX, beforeZ)) pos.set(beforeX, pos.y, beforeZ);
     if (dashing) this.dashThrough(game);
-    this.updateWater(game);
+    this.updateWater(game, previousHeight);
 
     if (this.swimming) {
       this.skyStriking = false;
-      // Beaches extend two blocks past the walking boundary. Rise out of
-      // the water before reaching the visible sand, then wade to dry land.
-      let near = 0, far = 8;
-      if (game.isWalkable(pos.x, pos.z, -far)) {
-        for (let i = 0; i < 7; i++) {
-          const mid = (near + far) / 2;
-          if (game.isWalkable(pos.x, pos.z, -mid)) far = mid;
-          else near = mid;
-        }
-      }
-      const deep = THREE.MathUtils.smoothstep(far, 2.6, 8);
-      const surface = deep * (SEA.level - SWIM_DEPTH + Math.sin(game.elapsed * 2.2) * 0.05);
-      if (pos.y <= surface) {
-        pos.y = surface;
-        this.velocity.y = 0;
-      }
       this.onGround = false;
     } else {
       const ground = game.heightAt(pos.x, pos.z);
@@ -1352,24 +1343,38 @@ export class Player extends Entity {
     }
   }
 
-  /** Jump in when we leave the dock; climb out when we reach land. */
-  updateWater(game) {
+  /** Follow the submerged sand shelf, then dive gradually into the open sea. */
+  updateWater(game, previousHeight) {
     const pos = this.object3d.position;
-    const onLand = game.isWalkable(pos.x, pos.z);
-    if (!this.swimming && !onLand) {
+    const wasSwimming = this.swimming;
+    this.swimming = !game.isWalkable(pos.x, pos.z);
+    // Landing is still handled by gravity. Turning back in mid-jump over
+    // the edge of a pier must not cancel the arc or leave us standing in air.
+    if (!this.swimming) return;
+    if (!wasSwimming) {
       this.resetCombat();
-      this.swimming = true;
       this.dodgeTimer = 0; // a roll stops with a splash
-      this.splash(game, 30);
-      game.sound?.play('splash');
-      this.splashes = (this.splashes ?? 0) + 1;
-    } else if (this.swimming && onLand) {
-      this.swimming = false;
-      pos.y = Math.max(pos.y, game.heightAt(pos.x, pos.z));
+    }
+    // The dry lip extends half a block past the walking boundary,
+    // the submerged sand shelf two blocks.
+    const distance = shoreDistance(game, pos, 8);
+    const lip = game.dock?.heightAt(pos.x, pos.z, -distance) ?? 0;
+    const sand = THREE.MathUtils.lerp(lip, WET_SAND, THREE.MathUtils.smoothstep(distance, .22, 1.55));
+    const sea = SEA.level - SWIM_DEPTH + Math.sin(game.elapsed * 2.2) * .05;
+    const floor = THREE.MathUtils.lerp(sand, sea, THREE.MathUtils.smoothstep(distance, 2, 8));
+    if (pos.y <= floor) {
+      pos.y = floor;
       this.velocity.y = 0;
-      this.onGround = true;
-      this.splash(game, 12);
-      game.sound?.play('splash', { volume: 0.5 });
+    }
+    // Crossing the shoreline in the air is quiet until feet hit the water.
+    if (pos.y <= SEA.level && (!wasSwimming || previousHeight > SEA.level)) {
+      const diving = this.velocity.y < -7;
+      this.splash(game, diving ? 30 : 12);
+      game.sound?.play('splash', { volume: diving ? 1 : .55 });
+      this.splashes = (this.splashes ?? 0) + 1;
+    } else if (wasSwimming && previousHeight <= SEA.level && pos.y > SEA.level) {
+      this.splash(game, 8);
+      game.sound?.play('splash', { volume: .4 });
     }
   }
 
@@ -2125,36 +2130,43 @@ export class Player extends Entity {
     armR.rotation.z = 0;
     this.model.head.rotation.y = 0;
 
-    // Swimming: lie flat on the water when moving, float upright (treading water) when still.
-    const stroking = this.swimming && this.object3d.position.y < SEA.level - 1 && horizontal > 1;
-    this.prone += ((stroking ? 1 : 0) - this.prone) * (1 - Math.exp(-5 * dt));
+    // Feet keep their walking rhythm through the shallows. Straighten up
+    // before reaching the shelf, even when a current sweeps us ashore.
+    const depth = SEA.level - this.object3d.position.y;
+    const afloat = this.swimming ? THREE.MathUtils.smoothstep(depth, .55, 1.5) : 0;
+    const crawl = afloat * THREE.MathUtils.smoothstep(horizontal, .5, 2);
+    this.prone = Math.min(afloat, THREE.MathUtils.damp(this.prone, crawl, 7, dt));
     root.rotation.x = 1.35 * this.prone;
     // Lift and shift the body so it lies along the surface, centered where we are.
     const facing = root.rotation.y;
     root.position.set(-Math.sin(facing) * 0.85 * this.prone, 0.95 * this.prone, -Math.cos(facing) * 0.85 * this.prone);
 
-    if (this.swimming) {
+    const jumpingIn = depth < 0 && (this.object3d.position.y > .35 || this.velocity.y > 0 || this.velocity.y < -7);
+    if (this.swimming && !jumpingIn) {
+      const previousR = armR.rotation.x, previousL = armL.rotation.x;
+      if (afloat < 1) this.walkPhase += horizontal * dt * 1.6;
+      poseWalk(this.model, this.walkPhase, Math.min(horizontal / WALK_SPEED, 1.3) * .8 * (1 - afloat));
       const lastStroke = Math.floor(this.swimPhase / Math.PI);
-      this.swimPhase += dt * (stroking ? 4.2 : 2.5);
-      if (stroking && Math.floor(this.swimPhase / Math.PI) !== lastStroke) game.sound?.play('swim'); // one arm pulls through the water
+      this.swimPhase += dt * THREE.MathUtils.lerp(2.5, 4.2, this.prone);
       const p = this.swimPhase;
-      if (stroking) {
-        // Front crawl: each arm goes up over the water, reaches forward, pulls down and back
-        // under the water. Legs flutter-kick, and the head turns to the side to breathe.
-        armR.rotation.x = p % (Math.PI * 2);
-        armL.rotation.x = (p + Math.PI) % (Math.PI * 2);
-        legL.rotation.x = Math.sin(p * 3) * 0.3;
-        legR.rotation.x = -Math.sin(p * 3) * 0.3;
-        this.model.head.rotation.y = Math.max(0, Math.sin(p)) * 0.7;
-        if (Math.floor(p / Math.PI) !== Math.floor((p - dt * 4.2) / Math.PI)) this.bubbles(game); // a stream of bubbles
-      } else {
-        // Treading water: hands scull side to side, legs pedal slowly.
-        armR.rotation.x = -0.3;
-        armL.rotation.x = -0.3;
-        armR.rotation.z = -0.9 - Math.sin(p * 2) * 0.35;
-        armL.rotation.z = 0.9 + Math.sin(p * 2) * 0.35;
-        legL.rotation.x = Math.sin(p) * 0.5;
-        legR.rotation.x = -Math.sin(p) * 0.5;
+      const stroking = this.prone > .5;
+      if (stroking && Math.floor(p / Math.PI) !== lastStroke) {
+        game.sound?.play('swim');
+        this.bubbles(game);
+      }
+      if (afloat > 0) {
+        // Ease into and out of each revolving stroke by the short arc.
+        const right = (stroking ? p : armR.rotation.x - .3 * afloat) - previousR;
+        const left = (stroking ? p + Math.PI : armL.rotation.x - .3 * afloat) - previousL;
+        const ease = 1 - afloat * Math.exp(-13 * dt);
+        armR.rotation.x = previousR + Math.atan2(Math.sin(right), Math.cos(right)) * ease;
+        armL.rotation.x = previousL + Math.atan2(Math.sin(left), Math.cos(left)) * ease;
+        const tread = afloat - this.prone;
+        armL.rotation.z = (.9 + Math.sin(p * 2) * .35) * tread;
+        armR.rotation.z = -armL.rotation.z;
+        legL.rotation.x += Math.sin(p) * .5 * tread + Math.sin(p * 3) * .3 * this.prone;
+        legR.rotation.x = -legL.rotation.x;
+        this.model.head.rotation.y = Math.max(0, Math.sin(p)) * .7 * this.prone;
       }
     } else if (this.gliding) {
       armR.rotation.z = -1.35;

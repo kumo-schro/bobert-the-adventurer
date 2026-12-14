@@ -84,6 +84,12 @@ for (const [character, id, label, hint] of [
   }, { character });
 }
 
+scene('Trail camps', 'cascade-garden', 'Julian · Cascade Garden',
+  'Turn the fork and the bends so both flowers drink at once. Use the fork again to ride the fountain.', 'geared-up', game => {
+    const fork = game.cascadeGarden.controls[0].questPosition;
+    approach(game, fork, 1.5, Math.PI);
+  }, { character: 'Julian' });
+
 for (const [i, id, label, checkpoint, hint] of [
   [0, 'wood', 'The split log', 'dream-powers', 'Land a Sky Strike inside the wooden ring.'],
   [1, 'tide', 'The twin sails', 'dream-powers', 'Dream Dash between the striped sails.'],
@@ -131,6 +137,17 @@ for (const night of [false, true]) {
       game.teleport(end - 1, z, { facing: Math.atan2(goal.x - end + 1, goal.z - z) });
     });
 }
+
+scene('Discoveries', 'sail', 'Sail the sunrise',
+  'Send a bow wave with Attack. Brace on gold for a tailwind or steer out of the ring.', 'boat', game => {
+    game.weather.set('clear');
+    game.dayNight.time = .021;
+    game.boat.build(game);
+    game.boat.board(game);
+    const point = game.seaWays.routes[0].points[0];
+    game.boat.sailTo(game, point.x, point.z, Math.PI / 2);
+    game.cameraRig.pitch = .2;
+  });
 
 scene('Discoveries', 'crystal-travel', 'Fast travel · The dream', 'Open the save crystal and return to a place you know.', 'dream', game => {
   const stone = game.savePoints.find(s => s.route === 'The dream');
