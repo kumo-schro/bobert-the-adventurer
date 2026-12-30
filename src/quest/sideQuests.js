@@ -91,6 +91,7 @@ export class FindGemsQuest extends Quest {
   }
 
   loadProgress(found) {
+    if (!Array.isArray(found)) return; // (from the newer Bobert, where these are puzzles: start this one over)
     for (const i of found) this.game.remove(this.allGems[i]);
     this.gems = this.allGems.filter((_, i) => !found.includes(i));
     this.found = this.count - this.gems.length;

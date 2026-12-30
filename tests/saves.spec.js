@@ -199,6 +199,25 @@ test('saving at a crystal, then Continue on the title screen, with a new sword i
   expect(r.hit, 'the sword hits').toBeGreaterThan(0);
 });
 
+test('a save with quest progress from the newer Bobert still opens, and those quests start over', async ({ page }) => {
+  await openGame(page, { checkpoint: 'merchant-done' });
+  const ids = ['gems', 'shells', 'planks', 'wellStones'];
+  await page.evaluate(async (ids) => {
+    const { saveGame, loadSave } = await import('/src/saves.js');
+    const save = saveGame(game, 'Newer Bobert');
+    for (const id of ids) save.data.quests[id] = { stage: 'active', progress: { step: 1 } };
+    localStorage.setItem('bobert-saves', JSON.stringify([save]));
+    setTimeout(() => loadSave(save.id));
+  }, ids);
+  await page.waitForURL(/\?test$/);
+  await page.waitForFunction(() => window.game?.test, null, { timeout: 60_000 });
+  const quests = await page.evaluate((ids) => {
+    const all = game.entities.flatMap((e) => e.quests ?? []);
+    return ids.map((id) => all.find((q) => q.id === id)).map((q) => ({ stage: q.stage, found: q.found, allThere: q.gems.length === q.count }));
+  }, ids);
+  expect(quests).toEqual(ids.map(() => ({ stage: 'active', found: 0, allThere: true })));
+});
+
 // ---- Saves from earlier versions of the game ----
 
 const FIXTURES = new URL('./saves/', import.meta.url);
